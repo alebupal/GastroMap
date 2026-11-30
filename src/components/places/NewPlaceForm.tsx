@@ -325,6 +325,9 @@ export function NewPlaceForm({
           <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             {t("form.import_how_to_get")}
           </p>
+          <p className="text-[11px] text-orange-700/85 dark:text-orange-300/85 font-medium pt-0.5">
+            {t("help.new_share_trick")}
+          </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">

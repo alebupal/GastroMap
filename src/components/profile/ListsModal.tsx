@@ -27,6 +27,7 @@ import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
+import { HelpTip } from "@/components/ui/HelpTip";
 
 interface ListsModalProps {
   isOpen: boolean;
@@ -431,9 +432,12 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
               <span className="material-symbols-outlined text-xl leading-none">bookmarks</span>
             </div>
             <div className="min-w-0">
-              <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                {t("lists.title")}
-              </h3>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-slate-100 tracking-tight truncate">
+                  {t("lists.title")}
+                </h3>
+                <HelpTip text={t("help.tip_lists_modal")} align="left" position="bottom" />
+              </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                 {t("lists.subtitle")}
               </p>

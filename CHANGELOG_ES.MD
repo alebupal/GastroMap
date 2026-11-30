@@ -13,6 +13,7 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Botón «🔍 Buscar en esta zona» en el Mapa**: Al mover o hacer zoom en el mapa, aparece una píldora flotante para filtrar los resultados al encuadre visible (con botón rápido para quitar el filtro de zona).
 - **Herramientas Avanzadas del Mapa (`MapView`)**: Añadidos selector de capa (**Callejero** y **Satélite** *Esri*), **«Fijar punto»** en cualquier lugar del mapa para ordenar/filtrar por radio (`500 m` a `5 km`) sin depender del GPS, botones rápidos **«Encajar todos»** / **«Mi ubicación»**, **mini-leyenda** de colores y modo **Pantalla completa**.
 - **Guía Pública a Ancho Completo y Acceso a Edición (`/guide/[slug]`)**: Igualado el ancho de la vista de guía pública al resto de la aplicación (`max-w-[1720px]`) y añadido el botón **«Editar lista»** (`/?openLists=1`) cuando el autor o un administrador la visita con sesión iniciada.
+- **Ayuda Contextual y Guía Rápida «❓ ¿Cómo funciona?»**: Añadido botón `?` en la cabecera (y en el menú móvil) que abre un resumen visual en 4 tarjetas (*Espacios*, *Decidir dónde ir*, *Herramientas del mapa* y *Listas / Guías*), tooltips interactivos (`<HelpTip />`) junto a *«✨ Para ti»*, *«Plan con amigos»* y *Mis listas*, distinción clara en tooltips entre *Mi nota* (privada) y *Comentarios* (del grupo), estado vacío guiado cuando un espacio no tiene sitios y truco para compartir desde Google Maps en `/new`.
 
 ## [0.2.8] - 2026-11-28
 

@@ -26,6 +26,9 @@ const ListsModal = dynamic(() =>
 const StatsModal = dynamic(() =>
   import("@/components/stats/StatsModal").then((m) => m.StatsModal)
 );
+const QuickGuideModal = dynamic(() =>
+  import("@/components/ui/QuickGuideModal").then((m) => m.QuickGuideModal)
+);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -51,6 +54,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   const [isGroupsOpen, setIsGroupsOpen] = useState(false);
   const [isListsOpen, setIsListsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
+  const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
   const [spaceSearch, setSpaceSearch] = useState("");
@@ -461,8 +465,19 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
             </a>
           )}
 
-          {/* Selector de modo claro / modo oscuro (visible en cabecera en sm+, en móvil dentro del menú) */}
-          <div className="hidden sm:flex items-center gap-1.5 sm:gap-2.5">
+          {/* Guía rápida, modo claro/oscuro e idioma (visibles en sm+, en móvil dentro del menú) */}
+          <div className="hidden sm:flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setIsQuickGuideOpen(true)}
+              className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/50 text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
+              title={t("help.quick_guide_btn")}
+              aria-label={t("help.quick_guide_btn")}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">
+                help_outline
+              </span>
+            </button>
             <ThemeToggle />
             <LanguageSelector />
           </div>
@@ -560,6 +575,21 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                       <span>{t("nav.admin")}</span>
                     </Link>
                   )}
+
+                  {/* Guía rápida ¿Cómo funciona? */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setIsQuickGuideOpen(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                  >
+                    <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                      help_outline
+                    </span>
+                    <span>{t("help.quick_guide_btn")}</span>
+                  </button>
 
                   {/* Mis Listas / Guías compartibles */}
                   <button
@@ -701,6 +731,13 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
           isOpen={isStatsOpen}
           onClose={() => setIsStatsOpen(false)}
           username={displayUsername}
+        />
+      )}
+
+      {isQuickGuideOpen && (
+        <QuickGuideModal
+          isOpen={isQuickGuideOpen}
+          onClose={() => setIsQuickGuideOpen(false)}
         />
       )}
     </>

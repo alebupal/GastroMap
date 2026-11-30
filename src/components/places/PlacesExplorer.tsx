@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { PlaceCard } from "./PlaceCard";
 import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
@@ -25,6 +26,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { MobileBottomNav, MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { MobileFilterBar } from "./MobileFilterBar";
 import { useToast } from "@/components/ui/Toast";
+import { HelpTip } from "@/components/ui/HelpTip";
 import { copyText } from "@/lib/clipboard";
 
 const RandomPickerModal = dynamic(() =>
@@ -2137,6 +2139,7 @@ export function PlacesExplorer({
                     diversity_3
                   </span>
                   <span>{t("friends_filter.title")}</span>
+                  <HelpTip text={t("help.tip_friends_filter")} align="left" />
                 </span>
                 <div className="flex items-center gap-2 flex-wrap">
                   <MultiSearchableSelect
@@ -2778,29 +2781,67 @@ export function PlacesExplorer({
                   </p>
                 </div>
 
-                <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
-                    sort
-                  </span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                    className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
-                    aria-label={t("places.sort_by")}
-                  >
-                    <option value="recent">{t("places.sort_recent")}</option>
-                    <option value="for_you">{t("places.sort_for_you")}</option>
-                    {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
-                    <option value="rating">{t("places.sort_rating")}</option>
-                    <option value="name">{t("places.sort_alphabetical")}</option>
-                    <option value="price_asc">{t("places.sort_price_asc")}</option>
-                    <option value="price_desc">{t("places.sort_price_desc")}</option>
-                  </select>
-                </label>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                      sort
+                    </span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                      className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
+                      aria-label={t("places.sort_by")}
+                    >
+                      <option value="recent">{t("places.sort_recent")}</option>
+                      <option value="for_you">{t("places.sort_for_you")}</option>
+                      {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
+                      <option value="rating">{t("places.sort_rating")}</option>
+                      <option value="name">{t("places.sort_alphabetical")}</option>
+                      <option value="price_asc">{t("places.sort_price_asc")}</option>
+                      <option value="price_desc">{t("places.sort_price_desc")}</option>
+                    </select>
+                  </label>
+                  <HelpTip text={t("help.tip_for_you")} align="right" />
+                </div>
               </div>
             </div>
           )}
           {filteredPlaces.length === 0 ? (
+            placesData.length === 0 ? (
+              <div className="p-7 sm:p-10 text-center rounded-3xl border border-dashed border-orange-300/80 dark:border-orange-800/60 bg-white/85 dark:bg-slate-900/40 backdrop-blur-xs gm-list-item-in space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto">
+                  <span className="material-symbols-outlined text-2xl leading-none">explore</span>
+                </div>
+                <div className="space-y-1.5 max-w-sm mx-auto">
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    {t("help.empty_space_title")}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {t("help.empty_space_desc")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <Link
+                    href="/new"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none">add_location_alt</span>
+                    <span>{t("help.empty_space_add")}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setIsExportImportOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none">upload_file</span>
+                    <span>{t("help.empty_space_import")}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                  {t("help.empty_space_switch_hint")}
+                </p>
+              </div>
+            ) : (
             <div className="p-8 sm:p-10 text-center rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/70 dark:bg-slate-900/30 backdrop-blur-xs gm-list-item-in">
               <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto mb-3">
                 <span className="material-symbols-outlined text-2xl leading-none">search_off</span>
@@ -2958,6 +2999,7 @@ export function PlacesExplorer({
                 {t("places.reset_filters")}
               </button>
             </div>
+            )
           ) : (
             <div className="space-y-3.5 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1 no-scrollbar pb-4 lg:pb-0">
               <div
