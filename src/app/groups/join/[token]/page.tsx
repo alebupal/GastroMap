@@ -74,8 +74,8 @@ export default async function JoinGroupPage({ params }: JoinGroupPageProps) {
           <h2 className="text-xl font-extrabold text-orange-700 dark:text-orange-300">
             &laquo;{info.groupName}&raquo;
           </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Podrás ver y compartir recomendaciones gastronómicas privadas con este grupo.
+          <p className="text-xs text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed">
+            {t("spaces.join_group_explainer", { group: info.groupName || "" })}
           </p>
         </div>
 

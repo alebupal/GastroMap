@@ -1261,7 +1261,12 @@
     "copy_success_toast": "✓ «{name}» copied to the selected space.",
     "filter_by_space": "Spaces",
     "spaces_count_label": "spaces",
-    "destination_space_title": "Destination space"
+    "destination_space_title": "Destination space",
+    "group_adding_hint": "Shared group: every member of «{space}» will see this place. Switch to My Personal Map if you want it private.",
+    "personal_adding_hint": "Private space: only you can see this place (it won't be shared with any group).",
+    "choose_adding_hint": "Choose whether to save this place in a shared friend group or in your private Personal Map.",
+    "switcher_info_banner": "Each group is an independent shared map. Your Personal Map is 100% private.",
+    "join_group_explainer": "This is a shared GastroMap group: places and comments added inside «{group}» are visible to group members, separate from your private Personal Map."
   },
   "admin_groups": {
     "title": "Instance Groups",

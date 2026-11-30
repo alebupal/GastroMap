@@ -234,6 +234,12 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
 
               {isSpaceMenuOpen && (
                 <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-50 p-2 space-y-1.5 gm-popover-in">
+                  <div className="px-2.5 py-1.5 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 text-[10.5px] leading-snug text-slate-600 dark:text-slate-300 flex items-start gap-1.5">
+                    <span className="material-symbols-outlined text-[14px] text-orange-600 dark:text-orange-400 shrink-0 mt-0.5 leading-none">
+                      info
+                    </span>
+                    <span>{t("spaces.switcher_info_banner")}</span>
+                  </div>
                   {/* Grupos de amigos */}
                   {workspace.myGroups.length > 0 && (
                     <div className="space-y-1">

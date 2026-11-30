@@ -1261,7 +1261,12 @@
     "copy_success_toast": "✓ «{name}» copiado correctamente al espacio seleccionado.",
     "filter_by_space": "Espacios",
     "spaces_count_label": "espacios",
-    "destination_space_title": "Espacio de destino"
+    "destination_space_title": "Espacio de destino",
+    "group_adding_hint": "Grupo compartido: este sitio lo verán todos los miembros de «{space}». Si lo quieres solo para ti, cambia a Mi Mapa Personal.",
+    "personal_adding_hint": "Espacio privado: este sitio solo lo verás tú (no se comparte con ningún grupo).",
+    "choose_adding_hint": "Elige si quieres guardarlo en un grupo compartido con amigos o en tu Mapa Personal privado.",
+    "switcher_info_banner": "Cada grupo es un mapa compartido independiente. Tu Mapa Personal es 100 % privado.",
+    "join_group_explainer": "Es un grupo compartido de GastroMap: los sitios y comentarios que añadas dentro de «{group}» serán visibles para sus miembros, aparte de tu Mapa Personal privado."
   },
   "admin_groups": {
     "title": "Grupos de la Instancia",

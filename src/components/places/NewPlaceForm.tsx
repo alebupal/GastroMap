@@ -267,17 +267,26 @@ export function NewPlaceForm({
             : "bg-[#f2f3ff] dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-800 dark:text-slate-200"
         }`}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-base leading-none shrink-0">
+        <div className="flex items-start gap-2.5 min-w-0">
+          <span className="text-base leading-none shrink-0 mt-0.5">
             {!targetSpace ? "🌍" : activeGroupInfo ? activeGroupInfo.icon || "🍻" : "🏠"}
           </span>
-          <span className="font-bold truncate">
-            {!targetSpace
-              ? t("form.select_space_required")
-              : t("form.adding_to_space", {
-                  space: activeGroupInfo ? activeGroupInfo.name : t("spaces.personal_map"),
-                })}
-          </span>
+          <div className="min-w-0 space-y-0.5">
+            <span className="block font-bold">
+              {!targetSpace
+                ? t("form.select_space_required")
+                : t("form.adding_to_space", {
+                    space: activeGroupInfo ? activeGroupInfo.name : t("spaces.personal_map"),
+                  })}
+            </span>
+            <p className="text-[11px] font-medium opacity-80 leading-snug">
+              {!targetSpace
+                ? t("spaces.choose_adding_hint")
+                : activeGroupInfo
+                ? t("spaces.group_adding_hint", { space: activeGroupInfo.name })
+                : t("spaces.personal_adding_hint")}
+            </p>
+          </div>
         </div>
 
         <SearchableSelect
