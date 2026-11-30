@@ -175,6 +175,7 @@ export default function MapView({
       attributionControl: false,
       dragging: !isMobileViewport,
       touchZoom: !isMobileViewport,
+      scrollWheelZoom: !isMobileViewport,
     });
 
     // Capa de tiles: OpenStreetMap oficial 100% gratuito y sin claves
@@ -281,6 +282,7 @@ export default function MapView({
       if (isFullscreen) {
         map.dragging.enable();
         map.touchZoom.enable();
+        map.scrollWheelZoom.enable();
       }
       return () => clearTimeout(timer);
     }
@@ -928,9 +930,11 @@ export default function MapView({
             if (next) {
               mapInstanceRef.current.dragging.enable();
               mapInstanceRef.current.touchZoom.enable();
+              mapInstanceRef.current.scrollWheelZoom.enable();
             } else {
               mapInstanceRef.current.dragging.disable();
               mapInstanceRef.current.touchZoom.disable();
+              mapInstanceRef.current.scrollWheelZoom.disable();
             }
           }}
           className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold shadow-lg backdrop-blur-md border transition cursor-pointer flex items-center gap-1.5 ${

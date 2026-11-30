@@ -3112,6 +3112,7 @@ export function PlacesExplorer({
                         },
                       ] as Array<CustomSelectOption<typeof sortBy>>}
                     />
+                    <HelpTip text={t("help.tip_for_you")} align="right" />
                   </div>
                 </div>
               </div>

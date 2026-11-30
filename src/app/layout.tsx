@@ -57,7 +57,7 @@ export default async function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="antialiased min-h-screen flex flex-col overflow-x-hidden transition-colors duration-200">
+      <body className="antialiased min-h-screen flex flex-col overflow-x-clip transition-colors duration-200">
         <Script id="gastromap-theme-sw-init" strategy="beforeInteractive">
           {`
             try {
