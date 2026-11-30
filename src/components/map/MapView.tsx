@@ -32,6 +32,8 @@ interface MapViewProps {
   onSearchInBounds?: (bounds: { north: number; south: number; east: number; west: number }) => void;
   hasBoundsFilter?: boolean;
   onClearBoundsFilter?: () => void;
+  customPoint?: { latitude: number; longitude: number } | null;
+  onPickPoint?: (point: { latitude: number; longitude: number } | null) => void;
 }
 
 const SPAIN_CENTER: [number, number] = [40.4168, -3.7038];
@@ -113,24 +115,43 @@ export default function MapView({
   onSearchInBounds,
   hasBoundsFilter = false,
   onClearBoundsFilter,
+  customPoint = null,
+  onPickPoint,
 }: MapViewProps) {
   const { t } = useT();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const clusterMarkersRef = useRef<L.Marker[]>([]);
   const userMarkerRef = useRef<L.Marker | null>(null);
+  const customPointMarkerRef = useRef<L.Marker | null>(null);
   const radiusCircleRef = useRef<L.Circle | null>(null);
   const hasInitializedBoundsRef = useRef(false);
   const lastCenteredIdRef = useRef<string | null>(null);
   const lastBoundsKeyRef = useRef<string>("");
   const onSelectPlaceRef = useRef(onSelectPlace);
+  const onPickPointRef = useRef(onPickPoint);
+  const pickPointModeRef = useRef(false);
   const isProgrammaticMoveRef = useRef(true);
   const [mapMovedByUser, setMapMovedByUser] = useState(false);
+  const [tileStyle, setTileStyle] = useState<"osm" | "satellite" | "minimal">("osm");
+  const [showLayerMenu, setShowLayerMenu] = useState(false);
+  const [showLegend, setShowLegend] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [pickPointMode, setPickPointMode] = useState(false);
 
   useEffect(() => {
     onSelectPlaceRef.current = onSelectPlace;
   }, [onSelectPlace]);
+
+  useEffect(() => {
+    onPickPointRef.current = onPickPoint;
+  }, [onPickPoint]);
+
+  useEffect(() => {
+    pickPointModeRef.current = pickPointMode;
+  }, [pickPointMode]);
 
   // 1. Inicialización única del mapa Leaflet
   useEffect(() => {
@@ -156,7 +177,7 @@ export default function MapView({
     });
 
     // Capa de tiles: OpenStreetMap oficial 100% gratuito y sin claves
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       subdomains: "abc",
     }).addTo(map);
@@ -172,8 +193,13 @@ export default function MapView({
 
     mapInstanceRef.current = map;
 
-    // Al pinchar en el fondo del mapa, quitar el foco del sitio seleccionado para moverse libremente
-    map.on("click", () => {
+    // Al pinchar en el fondo del mapa: si está activo el modo "Fijar punto", fija referencia; si no, limpia selección
+    map.on("click", (ev: L.LeafletMouseEvent) => {
+      if (pickPointModeRef.current && onPickPointRef.current) {
+        setPickPointMode(false);
+        onPickPointRef.current({ latitude: ev.latlng.lat, longitude: ev.latlng.lng });
+        return;
+      }
       map.closePopup();
       onSelectPlaceRef.current?.(null);
     });
@@ -207,17 +233,71 @@ export default function MapView({
         userMarkerRef.current.remove();
         userMarkerRef.current = null;
       }
+      if (customPointMarkerRef.current) {
+        customPointMarkerRef.current.remove();
+        customPointMarkerRef.current = null;
+      }
       if (radiusCircleRef.current) {
         radiusCircleRef.current.remove();
         radiusCircleRef.current = null;
       }
+      tileLayerRef.current = null;
       map.remove();
       mapInstanceRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 2. Actualizar marcador del usuario y círculo de radio
+  // 1b. Cambiar capa de teselas (OSM / Satélite / Minimalista)
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    if (tileLayerRef.current) {
+      tileLayerRef.current.remove();
+    }
+
+    if (tileStyle === "satellite") {
+      tileLayerRef.current = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19 }
+      ).addTo(map);
+    } else if (tileStyle === "minimal") {
+      tileLayerRef.current = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        { subdomains: "abcd", maxZoom: 20 }
+      ).addTo(map);
+    } else {
+      tileLayerRef.current = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { subdomains: "abc", maxZoom: 19 }
+      ).addTo(map);
+    }
+  }, [tileStyle]);
+
+  // 1c. Invalidar tamaño al alternar pantalla completa y cerrar con Esc
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (map) {
+      const timer = setTimeout(() => map.invalidateSize(), 60);
+      if (isFullscreen) {
+        map.dragging.enable();
+        map.touchZoom.enable();
+      }
+      return () => clearTimeout(timer);
+    }
+  }, [isFullscreen]);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [isFullscreen]);
+
+  // 2. Actualizar marcador del usuario / punto personalizado y círculo de radio
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -236,37 +316,56 @@ export default function MapView({
       } else {
         userMarkerRef.current.setLatLng(userLatLng);
       }
-
-      // Círculo de radio si está activado
-      if (radiusKm && radiusKm > 0) {
-        const radiusMeters = radiusKm * 1000;
-        if (!radiusCircleRef.current) {
-          radiusCircleRef.current = L.circle(userLatLng, {
-            radius: radiusMeters,
-            color: "#3b82f6",
-            fillColor: "#3b82f6",
-            fillOpacity: 0.1,
-            weight: 1.5,
-          }).addTo(map);
-        } else {
-          radiusCircleRef.current.setLatLng(userLatLng);
-          radiusCircleRef.current.setRadius(radiusMeters);
-        }
-      } else if (radiusCircleRef.current) {
-        radiusCircleRef.current.remove();
-        radiusCircleRef.current = null;
-      }
-    } else {
-      if (userMarkerRef.current) {
-        userMarkerRef.current.remove();
-        userMarkerRef.current = null;
-      }
-      if (radiusCircleRef.current) {
-        radiusCircleRef.current.remove();
-        radiusCircleRef.current = null;
-      }
+    } else if (userMarkerRef.current) {
+      userMarkerRef.current.remove();
+      userMarkerRef.current = null;
     }
-  }, [userLocation, radiusKm]);
+
+    if (customPoint) {
+      const pinLatLng: [number, number] = [customPoint.latitude, customPoint.longitude];
+      if (!customPointMarkerRef.current || !map.hasLayer(customPointMarkerRef.current)) {
+        if (customPointMarkerRef.current) customPointMarkerRef.current.remove();
+        const pinIcon = L.divIcon({
+          className: "",
+          html: `<div style="width:28px;height:28px;border-radius:9999px;background:#4f46e5;color:#fff;border:3px solid #fff;box-shadow:0 4px 12px rgba(79,70,229,0.45);display:flex;align-items:center;justify-content:center;font-size:14px;">🎯</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        customPointMarkerRef.current = L.marker(pinLatLng, {
+          icon: pinIcon,
+          zIndexOffset: 1050,
+        }).addTo(map);
+      } else {
+        customPointMarkerRef.current.setLatLng(pinLatLng);
+      }
+    } else if (customPointMarkerRef.current) {
+      customPointMarkerRef.current.remove();
+      customPointMarkerRef.current = null;
+    }
+
+    const refPoint = customPoint || userLocation;
+    if (refPoint && radiusKm && radiusKm > 0) {
+      const refLatLng: [number, number] = [refPoint.latitude, refPoint.longitude];
+      const radiusMeters = radiusKm * 1000;
+      const strokeColor = customPoint ? "#4f46e5" : "#3b82f6";
+      if (!radiusCircleRef.current) {
+        radiusCircleRef.current = L.circle(refLatLng, {
+          radius: radiusMeters,
+          color: strokeColor,
+          fillColor: strokeColor,
+          fillOpacity: 0.1,
+          weight: 1.5,
+        }).addTo(map);
+      } else {
+        radiusCircleRef.current.setLatLng(refLatLng);
+        radiusCircleRef.current.setRadius(radiusMeters);
+        radiusCircleRef.current.setStyle({ color: strokeColor, fillColor: strokeColor });
+      }
+    } else if (radiusCircleRef.current) {
+      radiusCircleRef.current.remove();
+      radiusCircleRef.current = null;
+    }
+  }, [userLocation, customPoint, radiusKm]);
 
   // 3. Renderizado de marcadores y clustering dinámico por proximidad en pantalla
   const renderMarkersAndClusters = useCallback(() => {
@@ -536,9 +635,219 @@ export default function MapView({
 
   const [mapUnlocked, setMapUnlocked] = useState(false);
 
+  function handleFitAllPlaces() {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const coords = places
+      .filter((p) => p.latitude != null && p.longitude != null)
+      .map((p) => [p.latitude as number, p.longitude as number] as [number, number]);
+    if (coords.length === 0) return;
+    isProgrammaticMoveRef.current = true;
+    setMapMovedByUser(false);
+    if (coords.length === 1) {
+      map.setView(coords[0], 15);
+    } else {
+      map.fitBounds(L.latLngBounds(coords), { padding: [40, 40], maxZoom: 16 });
+    }
+    setTimeout(() => {
+      isProgrammaticMoveRef.current = false;
+    }, 350);
+  }
+
+  function handleCenterUser() {
+    const map = mapInstanceRef.current;
+    const target = customPoint || userLocation;
+    if (!map || !target) return;
+    isProgrammaticMoveRef.current = true;
+    setMapMovedByUser(false);
+    map.setView([target.latitude, target.longitude], 14);
+    setTimeout(() => {
+      isProgrammaticMoveRef.current = false;
+    }, 350);
+  }
+
   return (
-    <div className={`relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm ${className}`}>
-      <div ref={mapContainerRef} className="w-full h-full z-0" />
+    <div
+      className={
+        isFullscreen
+          ? "fixed inset-0 z-[1050] w-screen h-[100dvh] bg-slate-950 overflow-hidden"
+          : `relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm ${className}`
+      }
+    >
+      <div
+        ref={mapContainerRef}
+        className={`w-full h-full z-0 ${pickPointMode ? "!cursor-crosshair" : ""}`}
+      />
+
+      {/* Banner activo cuando el usuario está fijando un punto en el mapa */}
+      {pickPointMode && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-indigo-600 text-white shadow-lg text-xs font-bold flex items-center gap-2 whitespace-nowrap">
+          <span className="material-symbols-outlined text-sm leading-none">gps_fixed</span>
+          <span>{t("map.pick_point_active")}</span>
+          <button
+            type="button"
+            onClick={() => setPickPointMode(false)}
+            className="ml-1 opacity-80 hover:opacity-100 cursor-pointer"
+            aria-label={t("common.close")}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* Barra compacta de herramientas en la esquina inferior izquierda (Encajar, Mi ubicación, Capas, Punto, Leyenda, Fullscreen) */}
+      <div className="absolute bottom-3 left-3 z-30 flex items-center gap-1.5 flex-wrap max-w-[calc(100%-6rem)]">
+        <button
+          type="button"
+          onClick={handleFitAllPlaces}
+          title={t("map.fit_all")}
+          aria-label={t("map.fit_all")}
+          className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[17px] leading-none">fit_screen</span>
+        </button>
+
+        {(userLocation || customPoint) && (
+          <button
+            type="button"
+            onClick={handleCenterUser}
+            title={t("map.center_me")}
+            aria-label={t("map.center_me")}
+            className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[17px] leading-none">my_location</span>
+          </button>
+        )}
+
+        {onPickPoint && (
+          <button
+            type="button"
+            onClick={() => {
+              if (customPoint) {
+                onPickPoint(null);
+                setPickPointMode(false);
+              } else {
+                setPickPointMode((v) => !v);
+              }
+            }}
+            title={customPoint ? t("map.pick_point_clear") : t("map.pick_point_btn")}
+            aria-label={customPoint ? t("map.pick_point_clear") : t("map.pick_point_btn")}
+            className={`h-8 px-2 rounded-xl border shadow-md flex items-center gap-1 text-[11px] font-bold transition cursor-pointer ${
+              customPoint || pickPointMode
+                ? "bg-indigo-600 border-indigo-600 text-white"
+                : "bg-white/95 dark:bg-slate-900/95 hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[16px] leading-none">gps_fixed</span>
+            <span className="hidden sm:inline">
+              {customPoint ? t("map.pick_point_clear") : t("map.pick_point_btn")}
+            </span>
+          </button>
+        )}
+
+        {/* Selector de capa */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setShowLayerMenu((v) => !v);
+              setShowLegend(false);
+            }}
+            title={t("map.layers_title")}
+            aria-label={t("map.layers_title")}
+            className={`w-8 h-8 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
+              tileStyle !== "osm" || showLayerMenu
+                ? "bg-orange-600 border-orange-600 text-white"
+                : "bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[17px] leading-none">layers</span>
+          </button>
+
+          {showLayerMenu && (
+            <div className="absolute bottom-10 left-0 w-36 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 space-y-0.5 z-40">
+              {(
+                [
+                  { id: "osm", label: t("map.layer_osm"), icon: "map" },
+                  { id: "satellite", label: t("map.layer_satellite"), icon: "satellite_alt" },
+                  { id: "minimal", label: t("map.layer_minimal"), icon: "style" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setTileStyle(opt.id);
+                    setShowLayerMenu(false);
+                  }}
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                    tileStyle === opt.id
+                      ? "bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">{opt.icon}</span>
+                  <span>{opt.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Mini-leyenda de pines */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              setShowLegend((v) => !v);
+              setShowLayerMenu(false);
+            }}
+            title={t("map.legend_title")}
+            aria-label={t("map.legend_title")}
+            className={`w-8 h-8 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
+              showLegend
+                ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900"
+                : "bg-white/95 dark:bg-slate-900/95 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[17px] leading-none">help</span>
+          </button>
+
+          {showLegend && (
+            <div className="absolute bottom-10 left-0 w-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-2.5 space-y-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 z-40">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
+                <span>⭐ {t("map.legend_favorite")}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" />
+                <span>🕒 {t("map.legend_pending")}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+                <span>✅ {t("map.legend_visited")}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" />
+                <span>📍 {t("map.legend_untried")}</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Pantalla completa */}
+        <button
+          type="button"
+          onClick={() => setIsFullscreen((v) => !v)}
+          title={isFullscreen ? t("map.fullscreen_exit") : t("map.fullscreen_enter")}
+          aria-label={isFullscreen ? t("map.fullscreen_exit") : t("map.fullscreen_enter")}
+          className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[17px] leading-none">
+            {isFullscreen ? "fullscreen_exit" : "fullscreen"}
+          </span>
+        </button>
+      </div>
       {/* Insignia flotante desktop dinámica con recuento real */}
       {(() => {
         const mappedPlaces = places.filter((p) => p.latitude != null && p.longitude != null);

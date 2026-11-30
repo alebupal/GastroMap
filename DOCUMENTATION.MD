@@ -120,6 +120,7 @@ When launching on a clean database:
   - Floating top-right badge displaying live count and a subtle radar pulse ring on the selected pin.
   - Default **«Scroll list»** mode on mobile for smooth scrolling without getting trapped inside the map.
   - **«🔍 Search this area»** floating button when panning or zooming the map to filter the list to the visible viewport.
+  - **Map toolbar**: Layer switcher (**Streets**, **Satellite**, **Minimal**), **«Pin point»** anywhere on the map for radius search without GPS, **«Fit all»** / **«My location»** buttons, color legend, and **Fullscreen** mode.
 - **Micro-Interactions, View Transitions & Modern Pagination**:
   - Smooth Light/Dark switching via the **View Transitions API**, sliding pill indicators on segmented controls, animated KPI counters, growing progress bars, shimmer skeletons, and circular pagination with custom dropdown selectors (`CustomSelect`), all respecting `prefers-reduced-motion`.
 

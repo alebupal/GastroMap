@@ -29,7 +29,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Modern pagination & synced map**: Circular pill buttons, live map floating count, and default **«Scroll list»** mode on mobile for effortless scrolling without getting trapped inside the map.
 
 * **🗺️ Interactive Leaflet Map:**
-  * Free, lightweight OpenStreetMap / CartoDB tiles (zero Google Maps API billing or quotas).
+  * Free, lightweight OpenStreetMap / CartoDB / Esri Satellite tiles (zero Google Maps API billing or quotas), featuring a layer switcher, **«🔍 Search this area»**, **«🎯 Pin point»** radius search without GPS, color legend, and **fullscreen** mode.
   * Dynamic marker clustering and color-coded status badges.
 
 * **🌍 Independent Spaces, Friend Groups, Personal Map & Guides:**

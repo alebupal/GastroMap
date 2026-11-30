@@ -27,7 +27,7 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
   * **Paginación moderna y mapa sincronizado**: Botones de página circulares tipo píldora, recuento flotante en mapa y modo **«Deslizar lista»** activado por defecto en móvil para hacer scroll cómodamente sin quedar atrapado en el mapa.
 
 * **🗺️ Mapa interactivo Leaflet:**
-  * Teselas ligeras de OpenStreetMap / CartoDB (sin coste ni cuotas de Google Maps API).
+  * Teselas ligeras de OpenStreetMap / CartoDB / Satélite Esri (sin coste ni cuotas de Google Maps API), con selector de capa, **«🔍 Buscar en esta zona»**, **«🎯 Fijar punto»** por radio sin GPS, leyenda y **pantalla completa**.
   * Clustering dinámico de chinchetas y colores según tu estado personal.
 
 * **🌍 Espacios Independientes, Grupos de Amigos, Mapa Personal y Guías:**
