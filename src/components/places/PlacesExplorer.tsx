@@ -509,15 +509,6 @@ export function PlacesExplorer({
   const tasteProfile = useMemo(() => buildTasteProfile(placesData), [placesData]);
   const tasteSummary = useMemo(() => getTasteSummary(tasteProfile), [tasteProfile]);
 
-  // Estados de vista adaptativa para evitar problemas de espacio con muchas categorías o tags
-  const [isOccasionsWrapped, setIsOccasionsWrapped] = useState(false);
-  const [isOccasionSearchOpen, setIsOccasionSearchOpen] = useState(false);
-  const [occasionSearchQuery, setOccasionSearchQuery] = useState("");
-  const [visibleOccasionsCount, setVisibleOccasionsCount] = useState(12);
-  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
-  const [tagSearchQuery, setTagSearchQuery] = useState("");
-  const [visibleTagsCount, setVisibleTagsCount] = useState(24);
-
   // Filtros guardados personales
   const [savedFilters, setSavedFilters] = useState<SavedFilterItem[]>(initialSavedFilters);
   const [isSaveFilterOpen, setIsSaveFilterOpen] = useState(false);
@@ -648,8 +639,6 @@ export function PlacesExplorer({
     setRadiusKm(null);
     setMapBoundsFilter(null);
     setCustomMapPoint(null);
-    setOccasionSearchQuery("");
-    setTagSearchQuery("");
   }
 
   // Lista única de países y ciudades filtradas con contadores (priorizando columna country real)
@@ -1160,16 +1149,6 @@ export function PlacesExplorer({
     );
   }, [occasionsList]);
 
-  // Filtrado de categorías por texto de búsqueda
-  const filteredOccasions = useMemo(() => {
-    const q = normalizeSearchText(occasionSearchQuery);
-    if (!q) return sortedOccasions;
-    return sortedOccasions.filter(
-      (occ) =>
-        normalizeSearchText(occ.name).includes(q) || normalizeSearchText(occ.id).includes(q)
-    );
-  }, [sortedOccasions, occasionSearchQuery]);
-
   // Etiquetas ordenadas por frecuencia de uso (las más usadas primero)
   const sortedTags = useMemo(() => {
     return [...tagsList].sort(
@@ -1178,26 +1157,6 @@ export function PlacesExplorer({
   }, [tagsList]);
 
   const availableTagNames = useMemo(() => tagsList.map((t) => t.name), [tagsList]);
-
-  // Filtrado de etiquetas por texto de búsqueda
-  const filteredTags = useMemo(() => {
-    const q = normalizeSearchText(tagSearchQuery);
-    if (!q) return sortedTags;
-    return sortedTags.filter((t) => normalizeSearchText(t.name).includes(q));
-  }, [sortedTags, tagSearchQuery]);
-
-  // Etiquetas mostradas por defecto (las más usadas, priorizando las que tienen locales)
-  const defaultTags = useMemo(() => {
-    const top = sortedTags.filter((t) => (t.placesCount || 0) > 0).slice(0, 18);
-    // Asegurar que las etiquetas actualmente seleccionadas estén siempre visibles al principio
-    selectedTags.forEach((st) => {
-      if (!top.some((t) => t.id === st)) {
-        const current = sortedTags.find((t) => t.id === st);
-        if (current) top.unshift(current);
-      }
-    });
-    return top.length > 0 ? top : sortedTags.slice(0, 14);
-  }, [sortedTags, selectedTags]);
 
   const activeFiltersCount =
     selectedOccasions.length +
