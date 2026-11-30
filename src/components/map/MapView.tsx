@@ -678,7 +678,8 @@ export default function MapView({
     >
       <div
         ref={mapContainerRef}
-        className={`w-full h-full z-0 ${pickPointMode ? "!cursor-crosshair" : ""}`}
+        className="w-full h-full z-0"
+        style={pickPointMode ? { cursor: "crosshair" } : undefined}
       />
 
       {/* Banner activo cuando el usuario está fijando un punto en el mapa */}
