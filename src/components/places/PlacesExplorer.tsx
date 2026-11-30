@@ -2703,7 +2703,6 @@ export function PlacesExplorer({
                   setCustomMapPoint(pt);
                   setCurrentPage(1);
                   if (pt) {
-                    setRadiusKm((prev) => prev || 2);
                     setSortBy("distance");
                   } else if (!userLocation) {
                     setRadiusKm(null);

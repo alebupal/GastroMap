@@ -135,7 +135,8 @@ export default function MapView({
   const pickPointModeRef = useRef(false);
   const isProgrammaticMoveRef = useRef(true);
   const [mapMovedByUser, setMapMovedByUser] = useState(false);
-  const [tileStyle, setTileStyle] = useState<"osm" | "satellite" | "minimal">("osm");
+  const [tileStyle, setTileStyle] = useState<"osm" | "satellite">("osm");
+  const prevTileStyleRef = useRef<"osm" | "satellite">("osm");
   const [showLayerMenu, setShowLayerMenu] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -248,10 +249,12 @@ export default function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 1b. Cambiar capa de teselas (OSM / Satélite / Minimalista)
+  // 1b. Cambiar capa de teselas (OSM / Satélite) solo cuando cambia realmente la selección
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
+    if (prevTileStyleRef.current === tileStyle && tileLayerRef.current) return;
+    prevTileStyleRef.current = tileStyle;
 
     if (tileLayerRef.current) {
       tileLayerRef.current.remove();
@@ -261,11 +264,6 @@ export default function MapView({
       tileLayerRef.current = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         { maxZoom: 19 }
-      ).addTo(map);
-    } else if (tileStyle === "minimal") {
-      tileLayerRef.current = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-        { subdomains: "abcd", maxZoom: 20 }
       ).addTo(map);
     } else {
       tileLayerRef.current = L.tileLayer(
@@ -770,7 +768,6 @@ export default function MapView({
                 [
                   { id: "osm", label: t("map.layer_osm"), icon: "map" },
                   { id: "satellite", label: t("map.layer_satellite"), icon: "satellite_alt" },
-                  { id: "minimal", label: t("map.layer_minimal"), icon: "style" },
                 ] as const
               ).map((opt) => (
                 <button
