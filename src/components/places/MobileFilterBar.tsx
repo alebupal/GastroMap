@@ -1,6 +1,7 @@
 "use client";
 
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
+import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { useT } from "@/lib/i18n/client";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 
@@ -103,7 +104,7 @@ export function MobileFilterBar({
       </div>
 
       {/* Fila 2: Carrusel horizontal de píldoras rápidas */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
+      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 cursor-grab active:cursor-grabbing">
         <button
           type="button"
           onClick={() => {
@@ -253,10 +254,10 @@ export function MobileFilterBar({
             </button>
           );
         })}
-      </div>
+      </HorizontalScroll>
 
       {/* Fila 3: Tira compacta de accesos estrella (Filtros destacado, Cerca de mí y Al azar) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
+      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 cursor-grab active:cursor-grabbing">
         <button
           type="button"
           onClick={onToggleExtraFilters}
@@ -353,7 +354,7 @@ export function MobileFilterBar({
           </span>
           <span>{t("places.save_filter")}</span>
         </button>
-      </div>
+      </HorizontalScroll>
     </section>
   );
 }
