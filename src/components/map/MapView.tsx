@@ -526,8 +526,12 @@ export default function MapView({
     if (!container || container.offsetParent === null) return;
     map.invalidateSize();
 
-    // Solo reencuadrar la cámara cuando cambian los filtros o el conjunto de sitios, nunca al quitar foco
-    const boundsKey = `${isFiltered ? "1" : "0"}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ""}|${places.map((p) => p.id).join(",")}`;
+    // Solo reencuadrar la cámara cuando cambia el conjunto de sitios filtrados (independiente del orden) y no hay punto fijado manualmente
+    const sortedIdsKey = places
+      .map((p) => p.id)
+      .sort()
+      .join(",");
+    const boundsKey = `${isFiltered ? "1" : "0"}|${userLocation ? `${userLocation.latitude},${userLocation.longitude}` : ""}|${sortedIdsKey}`;
     const shouldUpdateBounds = boundsKey !== lastBoundsKeyRef.current;
 
     // Si NO hay filtros activos, centrar en España por defecto solo la primera vez
@@ -537,7 +541,7 @@ export default function MapView({
         hasInitializedBoundsRef.current = true;
       }
       lastBoundsKeyRef.current = boundsKey;
-    } else if (shouldUpdateBounds && !selectedPlaceId) {
+    } else if (shouldUpdateBounds && !selectedPlaceId && !customPoint) {
       lastBoundsKeyRef.current = boundsKey;
       // Si hay filtros activos (búsqueda, país, ciudad, categorías...), ajustar límites a los resultados
       const bounds: [number, number][] = [];
