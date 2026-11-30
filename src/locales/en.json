@@ -83,6 +83,9 @@
     "lock_map": "📜 Scroll list",
     "unlock_map": "🖐️ Pan map",
     "clear_filter": "Clear",
+    "search_this_area": "Search this area",
+    "clear_area_filter": "Clear area filter",
+    "area_filter_chip": "Map area",
     "search_occasions_placeholder": "Search category or plan (e.g. tapas, brunch, terrace...)",
     "row_mode": "↔ Row mode",
     "grid_mode": "⊞ Grid",
@@ -1129,6 +1132,7 @@
     "not_found_title": "This guide is not available",
     "not_found_desc": "The link may have expired or the author switched this list back to private.",
     "back_to_gastromap": "Go to GastroMap",
+    "edit_list_btn": "Edit list",
     "bulk_add_view_btn": "To list",
     "bulk_add_view_tooltip": "Add all {count} filtered places to a list",
     "bulk_modal_title": "Add places to a list",
@@ -1266,7 +1270,14 @@
     "personal_adding_hint": "Private space: only you can see this place (it won't be shared with any group).",
     "choose_adding_hint": "Choose whether to save this place in a shared friend group or in your private Personal Map.",
     "switcher_info_banner": "Each group is an independent shared map. Your Personal Map is 100% private.",
-    "join_group_explainer": "This is a shared GastroMap group: places and comments added inside «{group}» are visible to group members, separate from your private Personal Map."
+    "join_group_explainer": "This is a shared GastroMap group: places and comments added inside «{group}» are visible to group members, separate from your private Personal Map.",
+    "onboarding_group_title": "You are viewing the shared group «{space}»",
+    "onboarding_group_desc": "Everything you add or comment here is visible to group members. Switch to 🏠 My Personal Map at the top to save private places.",
+    "onboarding_personal_title": "You are in your private 🏠 Personal Map",
+    "onboarding_personal_desc": "Places here are visible only to you. You can create or join shared friend groups from the top switcher.",
+    "onboarding_all_title": "Combined view: 🌍 All my places",
+    "onboarding_all_desc": "You are viewing your Personal Map and all your groups together. Use the top switcher to focus on a single space.",
+    "onboarding_dismiss": "Got it"
   },
   "admin_groups": {
     "title": "Instance Groups",

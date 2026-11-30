@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.2.9] - 2026-11-30
+
+### 👋 Claridad de Grupos, Mapa y Guías Públicas
+- **Explicación Clara de Grupos vs Mapa Personal**: Añadidos textos contextuales en el formulario de alta (`/new`) indicando si el sitio será compartido con el grupo o privado, aviso informativo en el selector de espacio de la cabecera y **banner de bienvenida descartable** en el explorador para nuevos usuarios.
+- **Invitación de Grupo Enriquecida (`/groups/join/[token]`)**: Muestra el icono, la descripción del grupo, el recuento de miembros/sitios y la explicación de funcionamiento antes de unirse.
+- **Botón «🔍 Buscar en esta zona» en el Mapa**: Al mover o hacer zoom en el mapa, aparece una píldora flotante para filtrar los resultados al encuadre visible (con botón rápido para quitar el filtro de zona).
+- **Guía Pública a Ancho Completo y Acceso a Edición (`/guide/[slug]`)**: Igualado el ancho de la vista de guía pública al resto de la aplicación (`max-w-[1720px]`) y añadido el botón **«Editar lista»** (`/?openLists=1`) cuando el autor o un administrador la visita con sesión iniciada.
+
 ## [0.2.8] - 2026-11-28
 
 ### 🔖 Autolistas Dinámicas y Tabla de Administración de Listas

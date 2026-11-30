@@ -83,6 +83,9 @@
     "lock_map": "📜 Deslizar lista",
     "unlock_map": "🖐️ Mover mapa",
     "clear_filter": "Limpiar",
+    "search_this_area": "Buscar en esta zona",
+    "clear_area_filter": "Quitar filtro de zona",
+    "area_filter_chip": "Zona del mapa",
     "search_occasions_placeholder": "Buscar categoría o plan (ej. tapear, brunch, terraza...)",
     "row_mode": "↔ Modo fila",
     "grid_mode": "⊞ Cuadrícula",
@@ -1129,6 +1132,7 @@
     "not_found_title": "Esta guía no está disponible",
     "not_found_desc": "El enlace puede haber caducado o su autor ha vuelto a poner la lista en modo privado.",
     "back_to_gastromap": "Ir a GastroMap",
+    "edit_list_btn": "Editar lista",
     "bulk_add_view_btn": "A lista",
     "bulk_add_view_tooltip": "Añadir los {count} sitios filtrados a una lista",
     "bulk_modal_title": "Añadir sitios a una lista",
@@ -1266,7 +1270,14 @@
     "personal_adding_hint": "Espacio privado: este sitio solo lo verás tú (no se comparte con ningún grupo).",
     "choose_adding_hint": "Elige si quieres guardarlo en un grupo compartido con amigos o en tu Mapa Personal privado.",
     "switcher_info_banner": "Cada grupo es un mapa compartido independiente. Tu Mapa Personal es 100 % privado.",
-    "join_group_explainer": "Es un grupo compartido de GastroMap: los sitios y comentarios que añadas dentro de «{group}» serán visibles para sus miembros, aparte de tu Mapa Personal privado."
+    "join_group_explainer": "Es un grupo compartido de GastroMap: los sitios y comentarios que añadas dentro de «{group}» serán visibles para sus miembros, aparte de tu Mapa Personal privado.",
+    "onboarding_group_title": "Estás viendo el grupo compartido «{space}»",
+    "onboarding_group_desc": "Todo lo que añadas o comentes aquí lo verán los miembros de este grupo. Para guardar sitios solo para ti, cambia arriba a 🏠 Mi Mapa Personal.",
+    "onboarding_personal_title": "Estás en tu 🏠 Mapa Personal privado",
+    "onboarding_personal_desc": "Los sitios de este mapa son solo tuyos. Puedes crear o unirte a grupos compartidos desde el selector de arriba.",
+    "onboarding_all_title": "Vista combinada: 🌍 Todos mis sitios",
+    "onboarding_all_desc": "Aquí ves juntos tu Mapa Personal y todos tus grupos. Usa el selector de arriba para entrar en un espacio concreto.",
+    "onboarding_dismiss": "Entendido"
   },
   "admin_groups": {
     "title": "Grupos de la Instancia",

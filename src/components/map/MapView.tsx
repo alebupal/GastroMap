@@ -29,6 +29,9 @@ interface MapViewProps {
   occasionMap?: Record<string, { name: string; icon: string }>;
   className?: string;
   isFiltered?: boolean;
+  onSearchInBounds?: (bounds: { north: number; south: number; east: number; west: number }) => void;
+  hasBoundsFilter?: boolean;
+  onClearBoundsFilter?: () => void;
 }
 
 const SPAIN_CENTER: [number, number] = [40.4168, -3.7038];
@@ -107,6 +110,9 @@ export default function MapView({
   occasionMap = {},
   className = "w-full h-[60vh] sm:h-[500px]",
   isFiltered = false,
+  onSearchInBounds,
+  hasBoundsFilter = false,
+  onClearBoundsFilter,
 }: MapViewProps) {
   const { t } = useT();
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -119,6 +125,8 @@ export default function MapView({
   const lastCenteredIdRef = useRef<string | null>(null);
   const lastBoundsKeyRef = useRef<string>("");
   const onSelectPlaceRef = useRef(onSelectPlace);
+  const isProgrammaticMoveRef = useRef(true);
+  const [mapMovedByUser, setMapMovedByUser] = useState(false);
 
   useEffect(() => {
     onSelectPlaceRef.current = onSelectPlace;
@@ -169,6 +177,18 @@ export default function MapView({
       map.closePopup();
       onSelectPlaceRef.current?.(null);
     });
+
+    const handleUserMove = () => {
+      if (!isProgrammaticMoveRef.current) {
+        setMapMovedByUser(true);
+      }
+    };
+    map.on("dragend", handleUserMove);
+    map.on("zoomend", handleUserMove);
+
+    setTimeout(() => {
+      isProgrammaticMoveRef.current = false;
+    }, 350);
 
     // Observador para redimensionamientos del contenedor (ej. cambio pestaña móvil o resize)
     const resizeObserver = new ResizeObserver(() => {
@@ -443,11 +463,15 @@ export default function MapView({
       });
 
       if (bounds.length > 0) {
+        isProgrammaticMoveRef.current = true;
         if (bounds.length === 1) {
           map.setView(bounds[0], 15);
         } else {
           map.fitBounds(L.latLngBounds(bounds), { padding: [40, 40], maxZoom: 16 });
         }
+        setTimeout(() => {
+          isProgrammaticMoveRef.current = false;
+        }, 350);
       }
     }
 
@@ -541,6 +565,47 @@ export default function MapView({
           </div>
         );
       })()}
+      {/* Botón flotante «Buscar en esta zona» / «Quitar filtro de zona» */}
+      {onSearchInBounds && (mapMovedByUser || hasBoundsFilter) && (
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5">
+          {mapMovedByUser && (
+            <button
+              type="button"
+              onClick={() => {
+                const map = mapInstanceRef.current;
+                if (!map) return;
+                const b = map.getBounds();
+                setMapMovedByUser(false);
+                onSearchInBounds({
+                  north: b.getNorth(),
+                  south: b.getSouth(),
+                  east: b.getEast(),
+                  west: b.getWest(),
+                });
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200/90 dark:border-slate-700 shadow-lg text-xs font-extrabold transition active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[15px] text-orange-600 leading-none">
+                search
+              </span>
+              <span>{t("places.search_this_area")}</span>
+            </button>
+          )}
+          {hasBoundsFilter && onClearBoundsFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setMapMovedByUser(false);
+                onClearBoundsFilter();
+              }}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-slate-900/90 dark:bg-white/95 text-white dark:text-slate-900 shadow-lg text-xs font-bold transition active:scale-95 cursor-pointer whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-[14px] leading-none">close</span>
+              <span>{t("places.clear_area_filter")}</span>
+            </button>
+          )}
+        </div>
+      )}
       {/* Botón flotante móvil para alternar entre interactuar con el mapa o hacer scroll vertical */}
       <div className="absolute top-3 right-3 z-30 lg:hidden">
         <button

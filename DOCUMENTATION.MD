@@ -119,7 +119,7 @@ When launching on a clean database:
 - **Synced Interactive Map**:
   - Floating top-right badge displaying live count and a subtle radar pulse ring on the selected pin.
   - Default **«Scroll list»** mode on mobile for smooth scrolling without getting trapped inside the map.
-  - Fully localized map popups matching the place card aesthetic.
+  - **«🔍 Search this area»** floating button when panning or zooming the map to filter the list to the visible viewport.
 - **Micro-Interactions, View Transitions & Modern Pagination**:
   - Smooth Light/Dark switching via the **View Transitions API**, sliding pill indicators on segmented controls, animated KPI counters, growing progress bars, shimmer skeletons, and circular pagination with custom dropdown selectors (`CustomSelect`), all respecting `prefers-reduced-motion`.
 

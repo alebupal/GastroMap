@@ -119,7 +119,7 @@ Al acceder por primera vez a una instancia limpia:
 - **Mapa Interactivo Sincronizado**:
   - Insignia flotante superior derecha con recuento local en tiempo real y pulso radar en el pin seleccionado.
   - Modo **«Deslizar lista»** activado por defecto en móvil para hacer scroll sin quedar atrapado dentro del mapa.
-  - Ventanas emergentes (popups) de mapa traducidas y con diseño unificado con las tarjetas.
+  - Botón **«🔍 Buscar en esta zona»** sobre el mapa al mover o hacer zoom para filtrar la lista únicamente por el área visible.
 - **Micro-interacciones, View Transitions y Paginación Moderna**:
   - Transición suave de tema Claro/Oscuro vía **View Transitions API**, píldora deslizante en selectores segmentados, contadores animados en KPIs, barras crecientes, skeletons *shimmer* y botones de paginación circulares con selectores desplegables personalizados (`CustomSelect`). Todo respetando `prefers-reduced-motion`.
 

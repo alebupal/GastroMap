@@ -56,6 +56,7 @@ interface PlacesExplorerProps {
   initialSavedFilters?: SavedFilterItem[];
   communityUsers?: CommunityUserSummary[];
   workspaceMode?: "group" | "personal" | "all";
+  activeSpaceName?: string | null;
   isSpaceAdmin?: boolean;
   availableSpaces?: CopyTargetSpaceOption[];
 }
@@ -93,6 +94,7 @@ export function PlacesExplorer({
   initialSavedFilters = [],
   communityUsers = [],
   workspaceMode = "group",
+  activeSpaceName = null,
   isSpaceAdmin = false,
   availableSpaces = [],
 }: PlacesExplorerProps) {
@@ -116,6 +118,33 @@ export function PlacesExplorer({
   const [textSearch, setTextSearch] = useState<string>("");
   const deferredTextSearch = useDeferredValue(textSearch);
   const [showExtraFilters, setShowExtraFilters] = useState(false);
+  const [mapBoundsFilter, setMapBoundsFilter] = useState<{
+    north: number;
+    south: number;
+    east: number;
+    west: number;
+  } | null>(null);
+  const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      if (localStorage.getItem("gastromap_onboarding_dismissed") !== "1") {
+        setShowOnboardingBanner(true);
+      }
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, []);
+
+  function handleDismissOnboarding() {
+    setShowOnboardingBanner(false);
+    try {
+      localStorage.setItem("gastromap_onboarding_dismissed", "1");
+    } catch {
+      // Silencioso
+    }
+  }
 
   const handlePersonalUpdate = useCallback(
     (
@@ -612,6 +641,7 @@ export function PlacesExplorer({
     setTextSearch("");
     setUserLocation(null);
     setRadiusKm(null);
+    setMapBoundsFilter(null);
     setOccasionSearchQuery("");
     setTagSearchQuery("");
   }
@@ -812,6 +842,19 @@ export function PlacesExplorer({
       );
     }
 
+    // 5b. Filtro por área visible del mapa («Buscar en esta zona»)
+    if (mapBoundsFilter) {
+      result = result.filter(
+        (p) =>
+          p.latitude != null &&
+          p.longitude != null &&
+          p.latitude <= mapBoundsFilter.north &&
+          p.latitude >= mapBoundsFilter.south &&
+          p.longitude <= mapBoundsFilter.east &&
+          p.longitude >= mapBoundsFilter.west
+      );
+    }
+
     // 6. Filtro por Espacio (solo aplicable en vista combinada «Todos mis sitios»)
     if (workspaceMode === "all" && selectedSpaceFilterIds.length > 0) {
       result = result.filter((p) => {
@@ -967,6 +1010,7 @@ export function PlacesExplorer({
     currentUserId,
     userLocation,
     radiusKm,
+    mapBoundsFilter,
     sortBy,
     tasteProfile,
   ]);
@@ -1158,6 +1202,7 @@ export function PlacesExplorer({
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (userLocation ? 1 : 0) +
+    (mapBoundsFilter ? 1 : 0) +
     (textSearch.trim() ? 1 : 0);
 
   const otherCommunityUsers = useMemo(
@@ -1184,6 +1229,38 @@ export function PlacesExplorer({
     <div className="w-full space-y-4">
       {/* Banner de modo offline y sincronización de cola IndexedDB */}
       <OfflineSyncBanner />
+
+      {/* Banner de bienvenida descartable (explica qué es un grupo compartido vs Mapa Personal) */}
+      {showOnboardingBanner && (
+        <div className="p-3 sm:px-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 flex items-start sm:items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="text-lg leading-none shrink-0 mt-0.5">👋</span>
+            <div className="min-w-0">
+              <p className="font-extrabold text-slate-900 dark:text-slate-100">
+                {workspaceMode === "group" && activeSpaceName
+                  ? t("spaces.onboarding_group_title", { space: activeSpaceName })
+                  : workspaceMode === "personal"
+                  ? t("spaces.onboarding_personal_title")
+                  : t("spaces.onboarding_all_title")}
+              </p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
+                {workspaceMode === "group" && activeSpaceName
+                  ? t("spaces.onboarding_group_desc")
+                  : workspaceMode === "personal"
+                  ? t("spaces.onboarding_personal_desc")
+                  : t("spaces.onboarding_all_desc")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleDismissOnboarding}
+            className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+          >
+            {t("spaces.onboarding_dismiss")}
+          </button>
+        </div>
+      )}
 
       {/* =========================================================================
           0. CABECERA MÓVIL STITCH (Componente modular MobileFilterBar)
@@ -2604,6 +2681,15 @@ export function PlacesExplorer({
                 radiusKm={radiusKm}
                 occasionMap={occasionMap}
                 isFiltered={isFiltered}
+                onSearchInBounds={(b) => {
+                  setMapBoundsFilter(b);
+                  setCurrentPage(1);
+                }}
+                hasBoundsFilter={Boolean(mapBoundsFilter)}
+                onClearBoundsFilter={() => {
+                  setMapBoundsFilter(null);
+                  setCurrentPage(1);
+                }}
                 className="w-full h-[44vh] min-h-[300px] sm:h-[460px] lg:h-[calc(100vh-12rem)] lg:min-h-[380px]"
               />
             </div>

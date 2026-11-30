@@ -123,8 +123,21 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
     }
   }
 
-  // Escuchar eventos de la barra inferior móvil (Estadísticas y Menú)
+  // Escuchar eventos de la barra inferior móvil (Estadísticas y Menú) y ?openLists=1
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("openLists") === "1") {
+        setIsListsOpen(true);
+        params.delete("openLists");
+        const qs = params.toString();
+        window.history.replaceState(
+          null,
+          "",
+          qs ? `${window.location.pathname}?${qs}` : window.location.pathname
+        );
+      }
+    }
     function handleOpenStats() {
       setIsStatsOpen(true);
     }
