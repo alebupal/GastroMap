@@ -1035,8 +1035,11 @@ export async function revokeGroupInviteAction(
 export async function getGroupInviteInfoAction(token: string): Promise<{
   success?: boolean;
   groupName?: string;
+  groupDescription?: string | null;
   groupIcon?: string;
   ownerName?: string;
+  membersCount?: number;
+  placesCount?: number;
   isExpired?: boolean;
   isAlreadyMember?: boolean;
   error?: string;
@@ -1049,6 +1052,7 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
       groupId: groupInvitations.groupId,
       expiresAt: groupInvitations.expiresAt,
       groupName: sharingGroups.name,
+      groupDescription: sharingGroups.description,
       groupIcon: sharingGroups.icon,
       ownerUserId: sharingGroups.ownerUserId,
       ownerName: users.name,
@@ -1064,6 +1068,17 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
   }
 
   const isExpired = new Date(invite.expiresAt).getTime() < Date.now();
+
+  const [[membersCountRow], [placesCountRow]] = await Promise.all([
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(sharingGroupMembers)
+      .where(eq(sharingGroupMembers.groupId, invite.groupId)),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(places)
+      .where(and(eq(places.groupId, invite.groupId), isNull(places.deletedAt))),
+  ]);
 
   let isAlreadyMember = false;
   if (currentUser) {
@@ -1083,8 +1098,11 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
   return {
     success: true,
     groupName: invite.groupName,
+    groupDescription: invite.groupDescription,
     groupIcon: invite.groupIcon || "🍻",
     ownerName: invite.ownerName,
+    membersCount: membersCountRow?.count ?? 0,
+    placesCount: placesCountRow?.count ?? 0,
     isExpired,
     isAlreadyMember,
   };

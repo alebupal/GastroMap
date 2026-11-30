@@ -119,9 +119,13 @@ When launching on a clean database:
 - **Synced Interactive Map**:
   - Floating top-right badge displaying live count and a subtle radar pulse ring on the selected pin.
   - Default **«Scroll list»** mode on mobile for smooth scrolling without getting trapped inside the map.
-  - Fully localized map popups matching the place card aesthetic.
+  - **«🔍 Search this area»** floating button when panning or zooming the map to filter the list to the visible viewport.
+  - **Map toolbar**: Layer switcher (**Streets** and **Satellite**), **«Pin point»** anywhere on the map for radius search without GPS, **«Fit all»** / **«My location»** buttons, color legend, and **Fullscreen** mode.
 - **Micro-Interactions, View Transitions & Modern Pagination**:
   - Smooth Light/Dark switching via the **View Transitions API**, sliding pill indicators on segmented controls, animated KPI counters, growing progress bars, shimmer skeletons, and circular pagination with custom dropdown selectors (`CustomSelect`), all respecting `prefers-reduced-motion`.
+- **Contextual Help & «❓ How it works» Quick Guide**:
+  - Header `?` button (and mobile menu option) opening a 4-card visual summary covering **Spaces**, **Deciding where to go**, **Map tools**, and **Lists & Guides**.
+  - Interactive `?` tooltips on key controls (*«✨ For you»*, *«Dining with friends»*, and *My lists*), a guided empty state when a space has zero places, and a mobile share-target tip in `/new`.
 
 ### 📱 Optimized Mobile Experience (Stitch Design)
 - **Compact Header + Fixed Bottom Navigation (`MobileBottomNav`)**: Thumb-friendly navigation (`Explore`, `Add`, `Stats`, `Menu`), top search trigger for the command palette, and floating **`Add place` FAB**.

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicGuideBySlug } from "@/lib/actions/lists";
+import { getCurrentUser } from "@/lib/auth";
 import { PublicGuideView } from "@/components/places/PublicGuideView";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { getT } from "@/lib/i18n/server";
@@ -37,7 +38,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function PublicGuidePage({ params }: PageProps) {
   const { slug } = await params;
-  const guide = await getPublicGuideBySlug(slug);
+  const [guide, currentUser] = await Promise.all([getPublicGuideBySlug(slug), getCurrentUser()]);
 
   if (!guide) {
     const t = await getT();
@@ -70,5 +71,9 @@ export default async function PublicGuidePage({ params }: PageProps) {
     );
   }
 
-  return <PublicGuideView guide={guide} />;
+  const canEdit = Boolean(
+    currentUser && (guide.ownerId === currentUser.id || currentUser.role === "admin")
+  );
+
+  return <PublicGuideView guide={guide} canEdit={canEdit} />;
 }

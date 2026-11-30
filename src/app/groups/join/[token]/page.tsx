@@ -70,12 +70,38 @@ export default async function JoinGroupPage({ params }: JoinGroupPageProps) {
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2">
           {t("groups.join_invited_by", { owner: info.ownerName || "" })}
         </p>
-        <div className="my-5 p-4 rounded-2xl bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-900/50">
-          <h2 className="text-xl font-extrabold text-orange-700 dark:text-orange-300">
-            &laquo;{info.groupName}&raquo;
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Podrás ver y compartir recomendaciones gastronómicas privadas con este grupo.
+        <div className="my-5 p-4 rounded-2xl bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-900/50 space-y-2">
+          <div className="flex items-center justify-center gap-2">
+            {info.groupIcon && <span className="text-2xl leading-none">{info.groupIcon}</span>}
+            <h2 className="text-xl font-extrabold text-orange-700 dark:text-orange-300">
+              &laquo;{info.groupName}&raquo;
+            </h2>
+          </div>
+          {info.groupDescription && (
+            <p className="text-xs font-medium text-slate-700 dark:text-slate-200 italic">
+              {info.groupDescription}
+            </p>
+          )}
+          <div className="flex items-center justify-center gap-2 flex-wrap pt-0.5">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-orange-800/60 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              <span className="material-symbols-outlined text-[13px] text-orange-600 leading-none">
+                group
+              </span>
+              <span>
+                {info.membersCount ?? 0} {t("spaces.members_count")}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-orange-200/70 dark:border-orange-800/60 text-[11px] font-bold text-slate-700 dark:text-slate-200">
+              <span className="material-symbols-outlined text-[13px] text-orange-600 leading-none">
+                restaurant
+              </span>
+              <span>
+                {info.placesCount ?? 0} {t("spaces.places_count")}
+              </span>
+            </span>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300 pt-1 leading-relaxed">
+            {t("spaces.join_group_explainer", { group: info.groupName || "" })}
           </p>
         </div>
 

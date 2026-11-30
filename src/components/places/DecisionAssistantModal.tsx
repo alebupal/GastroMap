@@ -6,6 +6,7 @@ import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { MultiSearchableSelect, type MultiSelectOption } from "@/components/ui/MultiSearchableSelect";
 import { CustomSelect } from "@/components/ui/CustomSelect";
+import { HelpTip } from "@/components/ui/HelpTip";
 import { normalizeSearchText } from "@/lib/search";
 
 interface DecisionAssistantModalProps {
@@ -552,12 +553,15 @@ export function DecisionAssistantModal({
           {friendOptions.length > 0 && onSelectFriends && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
-                    diversity_3
-                  </span>
-                  <span>{t("friends_filter.title")}</span>
-                </label>
+                <div className="flex items-center gap-1.5">
+                  <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                      diversity_3
+                    </span>
+                    <span>{t("friends_filter.title")}</span>
+                  </label>
+                  <HelpTip text={t("help.tip_friends_filter")} align="left" position="top" />
+                </div>
                 {selectedFriendIds.length > 0 && (
                   <button
                     type="button"

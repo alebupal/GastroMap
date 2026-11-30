@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.9] - 2026-11-30
+
+### 👋 Group Onboarding, Map Area Search & Public Guides
+- **Clear Group vs Personal Map Context**: Added contextual explanations in the place creation banner (`/new`), space switcher header popover, and a **dismissible onboarding welcome banner** in the explorer for first-time visitors.
+- **Rich Group Invite Page (`/groups/join/[token]`)**: Displays group icon, description, current member/place counts, and how shared groups work before joining.
+- **«🔍 Search this area» Map Filter**: Panning or zooming the map surfaces a floating button to filter results to the visible map bounds (with a one-tap clear action).
+- **Advanced Map Tools (`MapView`)**: Added layer switcher (**Streets** and **Satellite** *Esri*), **«Pin point»** anywhere on the map to filter/sort by radius (`500 m` to `5 km`) without GPS, **«Fit all»** / **«My location»** shortcuts, color **legend**, and **Fullscreen** mode.
+- **Full-Width Public Guides & Quick Edit (`/guide/[slug]`)**: Matched public guide container width (`max-w-[1720px]`) to the rest of the app and added an **«Edit list»** shortcut (`/?openLists=1`) for signed-in guide owners and admins.
+- **Contextual Help & «❓ How it works» Quick Guide**: Added a `?` button in the header (and mobile menu) opening a 4-card visual guide (*Spaces*, *Deciding where to go*, *Map tools*, and *Lists & Guides*), interactive `<HelpTip />` tooltips next to *«✨ For you»*, *«Dining with friends»*, and *My lists*, clearer *My note* (private) vs *Comments* (group) tooltips, a guided empty state when a space has 0 places, and a mobile share-target tip in `/new`.
+- **Scroll, Map & UI Cleanup Fixes**: Fixed blank map state after using *Pin point* (static `className` on `MapView` + stable `boundsKey`), enabled mouse-wheel scrolling in narrow desktop windows (`overflow-x-clip` and synced `scrollWheelZoom`) plus mouse drag-to-scroll on `MobileFilterBar` carousels, migrated theme/SW bootstrap script in `layout.tsx` to `next/script` (`beforeInteractive`), and removed dead inline filter panel code.
+
 ## [0.2.8] - 2026-11-28
 
 ### 🔖 Auto-Updating Smart Lists & Table Place Manager

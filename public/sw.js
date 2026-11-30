@@ -64,7 +64,8 @@ self.addEventListener("fetch", (event) => {
     host === "tile.openstreetmap.org" ||
     host.endsWith(".tile.openstreetmap.org") ||
     host === "basemaps.cartocdn.com" ||
-    host.endsWith(".basemaps.cartocdn.com");
+    host.endsWith(".basemaps.cartocdn.com") ||
+    host === "server.arcgisonline.com";
 
   if (isTileHost || url.pathname.includes("/tile/")) {
     event.respondWith(

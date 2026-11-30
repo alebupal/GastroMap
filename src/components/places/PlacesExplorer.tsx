@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { PlaceCard } from "./PlaceCard";
 import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
@@ -25,6 +26,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { MobileBottomNav, MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { MobileFilterBar } from "./MobileFilterBar";
 import { useToast } from "@/components/ui/Toast";
+import { HelpTip } from "@/components/ui/HelpTip";
 import { copyText } from "@/lib/clipboard";
 
 const RandomPickerModal = dynamic(() =>
@@ -56,6 +58,7 @@ interface PlacesExplorerProps {
   initialSavedFilters?: SavedFilterItem[];
   communityUsers?: CommunityUserSummary[];
   workspaceMode?: "group" | "personal" | "all";
+  activeSpaceName?: string | null;
   isSpaceAdmin?: boolean;
   availableSpaces?: CopyTargetSpaceOption[];
 }
@@ -93,6 +96,7 @@ export function PlacesExplorer({
   initialSavedFilters = [],
   communityUsers = [],
   workspaceMode = "group",
+  activeSpaceName = null,
   isSpaceAdmin = false,
   availableSpaces = [],
 }: PlacesExplorerProps) {
@@ -115,7 +119,37 @@ export function PlacesExplorer({
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [textSearch, setTextSearch] = useState<string>("");
   const deferredTextSearch = useDeferredValue(textSearch);
-  const [showExtraFilters, setShowExtraFilters] = useState(false);
+  const [mapBoundsFilter, setMapBoundsFilter] = useState<{
+    north: number;
+    south: number;
+    east: number;
+    west: number;
+  } | null>(null);
+  const [customMapPoint, setCustomMapPoint] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      if (localStorage.getItem("gastromap_onboarding_dismissed") !== "1") {
+        setShowOnboardingBanner(true);
+      }
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, []);
+
+  function handleDismissOnboarding() {
+    setShowOnboardingBanner(false);
+    try {
+      localStorage.setItem("gastromap_onboarding_dismissed", "1");
+    } catch {
+      // Silencioso
+    }
+  }
 
   const handlePersonalUpdate = useCallback(
     (
@@ -475,15 +509,6 @@ export function PlacesExplorer({
   const tasteProfile = useMemo(() => buildTasteProfile(placesData), [placesData]);
   const tasteSummary = useMemo(() => getTasteSummary(tasteProfile), [tasteProfile]);
 
-  // Estados de vista adaptativa para evitar problemas de espacio con muchas categorías o tags
-  const [isOccasionsWrapped, setIsOccasionsWrapped] = useState(false);
-  const [isOccasionSearchOpen, setIsOccasionSearchOpen] = useState(false);
-  const [occasionSearchQuery, setOccasionSearchQuery] = useState("");
-  const [visibleOccasionsCount, setVisibleOccasionsCount] = useState(12);
-  const [isTagsExpanded, setIsTagsExpanded] = useState(false);
-  const [tagSearchQuery, setTagSearchQuery] = useState("");
-  const [visibleTagsCount, setVisibleTagsCount] = useState(24);
-
   // Filtros guardados personales
   const [savedFilters, setSavedFilters] = useState<SavedFilterItem[]>(initialSavedFilters);
   const [isSaveFilterOpen, setIsSaveFilterOpen] = useState(false);
@@ -612,8 +637,8 @@ export function PlacesExplorer({
     setTextSearch("");
     setUserLocation(null);
     setRadiusKm(null);
-    setOccasionSearchQuery("");
-    setTagSearchQuery("");
+    setMapBoundsFilter(null);
+    setCustomMapPoint(null);
   }
 
   // Lista única de países y ciudades filtradas con contadores (priorizando columna country real)
@@ -732,17 +757,18 @@ export function PlacesExplorer({
 
   // Filtrado y cálculo de distancias
   const filteredPlaces = useMemo(() => {
+    const refPoint = customMapPoint || userLocation;
     let result = placesData.map((place) => {
       let distanceMeters = place.distanceMeters ?? null;
 
       if (
-        userLocation &&
+        refPoint &&
         place.latitude != null &&
         place.longitude != null
       ) {
         distanceMeters = calculateDistanceMeters(
-          userLocation.latitude,
-          userLocation.longitude,
+          refPoint.latitude,
+          refPoint.longitude,
           place.latitude,
           place.longitude
         );
@@ -804,11 +830,24 @@ export function PlacesExplorer({
       );
     }
 
-    // 5. Filtro por Radio en Km
-    if (userLocation && radiusKm && radiusKm > 0) {
+    // 5. Filtro por Radio en Km (GPS o punto fijado en mapa)
+    if (refPoint && radiusKm && radiusKm > 0) {
       const radiusMeters = radiusKm * 1000;
       result = result.filter(
         (p) => p.distanceMeters != null && p.distanceMeters <= radiusMeters
+      );
+    }
+
+    // 5b. Filtro por área visible del mapa («Buscar en esta zona»)
+    if (mapBoundsFilter) {
+      result = result.filter(
+        (p) =>
+          p.latitude != null &&
+          p.longitude != null &&
+          p.latitude <= mapBoundsFilter.north &&
+          p.latitude >= mapBoundsFilter.south &&
+          p.longitude <= mapBoundsFilter.east &&
+          p.longitude >= mapBoundsFilter.west
       );
     }
 
@@ -966,7 +1005,9 @@ export function PlacesExplorer({
     includeMeWithFriends,
     currentUserId,
     userLocation,
+    customMapPoint,
     radiusKm,
+    mapBoundsFilter,
     sortBy,
     tasteProfile,
   ]);
@@ -1108,16 +1149,6 @@ export function PlacesExplorer({
     );
   }, [occasionsList]);
 
-  // Filtrado de categorías por texto de búsqueda
-  const filteredOccasions = useMemo(() => {
-    const q = normalizeSearchText(occasionSearchQuery);
-    if (!q) return sortedOccasions;
-    return sortedOccasions.filter(
-      (occ) =>
-        normalizeSearchText(occ.name).includes(q) || normalizeSearchText(occ.id).includes(q)
-    );
-  }, [sortedOccasions, occasionSearchQuery]);
-
   // Etiquetas ordenadas por frecuencia de uso (las más usadas primero)
   const sortedTags = useMemo(() => {
     return [...tagsList].sort(
@@ -1126,26 +1157,6 @@ export function PlacesExplorer({
   }, [tagsList]);
 
   const availableTagNames = useMemo(() => tagsList.map((t) => t.name), [tagsList]);
-
-  // Filtrado de etiquetas por texto de búsqueda
-  const filteredTags = useMemo(() => {
-    const q = normalizeSearchText(tagSearchQuery);
-    if (!q) return sortedTags;
-    return sortedTags.filter((t) => normalizeSearchText(t.name).includes(q));
-  }, [sortedTags, tagSearchQuery]);
-
-  // Etiquetas mostradas por defecto (las más usadas, priorizando las que tienen locales)
-  const defaultTags = useMemo(() => {
-    const top = sortedTags.filter((t) => (t.placesCount || 0) > 0).slice(0, 18);
-    // Asegurar que las etiquetas actualmente seleccionadas estén siempre visibles al principio
-    selectedTags.forEach((st) => {
-      if (!top.some((t) => t.id === st)) {
-        const current = sortedTags.find((t) => t.id === st);
-        if (current) top.unshift(current);
-      }
-    });
-    return top.length > 0 ? top : sortedTags.slice(0, 14);
-  }, [sortedTags, selectedTags]);
 
   const activeFiltersCount =
     selectedOccasions.length +
@@ -1158,6 +1169,8 @@ export function PlacesExplorer({
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (userLocation ? 1 : 0) +
+    (customMapPoint ? 1 : 0) +
+    (mapBoundsFilter ? 1 : 0) +
     (textSearch.trim() ? 1 : 0);
 
   const otherCommunityUsers = useMemo(
@@ -1184,6 +1197,38 @@ export function PlacesExplorer({
     <div className="w-full space-y-4">
       {/* Banner de modo offline y sincronización de cola IndexedDB */}
       <OfflineSyncBanner />
+
+      {/* Banner de bienvenida descartable (explica qué es un grupo compartido vs Mapa Personal) */}
+      {showOnboardingBanner && (
+        <div className="p-3 sm:px-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 flex items-start sm:items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <span className="text-lg leading-none shrink-0 mt-0.5">👋</span>
+            <div className="min-w-0">
+              <p className="font-extrabold text-slate-900 dark:text-slate-100">
+                {workspaceMode === "group" && activeSpaceName
+                  ? t("spaces.onboarding_group_title", { space: activeSpaceName })
+                  : workspaceMode === "personal"
+                  ? t("spaces.onboarding_personal_title")
+                  : t("spaces.onboarding_all_title")}
+              </p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
+                {workspaceMode === "group" && activeSpaceName
+                  ? t("spaces.onboarding_group_desc")
+                  : workspaceMode === "personal"
+                  ? t("spaces.onboarding_personal_desc")
+                  : t("spaces.onboarding_all_desc")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleDismissOnboarding}
+            className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+          >
+            {t("spaces.onboarding_dismiss")}
+          </button>
+        </div>
+      )}
 
       {/* =========================================================================
           0. CABECERA MÓVIL STITCH (Componente modular MobileFilterBar)
@@ -1827,764 +1872,6 @@ export function PlacesExplorer({
         </div>
       </section>
 
-      {/* Panel desplegable de Filtros Avanzados (en escritorio; en móvil se usa el modal unificado) */}
-      {showExtraFilters && (
-        <div className="hidden lg:block space-y-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 shadow-xs gm-panel-reveal">
-          {/* Cabecera del panel de filtros en móvil */}
-          <div className="lg:hidden flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center">
-                <span className="material-symbols-outlined text-base leading-none">tune</span>
-              </span>
-              <div>
-                <h3 className="text-xs font-extrabold text-slate-900 dark:text-slate-100 leading-tight">
-                  {t("places.more_filters").replace(/^\+\s*/, "")}
-                </h3>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">
-                  {filteredPlaces.length}{" "}
-                  {filteredPlaces.length === 1
-                    ? t("places.locale_single")
-                    : t("places.locales_count")}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {activeFiltersCount > 0 && (
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[11px] font-bold cursor-pointer"
-                >
-                  {t("places.clear_filter")} ({activeFiltersCount})
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowExtraFilters(false)}
-                aria-label={t("common.close")}
-                className="w-7 h-7 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-500 dark:text-slate-300 flex items-center justify-center cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-base leading-none">close</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Secciones estructuradas exclusivas de móvil: Ubicación, Presupuesto y Grupos */}
-          <div className="lg:hidden space-y-3.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-            {/* 1. Ubicación (Países, Ciudades y Pueblos buscables y multiselección en móvil) */}
-            {(allCountries.length > 0 || availableCities.length > 0) && (
-              <div className="space-y-2">
-                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
-                  {t("places.country_filter")} / {t("places.city_filter")}
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {allCountries.length > 0 && (
-                    <MultiSearchableSelect
-                      fullWidth
-                      values={selectedCountries}
-                      onChange={(vals) => {
-                        setSelectedCountries(vals);
-                        setSelectedCities([]);
-                        setSelectedTowns([]);
-                        setCurrentPage(1);
-                      }}
-                      options={countryOptions}
-                      placeholder={`${t("places.all_countries")} (${allCountries.length})`}
-                      clearLabel={t("places.clear_filter")}
-                      searchPlaceholder={t("location.country_placeholder")}
-                      icon={
-                        <span className="material-symbols-outlined text-[16px] leading-none">
-                          public
-                        </span>
-                      }
-                    />
-                  )}
-
-                  {availableCities.length > 0 && (
-                    <MultiSearchableSelect
-                      fullWidth
-                      values={selectedCities}
-                      onChange={(vals) => {
-                        setSelectedCities(vals);
-                        setSelectedTowns([]);
-                        setCurrentPage(1);
-                      }}
-                      options={cityOptions}
-                      placeholder={`${t("places.all_cities")} (${availableCities.length})`}
-                      clearLabel={t("places.clear_filter")}
-                      searchPlaceholder={t("location.city_placeholder")}
-                      icon={
-                        <span className="material-symbols-outlined text-[16px] leading-none">
-                          location_city
-                        </span>
-                      }
-                    />
-                  )}
-                </div>
-
-                {/* Pueblos / Municipios buscables y multiselección en móvil */}
-                {selectedCities.length > 0 && availableTowns.length > 1 && (
-                  <div className="gm-panel-reveal">
-                    <MultiSearchableSelect
-                      fullWidth
-                      values={selectedTowns}
-                      onChange={(vals) => {
-                        setSelectedTowns(vals);
-                        setCurrentPage(1);
-                      }}
-                      options={townOptions}
-                      placeholder={`${t("places.towns_filter")} (${availableTowns.length})`}
-                      clearLabel={t("places.clear_filter")}
-                      searchPlaceholder={t("places.search_towns_placeholder")}
-                      icon={
-                        <span className="material-symbols-outlined text-[16px] leading-none">
-                          holiday_village
-                        </span>
-                      }
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* 2. Presupuesto (4 columnas exactas) */}
-            <div className="space-y-1.5">
-              <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
-                {t("form.price_label")}
-              </span>
-              <div className="grid grid-cols-4 gap-1.5">
-                {[
-                  { val: "€", label: "< 20 €" },
-                  { val: "€€", label: "20-30 €" },
-                  { val: "€€€", label: "30-40 €" },
-                  { val: "€€€€", label: "> 40 €" },
-                ].map((pr) => {
-                  const active = selectedPrices.includes(pr.val);
-                  return (
-                    <button
-                      key={pr.val}
-                      type="button"
-                      onClick={() => togglePrice(pr.val)}
-                      className={`py-2 px-1 rounded-2xl text-[11px] font-extrabold text-center transition cursor-pointer border ${active
-                        ? "bg-orange-600 border-orange-600 text-white shadow-xs"
-                        : "bg-[#f8f9ff] dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200"
-                        }`}
-                    >
-                      {pr.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* 3. Espacio (solo en vista combinada «Todos mis sitios») */}
-            {workspaceMode === "all" && availableSpaces.length > 1 && (
-              <div className="space-y-1.5">
-                <span className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 px-0.5">
-                  {t("spaces.filter_by_space")}
-                </span>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {availableSpaces.map((sp) => {
-                    const active = selectedSpaceFilterIds.includes(sp.id);
-                    return (
-                      <button
-                        key={sp.id}
-                        type="button"
-                        onClick={() =>
-                          setSelectedSpaceFilterIds((prev) =>
-                            prev.includes(sp.id)
-                              ? prev.filter((id) => id !== sp.id)
-                              : [...prev, sp.id]
-                          )
-                        }
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer border ${active
-                          ? "bg-orange-600 border-orange-600 text-white shadow-xs"
-                          : "bg-[#f8f9ff] dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-                          }`}
-                      >
-                        <span>{sp.icon || "🍻"}</span>
-                        <span>{sp.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-          {/* Filtro rápido por Nota mínima (visible en escritorio y móvil dentro de Más filtros) */}
-          <div className="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-slate-100 dark:border-slate-800">
-            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-              <span className="material-symbols-outlined text-sm text-amber-500 leading-none">star</span>
-              <span>{t("places.min_rating_label")}</span>
-            </span>
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[
-                { val: null as number | null, label: t("places.min_rating_any") },
-                { val: 7, label: "★ 7+" },
-                { val: 8, label: "★ 8+" },
-                { val: 9, label: "★ 9+" },
-              ].map((opt) => {
-                const active = minRating === opt.val;
-                return (
-                  <button
-                    key={String(opt.val)}
-                    type="button"
-                    onClick={() => setMinRating(opt.val)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition-all duration-150 active:scale-95 cursor-pointer ${active
-                      ? "bg-amber-500 text-white shadow-xs"
-                      : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                      }`}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Filtro «Plan con amigos»: sitios pendientes o por descubrir para los usuarios elegidos */}
-          {friendSelectOptions.length > 0 && (
-            <div className="space-y-2 pb-2.5 border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
-                    diversity_3
-                  </span>
-                  <span>{t("friends_filter.title")}</span>
-                </span>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <MultiSearchableSelect
-                    values={selectedFriendIds}
-                    onChange={setSelectedFriendIds}
-                    options={friendSelectOptions}
-                    placeholder={t("friends_filter.select_placeholder")}
-                    clearLabel={t("friends_filter.clear")}
-                    searchPlaceholder={t("friends_filter.search_placeholder")}
-                    emptyText={t("places.no_results")}
-                    icon={<span className="material-symbols-outlined text-[15px] leading-none">person_add</span>}
-                  />
-                  {selectedFriendIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedFriendIds([])}
-                      className="text-[11px] text-rose-500 hover:underline font-bold cursor-pointer"
-                    >
-                      {t("friends_filter.clear")}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {selectedFriendIds.length > 0 && (
-                <div className="flex items-center justify-between gap-2.5 flex-wrap pt-1">
-                  <CustomSelect
-                    value={friendsFilterMode}
-                    onChange={setFriendsFilterMode}
-                    align="left"
-                    buttonClassName="px-3 py-1.5 text-[11px]"
-                    ariaLabel={t("friends_filter.title")}
-                    options={[
-                      {
-                        value: "untried_or_pending",
-                        label: t("friends_filter.mode_untried_or_pending"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-orange-600">auto_awesome</span>,
-                      },
-                      {
-                        value: "pending_all",
-                        label: t("friends_filter.mode_pending_all"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-amber-500">schedule</span>,
-                      },
-                      {
-                        value: "pending_any",
-                        label: t("friends_filter.mode_pending_any"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-amber-500">hourglass_top</span>,
-                      },
-                      {
-                        value: "pending_any_even_visited",
-                        label: t("friends_filter.mode_pending_any_even_visited"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-amber-600">bookmark</span>,
-                      },
-                      {
-                        value: "favorites_any",
-                        label: t("friends_filter.mode_favorites_any"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-rose-500">favorite</span>,
-                      },
-                      {
-                        value: "favorites_all",
-                        label: t("friends_filter.mode_favorites_all"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-rose-600">volunteer_activism</span>,
-                      },
-                      {
-                        value: "favorite_for_new",
-                        label: t("friends_filter.mode_favorite_for_new"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-pink-500">redeem</span>,
-                      },
-                      {
-                        value: "rated_high_any",
-                        label: t("friends_filter.mode_rated_high_any"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-yellow-500">star</span>,
-                      },
-                      {
-                        value: "discover_for_some",
-                        label: t("friends_filter.mode_discover_for_some"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-indigo-500">explore</span>,
-                      },
-                      {
-                        value: "visited_all",
-                        label: t("friends_filter.mode_visited_all"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-emerald-600">check_circle</span>,
-                      },
-                      {
-                        value: "added_by_group",
-                        label: t("friends_filter.mode_added_by_group"),
-                        icon: <span className="material-symbols-outlined text-sm leading-none text-sky-600">person_pin_circle</span>,
-                      },
-                    ]}
-                  />
-                  <label className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={includeMeWithFriends}
-                      onChange={(e) => setIncludeMeWithFriends(e.target.checked)}
-                      className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
-                    />
-                    <span>{t("friends_filter.include_me")}</span>
-                  </label>
-                  <p className="w-full text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                    {t(`friends_filter.desc_${friendsFilterMode}`)}
-                  </p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Filtros por Planes / Ocasiones (acumulables, con buscador y conmutador entre fila y cuadrícula) */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] px-0.5">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-400 uppercase tracking-wider">
-                  {t("places.plans_title")} ({occasionsList.length})
-                </span>
-                {selectedOccasions.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOccasions([])}
-                    className="text-red-400 hover:underline font-bold cursor-pointer"
-                  >
-                    {selectedOccasions.length === 1
-                      ? t("places.remove_filter_single")
-                      : t("places.remove_filter_multiple", { count: selectedOccasions.length })}
-                  </button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                {occasionsList.length > 4 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsOccasionSearchOpen(!isOccasionSearchOpen)}
-                    className={`font-semibold transition cursor-pointer inline-flex items-center gap-1 ${isOccasionSearchOpen || occasionSearchQuery
-                      ? "text-orange-600 dark:text-orange-400"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-                      }`}
-                    title={t("places.search_categories_title")}
-                  >
-                    <span className="material-symbols-outlined text-[15px] leading-none">search</span>
-                    <span className="hidden sm:inline">{t("places.search_categories_btn")}</span>
-                  </button>
-                )}
-
-                {occasionsList.length > 4 && (
-                  <button
-                    type="button"
-                    onClick={() => setIsOccasionsWrapped(!isOccasionsWrapped)}
-                    className="font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 transition cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <span className="material-symbols-outlined text-[15px] leading-none">
-                      {isOccasionsWrapped ? "view_carousel" : "grid_view"}
-                    </span>
-                    <span>
-                      {(isOccasionsWrapped ? t("places.row_mode") : t("places.grid_mode")).replace(
-                        /^[↔⊞]\s*/,
-                        ""
-                      )}
-                    </span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Buscador de categorías si está abierto */}
-            {isOccasionSearchOpen && (
-              <div className="relative gm-panel-reveal">
-                <span className="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
-                  search
-                </span>
-                <input
-                  type="text"
-                  value={occasionSearchQuery}
-                  onChange={(e) => setOccasionSearchQuery(e.target.value)}
-                  placeholder={t("places.search_occasions_placeholder")}
-                  className="w-full pl-9 pr-8 py-1.5 rounded-full text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition"
-                />
-                {occasionSearchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setOccasionSearchQuery("")}
-                    className="absolute right-2.5 top-2 text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            )}
-
-            {isOccasionsWrapped ? (
-              <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2.5 gm-panel-reveal">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedOccasions([])}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${selectedOccasions.length === 0
-                      ? "bg-orange-600 text-white shadow-md font-black"
-                      : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200"
-                      }`}
-                  >
-                    🍽️ {t("places.all_plans")}
-                  </button>
-                  {(occasionSearchQuery.trim()
-                    ? filteredOccasions
-                    : filteredOccasions.slice(0, visibleOccasionsCount)
-                  ).map((occ) => {
-                    const isSelected = selectedOccasions.includes(occ.id);
-                    return (
-                      <button
-                        key={occ.id}
-                        type="button"
-                        onClick={() => toggleOccasion(occ.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${isSelected
-                          ? "bg-orange-600 text-white shadow-md font-black ring-2 ring-orange-500/40"
-                          : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100"
-                          }`}
-                      >
-                        <OccasionIcon icon={occ.icon} msClassName="text-[14px]" />
-                        <span>{occ.name}</span>
-                        {(occ.placesCount || 0) > 0 && (
-                          <span className="text-[10px] opacity-60 ml-0.5">({occ.placesCount})</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {!occasionSearchQuery.trim() &&
-                  (filteredOccasions.length > visibleOccasionsCount ||
-                    visibleOccasionsCount > 12) && (
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                      {filteredOccasions.length > visibleOccasionsCount ? (
-                        <button
-                          type="button"
-                          onClick={() => setVisibleOccasionsCount((c) => c + 12)}
-                          className="font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                        >
-                          {t("places.show_more_remaining", {
-                            count: filteredOccasions.length - visibleOccasionsCount,
-                          })}
-                        </button>
-                      ) : (
-                        <span className="text-slate-400">{t("places.showing_all_categories")}</span>
-                      )}
-                      {visibleOccasionsCount > 12 && (
-                        <button
-                          type="button"
-                          onClick={() => setVisibleOccasionsCount(12)}
-                          className="font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
-                        >
-                          {t("places.show_less")}
-                        </button>
-                      )}
-                    </div>
-                  )}
-              </div>
-            ) : (
-              <HorizontalScroll className="flex items-center gap-1.5 pb-1">
-                <button
-                  type="button"
-                  onClick={() => setSelectedOccasions([])}
-                  className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 transition cursor-pointer ${selectedOccasions.length === 0
-                    ? "bg-orange-600 text-white shadow-md font-black"
-                    : "bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200 shadow-xs dark:shadow-none"
-                    }`}
-                >
-                  🍽️ {t("places.all_plans")}
-                </button>
-                {(occasionSearchQuery.trim()
-                  ? filteredOccasions
-                  : filteredOccasions.slice(0, visibleOccasionsCount)
-                ).map((occ) => {
-                  const isSelected = selectedOccasions.includes(occ.id);
-                  return (
-                    <button
-                      key={occ.id}
-                      type="button"
-                      onClick={() => toggleOccasion(occ.id)}
-                      className={`px-3.5 py-2 rounded-2xl text-xs font-bold shrink-0 transition flex items-center gap-1.5 cursor-pointer ${isSelected
-                        ? "bg-orange-600 text-white shadow-md font-black ring-2 ring-orange-500/40"
-                        : "bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 shadow-xs dark:shadow-none"
-                        }`}
-                    >
-                      <OccasionIcon icon={occ.icon} msClassName="text-[14px]" />
-                      <span>{occ.name}</span>
-                      {(occ.placesCount || 0) > 0 && (
-                        <span className="text-[10px] opacity-60 ml-0.5">({occ.placesCount})</span>
-                      )}
-                    </button>
-                  );
-                })}
-                {!occasionSearchQuery.trim() && filteredOccasions.length > visibleOccasionsCount && (
-                  <button
-                    type="button"
-                    onClick={() => setVisibleOccasionsCount((c) => c + 12)}
-                    className="px-3 py-2 rounded-2xl text-xs font-bold shrink-0 border border-dashed border-orange-400/70 dark:border-orange-500/40 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 transition cursor-pointer"
-                  >
-                    {t("places.show_more_count", {
-                      count: filteredOccasions.length - visibleOccasionsCount,
-                    })}
-                  </button>
-                )}
-              </HorizontalScroll>
-            )}
-          </div>
-
-          {/* Filtro por Etiquetas Populares (acumulables, ordenadas por uso, con buscador y Mostrar más) */}
-          {sortedTags.length > 0 && (
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] px-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                    {t("places.tags_title")} ({sortedTags.length})
-                  </span>
-                  {selectedTags.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTags([])}
-                      className="text-red-500 hover:underline font-bold cursor-pointer"
-                    >
-                      {selectedTags.length === 1
-                        ? t("places.remove_filter_single")
-                        : t("places.remove_filter_multiple", { count: selectedTags.length })}
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsTagsExpanded(!isTagsExpanded)}
-                    className="font-semibold text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 transition cursor-pointer inline-flex items-center gap-1"
-                  >
-                    <span className="material-symbols-outlined text-[15px] leading-none">
-                      {isTagsExpanded ? "expand_less" : "search"}
-                    </span>
-                    <span>
-                      {(isTagsExpanded
-                        ? t("places.hide_search")
-                        : t("places.search_show_more")
-                      ).replace(/^[^\p{L}\p{N}]+/u, "")}
-                    </span>
-                  </button>
-                </div>
-              </div>
-
-              {isTagsExpanded ? (
-                <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-2.5 gm-panel-reveal">
-                  <div className="relative">
-                    <span className="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
-                      search
-                    </span>
-                    <input
-                      type="text"
-                      value={tagSearchQuery}
-                      onChange={(e) => setTagSearchQuery(e.target.value)}
-                      placeholder={t("places.search_tags_placeholder")}
-                      className="w-full pl-9 pr-8 py-1.5 rounded-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-orange-500 transition"
-                    />
-                    {tagSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setTagSearchQuery("")}
-                        className="absolute right-2.5 top-2 text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5">
-                    {filteredTags.length === 0 ? (
-                      <p className="text-[11px] text-slate-400 italic py-1">
-                        {t("places.no_tags_found", { query: tagSearchQuery })}
-                      </p>
-                    ) : (
-                      (tagSearchQuery.trim()
-                        ? filteredTags.slice(0, 40)
-                        : filteredTags.slice(0, visibleTagsCount)
-                      ).map((t) => {
-                        const isSelected = selectedTags.includes(t.id);
-                        return (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => toggleTag(t.id)}
-                            className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer border ${isSelected
-                              ? "bg-orange-100 dark:bg-orange-500/20 border-orange-300 dark:border-orange-500/50 text-orange-900 dark:text-orange-300 font-bold ring-1 ring-orange-500/30 shadow-xs"
-                              : "bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs dark:shadow-none"
-                              }`}
-                          >
-                            #{t.name}
-                            {t.placesCount > 0 && (
-                              <span className="ml-1 opacity-60 text-[10px]">({t.placesCount})</span>
-                            )}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  {!tagSearchQuery.trim() &&
-                    (filteredTags.length > visibleTagsCount || visibleTagsCount > 24) && (
-                      <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-                        {filteredTags.length > visibleTagsCount ? (
-                          <button
-                            type="button"
-                            onClick={() => setVisibleTagsCount((c) => c + 24)}
-                            className="font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
-                          >
-                            {t("places.show_more_remaining", {
-                              count: filteredTags.length - visibleTagsCount,
-                            })}
-                          </button>
-                        ) : (
-                          <span className="text-slate-400">{t("places.showing_all_tags")}</span>
-                        )}
-                        {visibleTagsCount > 24 && (
-                          <button
-                            type="button"
-                            onClick={() => setVisibleTagsCount(24)}
-                            className="font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
-                          >
-                            {t("places.show_less")}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                </div>
-              ) : (
-                <HorizontalScroll className="flex items-center gap-1 pb-1 text-xs">
-                  {defaultTags.map((t) => {
-                    const isSelected = selectedTags.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => toggleTag(t.id)}
-                        className={`px-2.5 py-0.5 rounded-lg text-[11px] font-medium shrink-0 transition cursor-pointer border ${isSelected
-                          ? "bg-orange-100 dark:bg-orange-500/20 border-orange-300 dark:border-orange-500/50 text-orange-900 dark:text-orange-300 font-bold ring-1 ring-orange-500/30 shadow-xs"
-                          : "bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-700 shadow-xs dark:shadow-none"
-                          }`}
-                      >
-                        <span>#{t.name}</span>
-                        {t.placesCount > 0 && (
-                          <span className="ml-1 text-[10px] opacity-60">({t.placesCount})</span>
-                        )}
-                      </button>
-                    );
-                  })}
-                  {sortedTags.length > defaultTags.length && (
-                    <button
-                      type="button"
-                      onClick={() => setIsTagsExpanded(true)}
-                      className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 border border-dashed border-orange-400/70 dark:border-orange-500/40 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 transition cursor-pointer"
-                    >
-                      {t("places.show_more_count", {
-                        count: sortedTags.length - defaultTags.length,
-                      })}
-                    </button>
-                  )}
-                </HorizontalScroll>
-              )}
-            </div>
-          )}
-
-          {/* Pie de utilidades y botón aplicar en móvil */}
-          <div className="lg:hidden pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowExtraFilters(false);
-                  setIsExportImportOpen(true);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold cursor-pointer"
-                title={t("places.export_import")}
-              >
-                <span className="material-symbols-outlined text-sm leading-none">import_export</span>
-                <span>{t("places.export_import")}</span>
-              </button>
-              {filteredPlaces.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowExtraFilters(false);
-                    setIsBulkAddListOpen(true);
-                  }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold cursor-pointer"
-                  title={t("lists.bulk_add_view_tooltip", { count: String(filteredPlaces.length) })}
-                >
-                  <span className="material-symbols-outlined text-sm leading-none">playlist_add</span>
-                  <span>{t("lists.bulk_add_view_btn")}</span>
-                </button>
-              )}
-              {activeFiltersCount > 0 && (
-                <button
-                  type="button"
-                  onClick={handleShareFilteredView}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 cursor-pointer"
-                  title={t("places.share_view")}
-                  aria-label={t("places.share_view")}
-                >
-                  <span className="material-symbols-outlined text-base leading-none">share</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setShowExtraFilters(false);
-                  setIsSaveFilterOpen(true);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
-                title={t("places.save_filter_tooltip")}
-              >
-                <span className="material-symbols-outlined text-sm text-amber-600 leading-none">bookmark</span>
-                <span>{t("places.save_filter")}</span>
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowExtraFilters(false)}
-              className="px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-xs active:scale-95 transition cursor-pointer shrink-0"
-            >
-              {filteredPlaces.length}{" "}
-              {filteredPlaces.length === 1
-                ? t("places.locale_single")
-                : t("places.locales_count")}
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* =========================================================================
           LAYOUT RESPONSIVE SPLIT-VIEW (Desktop 2 columnas, Móvil Mapa + Sheet o Lista completa)
          ========================================================================= */}
@@ -2604,9 +1891,70 @@ export function PlacesExplorer({
                 radiusKm={radiusKm}
                 occasionMap={occasionMap}
                 isFiltered={isFiltered}
+                onSearchInBounds={(b) => {
+                  setMapBoundsFilter(b);
+                  setCurrentPage(1);
+                }}
+                hasBoundsFilter={Boolean(mapBoundsFilter)}
+                onClearBoundsFilter={() => {
+                  setMapBoundsFilter(null);
+                  setCurrentPage(1);
+                }}
+                customPoint={customMapPoint}
+                onPickPoint={(pt) => {
+                  setCustomMapPoint(pt);
+                  setCurrentPage(1);
+                  if (pt) {
+                    setSortBy("distance");
+                  } else if (!userLocation) {
+                    setRadiusKm(null);
+                    setSortBy((prev) => (prev === "distance" ? "recent" : prev));
+                  }
+                }}
                 className="w-full h-[44vh] min-h-[300px] sm:h-[460px] lg:h-[calc(100vh-12rem)] lg:min-h-[380px]"
               />
             </div>
+            {customMapPoint && (
+              <div className="px-3 py-2 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-indigo-800 dark:text-indigo-200">
+                  <span className="material-symbols-outlined text-sm leading-none">gps_fixed</span>
+                  <span>{t("map.custom_point_label")}</span>
+                  <span className="text-[11px] font-normal opacity-80">· {t("map.custom_point_radius")}:</span>
+                </div>
+                <div className="flex items-center gap-1 flex-wrap">
+                  {[0.5, 1, 2, 5, null].map((r) => (
+                    <button
+                      key={String(r)}
+                      type="button"
+                      onClick={() => {
+                        setRadiusKm(r);
+                        setCurrentPage(1);
+                      }}
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                        radiusKm === r
+                          ? "bg-indigo-600 text-white"
+                          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
+                      }`}
+                    >
+                      {r === null ? "∞" : r < 1 ? `${r * 1000} m` : `${r} km`}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomMapPoint(null);
+                      if (!userLocation) {
+                        setRadiusKm(null);
+                        setSortBy((prev) => (prev === "distance" ? "recent" : prev));
+                      }
+                    }}
+                    className="ml-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -2632,29 +1980,67 @@ export function PlacesExplorer({
                   </p>
                 </div>
 
-                <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
-                    sort
-                  </span>
-                  <select
-                    value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                    className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
-                    aria-label={t("places.sort_by")}
-                  >
-                    <option value="recent">{t("places.sort_recent")}</option>
-                    <option value="for_you">{t("places.sort_for_you")}</option>
-                    {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
-                    <option value="rating">{t("places.sort_rating")}</option>
-                    <option value="name">{t("places.sort_alphabetical")}</option>
-                    <option value="price_asc">{t("places.sort_price_asc")}</option>
-                    <option value="price_desc">{t("places.sort_price_desc")}</option>
-                  </select>
-                </label>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                      sort
+                    </span>
+                    <select
+                      value={sortBy}
+                      onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                      className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
+                      aria-label={t("places.sort_by")}
+                    >
+                      <option value="recent">{t("places.sort_recent")}</option>
+                      <option value="for_you">{t("places.sort_for_you")}</option>
+                      {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
+                      <option value="rating">{t("places.sort_rating")}</option>
+                      <option value="name">{t("places.sort_alphabetical")}</option>
+                      <option value="price_asc">{t("places.sort_price_asc")}</option>
+                      <option value="price_desc">{t("places.sort_price_desc")}</option>
+                    </select>
+                  </label>
+                  <HelpTip text={t("help.tip_for_you")} align="right" />
+                </div>
               </div>
             </div>
           )}
           {filteredPlaces.length === 0 ? (
+            placesData.length === 0 ? (
+              <div className="p-7 sm:p-10 text-center rounded-3xl border border-dashed border-orange-300/80 dark:border-orange-800/60 bg-white/85 dark:bg-slate-900/40 backdrop-blur-xs gm-list-item-in space-y-4">
+                <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto">
+                  <span className="material-symbols-outlined text-2xl leading-none">explore</span>
+                </div>
+                <div className="space-y-1.5 max-w-sm mx-auto">
+                  <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    {t("help.empty_space_title")}
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {t("help.empty_space_desc")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <Link
+                    href="/new"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none">add_location_alt</span>
+                    <span>{t("help.empty_space_add")}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setIsExportImportOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none">upload_file</span>
+                    <span>{t("help.empty_space_import")}</span>
+                  </button>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
+                  {t("help.empty_space_switch_hint")}
+                </p>
+              </div>
+            ) : (
             <div className="p-8 sm:p-10 text-center rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/70 dark:bg-slate-900/30 backdrop-blur-xs gm-list-item-in">
               <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center mx-auto mb-3">
                 <span className="material-symbols-outlined text-2xl leading-none">search_off</span>
@@ -2812,6 +2198,7 @@ export function PlacesExplorer({
                 {t("places.reset_filters")}
               </button>
             </div>
+            )
           ) : (
             <div className="space-y-3.5 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1 no-scrollbar pb-4 lg:pb-0">
               <div
@@ -2924,6 +2311,7 @@ export function PlacesExplorer({
                         },
                       ] as Array<CustomSelectOption<typeof sortBy>>}
                     />
+                    <HelpTip text={t("help.tip_for_you")} align="right" />
                   </div>
                 </div>
               </div>
@@ -3295,7 +2683,7 @@ export function PlacesExplorer({
       )}
 
       {/* FAB flotante «Añadir sitio» estilo Stitch en móvil (oculto si hay tarjeta seleccionada, comparador o filtros abiertos) */}
-      {!selectedPlace && !showExtraFilters && !isAssistantOpen && compareIds.length === 0 && (
+      {!selectedPlace && !isAssistantOpen && compareIds.length === 0 && (
         <a
           href="/new"
           className="lg:hidden fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[950] inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-lg shadow-orange-600/35 active:scale-95 transition"

@@ -76,6 +76,7 @@ export default async function Home() {
             isAdmin={currentUser.role === "admin"}
             isSpaceAdmin={Boolean(workspace?.isSpaceAdmin)}
             workspaceMode={workspace?.mode || "group"}
+            activeSpaceName={workspace?.group?.name || null}
             availableSpaces={availableSpaces}
             occasionMap={occasionMap}
             initialSavedFilters={savedFiltersList}

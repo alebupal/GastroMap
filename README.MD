@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.2.8-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.2.9-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -22,14 +22,14 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * Fast classification across 8 default plans (*Breakfast / Brunch, Tapas / Drinks, Lunch / Dinner, Casual / Quick, Coffee / Dessert, Cocktails / Drinks, Date / Special, Groups / Celebration*) customizable with emojis or **Material Symbols** icons, plus price range (`€` to `€€€€` or `???` so unknown places aren't left out).
 
 * **🔍 Main Explorer & Universal Search (Stitch UI/UX Design):**
-  * **Unified search bar & Command Palette (`Ctrl+K` / `⌘+K`)**: Rounded search input with keyboard-driven `⌘K` quick launcher to jump to any place or action, plus inline quick action pills (`🎯 Assistant`, `🎲 Random`, `📦 Import`, `📍 Near me`, and `➕ Add place`).
+  * **Unified search bar, Quick Guide (`?`) & Command Palette (`Ctrl+K` / `⌘+K`)**: Rounded search input with keyboard-driven `⌘K` quick launcher, **`?` «How it works»** visual guide and contextual tooltips on key features, plus inline quick action pills (`🎯 Assistant`, `🎲 Random`, `📦 Import`, `📍 Near me`, and `➕ Add place`).
   * **Segmented experience filters (Row 1) & Shareable Views**: Personal status tabs (`All`, `⭐ Favorites`, `🕒 Want to go`, `✅ Visited`, `✨ To discover`), live URL query param sync with a **«Share view»** button, active filter chip (`✕`), and `💾 Save` button.
   * **Two-tier segmentation (Row 2) & Dining with friends**: Searchable dropdowns for countries (+195) and cities (accent-insensitive search), explicit price range chips (`< 20 €`, `20-30 €`, `30-40 €`, `> 40 €`), quick **minimum rating filter** (`★ 7+`, `★ 8+`, `★ 9+`), **«Dining with friends»** filter to find places pending or untried for the friends you're meeting, featured tags with animated `+ Filters` panel, and actionable empty state with removable active-filter chips.
   * **Stitch-styled place cards & «✨ For you» sorting**: Initials avatar, address with pin and **one-tap copy address**, emerald price badge, favorite button, collection buttons (`Want to go`, `Visited`, `My note`), **«✨ For you (Your taste)» sorting** based on your favorites and ratings, **shareable public place card links (`/p/[id]`) with Open Graph previews** without exposing private notes or comments, and author footer with actions.
   * **Modern pagination & synced map**: Circular pill buttons, live map floating count, and default **«Scroll list»** mode on mobile for effortless scrolling without getting trapped inside the map.
 
 * **🗺️ Interactive Leaflet Map:**
-  * Free, lightweight OpenStreetMap / CartoDB tiles (zero Google Maps API billing or quotas).
+  * Free, lightweight OpenStreetMap and Esri Satellite tiles (zero Google Maps API billing or quotas), featuring a layer switcher, **«🔍 Search this area»**, **«🎯 Pin point»** radius search without GPS, color legend, and **fullscreen** mode.
   * Dynamic marker clustering and color-coded status badges.
 
 * **🌍 Independent Spaces, Friend Groups, Personal Map & Guides:**

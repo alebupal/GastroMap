@@ -591,7 +591,7 @@ function PlaceCardComponent({
                 ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 font-bold"
                 : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
             }`}
-            title={t("cards.add_note_tooltip")}
+            title={t("help.tip_my_note")}
           >
             <span
               className="material-symbols-outlined text-[16px] leading-none text-amber-500 shrink-0"
@@ -637,7 +637,7 @@ function PlaceCardComponent({
             onClick={() => setShowComments(!showComments)}
             aria-label={`${t("cards.comments")} (${commentsCount})`}
             className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent transition cursor-pointer py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl whitespace-nowrap"
-            title={t("cards.comments")}
+            title={t("help.tip_comments")}
           >
             <span className="relative inline-flex items-center justify-center">
               <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none">chat_bubble_outline</span>

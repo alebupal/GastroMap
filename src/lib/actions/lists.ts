@@ -60,6 +60,7 @@ export interface ListPlaceItemDetail {
 
 export interface PublicGuideData {
   id: string;
+  ownerId: string;
   name: string;
   description: string | null;
   icon: string;
@@ -1033,6 +1034,7 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
 
   return {
     id: row.id,
+    ownerId: row.ownerId,
     name: row.name,
     description: row.description,
     icon: row.icon,

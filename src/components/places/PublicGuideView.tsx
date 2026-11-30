@@ -23,9 +23,10 @@ const PRICE_RANGE_LABELS: Record<string, string> = {
 
 interface PublicGuideViewProps {
   guide: PublicGuideData;
+  canEdit?: boolean;
 }
 
-export function PublicGuideView({ guide }: PublicGuideViewProps) {
+export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps) {
   const { t } = useT();
   const { toast } = useToast();
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
@@ -138,7 +139,7 @@ export function PublicGuideView({ guide }: PublicGuideViewProps) {
     <div className="min-h-screen bg-[#faf9ff] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Cabecera pública */}
       <header className="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
           <Link href="/" className="flex items-center group shrink-0">
             <GastroMapLogo
               iconClassName="w-8 h-8 group-hover:scale-105 transition-transform"
@@ -149,6 +150,15 @@ export function PublicGuideView({ guide }: PublicGuideViewProps) {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <LanguageSelector />
+            {canEdit && (
+              <Link
+                href="/?openLists=1"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 hover:bg-indigo-100 text-xs font-bold transition"
+              >
+                <span className="material-symbols-outlined text-sm leading-none">edit</span>
+                <span className="hidden sm:inline">{t("lists.edit_list_btn")}</span>
+              </Link>
+            )}
             <Link
               href="/"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition shadow-xs"
@@ -160,7 +170,7 @@ export function PublicGuideView({ guide }: PublicGuideViewProps) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+      <main className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
         {/* Hero de la guía */}
         <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-7">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">

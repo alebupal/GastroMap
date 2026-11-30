@@ -80,7 +80,7 @@ export function HorizontalScroll({ children, className = "", ...props }: Horizon
   return (
     <div
       ref={containerRef}
-      className={`overflow-x-auto no-scrollbar scroll-smooth ${className}`}
+      className={`overflow-x-auto no-scrollbar select-none ${className}`}
       {...props}
     >
       {children}

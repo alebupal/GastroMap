@@ -119,9 +119,13 @@ Al acceder por primera vez a una instancia limpia:
 - **Mapa Interactivo Sincronizado**:
   - Insignia flotante superior derecha con recuento local en tiempo real y pulso radar en el pin seleccionado.
   - Modo **«Deslizar lista»** activado por defecto en móvil para hacer scroll sin quedar atrapado dentro del mapa.
-  - Ventanas emergentes (popups) de mapa traducidas y con diseño unificado con las tarjetas.
+  - Botón **«🔍 Buscar en esta zona»** sobre el mapa al mover o hacer zoom para filtrar la lista únicamente por el área visible.
+  - **Herramientas del mapa**: Selector de capas (**Callejero** y **Satélite**), **«Fijar punto»** en el mapa para buscar por radio sin estar allí, botones **«Encajar todos»** / **«Mi ubicación»**, leyenda de colores y **Pantalla completa**.
 - **Micro-interacciones, View Transitions y Paginación Moderna**:
   - Transición suave de tema Claro/Oscuro vía **View Transitions API**, píldora deslizante en selectores segmentados, contadores animados en KPIs, barras crecientes, skeletons *shimmer* y botones de paginación circulares con selectores desplegables personalizados (`CustomSelect`). Todo respetando `prefers-reduced-motion`.
+- **Ayuda Contextual y Guía Rápida («❓ ¿Cómo funciona?»)**:
+  - Botón `?` en la cabecera (y en el menú móvil) que abre un resumen visual en 4 tarjetas sobre **Espacios**, **Decidir dónde ir**, **Herramientas del mapa** y **Listas / Guías**.
+  - Tooltips interactivos (`?`) en funciones clave (*«✨ Para ti»*, *«Plan con amigos»* y *Mis listas*), estado vacío guiado cuando un espacio no tiene sitios y truco para compartir desde Google Maps en `/new`.
 
 ### 📱 Experiencia Móvil Optimizada (Diseño Stitch)
 - **Cabecera Compacta + Barra Inferior Fija (`MobileBottomNav`)**: Navegación con el pulgar (`Explorar`, `Añadir`, `Estadísticas`, `Menú`), lupa rápida en cabecera para abrir la paleta de comandos y botón flotante **FAB `Añadir sitio`**.
