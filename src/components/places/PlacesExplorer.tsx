@@ -353,6 +353,24 @@ export function PlacesExplorer({
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
   const [compactView, setCompactView] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (searchInputRef.current && window.innerWidth >= 1024) {
+        e.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [selectedTowns, setSelectedTowns] = useState<string[]>([]);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const urlHydratedRef = useRef(false);
@@ -1359,6 +1377,7 @@ export function PlacesExplorer({
           <div className="relative flex-1 w-full flex items-center bg-[#f2f3ff] dark:bg-slate-800/70 rounded-full px-3.5 py-1.5 transition-all focus-within:ring-2 focus-within:ring-orange-500/50">
             <span className="material-symbols-outlined text-orange-600 text-lg mr-2 select-none shrink-0">search</span>
             <input
+              ref={searchInputRef}
               type="text"
               value={textSearch}
               onChange={(e) => setTextSearch(e.target.value)}
