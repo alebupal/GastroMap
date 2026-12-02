@@ -1970,37 +1970,37 @@ export function PlacesExplorer({
           {activeMobileView === "map" && (
             <div className="lg:hidden space-y-2.5 pb-1">
               <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto" />
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div className="min-w-0">
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                    {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
-                  </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+              <div className="space-y-1.5 px-0.5">
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+                  {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
+                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                     {t("mobile_nav.recommendations_count", { count: filteredPlaces.length })}
                   </p>
-                </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
-                      sort
-                    </span>
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                      className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
-                      aria-label={t("places.sort_by")}
-                    >
-                      <option value="recent">{t("places.sort_recent")}</option>
-                      <option value="for_you">{t("places.sort_for_you")}</option>
-                      {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
-                      <option value="rating">{t("places.sort_rating")}</option>
-                      <option value="name">{t("places.sort_alphabetical")}</option>
-                      <option value="price_asc">{t("places.sort_price_asc")}</option>
-                      <option value="price_desc">{t("places.sort_price_desc")}</option>
-                    </select>
-                  </label>
-                  <HelpTip text={t("help.tip_for_you")} align="right" />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                      <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                        sort
+                      </span>
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                        className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
+                        aria-label={t("places.sort_by")}
+                      >
+                        <option value="recent">{t("places.sort_recent")}</option>
+                        <option value="for_you">{t("places.sort_for_you")}</option>
+                        {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
+                        <option value="rating">{t("places.sort_rating")}</option>
+                        <option value="name">{t("places.sort_alphabetical")}</option>
+                        <option value="price_asc">{t("places.sort_price_asc")}</option>
+                        <option value="price_desc">{t("places.sort_price_desc")}</option>
+                      </select>
+                    </label>
+                    <HelpTip text={t("help.tip_for_you")} align="right" />
+                  </div>
                 </div>
               </div>
             </div>
