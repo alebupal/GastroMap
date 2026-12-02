@@ -555,6 +555,10 @@
     "register_bullet_isolated": "Cada grupo es un espacio aislado con sus propios sitios, planes y administrador."
   },
   "groups": {
+    "qr_btn": "Ver código QR",
+    "qr_title": "Código QR de invitación",
+    "qr_hint": "Escanea este código con la cámara de otro móvil para unirte al grupo al instante.",
+    "qr_too_long": "El enlace es demasiado largo para generar el QR.",
     "title": "Mis grupos de amigos",
     "create": "Crear nuevo grupo",
     "name": "Nombre del grupo",

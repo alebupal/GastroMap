@@ -2031,9 +2031,21 @@ export function PlacesExplorer({
             <div className="lg:hidden space-y-2.5 pb-1">
               <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto" />
               <div className="space-y-1.5 px-0.5">
-                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
-                  {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
-                </h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
+                    {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
+                  </h2>
+                  {activeFiltersCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 transition"
+                    >
+                      <span className="material-symbols-outlined text-[13px] leading-none">filter_alt_off</span>
+                      <span>{t("places.clear_filter")} ({activeFiltersCount})</span>
+                    </button>
+                  )}
+                </div>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                     {t("mobile_nav.recommendations_count", { count: filteredPlaces.length })}

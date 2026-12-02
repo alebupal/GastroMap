@@ -187,16 +187,16 @@ export async function getUserStatsAction(
   const [allRelevantPlaces, relevantOccs, relevantTags] =
     allRelevantPlaceIds.length > 0
       ? await Promise.all([
-          db
-            .select()
-            .from(places)
-            .where(and(inArray(places.id, allRelevantPlaceIds), isNull(places.deletedAt))),
-          db
-            .select()
-            .from(placeOccasions)
-            .where(inArray(placeOccasions.placeId, allRelevantPlaceIds)),
-          db.select().from(placeTags).where(inArray(placeTags.placeId, allRelevantPlaceIds)),
-        ])
+        db
+          .select()
+          .from(places)
+          .where(and(inArray(places.id, allRelevantPlaceIds), isNull(places.deletedAt))),
+        db
+          .select()
+          .from(placeOccasions)
+          .where(inArray(placeOccasions.placeId, allRelevantPlaceIds)),
+        db.select().from(placeTags).where(inArray(placeTags.placeId, allRelevantPlaceIds)),
+      ])
       : [[], [], []];
 
   // Resumen por grupo del usuario (siempre sobre todos sus grupos)
@@ -234,12 +234,12 @@ export async function getUserStatsAction(
           : null
         : myGroupIds.length > 0
           ? and(
-              or(
-                inArray(places.groupId, myGroupIds),
-                and(isNull(places.groupId), eq(places.createdById, user.id))
-              ),
-              isNull(places.deletedAt)
-            )
+            or(
+              inArray(places.groupId, myGroupIds),
+              and(isNull(places.groupId), eq(places.createdById, user.id))
+            ),
+            isNull(places.deletedAt)
+          )
           : and(isNull(places.groupId), eq(places.createdById, user.id), isNull(places.deletedAt));
 
   const scopePlacesRows = scopeWhere
@@ -410,10 +410,10 @@ export async function getUserStatsAction(
       topCity: bestCity,
       topOccasion: bestOccEntry
         ? {
-            name: occMap.get(bestOccEntry[0])?.name || bestOccEntry[0],
-            icon: occMap.get(bestOccEntry[0])?.icon || "🍽️",
-            count: bestOccEntry[1],
-          }
+          name: occMap.get(bestOccEntry[0])?.name || bestOccEntry[0],
+          icon: occMap.get(bestOccEntry[0])?.icon || "🍽️",
+          count: bestOccEntry[1],
+        }
         : null,
       topTag: bestTagEntry ? { name: bestTagEntry[0], count: bestTagEntry[1] } : null,
     },
@@ -783,11 +783,11 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
   const [groupUserPlaces, groupComments, groupPlaceOccs, groupPlaceTags] =
     placeIds.length > 0
       ? await Promise.all([
-          db.select().from(userPlaces).where(inArray(userPlaces.placeId, placeIds)),
-          db.select().from(placeComments).where(inArray(placeComments.placeId, placeIds)),
-          db.select().from(placeOccasions).where(inArray(placeOccasions.placeId, placeIds)),
-          db.select().from(placeTags).where(inArray(placeTags.placeId, placeIds)),
-        ])
+        db.select().from(userPlaces).where(inArray(userPlaces.placeId, placeIds)),
+        db.select().from(placeComments).where(inArray(placeComments.placeId, placeIds)),
+        db.select().from(placeOccasions).where(inArray(placeOccasions.placeId, placeIds)),
+        db.select().from(placeTags).where(inArray(placeTags.placeId, placeIds)),
+      ])
       : [[], [], [], []];
 
   const placesByUser = new Map<string, number>();

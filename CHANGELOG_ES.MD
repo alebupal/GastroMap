@@ -22,6 +22,7 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - Filtro rápido **«Solo mis aportaciones»** dentro de *Filtros* (sincronizado en URL con `?mine=1`).
   - Insignia discreta **«Nuevo»** en tarjetas añadidas hace menos de 7 días, botón **«Vista compacta»** en el listado y opción **«Abrir en Apple Maps»** en el menú compartir de cada tarjeta.
   - Botón **«GastroMap»** visible en móvil en Guías Públicas (`/guide/[slug]`), aviso `beforeunload` si sales de `/new` con datos sin guardar y conteos SQL `COUNT(*)` optimizados en `stats.ts`.
+  - Código **QR de invitación** local en `GroupsModal` y `/group-admin`, descarga en **PDF** desde Guías Públicas (`/guide/[slug]`) y píldora rápida **«Limpiar (N)»** en el *bottom sheet* móvil cuando hay filtros activos.
 - **Correcciones de Bugs, UX y Seguridad (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
   - Corregida la ordenación por distancia al usar *Fijar punto* (`customMapPoint`) sin GPS, y estabilizada la paginación al marcar favoritos o estados personales en páginas 2+.
   - Corregido el reinicio silencioso de `requireJoinApproval` y la sincronización de la tabla de sitios al cambiar de grupo en `/group-admin`.

@@ -28,6 +28,7 @@ import { PlacesTableManager } from "@/components/admin/PlacesTableManager";
 import { TaxonomyManager } from "@/components/admin/TaxonomyManager";
 import { RoleLegendCard } from "@/components/admin/RoleLegendCard";
 import { ExportImportModal } from "@/components/places/ExportImportModal";
+import { InviteQrModal } from "@/components/ui/InviteQrModal";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
@@ -124,6 +125,7 @@ export function GroupAdminDashboard({
     maskedKey: string | null;
   } | null>(null);
   const [showExportGroupModal, setShowExportGroupModal] = useState(false);
+  const [qrInviteUrl, setQrInviteUrl] = useState<string | null>(null);
 
   useEffect(() => {
     getGroupJoinRequestsAction(group.id).then(setJoinRequests);
@@ -1029,6 +1031,18 @@ export function GroupAdminDashboard({
                         <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
+                            onClick={() =>
+                              setQrInviteUrl(`${window.location.origin}/groups/join/${inv.token}`)
+                            }
+                            className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-orange-600 cursor-pointer"
+                            title={t("groups.qr_btn")}
+                          >
+                            <span className="material-symbols-outlined text-sm leading-none block">
+                              qr_code_2
+                            </span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={async () => {
                               const url = `${window.location.origin}/groups/join/${inv.token}`;
                               await copyText(url);
@@ -1271,6 +1285,14 @@ export function GroupAdminDashboard({
                 places={places}
                 targetSpace={`group:${group.id}`}
               />
+              {qrInviteUrl && (
+                <InviteQrModal
+                  isOpen={Boolean(qrInviteUrl)}
+                  onClose={() => setQrInviteUrl(null)}
+                  url={qrInviteUrl}
+                  title={`${group.icon} ${group.name}`}
+                />
+              )}
 
               {canDeleteGroup && (
                 <div className="p-5 rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/20 space-y-4">

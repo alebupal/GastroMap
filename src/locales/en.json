@@ -555,6 +555,10 @@
     "register_bullet_isolated": "Each group is an isolated space with its own places, plans, and admin."
   },
   "groups": {
+    "qr_btn": "Show QR code",
+    "qr_title": "Invite QR code",
+    "qr_hint": "Scan this code with another phone's camera to join the group instantly.",
+    "qr_too_long": "The invite link is too long to generate a QR code.",
     "title": "My friend groups",
     "create": "Create new group",
     "name": "Group name",

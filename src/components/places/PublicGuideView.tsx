@@ -13,6 +13,7 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n/client";
 import { copyText } from "@/lib/clipboard";
+import { generatePlacesPdf } from "@/lib/pdf";
 
 const PRICE_RANGE_LABELS: Record<string, string> = {
   "€": "< 20 €",
@@ -123,6 +124,36 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
     const url = window.location.href;
     const text = `${guide.name} — ${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
+
+  function handleDownloadPdf() {
+    if (typeof window === "undefined" || guide.items.length === 0) return;
+    const pdfBytes = generatePlacesPdf(
+      guide.items.map((item) => ({
+        name: item.name,
+        city: item.city,
+        address: item.address,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        googleMapsUrl: item.googleMapsUrl,
+        priceRange: item.priceRange,
+        notes: item.note || item.notes,
+        occasions: item.occasions,
+        tags: item.tags,
+      })),
+      guide.name
+    );
+    const copy = new Uint8Array(pdfBytes.byteLength);
+    copy.set(pdfBytes);
+    const blob = new Blob([copy.buffer], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${guide.shareSlug || "guia"}-gastromap.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   function focusPlaceOnMap(placeId: string) {
@@ -239,6 +270,16 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
                 <span className="material-symbols-outlined text-base leading-none">chat</span>
                 <span>WhatsApp</span>
               </button>
+              {guide.items.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base leading-none text-rose-600">picture_as_pdf</span>
+                  <span>PDF</span>
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -285,11 +326,10 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
                 return (
                   <article
                     key={item.itemId}
-                    className={`p-4 rounded-2xl bg-white dark:bg-slate-900 border transition shadow-xs ${
-                      isSelected
+                    className={`p-4 rounded-2xl bg-white dark:bg-slate-900 border transition shadow-xs ${isSelected
                         ? "border-orange-500 ring-2 ring-orange-500/30 shadow-md"
                         : "border-slate-200/80 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-800/60"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">

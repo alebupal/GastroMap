@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **«Only my contributions»** quick filter inside *Filters* (synced in URL via `?mine=1`).
   - Subtle **«New»** badge on cards added within the last 7 days, **«Compact»** list view toggle, and **«Open in Apple Maps»** in the card share menu.
   - Visible **«GastroMap»** button on mobile in Public Guides (`/guide/[slug]`), `beforeunload` unsaved-changes guard on `/new`, and optimized SQL `COUNT(*)` queries in `stats.ts`.
+  - Local **invite QR code** modal in `GroupsModal` and `/group-admin`, one-click **PDF export** on Public Guides (`/guide/[slug]`), and quick **«Clear (N)»** pill on the mobile bottom sheet when filters are active.
 - **Bug, UX & Security Fixes (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
   - Fixed distance sorting when using *Pin point* (`customMapPoint`) without GPS, and prevented pagination reset back to page 1 when toggling favorites or statuses.
   - Fixed silent `requireJoinApproval` reset and table refresh/keying when switching groups in `/group-admin`.
