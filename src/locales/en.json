@@ -29,6 +29,8 @@
     "toggle_aria": "Toggle color theme"
   },
   "places": {
+    "compact_view": "Compact",
+    "compact_view_tooltip": "Toggle compact card view",
     "only_added_by_me": "Only my contributions",
     "add_new": "Add place",
     "search_placeholder": "Search restaurant, dish, city (Rome, Tokyo, Granada...)",
@@ -144,6 +146,8 @@
     "search_towns_placeholder": "Search town or municipality..."
   },
   "cards": {
+    "new_badge": "New",
+    "apple_maps": "Open in Apple Maps",
     "pending": "Pending",
     "want_to_go": "Want to go",
     "visited": "Visited",

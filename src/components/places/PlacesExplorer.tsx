@@ -352,6 +352,7 @@ export function PlacesExplorer({
   >("untried_or_pending");
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
+  const [compactView, setCompactView] = useState(false);
   const [selectedTowns, setSelectedTowns] = useState<string[]>([]);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const urlHydratedRef = useRef(false);
@@ -2295,6 +2296,26 @@ export function PlacesExplorer({
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <button
+                      type="button"
+                      onClick={() => setCompactView((v) => !v)}
+                      title={t("places.compact_view_tooltip")}
+                      aria-label={t("places.compact_view_tooltip")}
+                      aria-pressed={compactView}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                        compactView
+                          ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                          : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[15px] leading-none">
+                        {compactView ? "view_agenda" : "density_small"}
+                      </span>
+                      <span className="hidden xl:inline">{t("places.compact_view")}</span>
+                    </button>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <span className="hidden sm:inline">{t("places.sort_by")}:</span>
                     <CustomSelect
                       value={sortBy}
@@ -2433,6 +2454,7 @@ export function PlacesExplorer({
                     onToggleCompareId={toggleComparePlace}
                     onPersonalUpdate={handlePersonalUpdate}
                     isSelected={selectedPlaceId === place.id}
+                    compact={compactView}
                   />
                 </div>
               ))}

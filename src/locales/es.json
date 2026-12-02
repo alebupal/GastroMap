@@ -29,6 +29,8 @@
     "toggle_aria": "Cambiar tema de color"
   },
   "places": {
+    "compact_view": "Compacta",
+    "compact_view_tooltip": "Alternar vista compacta de tarjetas",
     "only_added_by_me": "Solo mis aportaciones",
     "add_new": "Añadir sitio",
     "search_placeholder": "Buscar restaurante, plato, ciudad (Roma, Tokio, Granada...)",
@@ -144,6 +146,8 @@
     "search_towns_placeholder": "Buscar pueblo o municipio..."
   },
   "cards": {
+    "new_badge": "Nuevo",
+    "apple_maps": "Abrir en Apple Maps",
     "pending": "Pendiente",
     "want_to_go": "Quiero ir",
     "visited": "Ya he ido",
