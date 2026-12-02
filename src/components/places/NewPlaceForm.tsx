@@ -81,6 +81,20 @@ export function NewPlaceForm({
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
   const activeGroupInfo = availableGroups.find((g) => g.id === targetSpace);
 
+  // Avisar antes de cerrar o recargar si hay cambios sin guardar en el formulario
+  useEffect(() => {
+    const hasUnsaved =
+      !submitting &&
+      (name.trim().length > 0 || url.trim().length > 0 || notes.trim().length > 0);
+    if (!hasUnsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [name, url, notes, submitting]);
+
   // Cargar autores asignables según el espacio destino (solo devuelve lista si el usuario es superadmin o admin del grupo)
   useEffect(() => {
     let active = true;

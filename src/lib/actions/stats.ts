@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
@@ -485,7 +485,7 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
       })
       .from(placeComments),
     db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
-    db.select({ id: tags.id }).from(tags),
+    db.select({ count: sql<number>`cast(count(*) as integer)` }).from(tags),
     db.select({ placeId: placeOccasions.placeId, occasion: placeOccasions.occasion }).from(placeOccasions),
     db.select({ placeId: placeTags.placeId, tag: placeTags.tag }).from(placeTags),
     db
@@ -498,7 +498,10 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
       .from(sharingGroups),
     db.select({ groupId: sharingGroupMembers.groupId }).from(sharingGroupMembers),
     isPublicRegistrationEnabled(),
-    db.select({ id: places.id }).from(places).where(isNotNull(places.deletedAt)),
+    db
+      .select({ count: sql<number>`cast(count(*) as integer)` })
+      .from(places)
+      .where(isNotNull(places.deletedAt)),
     getGlobalApiUsageSummary(),
   ]);
 
@@ -672,9 +675,9 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
     totalGroups: allGroups.length,
     activeGroupsCount,
     emptyGroupsCount,
-    trashPlacesCount: deletedPlacesRows.length,
+    trashPlacesCount: deletedPlacesRows[0]?.count ?? 0,
     totalOccasions: allOccasions.length,
-    totalTags: allTags.length,
+    totalTags: allTags[0]?.count ?? 0,
     publicRegistrationEnabled,
     apiUsage: {
       projectRequests: globalApiUsage.projectRequests,
@@ -763,11 +766,11 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
         .from(occasions)
         .where(eq(occasions.scopeKey, buildScopeKey(groupId, ""))),
       db
-        .select({ id: groupJoinRequests.id })
+        .select({ count: sql<number>`cast(count(*) as integer)` })
         .from(groupJoinRequests)
         .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.status, "pending"))),
       db
-        .select({ id: places.id })
+        .select({ count: sql<number>`cast(count(*) as integer)` })
         .from(places)
         .where(and(eq(places.groupId, groupId), isNotNull(places.deletedAt))),
     ]);
@@ -913,8 +916,8 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
     health: {
       invalidLinks,
       missingCoords,
-      pendingRequests: pendingReqRows.length,
-      trashCount: trashRows.length,
+      pendingRequests: pendingReqRows[0]?.count ?? 0,
+      trashCount: trashRows[0]?.count ?? 0,
     },
   };
 }

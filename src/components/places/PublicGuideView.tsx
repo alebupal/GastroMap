@@ -159,10 +159,11 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
             )}
             <Link
               href="/"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition shadow-xs"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition shadow-xs shrink-0"
             >
               <span className="material-symbols-outlined text-sm leading-none">explore</span>
-              <span>{t("lists.back_to_gastromap")}</span>
+              <span className="hidden sm:inline">{t("lists.back_to_gastromap")}</span>
+              <span className="sm:hidden">GastroMap</span>
             </Link>
           </div>
         </div>
