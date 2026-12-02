@@ -351,6 +351,7 @@ export function PlacesExplorer({
     | "added_by_group"
   >("untried_or_pending");
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
+  const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
   const [selectedTowns, setSelectedTowns] = useState<string[]>([]);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const urlHydratedRef = useRef(false);
@@ -407,6 +408,7 @@ export function PlacesExplorer({
     const occ = params.get("occ");
     const tag = params.get("tag");
     const towns = params.get("towns");
+    const mine = params.get("mine");
     const focus = params.get("focus");
     const pinLat = params.get("pinLat");
     const pinLng = params.get("pinLng");
@@ -427,6 +429,7 @@ export function PlacesExplorer({
     if (occ) setSelectedOccasions(occ.split(",").filter(Boolean));
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
+    if (mine === "1") setOnlyAddedByMe(true);
     if (focus) setPendingFocusId(focus);
     if (pinLat && pinLng) {
       const latNum = Number(pinLat);
@@ -462,6 +465,7 @@ export function PlacesExplorer({
     if (selectedOccasions.length > 0) params.set("occ", selectedOccasions.join(","));
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
+    if (onlyAddedByMe) params.set("mine", "1");
     if (customMapPoint) {
       params.set("pinLat", customMapPoint.latitude.toFixed(6));
       params.set("pinLng", customMapPoint.longitude.toFixed(6));
@@ -482,6 +486,7 @@ export function PlacesExplorer({
     selectedOccasions,
     selectedTags,
     selectedTowns,
+    onlyAddedByMe,
     customMapPoint,
     radiusKm,
   ]);
@@ -664,6 +669,7 @@ export function PlacesExplorer({
     setSelectedFriendIds([]);
     setFriendsFilterMode("untried_or_pending");
     setIncludeMeWithFriends(true);
+    setOnlyAddedByMe(false);
     setSelectedSpaceFilterIds([]);
     setTextSearch("");
     setUserLocation(null);
@@ -917,6 +923,10 @@ export function PlacesExplorer({
     }
 
     // 10. Filtro «Plan con amigos» (pendientes o por descubrir para el grupo elegido)
+    if (onlyAddedByMe) {
+      result = result.filter((p) => p.createdById === currentUserId);
+    }
+
     if (selectedFriendIds.length > 0) {
       const targetUserIds = includeMeWithFriends
         ? Array.from(new Set([currentUserId, ...selectedFriendIds]))
@@ -1032,6 +1042,7 @@ export function PlacesExplorer({
     experienceFilter,
     minRating,
     selectedFriendIds,
+    onlyAddedByMe,
     friendsFilterMode,
     includeMeWithFriends,
     currentUserId,
@@ -1059,6 +1070,7 @@ export function PlacesExplorer({
     experienceFilter,
     minRating,
     selectedFriendIds,
+    onlyAddedByMe,
     friendsFilterMode,
     includeMeWithFriends,
     radiusKm,
@@ -1198,6 +1210,7 @@ export function PlacesExplorer({
     (experienceFilter !== "all" ? 1 : 0) +
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
+    (onlyAddedByMe ? 1 : 0) +
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
@@ -2577,6 +2590,8 @@ export function PlacesExplorer({
           onChangeFriendsFilterMode={setFriendsFilterMode}
           includeMeWithFriends={includeMeWithFriends}
           onToggleIncludeMeWithFriends={setIncludeMeWithFriends}
+          onlyAddedByMe={onlyAddedByMe}
+          onToggleAddedByMe={setOnlyAddedByMe}
           spaces={workspaceMode === "all" ? availableSpaces : []}
           selectedSpaceIds={selectedSpaceFilterIds}
           onToggleSpace={(sid) =>

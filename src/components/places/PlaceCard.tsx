@@ -4,6 +4,7 @@ import { useState, useEffect, memo } from "react";
 import dynamic from "next/dynamic";
 import {
   deletePlaceAction,
+  restorePlaceAction,
   getPlaceShareLinkAction,
   type PlaceWithDetails,
 } from "@/lib/actions/places";
@@ -203,7 +204,16 @@ function PlaceCardComponent({
       setDeleting(false);
       toast(res.error, { kind: "error" });
     } else {
-      toast(t("places.delete_success", { name: place.name }), { kind: "success" });
+      toast(t("places.delete_success", { name: place.name }), {
+        kind: "success",
+        actionLabel: t("places.undo"),
+        onAction: async () => {
+          const restored = await restorePlaceAction(place.id);
+          if (restored?.success) {
+            window.location.reload();
+          }
+        },
+      });
     }
   }
 

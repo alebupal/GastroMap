@@ -16,6 +16,10 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Descubrimiento de la Guía Rápida (`?`)**: Añadido indicador visual sutil la primera vez (persistido en `localStorage`) y acceso directo **«❓ ¿Cómo funciona?»** dentro del banner de bienvenida.
 - **«➕ Añadir sitio aquí» desde *Fijar punto* y URL compartible (`PlacesExplorer`, `/new`)**: Al fijar un punto en el mapa, nuevo botón directo que abre `/new?lat=...&lng=...` con confirmación visual arriba del formulario; además, el punto fijado y su radio (`pinLat`, `pinLng`, `r`) se guardan en la URL al usar *Compartir vista*, y el *bottom sheet* móvil ajusta su margen para no tapar la barra de *Punto en mapa*.
 - **«🎲 Al azar» sin repeticiones (`RandomPickerModal`)**: Al pulsar *Probar otro*, evita repetir los locales ya mostrados en la sesión hasta agotar candidatos.
+- **Atajos de Campo y Seguridad al Borrar (`LocationPicker`, `PlaceCard`, `DecisionAssistantModal`)**:
+  - Botón **«📍 Usar mi ubicación»** en `/new` para capturar coordenadas GPS al instante si estás en el propio local.
+  - Toast con botón **«Deshacer»** al eliminar un sitio desde la tarjeta (restauración inmediata desde la Papelera).
+  - Filtro rápido **«Solo mis aportaciones»** dentro de *Filtros* (sincronizado en URL con `?mine=1`).
 - **Correcciones de Bugs, UX y Seguridad (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
   - Corregida la ordenación por distancia al usar *Fijar punto* (`customMapPoint`) sin GPS, y estabilizada la paginación al marcar favoritos o estados personales en páginas 2+.
   - Corregido el reinicio silencioso de `requireJoinApproval` y la sincronización de la tabla de sitios al cambiar de grupo en `/group-admin`.

@@ -29,6 +29,7 @@
     "toggle_aria": "Cambiar tema de color"
   },
   "places": {
+    "only_added_by_me": "Solo mis aportaciones",
     "add_new": "Añadir sitio",
     "search_placeholder": "Buscar restaurante, plato, ciudad (Roma, Tokio, Granada...)",
     "all": "Todos",
@@ -176,6 +177,9 @@
     "search_google": "Buscar en Google"
   },
   "location": {
+    "use_my_location_btn": "Usar mi ubicación",
+    "locating_btn": "Localizando...",
+    "gps_error": "No se pudo obtener tu ubicación actual. Revisa los permisos del navegador.",
     "title": "Localización y Coordenadas",
     "search_label": "Buscador de dirección en mapa",
     "any_country": "🌍 Cualquier país",

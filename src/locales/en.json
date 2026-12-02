@@ -29,6 +29,7 @@
     "toggle_aria": "Toggle color theme"
   },
   "places": {
+    "only_added_by_me": "Only my contributions",
     "add_new": "Add place",
     "search_placeholder": "Search restaurant, dish, city (Rome, Tokyo, Granada...)",
     "all": "All",
@@ -176,6 +177,9 @@
     "search_google": "Search on Google"
   },
   "location": {
+    "use_my_location_btn": "Use my location",
+    "locating_btn": "Locating...",
+    "gps_error": "Could not retrieve your current location. Check browser permissions.",
     "title": "Location & Coordinates",
     "search_label": "Search address on map",
     "any_country": "🌍 Any country",

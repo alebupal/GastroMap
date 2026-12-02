@@ -66,6 +66,7 @@ export function LocationPicker({
   const [lat, setLat] = useState<string>(initialLat);
   const [lng, setLng] = useState<string>(initialLng);
   const [isGeocodingAddress, setIsGeocodingAddress] = useState<boolean>(false);
+  const [isLocatingUser, setIsLocatingUser] = useState<boolean>(false);
   const [geocodeMessage, setGeocodeMessage] = useState<{ type: "success" | "warning"; text: string } | null>(null);
   const [showManualCoords, setShowManualCoords] = useState<boolean>(false);
 
@@ -279,6 +280,32 @@ export function LocationPicker({
     }
   }
 
+  function handleUseMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeocodeMessage({ type: "warning", text: t("location.gps_error") });
+      return;
+    }
+    setIsLocatingUser(true);
+    setGeocodeMessage(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(pos.coords.latitude.toFixed(6));
+        setLng(pos.coords.longitude.toFixed(6));
+        setGeocodeMessage({
+          type: "success",
+          text: `${t("location.coords_found")}: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`,
+        });
+        setShowManualCoords(false);
+        setIsLocatingUser(false);
+      },
+      () => {
+        setGeocodeMessage({ type: "warning", text: t("location.gps_error") });
+        setIsLocatingUser(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
   return (
     <div className="space-y-3 p-2.5 sm:p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
       {/* 1. Buscador inteligente de direcciones con OpenStreetMap / Nominatim */}
@@ -445,6 +472,18 @@ export function LocationPicker({
               {isGeocodingAddress ? "progress_activity" : "search"}
             </span>
             <span>{isGeocodingAddress ? t("location.searching_coords") : t("location.search_coords_btn")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            disabled={isLocatingUser}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-xs font-bold shrink-0 transition disabled:opacity-40 cursor-pointer"
+            title={t("location.use_my_location_btn")}
+          >
+            <span className={`material-symbols-outlined text-sm leading-none ${isLocatingUser ? "animate-spin" : ""}`}>
+              {isLocatingUser ? "progress_activity" : "my_location"}
+            </span>
+            <span>{isLocatingUser ? t("location.locating_btn") : t("location.use_my_location_btn")}</span>
           </button>
         </div>
       </div>

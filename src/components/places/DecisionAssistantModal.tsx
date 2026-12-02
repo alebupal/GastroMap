@@ -68,6 +68,8 @@ interface DecisionAssistantModalProps {
   ) => void;
   includeMeWithFriends?: boolean;
   onToggleIncludeMeWithFriends?: (val: boolean) => void;
+  onlyAddedByMe?: boolean;
+  onToggleAddedByMe?: (val: boolean) => void;
   spaces?: Array<{ id: string; name: string; icon?: string }>;
   selectedSpaceIds?: string[];
   onToggleSpace?: (spaceId: string) => void;
@@ -110,6 +112,8 @@ export function DecisionAssistantModal({
   onChangeFriendsFilterMode,
   includeMeWithFriends = true,
   onToggleIncludeMeWithFriends,
+  onlyAddedByMe = false,
+  onToggleAddedByMe,
   spaces = [],
   selectedSpaceIds = [],
   onToggleSpace,
@@ -513,6 +517,31 @@ export function DecisionAssistantModal({
                 <span>{t("places.want_to_go")}</span>
               </button>
             </div>
+            {onToggleAddedByMe && (
+              <button
+                type="button"
+                onClick={() => onToggleAddedByMe(!onlyAddedByMe)}
+                className={`mt-2 w-full p-2.5 rounded-2xl border font-bold text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                  onlyAddedByMe
+                    ? "bg-orange-50 dark:bg-orange-950/50 border-orange-300 dark:border-orange-800 text-orange-800 dark:text-orange-200"
+                    : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-base leading-none text-orange-600">
+                    person_pin_circle
+                  </span>
+                  <span>{t("places.only_added_by_me")}</span>
+                </span>
+                <span
+                  className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black ${
+                    onlyAddedByMe ? "bg-orange-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-transparent"
+                  }`}
+                >
+                  ✓
+                </span>
+              </button>
+            )}
           </div>
 
           {/* 6. Nota mínima */}

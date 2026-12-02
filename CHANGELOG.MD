@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Quick Guide (`?`) Discovery**: Added a first-visit pulse indicator (persisted in `localStorage`) and a direct **«❓ How it works»** button inside the onboarding welcome banner.
 - **«➕ Add place here» from *Pin point* & Shareable Pin URL (`PlacesExplorer`, `/new`)**: Pinning a point on the map now includes a direct shortcut to `/new?lat=...&lng=...` with a confirmation banner at the top of the form; the pinned point and radius (`pinLat`, `pinLng`, `r`) also sync to the shareable URL, and the mobile bottom sheet adjusts its top offset so it never covers the *Pin on map* bar.
 - **No-Repeat «🎲 Random Pick» (`RandomPickerModal`)**: Tapping *Try another* avoids repeating already shown candidates in the current session until all options are exhausted.
+- **Field Shortcuts & Safe Delete (`LocationPicker`, `PlaceCard`, `DecisionAssistantModal`)**:
+  - **«📍 Use my location»** shortcut in `/new` to capture GPS coordinates on the spot when standing at the venue.
+  - **«Undo»** toast action when deleting a place card (instant restore from Trash).
+  - **«Only my contributions»** quick filter inside *Filters* (synced in URL via `?mine=1`).
 - **Bug, UX & Security Fixes (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
   - Fixed distance sorting when using *Pin point* (`customMapPoint`) without GPS, and prevented pagination reset back to page 1 when toggling favorites or statuses.
   - Fixed silent `requireJoinApproval` reset and table refresh/keying when switching groups in `/group-admin`.
