@@ -642,6 +642,7 @@
 "form.occasions_selected_single","{count} seleccionado","{count} selected"
 "form.phone_label","Teléfono de contacto","Phone number"
 "form.places_api_quota_exceeded","Se alcanzó el límite mensual de Google Places; se ha usado OpenStreetMap.","Monthly Google Places limit reached; OpenStreetMap was used instead."
+"form.prefilled_coords_banner","Ubicación pre-fijada desde el mapa ({lat}, {lng}). Escribe el nombre y los detalles del local para guardarlo.","Location pre-pinned from the map ({lat}, {lng}). Enter the venue name and details to save it."
 "form.price_label","Presupuesto aproximado","Approximate budget"
 "form.price_no_estimate","Sin estimación","No estimate"
 "form.public_for_community","Público para tu comunidad","Public for your community"

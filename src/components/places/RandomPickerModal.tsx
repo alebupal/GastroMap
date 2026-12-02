@@ -41,36 +41,49 @@ export function RandomPickerModal({
   const [selectedPlace, setSelectedPlace] = useState<PlaceWithDetails | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [excludeVisited, setExcludeVisited] = useState(false);
+  const [seenIds, setSeenIds] = useState<string[]>([]);
 
   const eligiblePlaces = useMemo(() => {
     if (!excludeVisited) return places;
     return places.filter((p) => p.personalStatus !== "visited");
   }, [places, excludeVisited]);
 
-  function spin(pool: PlaceWithDetails[] = eligiblePlaces) {
+  function spin(pool: PlaceWithDetails[] = eligiblePlaces, currentSeen: string[] = seenIds) {
     if (pool.length === 0) {
       setSelectedPlace(null);
       return;
     }
+    // Evitar repetir los ya descartados en esta sesión hasta agotar candidatos
+    const unseen = pool.filter((p) => !currentSeen.includes(p.id));
+    const effectivePool = unseen.length > 0 ? unseen : pool;
+    const resetRound = unseen.length === 0;
+
     setIsSpinning(true);
 
     let counter = 0;
     const totalFlips = 12;
     const interval = setInterval(() => {
-      const randomIndex = Math.floor(Math.random() * pool.length);
-      setSelectedPlace(pool[randomIndex]);
+      const animSource = pool.length > 1 ? pool : effectivePool;
+      const randomIndex = Math.floor(Math.random() * animSource.length);
+      const candidate =
+        counter >= totalFlips - 1
+          ? effectivePool[Math.floor(Math.random() * effectivePool.length)]
+          : animSource[randomIndex];
+      setSelectedPlace(candidate);
       counter++;
 
       if (counter >= totalFlips) {
         clearInterval(interval);
         setIsSpinning(false);
+        setSeenIds(resetRound ? [candidate.id] : [...currentSeen, candidate.id]);
       }
     }, 85);
   }
 
   useEffect(() => {
     if (isOpen) {
-      spin(eligiblePlaces);
+      setSeenIds([]);
+      spin(eligiblePlaces, []);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, excludeVisited]);

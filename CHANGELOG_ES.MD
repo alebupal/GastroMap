@@ -14,7 +14,8 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - Reubicados los botones de la barra inferior del mapa (`bottom-7` en móvil) y **«🔍 Buscar en esta zona»** (`bottom-[4.5rem]` en móvil, `top-3` en escritorio) para evitar solapes en pantallas estrechas, y cabecera de *Lugares Destacados* en dos líneas limpias.
   - Añadido degradado indicador en el borde derecho de los carruseles de `MobileFilterBar` para mostrar que continúan horizontalmente.
 - **Descubrimiento de la Guía Rápida (`?`)**: Añadido indicador visual sutil la primera vez (persistido en `localStorage`) y acceso directo **«❓ ¿Cómo funciona?»** dentro del banner de bienvenida.
-- **«➕ Añadir sitio aquí» desde *Fijar punto***: Al fijar un punto en el mapa, nuevo botón directo que abre `/new?lat=...&lng=...` con las coordenadas ya pre-rellenadas.
+- **«➕ Añadir sitio aquí» desde *Fijar punto* y URL compartible (`PlacesExplorer`, `/new`)**: Al fijar un punto en el mapa, nuevo botón directo que abre `/new?lat=...&lng=...` con confirmación visual arriba del formulario; además, el punto fijado y su radio (`pinLat`, `pinLng`, `r`) se guardan en la URL al usar *Compartir vista*, y el *bottom sheet* móvil ajusta su margen para no tapar la barra de *Punto en mapa*.
+- **«🎲 Al azar» sin repeticiones (`RandomPickerModal`)**: Al pulsar *Probar otro*, evita repetir los locales ya mostrados en la sesión hasta agotar candidatos.
 
 ## [0.2.9] - 2026-11-30
 

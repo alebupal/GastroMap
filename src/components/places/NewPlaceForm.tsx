@@ -305,6 +305,17 @@ export function NewPlaceForm({
         />
       </div>
 
+      {initialLat && initialLng && (
+        <div className="p-3 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-200 text-xs font-semibold flex items-center gap-2">
+          <span className="material-symbols-outlined text-base text-indigo-600 dark:text-indigo-400 shrink-0 leading-none">
+            gps_fixed
+          </span>
+          <span>
+            {t("form.prefilled_coords_banner", { lat: initialLat, lng: initialLng })}
+          </span>
+        </div>
+      )}
+
       {error && (
         <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">
           <span className="material-symbols-outlined text-base shrink-0">error</span>

@@ -14,7 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Repositioned the map bottom toolbar (`bottom-7` on mobile) and **«🔍 Search this area»** (`bottom-[4.5rem]` on mobile, `top-3` on desktop) to prevent overlaps on narrow viewports, plus a clean two-line header on the mobile sheet.
   - Added a subtle right-edge fade hint on `MobileFilterBar` horizontal carousels.
 - **Quick Guide (`?`) Discovery**: Added a first-visit pulse indicator (persisted in `localStorage`) and a direct **«❓ How it works»** button inside the onboarding welcome banner.
-- **«➕ Add place here» from *Pin point***: Pinning a point on the map now includes a direct shortcut to `/new?lat=...&lng=...` with coordinates pre-filled.
+- **«➕ Add place here» from *Pin point* & Shareable Pin URL (`PlacesExplorer`, `/new`)**: Pinning a point on the map now includes a direct shortcut to `/new?lat=...&lng=...` with a confirmation banner at the top of the form; the pinned point and radius (`pinLat`, `pinLng`, `r`) also sync to the shareable URL, and the mobile bottom sheet adjusts its top offset so it never covers the *Pin on map* bar.
+- **No-Repeat «🎲 Random Pick» (`RandomPickerModal`)**: Tapping *Try another* avoids repeating already shown candidates in the current session until all options are exhausted.
 
 ## [0.2.9] - 2026-11-30
 

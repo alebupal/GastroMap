@@ -129,6 +129,7 @@ export function PlacesExplorer({
     latitude: number;
     longitude: number;
   } | null>(null);
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
@@ -404,6 +405,9 @@ export function PlacesExplorer({
     const tag = params.get("tag");
     const towns = params.get("towns");
     const focus = params.get("focus");
+    const pinLat = params.get("pinLat");
+    const pinLng = params.get("pinLng");
+    const rParam = params.get("r");
 
     if (q) setTextSearch(q);
     if (city && city !== "all") setSelectedCities(city.split(",").filter(Boolean));
@@ -421,6 +425,24 @@ export function PlacesExplorer({
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
     if (focus) setPendingFocusId(focus);
+    if (pinLat && pinLng) {
+      const latNum = Number(pinLat);
+      const lngNum = Number(pinLng);
+      if (
+        Number.isFinite(latNum) &&
+        Number.isFinite(lngNum) &&
+        latNum >= -90 &&
+        latNum <= 90 &&
+        lngNum >= -180 &&
+        lngNum <= 180
+      ) {
+        setCustomMapPoint({ latitude: latNum, longitude: lngNum });
+        if (rParam) {
+          const rNum = Number(rParam);
+          if (Number.isFinite(rNum) && rNum > 0) setRadiusKm(rNum);
+        }
+      }
+    }
 
     urlHydratedRef.current = true;
   }, []);
@@ -437,6 +459,11 @@ export function PlacesExplorer({
     if (selectedOccasions.length > 0) params.set("occ", selectedOccasions.join(","));
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
+    if (customMapPoint) {
+      params.set("pinLat", customMapPoint.latitude.toFixed(6));
+      params.set("pinLng", customMapPoint.longitude.toFixed(6));
+      if (radiusKm !== null) params.set("r", String(radiusKm));
+    }
 
     const qs = params.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
@@ -452,6 +479,8 @@ export function PlacesExplorer({
     selectedOccasions,
     selectedTags,
     selectedTowns,
+    customMapPoint,
+    radiusKm,
   ]);
 
   async function handleShareFilteredView() {
@@ -499,7 +528,6 @@ export function PlacesExplorer({
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [radiusKm, setRadiusKm] = useState<number | null>(null);
 
   // Ordenación de resultados
   const [sortBy, setSortBy] = useState<
@@ -1978,7 +2006,7 @@ export function PlacesExplorer({
         <div
           id="places-list-top"
           className={`space-y-3.5 lg:col-span-5 xl:col-span-5 lg:order-1 order-2 w-full ${activeMobileView === "map"
-            ? "-mt-5 relative z-[450] rounded-t-[28px] bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0"
+            ? `${customMapPoint ? "mt-2" : "-mt-5"} relative z-[450] rounded-t-[28px] bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0`
             : "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
             }`}
         >

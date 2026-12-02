@@ -240,6 +240,7 @@
     "more_tags": "+{count} more"
   },
   "form": {
+    "prefilled_coords_banner": "Location pre-pinned from the map ({lat}, {lng}). Enter the venue name and details to save it.",
     "import_label": "Autocomplete by pasting a Google Maps link",
     "import_how_to_get": "Open the place inside Google Maps (app or web, not from Google Search) and tap «Share → Copy link» (starts with maps.app.goo.gl/... or google.com/maps/...).",
     "google_search_url_warning": "You pasted a Google Search link instead of a Google Maps link. Tap the «Maps» tab for the place and use «Share → Copy link».",
