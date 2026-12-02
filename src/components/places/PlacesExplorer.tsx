@@ -306,12 +306,15 @@ export function PlacesExplorer({
     let favorites = 0;
     let pending = 0;
     let visited = 0;
+    let untried = 0;
     for (const p of placesData) {
       if (p.isFavorite) favorites++;
       if (p.personalStatus === "pending") pending++;
-      if (p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0)) visited++;
+      const isVisitedOrRated = p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0);
+      if (isVisitedOrRated) visited++;
+      else untried++;
     }
-    return { total: placesData.length, favorites, pending, visited };
+    return { total: placesData.length, favorites, pending, visited, untried };
   }, [placesData]);
 
   useEffect(() => {
@@ -977,7 +980,7 @@ export function PlacesExplorer({
       "???": 99,
     };
 
-    if (sortBy === "distance" && userLocation) {
+    if (sortBy === "distance" && (userLocation || customMapPoint)) {
       result.sort((a, b) => {
         if (a.distanceMeters == null) return 1;
         if (b.distanceMeters == null) return -1;
@@ -1060,7 +1063,6 @@ export function PlacesExplorer({
     includeMeWithFriends,
     radiusKm,
     sortBy,
-    tasteProfile,
   ]);
 
   // Cálculo de locales paginados
@@ -1506,7 +1508,7 @@ export function PlacesExplorer({
               { key: "favorite", icon: "star", iconClass: "text-amber-500", label: `${t("places.favorites")} (${experienceCounts.favorites})` },
               { key: "pending", icon: "schedule", iconClass: "text-orange-600 dark:text-orange-400", label: `${t("places.want_to_go")} (${experienceCounts.pending})` },
               { key: "visited_by_me", icon: "check_circle", iconClass: "text-emerald-600 dark:text-emerald-400", label: `${t("places.visited")} (${experienceCounts.visited})` },
-              { key: "untried", icon: "auto_awesome", iconClass: "text-amber-600 dark:text-amber-400", label: t("places.unexplored") },
+              { key: "untried", icon: "auto_awesome", iconClass: "text-amber-600 dark:text-amber-400", label: `${t("places.unexplored")} (${experienceCounts.untried})` },
             ].map((item) => {
               const active = experienceFilter === item.key;
               const isUntried = item.key === "untried";
@@ -2036,7 +2038,7 @@ export function PlacesExplorer({
                       >
                         <option value="recent">{t("places.sort_recent")}</option>
                         <option value="for_you">{t("places.sort_for_you")}</option>
-                        {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
+                        {(userLocation || customMapPoint) && <option value="distance">{t("places.sort_distance")}</option>}
                         <option value="rating">{t("places.sort_rating")}</option>
                         <option value="name">{t("places.sort_alphabetical")}</option>
                         <option value="price_asc">{t("places.sort_price_asc")}</option>
@@ -2304,7 +2306,7 @@ export function PlacesExplorer({
                             </span>
                           ),
                         },
-                        ...(userLocation
+                        ...(userLocation || customMapPoint
                           ? [
                             {
                               value: "distance" as const,

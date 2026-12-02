@@ -455,7 +455,9 @@
     "personal_notes_hint": "Only you can see this rating.",
     "rating_label": "Rating (1 to 10)",
     "no_rating": "No rating",
-    "personal_notes_placeholder": "What to order, favorite table, approximate price, who you went with..."
+    "personal_notes_placeholder": "What to order, favorite table, approximate price, who you went with...",
+    "private_note_label": "Private note (only for you)",
+    "private_note_placeholder": "Jot down what to order, favorite table, or a personal reminder..."
   },
   "compare": {
     "title": "Place Comparison",
@@ -488,6 +490,7 @@
     "selected_capacity": "{count} of 3 places selected"
   },
   "export_import": {
+    "truncated_note": "batch capped at 300 places; {count} remaining",
     "title": "Import / Export Catalog",
     "subtitle": "JSON, CSV, GeoJSON, KML, GPX and Google Takeout",
     "tab_export": "Export",
@@ -1079,6 +1082,14 @@
     "featured_title": "Featured Places",
     "filtered_title": "Filtered Results",
     "recommendations_count": "{count} food recommendations"
+  },
+  "public_place": {
+    "not_available_title": "Place unavailable",
+    "default_desc": "Gastronomic recommendation shared from GastroMap.",
+    "invalid_title": "Invalid or expired link",
+    "invalid_desc": "This shared place card is unavailable or the link is incorrect.",
+    "go_to_app": "Go to GastroMap",
+    "open_in_maps": "Open in Google Maps"
   },
   "map": {
     "cache_first_synced": "Locally synced database (Cache First)",

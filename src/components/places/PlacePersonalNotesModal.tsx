@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { setPersonalRatingAction } from "@/lib/actions/interactions";
+import { setPersonalRatingAction, savePrivateNotesAction } from "@/lib/actions/interactions";
 import { enqueueOfflineMutation } from "@/lib/offlineQueue";
 import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n/client";
@@ -15,7 +15,7 @@ interface PlacePersonalNotesModalProps {
   initialNotes?: string | null;
   isOpen: boolean;
   onClose: () => void;
-  onSave?: (rating: number | null) => void;
+  onSave?: (rating: number | null, notes?: string) => void;
 }
 
 const QUICK_RATINGS = [5, 6, 7, 8, 9, 10];
@@ -36,6 +36,7 @@ export function PlacePersonalNotesModal({
   const [rating, setRating] = useState<number | "">(
     initialRating !== null && initialRating !== undefined ? initialRating : ""
   );
+  const [notes, setNotes] = useState<string>(initialNotes || "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -45,8 +46,9 @@ export function PlacePersonalNotesModal({
   useEffect(() => {
     if (isOpen) {
       setRating(initialRating !== null && initialRating !== undefined ? initialRating : "");
+      setNotes(initialNotes || "");
     }
-  }, [isOpen, initialRating]);
+  }, [isOpen, initialRating, initialNotes]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -62,32 +64,37 @@ export function PlacePersonalNotesModal({
   async function handleSave() {
     setSaving(true);
     const parsedRating = rating === "" ? null : Number(rating);
-    const preservedNotes = initialNotes || "";
+    const trimmedNotes = notes.trim();
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       await enqueueOfflineMutation({
         type: "save_personal_notes",
         placeId,
         rating: parsedRating,
-        notes: preservedNotes,
+        notes: trimmedNotes,
       });
       toast(t("offline.queued_toast"), { kind: "info" });
-      onSave?.(parsedRating);
+      onSave?.(parsedRating, trimmedNotes);
       setSaving(false);
       onClose();
       return;
     }
     try {
-      await setPersonalRatingAction(placeId, parsedRating);
+      await Promise.all([
+        setPersonalRatingAction(placeId, parsedRating),
+        trimmedNotes !== (initialNotes || "").trim()
+          ? savePrivateNotesAction(placeId, trimmedNotes)
+          : Promise.resolve(),
+      ]);
     } catch {
       await enqueueOfflineMutation({
         type: "save_personal_notes",
         placeId,
         rating: parsedRating,
-        notes: preservedNotes,
+        notes: trimmedNotes,
       });
       toast(t("offline.queued_toast"), { kind: "info" });
     }
-    onSave?.(parsedRating);
+    onSave?.(parsedRating, trimmedNotes);
     setSaving(false);
     onClose();
   }
@@ -198,6 +205,20 @@ export function PlacePersonalNotesModal({
                 })}
               </div>
             </div>
+          </div>
+
+          {/* Nota privada de texto */}
+          <div className="space-y-1.5">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {t("notes_visits.private_note_label")}
+            </label>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder={t("notes_visits.private_note_placeholder")}
+              className="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-[#f8f9ff] dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 transition resize-none"
+            />
           </div>
 
           <div className="flex items-center gap-2 p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 text-[11px] text-amber-900 dark:text-amber-300 font-medium">

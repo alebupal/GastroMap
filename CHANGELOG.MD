@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Quick Guide (`?`) Discovery**: Added a first-visit pulse indicator (persisted in `localStorage`) and a direct **«❓ How it works»** button inside the onboarding welcome banner.
 - **«➕ Add place here» from *Pin point* & Shareable Pin URL (`PlacesExplorer`, `/new`)**: Pinning a point on the map now includes a direct shortcut to `/new?lat=...&lng=...` with a confirmation banner at the top of the form; the pinned point and radius (`pinLat`, `pinLng`, `r`) also sync to the shareable URL, and the mobile bottom sheet adjusts its top offset so it never covers the *Pin on map* bar.
 - **No-Repeat «🎲 Random Pick» (`RandomPickerModal`)**: Tapping *Try another* avoids repeating already shown candidates in the current session until all options are exhausted.
+- **Bug, UX & Security Fixes (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
+  - Fixed distance sorting when using *Pin point* (`customMapPoint`) without GPS, and prevented pagination reset back to page 1 when toggling favorites or statuses.
+  - Fixed silent `requireJoinApproval` reset and table refresh/keying when switching groups in `/group-admin`.
+  - Scoped `/group-admin` imports explicitly to the active group, wrapped per-place import writes in transactions, and surfaced batch-cap (`300`) warnings.
+  - Unified **«My note»** (`PlacePersonalNotesModal`) to edit both rating and private text notes, removed default Granada bias in `LocationPicker`, added count to the *To discover* tab, updated `MobileBottomNav` icon to `menu`, localized `/p/[id]`, and switched share/copy buttons to HTTP/LAN-safe `copyText`.
+  - Excluded `/api/*` and `?_rsc=` requests from Service Worker caching (`public/sw.js`), scoped `occasions` lookups by `scopeKey` in `stats.ts`, and aggregated all groups' taxonomy in `/admin`.
 
 ## [0.2.9] - 2026-11-30
 

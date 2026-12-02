@@ -16,6 +16,12 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Descubrimiento de la Guía Rápida (`?`)**: Añadido indicador visual sutil la primera vez (persistido en `localStorage`) y acceso directo **«❓ ¿Cómo funciona?»** dentro del banner de bienvenida.
 - **«➕ Añadir sitio aquí» desde *Fijar punto* y URL compartible (`PlacesExplorer`, `/new`)**: Al fijar un punto en el mapa, nuevo botón directo que abre `/new?lat=...&lng=...` con confirmación visual arriba del formulario; además, el punto fijado y su radio (`pinLat`, `pinLng`, `r`) se guardan en la URL al usar *Compartir vista*, y el *bottom sheet* móvil ajusta su margen para no tapar la barra de *Punto en mapa*.
 - **«🎲 Al azar» sin repeticiones (`RandomPickerModal`)**: Al pulsar *Probar otro*, evita repetir los locales ya mostrados en la sesión hasta agotar candidatos.
+- **Correcciones de Bugs, UX y Seguridad (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
+  - Corregida la ordenación por distancia al usar *Fijar punto* (`customMapPoint`) sin GPS, y estabilizada la paginación al marcar favoritos o estados personales en páginas 2+.
+  - Corregido el reinicio silencioso de `requireJoinApproval` y la sincronización de la tabla de sitios al cambiar de grupo en `/group-admin`.
+  - Importación desde `/group-admin` vinculada explícitamente al grupo activo, con transacciones por sitio y aviso cuando un lote supera los 300 locales.
+  - Unificado el modal **«Mi nota»** (`PlacePersonalNotesModal`) para editar tanto puntuación como nota privada de texto, eliminado el sesgo por defecto a Granada en `LocationPicker`, añadido contador en la pestaña *Por descubrir*, icono `menu` en `MobileBottomNav`, i18n completo en `/p/[id]` y respaldo `copyText` en portapapeles HTTP/LAN.
+  - Excluidas las rutas `/api/*` y `?_rsc=` de la caché del Service Worker (`public/sw.js`), corregida la resolución por `scopeKey` de categorías en `stats.ts` y agregada taxonomía de todos los grupos en `/admin`.
 
 ## [0.2.9] - 2026-11-30
 

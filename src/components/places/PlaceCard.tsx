@@ -132,14 +132,12 @@ function PlaceCardComponent({
 
   async function handleCopyPlace() {
     const { text } = buildShareText();
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyText(text);
+    if (ok) {
       setCopiedPlace(true);
       setShowShareMenu(false);
       toast(t("cards.copied_place_toast"), { kind: "success" });
       setTimeout(() => setCopiedPlace(false), 1800);
-    } catch {
-      // Fallback silencioso si el navegador bloquea el portapapeles
     }
   }
 
@@ -168,11 +166,9 @@ function PlaceCardComponent({
   async function handleInstagramShare() {
     const { text } = buildShareText();
     setShowShareMenu(false);
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyText(text);
+    if (ok) {
       toast(t("cards.instagram_copied_toast"), { kind: "info" });
-    } catch {
-      // Fallback silencioso
     }
     window.open("https://www.instagram.com/direct/inbox/", "_blank", "noopener,noreferrer");
   }
@@ -818,9 +814,14 @@ function PlaceCardComponent({
           initialNotes={privateNotes}
           isOpen={showNotesModal}
           onClose={() => setShowNotesModal(false)}
-          onSave={(newRating) => {
+          onSave={(newRating, newNotes) => {
             setRating(newRating);
-            onPersonalUpdate?.(place.id, { rating: newRating });
+            if (newNotes !== undefined) {
+              setPrivateNotes(newNotes);
+              onPersonalUpdate?.(place.id, { rating: newRating, privateNotes: newNotes });
+            } else {
+              onPersonalUpdate?.(place.id, { rating: newRating });
+            }
           }}
         />
       )}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   bulkDeletePlacesAction,
   deletePlaceAction,
@@ -48,6 +48,9 @@ export function PlacesTableManager({
   const { toast } = useToast();
   const [activeView, setActiveView] = useState<"active" | "health" | "trash">("active");
   const [placesList, setPlacesList] = useState<PlaceWithDetails[]>(initialPlaces);
+  useEffect(() => {
+    setPlacesList(initialPlaces);
+  }, [initialPlaces]);
   const healthIssuesCount = useMemo(
     () =>
       placesList.filter(

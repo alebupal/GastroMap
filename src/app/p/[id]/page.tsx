@@ -7,6 +7,7 @@ import { verifyPlaceShareToken } from "@/lib/share-token";
 import { getMapsHref } from "@/lib/maps";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -53,10 +54,10 @@ async function getSharedPlacePublicData(placeId: string, token?: string) {
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
-  const [{ id }, { s }] = await Promise.all([params, searchParams]);
+  const [{ id }, { s }, t] = await Promise.all([params, searchParams, getT()]);
   const place = await getSharedPlacePublicData(id, s);
   if (!place) {
-    return { title: "Sitio no disponible — GastroMap" };
+    return { title: `${t("public_place.not_available_title")} — GastroMap` };
   }
 
   const location = [place.city, place.country].filter(Boolean).join(", ");
@@ -64,7 +65,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const description =
     place.notes ||
     [location, place.address].filter(Boolean).join(" • ") ||
-    "Recomendación gastronómica compartida desde GastroMap.";
+    t("public_place.default_desc");
 
   const title = `${place.name}${location ? ` (${location})` : ""}${pricePart} — GastroMap`;
 
@@ -85,7 +86,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
 }
 
 export default async function SharedPlacePage({ params, searchParams }: PageProps) {
-  const [{ id }, { s }] = await Promise.all([params, searchParams]);
+  const [{ id }, { s }, t] = await Promise.all([params, searchParams, getT()]);
   const place = await getSharedPlacePublicData(id, s);
 
   if (!place) {
@@ -99,10 +100,10 @@ export default async function SharedPlacePage({ params, searchParams }: PageProp
             link_off
           </span>
           <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
-            Enlace no válido o caducado
+            {t("public_place.invalid_title")}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Esta ficha compartida no está disponible o el enlace es incorrecto.
+            {t("public_place.invalid_desc")}
           </p>
           <div className="pt-2">
             <Link
@@ -110,7 +111,7 @@ export default async function SharedPlacePage({ params, searchParams }: PageProp
               className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold transition shadow-xs"
             >
               <span className="material-symbols-outlined text-base leading-none">explore</span>
-              <span>Ir a GastroMap</span>
+              <span>{t("public_place.go_to_app")}</span>
             </Link>
           </div>
         </div>
@@ -187,7 +188,7 @@ export default async function SharedPlacePage({ params, searchParams }: PageProp
               className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white text-sm font-bold transition shadow-xs"
             >
               <span className="material-symbols-outlined text-base leading-none">map</span>
-              <span>Abrir en Google Maps</span>
+              <span>{t("public_place.open_in_maps")}</span>
             </a>
           )}
           <Link

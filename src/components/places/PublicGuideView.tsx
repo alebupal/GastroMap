@@ -12,6 +12,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n/client";
+import { copyText } from "@/lib/clipboard";
 
 const PRICE_RANGE_LABELS: Record<string, string> = {
   "€": "< 20 €",
@@ -95,12 +96,9 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
 
   async function handleCopyLink() {
     if (typeof window === "undefined") return;
-    const url = window.location.href;
-    try {
-      await navigator.clipboard.writeText(url);
+    const ok = await copyText(window.location.href);
+    if (ok) {
       toast(t("lists.link_copied_toast"), { kind: "success" });
-    } catch {
-      // Fallback silencioso
     }
   }
 

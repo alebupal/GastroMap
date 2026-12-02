@@ -16,7 +16,7 @@ import {
   groupJoinRequests,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { getGroupMembership } from "@/lib/workspace";
+import { getGroupMembership, buildScopeKey } from "@/lib/workspace";
 import { isPublicRegistrationEnabled } from "@/lib/actions/settings";
 import { getGlobalApiUsageSummary } from "@/lib/places-api";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
@@ -167,6 +167,14 @@ export async function getUserStatsAction(
     ]);
 
   const occMap = new Map(allOccasions.map((o) => [o.id, { name: o.name, icon: o.icon }]));
+  if (spaceFilter && spaceFilter !== "all") {
+    const preferredScopeKey = buildScopeKey(spaceFilter === "personal" ? null : spaceFilter, user.id);
+    for (const o of allOccasions) {
+      if (o.scopeKey === preferredScopeKey) {
+        occMap.set(o.id, { name: o.name, icon: o.icon });
+      }
+    }
+  }
 
   const allRelevantPlaceIds = Array.from(
     new Set([
@@ -750,7 +758,10 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
         .innerJoin(users, eq(sharingGroupMembers.userId, users.id))
         .where(eq(sharingGroupMembers.groupId, groupId)),
       db.select().from(places).where(and(eq(places.groupId, groupId), isNull(places.deletedAt))),
-      db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
+      db
+        .select({ id: occasions.id, name: occasions.name, icon: occasions.icon })
+        .from(occasions)
+        .where(eq(occasions.scopeKey, buildScopeKey(groupId, ""))),
       db
         .select({ id: groupJoinRequests.id })
         .from(groupJoinRequests)

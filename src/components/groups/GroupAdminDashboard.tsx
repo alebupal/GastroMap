@@ -105,7 +105,7 @@ export function GroupAdminDashboard({
   const [groupName, setGroupName] = useState(group.name);
   const [groupIcon, setGroupIcon] = useState(group.icon || "🍻");
   const [groupDescription, setGroupDescription] = useState(group.description || "");
-  const [requireJoinApproval, setRequireJoinApproval] = useState(false);
+  const [requireJoinApproval, setRequireJoinApproval] = useState(Boolean(group.requireJoinApproval));
   const [savingSettings, setSavingSettings] = useState(false);
   const [deletingGroup, setDeletingGroup] = useState(false);
 
@@ -712,6 +712,7 @@ export function GroupAdminDashboard({
           {/* ==================== 2. SITIOS Y DUPLICADOS DEL GRUPO ==================== */}
           {activeTab === "places" && (
             <PlacesTableManager
+              key={group.id}
               places={places}
               occasionsList={initialOccasions}
               showSpaceColumn={false}
@@ -1268,6 +1269,7 @@ export function GroupAdminDashboard({
                 isOpen={showExportGroupModal}
                 onClose={() => setShowExportGroupModal(false)}
                 places={places}
+                targetSpace={`group:${group.id}`}
               />
 
               {canDeleteGroup && (

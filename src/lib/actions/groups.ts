@@ -49,6 +49,7 @@ export interface SharingGroupWithMembers {
   isOwner: boolean;
   isAdmin: boolean;
   myRole: "admin" | "member";
+  requireJoinApproval: boolean;
   placesCount: number;
   members: GroupMemberInfo[];
   createdAt: Date;
@@ -140,6 +141,7 @@ export async function getMyGroupsAction(): Promise<SharingGroupWithMembers[]> {
       icon: sharingGroups.icon,
       description: sharingGroups.description,
       ownerUserId: sharingGroups.ownerUserId,
+      requireJoinApproval: sharingGroups.requireJoinApproval,
       createdAt: sharingGroups.createdAt,
       ownerName: users.name,
       ownerUsername: users.username,
@@ -221,6 +223,7 @@ export async function getMyGroupsAction(): Promise<SharingGroupWithMembers[]> {
       isOwner,
       isAdmin: isOwner || myRole === "admin",
       myRole,
+      requireJoinApproval: Boolean(g.requireJoinApproval),
       placesCount: placesCountByGroup.get(g.id) || 0,
       members,
       createdAt: g.createdAt,

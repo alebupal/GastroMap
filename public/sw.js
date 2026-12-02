@@ -111,6 +111,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Nunca cachear endpoints de API ni payloads RSC de Next.js App Router
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith("/api/") || url.searchParams.has("_rsc"))
+  ) {
+    return;
+  }
+
   // 3. Documentos HTML y navegación de páginas (Network First con fallback a caché y a '/')
   if (request.mode === "navigate" || request.headers.get("accept")?.includes("text/html")) {
     event.respondWith(

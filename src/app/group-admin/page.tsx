@@ -72,6 +72,7 @@ export default async function GroupAdminPage({
         icon: sharingGroups.icon,
         description: sharingGroups.description,
         ownerUserId: sharingGroups.ownerUserId,
+        requireJoinApproval: sharingGroups.requireJoinApproval,
         createdAt: sharingGroups.createdAt,
         ownerName: users.name,
         ownerUsername: users.username,
@@ -104,6 +105,7 @@ export default async function GroupAdminPage({
         isOwner: gRow.ownerUserId === currentUser.id,
         isAdmin: true,
         myRole: "admin",
+        requireJoinApproval: Boolean(gRow.requireJoinApproval),
         placesCount: 0,
         members: mRows.map((m) => ({
           userId: m.userId,

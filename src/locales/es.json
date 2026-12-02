@@ -455,7 +455,9 @@
     "personal_notes_hint": "Solo tú puedes ver esta puntuación.",
     "rating_label": "Puntuación (1 a 10)",
     "no_rating": "Sin nota",
-    "personal_notes_placeholder": "Qué pedir, mesa favorita, precio aproximado, con quién fuiste..."
+    "personal_notes_placeholder": "Qué pedir, mesa favorita, precio aproximado, con quién fuiste...",
+    "private_note_label": "Nota privada (solo para ti)",
+    "private_note_placeholder": "Apunta qué pedir, mesa favorita o cualquier recordatorio personal..."
   },
   "compare": {
     "title": "Comparador de Establecimientos",
@@ -488,6 +490,7 @@
     "selected_capacity": "{count} de 3 locales seleccionados"
   },
   "export_import": {
+    "truncated_note": "lote limitado a 300 sitios; quedaron {count} pendientes",
     "title": "Importar / Exportar Catálogo",
     "subtitle": "JSON, CSV, GeoJSON, KML, GPX y Google Takeout",
     "tab_export": "Exportar",
@@ -1079,6 +1082,14 @@
     "featured_title": "Lugares Destacados",
     "filtered_title": "Resultados filtrados",
     "recommendations_count": "{count} recomendaciones gastronómicas"
+  },
+  "public_place": {
+    "not_available_title": "Sitio no disponible",
+    "default_desc": "Recomendación gastronómica compartida desde GastroMap.",
+    "invalid_title": "Enlace no válido o caducado",
+    "invalid_desc": "Esta ficha compartida no está disponible o el enlace es incorrecto.",
+    "go_to_app": "Ir a GastroMap",
+    "open_in_maps": "Abrir en Google Maps"
   },
   "map": {
     "cache_first_synced": "Base de datos sincronizada localmente (Cache First)",
