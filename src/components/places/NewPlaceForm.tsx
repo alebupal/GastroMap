@@ -33,6 +33,8 @@ interface NewPlaceFormProps {
   currentUserId: string;
   initialUrl?: string;
   initialTitle?: string;
+  initialLat?: string;
+  initialLng?: string;
   availableOccasions: Occasion[];
   popularTags?: string[];
   availableGroups?: Array<{ id: string; name: string; icon?: string }>;
@@ -43,6 +45,8 @@ export function NewPlaceForm({
   currentUserId,
   initialUrl = "",
   initialTitle = "",
+  initialLat = "",
+  initialLng = "",
   availableOccasions,
   popularTags = [],
   availableGroups = [],
@@ -54,8 +58,8 @@ export function NewPlaceForm({
   const [name, setName] = useState(initialTitle);
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
-  const [lat, setLat] = useState<string>("");
-  const [lng, setLng] = useState<string>("");
+  const [lat, setLat] = useState<string>(initialLat);
+  const [lng, setLng] = useState<string>(initialLng);
   const [priceRange, setPriceRange] = useState("???");
   const [notes, setNotes] = useState("");
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(
@@ -76,6 +80,20 @@ export function NewPlaceForm({
   const isNonMapsUrl = Boolean(url.trim()) && !isValidGoogleMapsUrl(url);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
   const activeGroupInfo = availableGroups.find((g) => g.id === targetSpace);
+
+  // Avisar antes de cerrar o recargar si hay cambios sin guardar en el formulario
+  useEffect(() => {
+    const hasUnsaved =
+      !submitting &&
+      (name.trim().length > 0 || url.trim().length > 0 || notes.trim().length > 0);
+    if (!hasUnsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [name, url, notes, submitting]);
 
   // Cargar autores asignables según el espacio destino (solo devuelve lista si el usuario es superadmin o admin del grupo)
   useEffect(() => {
@@ -300,6 +318,17 @@ export function NewPlaceForm({
           buttonClassName="w-full sm:w-auto bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:border-orange-400"
         />
       </div>
+
+      {initialLat && initialLng && (
+        <div className="p-3 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-200 text-xs font-semibold flex items-center gap-2">
+          <span className="material-symbols-outlined text-base text-indigo-600 dark:text-indigo-400 shrink-0 leading-none">
+            gps_fixed
+          </span>
+          <span>
+            {t("form.prefilled_coords_banner", { lat: initialLat, lng: initialLng })}
+          </span>
+        </div>
+      )}
 
       {error && (
         <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/50 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center gap-2">

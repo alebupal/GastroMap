@@ -55,6 +55,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   const [isListsOpen, setIsListsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
+  const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
   const [spaceSearch, setSpaceSearch] = useState("");
@@ -92,6 +93,27 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   }, []);
 
   const displayUsername = currentUser.username || currentUser.name.toLowerCase().replace(/\s+/g, "");
+
+  const openQuickGuide = () => {
+    setIsQuickGuideOpen(true);
+    setHasSeenGuide(true);
+    try {
+      localStorage.setItem("gastromap_guide_seen", "1");
+    } catch {
+      // Ignorar si storage está bloqueado
+    }
+  };
+
+  useEffect(() => {
+    try {
+      setHasSeenGuide(localStorage.getItem("gastromap_guide_seen") === "1");
+    } catch {
+      setHasSeenGuide(true);
+    }
+    const onOpenGuide = () => openQuickGuide();
+    window.addEventListener("gastromap:open-quick-guide", onOpenGuide);
+    return () => window.removeEventListener("gastromap:open-quick-guide", onOpenGuide);
+  }, []);
 
   // Capturar el evento nativo de instalación PWA (solo cuando no está ya instalada)
   useEffect(() => {
@@ -250,7 +272,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
               </button>
 
               {isSpaceMenuOpen && (
-                <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-50 p-2 space-y-1.5 gm-popover-in">
+                <div className="absolute left-0 top-full mt-2 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-[1100] p-2 space-y-1.5 gm-popover-in">
                   <div className="px-2.5 py-1.5 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 text-[10.5px] leading-snug text-slate-600 dark:text-slate-300 flex items-start gap-1.5">
                     <span className="material-symbols-outlined text-[14px] text-orange-600 dark:text-orange-400 shrink-0 mt-0.5 leading-none">
                       info
@@ -469,14 +491,17 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
           <div className="hidden sm:flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
-              onClick={() => setIsQuickGuideOpen(true)}
-              className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/50 text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
+              onClick={openQuickGuide}
+              className="relative inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/50 text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
               title={t("help.quick_guide_btn")}
               aria-label={t("help.quick_guide_btn")}
             >
               <span className="material-symbols-outlined text-[18px] leading-none">
                 help_outline
               </span>
+              {!hasSeenGuide && (
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-orange-600 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+              )}
             </button>
             <ThemeToggle />
             <LanguageSelector />
@@ -520,7 +545,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
 
             {/* Menú Desplegable Flotante */}
             {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-56 sm:w-64 max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl dark:shadow-2xl z-50 p-2 space-y-1 gm-popover-in">
+              <div className="absolute right-0 top-full mt-2 w-56 sm:w-64 max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl dark:shadow-2xl z-[1100] p-2 space-y-1 gm-popover-in">
                 {/* Cabecera con datos del usuario */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-1">
@@ -544,8 +569,8 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                   <LanguageSelector />
                 </div>
 
-                {/* Opciones del menú */}
-                <div className="pt-1 space-y-0.5 text-xs">
+                {/* Opciones del menú organizadas por bloques */}
+                <div className="pt-1 space-y-2 text-xs">
                   {/* Aviso de nueva versión en móvil dentro del menú */}
                   {updateInfo?.hasUpdate && (
                     <a
@@ -576,110 +601,117 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                     </Link>
                   )}
 
-                  {/* Guía rápida ¿Cómo funciona? */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsQuickGuideOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
-                      help_outline
-                    </span>
-                    <span>{t("help.quick_guide_btn")}</span>
-                  </button>
+                  {/* Bloque 1: Colecciones, grupos y estadísticas */}
+                  <div className="space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsListsOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        collections_bookmark
+                      </span>
+                      <span>{t("lists.menu_label")}</span>
+                    </button>
 
-                  {/* Mis Listas / Guías compartibles */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsListsOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                      collections_bookmark
-                    </span>
-                    <span>{t("lists.menu_label")}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsGroupsOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        group
+                      </span>
+                      <span>{t("nav.my_groups")}</span>
+                    </button>
 
-                  {/* Mis Grupos (siempre accesible aquí en móvil y desktop) */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsGroupsOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                      group
-                    </span>
-                    <span>{t("nav.my_groups")}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsStatsOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        bar_chart
+                      </span>
+                      <span>{t("nav.my_stats")}</span>
+                    </button>
+                  </div>
 
-                  {/* Mis Estadísticas y Wrapped */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsStatsOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                      bar_chart
-                    </span>
-                    <span>{t("nav.my_stats")}</span>
-                  </button>
+                  {/* Bloque 2: Ayuda y documentación */}
+                  <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        openQuickGuide();
+                      }}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                          help_outline
+                        </span>
+                        <span>{t("help.quick_guide_btn")}</span>
+                      </span>
+                      {!hasSeenGuide && (
+                        <span className="w-2 h-2 rounded-full bg-orange-600 animate-pulse shrink-0" />
+                      )}
+                    </button>
 
-                  {/* Documentación */}
-                  <Link
-                    href="/docs"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                      menu_book
-                    </span>
-                    <span>{t("nav.documentation")}</span>
-                  </Link>
+                    <Link
+                      href="/docs"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        menu_book
+                      </span>
+                      <span>{t("nav.documentation")}</span>
+                    </Link>
+                  </div>
 
-                  {/* Editar perfil */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsMenuOpen(false);
-                      setIsEditProfileOpen(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                      manage_accounts
-                    </span>
-                    <span>{t("nav.profile")}</span>
-                  </button>
+                  {/* Bloque 3: Cuenta y sistema */}
+                  <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setIsEditProfileOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        manage_accounts
+                      </span>
+                      <span>{t("nav.profile")}</span>
+                    </button>
 
-                  {/* Limpiar caché offline (Service Worker + teselas de mapa) */}
-                  <button
-                    type="button"
-                    disabled={clearingCache}
-                    onClick={async () => {
-                      if (!confirm(t("nav.clear_cache_confirm"))) return;
-                      setClearingCache(true);
-                      await clearAppOfflineCache();
-                      window.location.reload();
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group disabled:opacity-50"
-                  >
-                    <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                      cleaning_services
-                    </span>
-                    <span>{clearingCache ? t("nav.clearing_cache") : t("nav.clear_cache")}</span>
-                  </button>
+                    <button
+                      type="button"
+                      disabled={clearingCache}
+                      onClick={async () => {
+                        if (!confirm(t("nav.clear_cache_confirm"))) return;
+                        setClearingCache(true);
+                        await clearAppOfflineCache();
+                        window.location.reload();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group disabled:opacity-50"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        cleaning_services
+                      </span>
+                      <span>{clearingCache ? t("nav.clearing_cache") : t("nav.clear_cache")}</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Divisor y botón de cerrar sesión */}

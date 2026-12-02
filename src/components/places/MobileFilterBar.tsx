@@ -104,7 +104,7 @@ export function MobileFilterBar({
       </div>
 
       {/* Fila 2: Carrusel horizontal de píldoras rápidas */}
-      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 cursor-grab active:cursor-grabbing">
+      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 pr-7 cursor-grab active:cursor-grabbing [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
         <button
           type="button"
           onClick={() => {
@@ -257,7 +257,7 @@ export function MobileFilterBar({
       </HorizontalScroll>
 
       {/* Fila 3: Tira compacta de accesos estrella (Filtros destacado, Cerca de mí y Al azar) */}
-      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 cursor-grab active:cursor-grabbing">
+      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 pr-7 cursor-grab active:cursor-grabbing [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
         <button
           type="button"
           onClick={onToggleExtraFilters}

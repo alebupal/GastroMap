@@ -33,7 +33,13 @@ export async function importPlacesAction(
   items: ImportPlacePayload[],
   communityPublished: boolean = true,
   explicitTargetSpace?: string | null
-): Promise<{ success?: boolean; importedCount?: number; skippedCount?: number; error?: string }> {
+): Promise<{
+  success?: boolean;
+  importedCount?: number;
+  skippedCount?: number;
+  truncatedCount?: number;
+  error?: string;
+}> {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return { error: "Debes iniciar sesión para importar establecimientos." };
@@ -89,6 +95,7 @@ export async function importPlacesAction(
   }
 
   const maxBatch = 300;
+  const truncatedCount = Math.max(0, items.length - maxBatch);
   const toProcess = items.slice(0, maxBatch);
   let importedCount = 0;
   let skippedCount = 0;
@@ -122,108 +129,110 @@ export async function importPlacesAction(
     const cleanAddress = raw.address?.trim() || null;
     const inferredCountry = parseCityCountry(cleanCity, cleanAddress).country || null;
 
-    const [created] = await db
-      .insert(places)
-      .values({
-        groupId: targetGroupId,
-        name: cleanName.slice(0, 255),
-        city: cleanCity,
-        country: inferredCountry,
-        address: cleanAddress,
-        latitude: lat,
-        longitude: lng,
-        priceRange,
-        googleMapsUrl: raw.googleMapsUrl?.trim() || null,
-        mapsUrlKey: urlKey,
-        website: raw.website?.trim() || null,
-        phone: raw.phone?.trim()?.slice(0, 50) || null,
-        notes: raw.notes?.trim() || null,
-        communityPublished: targetGroupId !== null,
-        createdById: currentUser.id,
-      })
-      .returning();
-
-    const occs = Array.from(
-      new Set(
-        (raw.occasions || [])
-          .map((o) => (typeof o === "string" ? o.trim().toLowerCase() : ""))
-          .filter(Boolean)
-      )
-    );
-    if (occs.length > 0) {
-      await db
-        .insert(occasions)
-        .values(
-          occs.map((occId) => {
-            const known = KNOWN_OCCASIONS[occId];
-            return {
-              scopeKey,
-              id: occId,
-              name: known
-                ? known.name
-                : occId.charAt(0).toUpperCase() + occId.slice(1).replace(/[-_]/g, " "),
-              icon: known ? known.icon : "🍽️",
-            };
-          })
-        )
-        .onConflictDoNothing();
-
-      await db.insert(placeOccasions).values(
-        occs.map((occ) => ({ placeId: created.id, occasion: occ }))
-      );
-    }
-
-    const cleanTags = Array.from(
-      new Set(
-        (raw.tags || [])
-          .map((t) => t.trim().toLowerCase())
-          .filter((t) => t.length > 0)
-      )
-    );
-    if (cleanTags.length > 0) {
-      await db
-        .insert(tags)
-        .values(cleanTags.map((t) => ({ scopeKey, id: t, name: t })))
-        .onConflictDoNothing();
-      await db.insert(placeTags).values(
-        cleanTags.map((t) => ({ placeId: created.id, tag: t }))
-      );
-    }
-
-    if (raw.personalStatus === "visited" || raw.personalStatus === "pending") {
-      await db
-        .insert(userPlaces)
+    await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(places)
         .values({
-          userId: currentUser.id,
-          placeId: created.id,
-          personalStatus: raw.personalStatus,
+          groupId: targetGroupId,
+          name: cleanName.slice(0, 255),
+          city: cleanCity,
+          country: inferredCountry,
+          address: cleanAddress,
+          latitude: lat,
+          longitude: lng,
+          priceRange,
+          googleMapsUrl: raw.googleMapsUrl?.trim() || null,
+          mapsUrlKey: urlKey,
+          website: raw.website?.trim() || null,
+          phone: raw.phone?.trim()?.slice(0, 50) || null,
+          notes: raw.notes?.trim() || null,
+          communityPublished: targetGroupId !== null,
+          createdById: currentUser.id,
         })
-        .onConflictDoUpdate({
-          target: [userPlaces.userId, userPlaces.placeId],
-          set: { personalStatus: raw.personalStatus },
-        });
-    }
+        .returning();
 
-    const rawComments: string[] = [];
-    if (typeof raw.comment === "string" && raw.comment.trim()) {
-      rawComments.push(raw.comment.trim());
-    }
-    if (Array.isArray(raw.comments)) {
-      for (const c of raw.comments) {
-        if (typeof c === "string" && c.trim()) {
-          rawComments.push(c.trim());
+      const occs = Array.from(
+        new Set(
+          (raw.occasions || [])
+            .map((o) => (typeof o === "string" ? o.trim().toLowerCase() : ""))
+            .filter(Boolean)
+        )
+      );
+      if (occs.length > 0) {
+        await tx
+          .insert(occasions)
+          .values(
+            occs.map((occId) => {
+              const known = KNOWN_OCCASIONS[occId];
+              return {
+                scopeKey,
+                id: occId,
+                name: known
+                  ? known.name
+                  : occId.charAt(0).toUpperCase() + occId.slice(1).replace(/[-_]/g, " "),
+                icon: known ? known.icon : "🍽️",
+              };
+            })
+          )
+          .onConflictDoNothing();
+
+        await tx.insert(placeOccasions).values(
+          occs.map((occ) => ({ placeId: created.id, occasion: occ }))
+        );
+      }
+
+      const cleanTags = Array.from(
+        new Set(
+          (raw.tags || [])
+            .map((t) => t.trim().toLowerCase())
+            .filter((t) => t.length > 0)
+        )
+      );
+      if (cleanTags.length > 0) {
+        await tx
+          .insert(tags)
+          .values(cleanTags.map((t) => ({ scopeKey, id: t, name: t })))
+          .onConflictDoNothing();
+        await tx.insert(placeTags).values(
+          cleanTags.map((t) => ({ placeId: created.id, tag: t }))
+        );
+      }
+
+      if (raw.personalStatus === "visited" || raw.personalStatus === "pending") {
+        await tx
+          .insert(userPlaces)
+          .values({
+            userId: currentUser.id,
+            placeId: created.id,
+            personalStatus: raw.personalStatus,
+          })
+          .onConflictDoUpdate({
+            target: [userPlaces.userId, userPlaces.placeId],
+            set: { personalStatus: raw.personalStatus },
+          });
+      }
+
+      const rawComments: string[] = [];
+      if (typeof raw.comment === "string" && raw.comment.trim()) {
+        rawComments.push(raw.comment.trim());
+      }
+      if (Array.isArray(raw.comments)) {
+        for (const c of raw.comments) {
+          if (typeof c === "string" && c.trim()) {
+            rawComments.push(c.trim());
+          }
         }
       }
-    }
-    if (rawComments.length > 0) {
-      await db.insert(placeComments).values(
-        rawComments.map((content) => ({
-          placeId: created.id,
-          userId: currentUser.id,
-          content,
-        }))
-      );
-    }
+      if (rawComments.length > 0) {
+        await tx.insert(placeComments).values(
+          rawComments.map((content) => ({
+            placeId: created.id,
+            userId: currentUser.id,
+            content,
+          }))
+        );
+      }
+    });
 
     importedCount++;
   }
@@ -238,5 +247,5 @@ export async function importPlacesAction(
 
   revalidatePath("/");
   revalidatePath("/admin");
-  return { success: true, importedCount, skippedCount };
+  return { success: true, importedCount, skippedCount, truncatedCount };
 }

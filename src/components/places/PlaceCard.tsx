@@ -4,6 +4,7 @@ import { useState, useEffect, memo } from "react";
 import dynamic from "next/dynamic";
 import {
   deletePlaceAction,
+  restorePlaceAction,
   getPlaceShareLinkAction,
   type PlaceWithDetails,
 } from "@/lib/actions/places";
@@ -64,6 +65,7 @@ interface PlaceCardProps {
   showSpaceBadge?: boolean;
   isSpaceAdmin?: boolean;
   isSelected?: boolean;
+  compact?: boolean;
 }
 
 function PlaceCardComponent({
@@ -83,6 +85,7 @@ function PlaceCardComponent({
   showSpaceBadge = false,
   isSpaceAdmin = false,
   isSelected = false,
+  compact = false,
 }: PlaceCardProps) {
   const { t } = useT();
   const { toast } = useToast();
@@ -132,14 +135,12 @@ function PlaceCardComponent({
 
   async function handleCopyPlace() {
     const { text } = buildShareText();
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyText(text);
+    if (ok) {
       setCopiedPlace(true);
       setShowShareMenu(false);
       toast(t("cards.copied_place_toast"), { kind: "success" });
       setTimeout(() => setCopiedPlace(false), 1800);
-    } catch {
-      // Fallback silencioso si el navegador bloquea el portapapeles
     }
   }
 
@@ -168,11 +169,9 @@ function PlaceCardComponent({
   async function handleInstagramShare() {
     const { text } = buildShareText();
     setShowShareMenu(false);
-    try {
-      await navigator.clipboard.writeText(text);
+    const ok = await copyText(text);
+    if (ok) {
       toast(t("cards.instagram_copied_toast"), { kind: "info" });
-    } catch {
-      // Fallback silencioso
     }
     window.open("https://www.instagram.com/direct/inbox/", "_blank", "noopener,noreferrer");
   }
@@ -207,7 +206,16 @@ function PlaceCardComponent({
       setDeleting(false);
       toast(res.error, { kind: "error" });
     } else {
-      toast(t("places.delete_success", { name: place.name }), { kind: "success" });
+      toast(t("places.delete_success", { name: place.name }), {
+        kind: "success",
+        actionLabel: t("places.undo"),
+        onAction: async () => {
+          const restored = await restorePlaceAction(place.id);
+          if (restored?.success) {
+            window.location.reload();
+          }
+        },
+      });
     }
   }
 
@@ -262,11 +270,14 @@ function PlaceCardComponent({
   }
 
   const hasCoords = place.latitude != null && place.longitude != null;
+  const isRecentNew =
+    Boolean(place.createdAt) &&
+    Date.now() - new Date(place.createdAt).getTime() < 7 * 24 * 60 * 60 * 1000;
 
   return (
     <article
       id={`place-card-${place.id}`}
-      className={`w-full p-4 rounded-2xl border gm-card-hover text-left flex flex-col justify-between gap-3 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md relative ${
+      className={`w-full ${compact ? "p-3 gap-2" : "p-4 gap-3"} rounded-2xl border gm-card-hover text-left flex flex-col justify-between bg-white dark:bg-slate-900 shadow-sm hover:shadow-md relative ${
         isSelected
           ? "ring-2 ring-orange-500/50 border-orange-500 shadow-md gm-focus-pulse"
           : "border-slate-200/80 dark:border-slate-800"
@@ -290,6 +301,11 @@ function PlaceCardComponent({
                 <h3 className="font-bold text-slate-900 dark:text-slate-100 text-[15px] sm:text-base leading-snug break-words">
                   {place.name}
                 </h3>
+                {isRecentNew && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-[9.5px] font-extrabold uppercase tracking-wider shrink-0">
+                    {t("cards.new_badge")}
+                  </span>
+                )}
                 {typeof place.distanceMeters === "number" && (
                   <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
                     <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
@@ -483,7 +499,7 @@ function PlaceCardComponent({
                 </span>
               );
             })}
-            {(showAllTags ? place.tags : place.tags.slice(0, 5)).map((tg) => (
+            {!compact && (showAllTags ? place.tags : place.tags.slice(0, 5)).map((tg) => (
               <span
                 key={tg}
                 className="px-1.5 py-0.5 rounded-md bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] font-medium"
@@ -491,7 +507,7 @@ function PlaceCardComponent({
                 #{tg}
               </span>
             ))}
-            {place.tags.length > 5 && (
+            {!compact && place.tags.length > 5 && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -509,14 +525,14 @@ function PlaceCardComponent({
         )}
 
         {/* Notas públicas del creador */}
-        {place.notes && (
+        {!compact && place.notes && (
           <p className="mt-2 text-xs text-slate-700 dark:text-slate-300 italic bg-amber-50/60 dark:bg-slate-800/40 p-2.5 rounded-xl border-l-2 border-orange-500/80">
             «<LinkifiedText text={place.notes} />»
           </p>
         )}
 
         {/* Notas privadas personales (solo visibles por el usuario logueado) */}
-        {privateNotes && (
+        {!compact && privateNotes && (
           <div className="mt-2 text-xs text-amber-900 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/30 p-2.5 rounded-xl border border-amber-200 dark:border-amber-800/40 flex items-start justify-between gap-2">
             <span className="italic inline-flex items-start gap-1">
               <span className="material-symbols-outlined text-[14px] leading-none mt-0.5 text-amber-600 dark:text-amber-400 shrink-0">
@@ -770,6 +786,18 @@ function PlaceCardComponent({
                     <span className="material-symbols-outlined text-base leading-none text-slate-500">content_copy</span>
                     <span>{t("cards.copy_place_tooltip")}</span>
                   </button>
+                  {hasCoords && (
+                    <a
+                      href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setShowShareMenu(false)}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none text-blue-600">explore</span>
+                      <span>{t("cards.apple_maps")}</span>
+                    </a>
+                  )}
                   {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
                     <button
                       type="button"
@@ -818,9 +846,14 @@ function PlaceCardComponent({
           initialNotes={privateNotes}
           isOpen={showNotesModal}
           onClose={() => setShowNotesModal(false)}
-          onSave={(newRating) => {
+          onSave={(newRating, newNotes) => {
             setRating(newRating);
-            onPersonalUpdate?.(place.id, { rating: newRating });
+            if (newNotes !== undefined) {
+              setPrivateNotes(newNotes);
+              onPersonalUpdate?.(place.id, { rating: newRating, privateNotes: newNotes });
+            } else {
+              onPersonalUpdate?.(place.id, { rating: newRating });
+            }
           }}
         />
       )}

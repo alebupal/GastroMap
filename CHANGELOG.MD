@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-02
+
+### ✨ Mobile Polish, Quick Guide Discovery & Add from Map
+- **Mobile Spacing & User Menu (`MapView`, `PlacesExplorer`, `UserHeader`)**:
+  - Raised the user and space switcher dropdowns to `z-[1100]` so they are never clipped behind the mobile bottom sheet (`z-[450]`).
+  - Removed the redundant mobile floating `+ Add place` FAB to keep the *Featured Places* header and first card unobstructed, keeping the fixed **Add** tab in `MobileBottomNav`.
+  - Repositioned the map bottom toolbar (`bottom-7` on mobile) and **«🔍 Search this area»** (`bottom-[4.5rem]` on mobile, `top-3` on desktop) to prevent overlaps on narrow viewports, plus a clean two-line header on the mobile sheet.
+  - Added a subtle right-edge fade hint on `MobileFilterBar` horizontal carousels.
+- **Quick Guide (`?`) Discovery**: Added a first-visit pulse indicator (persisted in `localStorage`) and a direct **«❓ How it works»** button inside the onboarding welcome banner.
+- **«➕ Add place here» from *Pin point* & Shareable Pin URL (`PlacesExplorer`, `/new`)**: Pinning a point on the map now includes a direct shortcut to `/new?lat=...&lng=...` with a confirmation banner at the top of the form; the pinned point and radius (`pinLat`, `pinLng`, `r`) also sync to the shareable URL, and the mobile bottom sheet adjusts its top offset so it never covers the *Pin on map* bar.
+- **No-Repeat «🎲 Random Pick» (`RandomPickerModal`)**: Tapping *Try another* avoids repeating already shown candidates in the current session until all options are exhausted.
+- **Field Shortcuts & Safe Delete (`LocationPicker`, `PlaceCard`, `DecisionAssistantModal`)**:
+  - **«📍 Use my location»** shortcut in `/new` to capture GPS coordinates on the spot when standing at the venue.
+  - **«Undo»** toast action when deleting a place card (instant restore from Trash).
+  - **«Only my contributions»** quick filter inside *Filters* (synced in URL via `?mine=1`).
+  - Subtle **«New»** badge on cards added within the last 7 days, **«Compact»** list view toggle, and **«Open in Apple Maps»** in the card share menu.
+  - Visible **«GastroMap»** button on mobile in Public Guides (`/guide/[slug]`), `beforeunload` unsaved-changes guard on `/new`, and optimized SQL `COUNT(*)` queries in `stats.ts`.
+  - Local **invite QR code** modal in `GroupsModal` and `/group-admin`, **QR** & one-click **PDF export** on Public Guides (`/guide/[slug]`), quick **«Clear (N)»** pill on the mobile bottom sheet, and **`/`** desktop shortcut to focus the main search bar.
+- **Bug, UX & Security Fixes (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
+  - Fixed distance sorting when using *Pin point* (`customMapPoint`) without GPS, and prevented pagination reset back to page 1 when toggling favorites or statuses.
+  - Fixed silent `requireJoinApproval` reset and table refresh/keying when switching groups in `/group-admin`.
+  - Scoped `/group-admin` imports explicitly to the active group, wrapped per-place import writes in transactions, and surfaced batch-cap (`300`) warnings.
+  - Unified **«My note»** (`PlacePersonalNotesModal`) to edit both rating and private text notes, removed default Granada bias in `LocationPicker`, added count to the *To discover* tab, updated `MobileBottomNav` icon to `menu`, localized `/p/[id]`, and switched share/copy buttons to HTTP/LAN-safe `copyText`.
+  - Excluded `/api/*` and `?_rsc=` requests from Service Worker caching (`public/sw.js`), scoped `occasions` lookups by `scopeKey` in `stats.ts`, and aggregated all groups' taxonomy in `/admin`.
+
 ## [0.2.9] - 2026-11-30
 
 ### 👋 Group Onboarding, Map Area Search & Public Guides

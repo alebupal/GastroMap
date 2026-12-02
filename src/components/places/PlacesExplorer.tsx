@@ -129,6 +129,7 @@ export function PlacesExplorer({
     latitude: number;
     longitude: number;
   } | null>(null);
+  const [radiusKm, setRadiusKm] = useState<number | null>(null);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
@@ -305,12 +306,15 @@ export function PlacesExplorer({
     let favorites = 0;
     let pending = 0;
     let visited = 0;
+    let untried = 0;
     for (const p of placesData) {
       if (p.isFavorite) favorites++;
       if (p.personalStatus === "pending") pending++;
-      if (p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0)) visited++;
+      const isVisitedOrRated = p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0);
+      if (isVisitedOrRated) visited++;
+      else untried++;
     }
-    return { total: placesData.length, favorites, pending, visited };
+    return { total: placesData.length, favorites, pending, visited, untried };
   }, [placesData]);
 
   useEffect(() => {
@@ -347,6 +351,26 @@ export function PlacesExplorer({
     | "added_by_group"
   >("untried_or_pending");
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
+  const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
+  const [compactView, setCompactView] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      if (searchInputRef.current && window.innerWidth >= 1024) {
+        e.preventDefault();
+        searchInputRef.current.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const [selectedTowns, setSelectedTowns] = useState<string[]>([]);
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const urlHydratedRef = useRef(false);
@@ -403,7 +427,11 @@ export function PlacesExplorer({
     const occ = params.get("occ");
     const tag = params.get("tag");
     const towns = params.get("towns");
+    const mine = params.get("mine");
     const focus = params.get("focus");
+    const pinLat = params.get("pinLat");
+    const pinLng = params.get("pinLng");
+    const rParam = params.get("r");
 
     if (q) setTextSearch(q);
     if (city && city !== "all") setSelectedCities(city.split(",").filter(Boolean));
@@ -420,7 +448,26 @@ export function PlacesExplorer({
     if (occ) setSelectedOccasions(occ.split(",").filter(Boolean));
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
+    if (mine === "1") setOnlyAddedByMe(true);
     if (focus) setPendingFocusId(focus);
+    if (pinLat && pinLng) {
+      const latNum = Number(pinLat);
+      const lngNum = Number(pinLng);
+      if (
+        Number.isFinite(latNum) &&
+        Number.isFinite(lngNum) &&
+        latNum >= -90 &&
+        latNum <= 90 &&
+        lngNum >= -180 &&
+        lngNum <= 180
+      ) {
+        setCustomMapPoint({ latitude: latNum, longitude: lngNum });
+        if (rParam) {
+          const rNum = Number(rParam);
+          if (Number.isFinite(rNum) && rNum > 0) setRadiusKm(rNum);
+        }
+      }
+    }
 
     urlHydratedRef.current = true;
   }, []);
@@ -437,6 +484,12 @@ export function PlacesExplorer({
     if (selectedOccasions.length > 0) params.set("occ", selectedOccasions.join(","));
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
+    if (onlyAddedByMe) params.set("mine", "1");
+    if (customMapPoint) {
+      params.set("pinLat", customMapPoint.latitude.toFixed(6));
+      params.set("pinLng", customMapPoint.longitude.toFixed(6));
+      if (radiusKm !== null) params.set("r", String(radiusKm));
+    }
 
     const qs = params.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
@@ -452,6 +505,9 @@ export function PlacesExplorer({
     selectedOccasions,
     selectedTags,
     selectedTowns,
+    onlyAddedByMe,
+    customMapPoint,
+    radiusKm,
   ]);
 
   async function handleShareFilteredView() {
@@ -499,7 +555,6 @@ export function PlacesExplorer({
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-  const [radiusKm, setRadiusKm] = useState<number | null>(null);
 
   // Ordenación de resultados
   const [sortBy, setSortBy] = useState<
@@ -633,6 +688,7 @@ export function PlacesExplorer({
     setSelectedFriendIds([]);
     setFriendsFilterMode("untried_or_pending");
     setIncludeMeWithFriends(true);
+    setOnlyAddedByMe(false);
     setSelectedSpaceFilterIds([]);
     setTextSearch("");
     setUserLocation(null);
@@ -886,6 +942,10 @@ export function PlacesExplorer({
     }
 
     // 10. Filtro «Plan con amigos» (pendientes o por descubrir para el grupo elegido)
+    if (onlyAddedByMe) {
+      result = result.filter((p) => p.createdById === currentUserId);
+    }
+
     if (selectedFriendIds.length > 0) {
       const targetUserIds = includeMeWithFriends
         ? Array.from(new Set([currentUserId, ...selectedFriendIds]))
@@ -949,7 +1009,7 @@ export function PlacesExplorer({
       "???": 99,
     };
 
-    if (sortBy === "distance" && userLocation) {
+    if (sortBy === "distance" && (userLocation || customMapPoint)) {
       result.sort((a, b) => {
         if (a.distanceMeters == null) return 1;
         if (b.distanceMeters == null) return -1;
@@ -1001,6 +1061,7 @@ export function PlacesExplorer({
     experienceFilter,
     minRating,
     selectedFriendIds,
+    onlyAddedByMe,
     friendsFilterMode,
     includeMeWithFriends,
     currentUserId,
@@ -1028,11 +1089,11 @@ export function PlacesExplorer({
     experienceFilter,
     minRating,
     selectedFriendIds,
+    onlyAddedByMe,
     friendsFilterMode,
     includeMeWithFriends,
     radiusKm,
     sortBy,
-    tasteProfile,
   ]);
 
   // Cálculo de locales paginados
@@ -1168,6 +1229,7 @@ export function PlacesExplorer({
     (experienceFilter !== "all" ? 1 : 0) +
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
+    (onlyAddedByMe ? 1 : 0) +
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
@@ -1220,13 +1282,22 @@ export function PlacesExplorer({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleDismissOnboarding}
-            className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
-          >
-            {t("spaces.onboarding_dismiss")}
-          </button>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("gastromap:open-quick-guide"))}
+              className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[11px] font-bold transition shrink-0 cursor-pointer"
+            >
+              ❓ {t("help.quick_guide_btn")}
+            </button>
+            <button
+              type="button"
+              onClick={handleDismissOnboarding}
+              className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+            >
+              {t("spaces.onboarding_dismiss")}
+            </button>
+          </div>
         </div>
       )}
 
@@ -1306,6 +1377,7 @@ export function PlacesExplorer({
           <div className="relative flex-1 w-full flex items-center bg-[#f2f3ff] dark:bg-slate-800/70 rounded-full px-3.5 py-1.5 transition-all focus-within:ring-2 focus-within:ring-orange-500/50">
             <span className="material-symbols-outlined text-orange-600 text-lg mr-2 select-none shrink-0">search</span>
             <input
+              ref={searchInputRef}
               type="text"
               value={textSearch}
               onChange={(e) => setTextSearch(e.target.value)}
@@ -1469,7 +1541,7 @@ export function PlacesExplorer({
               { key: "favorite", icon: "star", iconClass: "text-amber-500", label: `${t("places.favorites")} (${experienceCounts.favorites})` },
               { key: "pending", icon: "schedule", iconClass: "text-orange-600 dark:text-orange-400", label: `${t("places.want_to_go")} (${experienceCounts.pending})` },
               { key: "visited_by_me", icon: "check_circle", iconClass: "text-emerald-600 dark:text-emerald-400", label: `${t("places.visited")} (${experienceCounts.visited})` },
-              { key: "untried", icon: "auto_awesome", iconClass: "text-amber-600 dark:text-amber-400", label: t("places.unexplored") },
+              { key: "untried", icon: "auto_awesome", iconClass: "text-amber-600 dark:text-amber-400", label: `${t("places.unexplored")} (${experienceCounts.untried})` },
             ].map((item) => {
               const active = experienceFilter === item.key;
               const isUntried = item.key === "untried";
@@ -1939,6 +2011,13 @@ export function PlacesExplorer({
                       {r === null ? "∞" : r < 1 ? `${r * 1000} m` : `${r} km`}
                     </button>
                   ))}
+                  <Link
+                    href={`/new?lat=${customMapPoint.latitude.toFixed(6)}&lng=${customMapPoint.longitude.toFixed(6)}`}
+                    className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition"
+                  >
+                    <span className="material-symbols-outlined text-[13px] leading-none">add_location_alt</span>
+                    <span>{t("map.add_here_btn")}</span>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {
@@ -1962,7 +2041,7 @@ export function PlacesExplorer({
         <div
           id="places-list-top"
           className={`space-y-3.5 lg:col-span-5 xl:col-span-5 lg:order-1 order-2 w-full ${activeMobileView === "map"
-            ? "-mt-5 relative z-[450] rounded-t-[28px] bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0"
+            ? `${customMapPoint ? "mt-2" : "-mt-5"} relative z-[450] rounded-t-[28px] bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0`
             : "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
             }`}
         >
@@ -1970,37 +2049,49 @@ export function PlacesExplorer({
           {activeMobileView === "map" && (
             <div className="lg:hidden space-y-2.5 pb-1">
               <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto" />
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div className="min-w-0">
+              <div className="space-y-1.5 px-0.5">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
                     {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
                   </h2>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  {activeFiltersCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={resetAllFilters}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 transition"
+                    >
+                      <span className="material-symbols-outlined text-[13px] leading-none">filter_alt_off</span>
+                      <span>{t("places.clear_filter")} ({activeFiltersCount})</span>
+                    </button>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
                     {t("mobile_nav.recommendations_count", { count: filteredPlaces.length })}
                   </p>
-                </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
-                      sort
-                    </span>
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                      className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
-                      aria-label={t("places.sort_by")}
-                    >
-                      <option value="recent">{t("places.sort_recent")}</option>
-                      <option value="for_you">{t("places.sort_for_you")}</option>
-                      {userLocation && <option value="distance">{t("places.sort_distance")}</option>}
-                      <option value="rating">{t("places.sort_rating")}</option>
-                      <option value="name">{t("places.sort_alphabetical")}</option>
-                      <option value="price_asc">{t("places.sort_price_asc")}</option>
-                      <option value="price_desc">{t("places.sort_price_desc")}</option>
-                    </select>
-                  </label>
-                  <HelpTip text={t("help.tip_for_you")} align="right" />
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                      <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                        sort
+                      </span>
+                      <select
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                        className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
+                        aria-label={t("places.sort_by")}
+                      >
+                        <option value="recent">{t("places.sort_recent")}</option>
+                        <option value="for_you">{t("places.sort_for_you")}</option>
+                        {(userLocation || customMapPoint) && <option value="distance">{t("places.sort_distance")}</option>}
+                        <option value="rating">{t("places.sort_rating")}</option>
+                        <option value="name">{t("places.sort_alphabetical")}</option>
+                        <option value="price_asc">{t("places.sort_price_asc")}</option>
+                        <option value="price_desc">{t("places.sort_price_desc")}</option>
+                      </select>
+                    </label>
+                    <HelpTip text={t("help.tip_for_you")} align="right" />
+                  </div>
                 </div>
               </div>
             </div>
@@ -2236,6 +2327,26 @@ export function PlacesExplorer({
                   </div>
 
                   <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                    <button
+                      type="button"
+                      onClick={() => setCompactView((v) => !v)}
+                      title={t("places.compact_view_tooltip")}
+                      aria-label={t("places.compact_view_tooltip")}
+                      aria-pressed={compactView}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
+                        compactView
+                          ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                          : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[15px] leading-none">
+                        {compactView ? "view_agenda" : "density_small"}
+                      </span>
+                      <span className="hidden xl:inline">{t("places.compact_view")}</span>
+                    </button>
+                  </div>
+
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <span className="hidden sm:inline">{t("places.sort_by")}:</span>
                     <CustomSelect
                       value={sortBy}
@@ -2260,7 +2371,7 @@ export function PlacesExplorer({
                             </span>
                           ),
                         },
-                        ...(userLocation
+                        ...(userLocation || customMapPoint
                           ? [
                             {
                               value: "distance" as const,
@@ -2374,6 +2485,7 @@ export function PlacesExplorer({
                     onToggleCompareId={toggleComparePlace}
                     onPersonalUpdate={handlePersonalUpdate}
                     isSelected={selectedPlaceId === place.id}
+                    compact={compactView}
                   />
                 </div>
               ))}
@@ -2531,6 +2643,8 @@ export function PlacesExplorer({
           onChangeFriendsFilterMode={setFriendsFilterMode}
           includeMeWithFriends={includeMeWithFriends}
           onToggleIncludeMeWithFriends={setIncludeMeWithFriends}
+          onlyAddedByMe={onlyAddedByMe}
+          onToggleAddedByMe={setOnlyAddedByMe}
           spaces={workspaceMode === "all" ? availableSpaces : []}
           selectedSpaceIds={selectedSpaceFilterIds}
           onToggleSpace={(sid) =>
@@ -2680,17 +2794,6 @@ export function PlacesExplorer({
             </button>
           </div>
         </div>
-      )}
-
-      {/* FAB flotante «Añadir sitio» estilo Stitch en móvil (oculto si hay tarjeta seleccionada, comparador o filtros abiertos) */}
-      {!selectedPlace && !isAssistantOpen && compareIds.length === 0 && (
-        <a
-          href="/new"
-          className="lg:hidden fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[950] inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-lg shadow-orange-600/35 active:scale-95 transition"
-        >
-          <span className="material-symbols-outlined text-[18px] leading-none">add_location_alt</span>
-          <span>{t("places.add_new")}</span>
-        </a>
       )}
 
       {/* Barra de navegación inferior fija móvil estilo Stitch */}

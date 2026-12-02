@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
@@ -16,7 +16,7 @@ import {
   groupJoinRequests,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { getGroupMembership } from "@/lib/workspace";
+import { getGroupMembership, buildScopeKey } from "@/lib/workspace";
 import { isPublicRegistrationEnabled } from "@/lib/actions/settings";
 import { getGlobalApiUsageSummary } from "@/lib/places-api";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
@@ -167,6 +167,14 @@ export async function getUserStatsAction(
     ]);
 
   const occMap = new Map(allOccasions.map((o) => [o.id, { name: o.name, icon: o.icon }]));
+  if (spaceFilter && spaceFilter !== "all") {
+    const preferredScopeKey = buildScopeKey(spaceFilter === "personal" ? null : spaceFilter, user.id);
+    for (const o of allOccasions) {
+      if (o.scopeKey === preferredScopeKey) {
+        occMap.set(o.id, { name: o.name, icon: o.icon });
+      }
+    }
+  }
 
   const allRelevantPlaceIds = Array.from(
     new Set([
@@ -179,16 +187,16 @@ export async function getUserStatsAction(
   const [allRelevantPlaces, relevantOccs, relevantTags] =
     allRelevantPlaceIds.length > 0
       ? await Promise.all([
-          db
-            .select()
-            .from(places)
-            .where(and(inArray(places.id, allRelevantPlaceIds), isNull(places.deletedAt))),
-          db
-            .select()
-            .from(placeOccasions)
-            .where(inArray(placeOccasions.placeId, allRelevantPlaceIds)),
-          db.select().from(placeTags).where(inArray(placeTags.placeId, allRelevantPlaceIds)),
-        ])
+        db
+          .select()
+          .from(places)
+          .where(and(inArray(places.id, allRelevantPlaceIds), isNull(places.deletedAt))),
+        db
+          .select()
+          .from(placeOccasions)
+          .where(inArray(placeOccasions.placeId, allRelevantPlaceIds)),
+        db.select().from(placeTags).where(inArray(placeTags.placeId, allRelevantPlaceIds)),
+      ])
       : [[], [], []];
 
   // Resumen por grupo del usuario (siempre sobre todos sus grupos)
@@ -226,12 +234,12 @@ export async function getUserStatsAction(
           : null
         : myGroupIds.length > 0
           ? and(
-              or(
-                inArray(places.groupId, myGroupIds),
-                and(isNull(places.groupId), eq(places.createdById, user.id))
-              ),
-              isNull(places.deletedAt)
-            )
+            or(
+              inArray(places.groupId, myGroupIds),
+              and(isNull(places.groupId), eq(places.createdById, user.id))
+            ),
+            isNull(places.deletedAt)
+          )
           : and(isNull(places.groupId), eq(places.createdById, user.id), isNull(places.deletedAt));
 
   const scopePlacesRows = scopeWhere
@@ -402,10 +410,10 @@ export async function getUserStatsAction(
       topCity: bestCity,
       topOccasion: bestOccEntry
         ? {
-            name: occMap.get(bestOccEntry[0])?.name || bestOccEntry[0],
-            icon: occMap.get(bestOccEntry[0])?.icon || "🍽️",
-            count: bestOccEntry[1],
-          }
+          name: occMap.get(bestOccEntry[0])?.name || bestOccEntry[0],
+          icon: occMap.get(bestOccEntry[0])?.icon || "🍽️",
+          count: bestOccEntry[1],
+        }
         : null,
       topTag: bestTagEntry ? { name: bestTagEntry[0], count: bestTagEntry[1] } : null,
     },
@@ -477,7 +485,7 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
       })
       .from(placeComments),
     db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
-    db.select({ id: tags.id }).from(tags),
+    db.select({ count: sql<number>`cast(count(*) as integer)` }).from(tags),
     db.select({ placeId: placeOccasions.placeId, occasion: placeOccasions.occasion }).from(placeOccasions),
     db.select({ placeId: placeTags.placeId, tag: placeTags.tag }).from(placeTags),
     db
@@ -490,7 +498,10 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
       .from(sharingGroups),
     db.select({ groupId: sharingGroupMembers.groupId }).from(sharingGroupMembers),
     isPublicRegistrationEnabled(),
-    db.select({ id: places.id }).from(places).where(isNotNull(places.deletedAt)),
+    db
+      .select({ count: sql<number>`cast(count(*) as integer)` })
+      .from(places)
+      .where(isNotNull(places.deletedAt)),
     getGlobalApiUsageSummary(),
   ]);
 
@@ -664,9 +675,9 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
     totalGroups: allGroups.length,
     activeGroupsCount,
     emptyGroupsCount,
-    trashPlacesCount: deletedPlacesRows.length,
+    trashPlacesCount: deletedPlacesRows[0]?.count ?? 0,
     totalOccasions: allOccasions.length,
-    totalTags: allTags.length,
+    totalTags: allTags[0]?.count ?? 0,
     publicRegistrationEnabled,
     apiUsage: {
       projectRequests: globalApiUsage.projectRequests,
@@ -750,13 +761,16 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
         .innerJoin(users, eq(sharingGroupMembers.userId, users.id))
         .where(eq(sharingGroupMembers.groupId, groupId)),
       db.select().from(places).where(and(eq(places.groupId, groupId), isNull(places.deletedAt))),
-      db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
       db
-        .select({ id: groupJoinRequests.id })
+        .select({ id: occasions.id, name: occasions.name, icon: occasions.icon })
+        .from(occasions)
+        .where(eq(occasions.scopeKey, buildScopeKey(groupId, ""))),
+      db
+        .select({ count: sql<number>`cast(count(*) as integer)` })
         .from(groupJoinRequests)
         .where(and(eq(groupJoinRequests.groupId, groupId), eq(groupJoinRequests.status, "pending"))),
       db
-        .select({ id: places.id })
+        .select({ count: sql<number>`cast(count(*) as integer)` })
         .from(places)
         .where(and(eq(places.groupId, groupId), isNotNull(places.deletedAt))),
     ]);
@@ -769,11 +783,11 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
   const [groupUserPlaces, groupComments, groupPlaceOccs, groupPlaceTags] =
     placeIds.length > 0
       ? await Promise.all([
-          db.select().from(userPlaces).where(inArray(userPlaces.placeId, placeIds)),
-          db.select().from(placeComments).where(inArray(placeComments.placeId, placeIds)),
-          db.select().from(placeOccasions).where(inArray(placeOccasions.placeId, placeIds)),
-          db.select().from(placeTags).where(inArray(placeTags.placeId, placeIds)),
-        ])
+        db.select().from(userPlaces).where(inArray(userPlaces.placeId, placeIds)),
+        db.select().from(placeComments).where(inArray(placeComments.placeId, placeIds)),
+        db.select().from(placeOccasions).where(inArray(placeOccasions.placeId, placeIds)),
+        db.select().from(placeTags).where(inArray(placeTags.placeId, placeIds)),
+      ])
       : [[], [], [], []];
 
   const placesByUser = new Map<string, number>();
@@ -902,8 +916,8 @@ export async function getGroupStatsAction(groupId: string): Promise<GroupStatsDa
     health: {
       invalidLinks,
       missingCoords,
-      pendingRequests: pendingReqRows.length,
-      trashCount: trashRows.length,
+      pendingRequests: pendingReqRows[0]?.count ?? 0,
+      trashCount: trashRows[0]?.count ?? 0,
     },
   };
 }

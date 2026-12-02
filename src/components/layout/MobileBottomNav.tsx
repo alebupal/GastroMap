@@ -98,7 +98,7 @@ export function MobileBottomNav({ onExploreClick }: MobileBottomNavProps) {
           }}
           className="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 hover:text-orange-600 font-semibold cursor-pointer active:scale-95 transition min-w-0"
         >
-          <span className="material-symbols-outlined text-[22px] leading-none">tune</span>
+          <span className="material-symbols-outlined text-[22px] leading-none">menu</span>
           <span className="text-[10px] leading-tight truncate max-w-full whitespace-nowrap px-1">{t("mobile_nav.menu")}</span>
         </button>
       </div>

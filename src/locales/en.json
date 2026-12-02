@@ -29,6 +29,9 @@
     "toggle_aria": "Toggle color theme"
   },
   "places": {
+    "compact_view": "Compact",
+    "compact_view_tooltip": "Toggle compact card view",
+    "only_added_by_me": "Only my contributions",
     "add_new": "Add place",
     "search_placeholder": "Search restaurant, dish, city (Rome, Tokyo, Granada...)",
     "all": "All",
@@ -143,6 +146,8 @@
     "search_towns_placeholder": "Search town or municipality..."
   },
   "cards": {
+    "new_badge": "New",
+    "apple_maps": "Open in Apple Maps",
     "pending": "Pending",
     "want_to_go": "Want to go",
     "visited": "Visited",
@@ -176,6 +181,9 @@
     "search_google": "Search on Google"
   },
   "location": {
+    "use_my_location_btn": "Use my location",
+    "locating_btn": "Locating...",
+    "gps_error": "Could not retrieve your current location. Check browser permissions.",
     "title": "Location & Coordinates",
     "search_label": "Search address on map",
     "any_country": "🌍 Any country",
@@ -240,6 +248,7 @@
     "more_tags": "+{count} more"
   },
   "form": {
+    "prefilled_coords_banner": "Location pre-pinned from the map ({lat}, {lng}). Enter the venue name and details to save it.",
     "import_label": "Autocomplete by pasting a Google Maps link",
     "import_how_to_get": "Open the place inside Google Maps (app or web, not from Google Search) and tap «Share → Copy link» (starts with maps.app.goo.gl/... or google.com/maps/...).",
     "google_search_url_warning": "You pasted a Google Search link instead of a Google Maps link. Tap the «Maps» tab for the place and use «Share → Copy link».",
@@ -454,7 +463,9 @@
     "personal_notes_hint": "Only you can see this rating.",
     "rating_label": "Rating (1 to 10)",
     "no_rating": "No rating",
-    "personal_notes_placeholder": "What to order, favorite table, approximate price, who you went with..."
+    "personal_notes_placeholder": "What to order, favorite table, approximate price, who you went with...",
+    "private_note_label": "Private note (only for you)",
+    "private_note_placeholder": "Jot down what to order, favorite table, or a personal reminder..."
   },
   "compare": {
     "title": "Place Comparison",
@@ -487,6 +498,7 @@
     "selected_capacity": "{count} of 3 places selected"
   },
   "export_import": {
+    "truncated_note": "batch capped at 300 places; {count} remaining",
     "title": "Import / Export Catalog",
     "subtitle": "JSON, CSV, GeoJSON, KML, GPX and Google Takeout",
     "tab_export": "Export",
@@ -543,6 +555,10 @@
     "register_bullet_isolated": "Each group is an isolated space with its own places, plans, and admin."
   },
   "groups": {
+    "qr_btn": "Show QR code",
+    "qr_title": "Invite QR code",
+    "qr_hint": "Scan this code with another phone's camera to join the group instantly.",
+    "qr_too_long": "The invite link is too long to generate a QR code.",
     "title": "My friend groups",
     "create": "Create new group",
     "name": "Group name",
@@ -1079,6 +1095,14 @@
     "filtered_title": "Filtered Results",
     "recommendations_count": "{count} food recommendations"
   },
+  "public_place": {
+    "not_available_title": "Place unavailable",
+    "default_desc": "Gastronomic recommendation shared from GastroMap.",
+    "invalid_title": "Invalid or expired link",
+    "invalid_desc": "This shared place card is unavailable or the link is incorrect.",
+    "go_to_app": "Go to GastroMap",
+    "open_in_maps": "Open in Google Maps"
+  },
   "map": {
     "cache_first_synced": "Locally synced database (Cache First)",
     "open_in_maps": "Open in Maps ↗",
@@ -1098,6 +1122,7 @@
     "fullscreen_enter": "Fullscreen",
     "fullscreen_exit": "Exit fullscreen",
     "pick_point_btn": "Pin point",
+    "add_here_btn": "Add place here",
     "pick_point_active": "Tap anywhere on the map to set reference point",
     "pick_point_clear": "Clear point",
     "custom_point_label": "Map pin",

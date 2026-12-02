@@ -7,6 +7,7 @@ import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
+import { InviteQrModal } from "@/components/ui/InviteQrModal";
 import {
   getMyGroupsAction,
   createGroupAction,
@@ -52,6 +53,7 @@ export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps
   const [groupInvites, setGroupInvites] = useState<Record<string, GroupInviteItem[]>>({});
   const [generatingInviteForGroup, setGeneratingInviteForGroup] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const [qrInvite, setQrInvite] = useState<{ url: string; title: string } | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const filteredGroups = useMemo(() => {
@@ -679,6 +681,22 @@ export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps
                                     <div className="flex items-center gap-1.5 shrink-0">
                                       <button
                                         type="button"
+                                        onClick={() =>
+                                          setQrInvite({
+                                            url: `${window.location.origin}/groups/join/${inv.token}`,
+                                            title: `${g.icon} ${g.name}`,
+                                          })
+                                        }
+                                        className="w-8 h-8 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer"
+                                        title={t("groups.qr_btn")}
+                                        aria-label={t("groups.qr_btn")}
+                                      >
+                                        <span className="material-symbols-outlined text-base leading-none">
+                                          qr_code_2
+                                        </span>
+                                      </button>
+                                      <button
+                                        type="button"
                                         onClick={() => copyToClipboard(inv.token)}
                                         className={`px-3 py-1 rounded-full text-[10px] font-bold transition cursor-pointer ${
                                           isCopied
@@ -727,6 +745,14 @@ export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps
           </button>
         </div>
       </div>
+      {qrInvite && (
+        <InviteQrModal
+          isOpen={Boolean(qrInvite)}
+          onClose={() => setQrInvite(null)}
+          url={qrInvite.url}
+          title={qrInvite.title}
+        />
+      )}
     </div>
   );
 }

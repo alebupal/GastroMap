@@ -5,6 +5,31 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-02
+
+### ✨ Pulido Móvil, Guía Rápida y Alta desde el Mapa
+- **Espaciado Móvil y Menú de Usuario (`MapView`, `PlacesExplorer`, `UserHeader`)**:
+  - Elevado el `z-index` del menú desplegable de usuario y de espacios (`z-[1100]`) para que nunca queden cortados detrás del *bottom sheet* móvil (`z-[450]`).
+  - Retirado el botón flotante redundante `+ Añadir sitio` (FAB) en móvil para despejar la cabecera de *Lugares Destacados* y la primera tarjeta, manteniendo el acceso fijo **Añadir** en la barra inferior (`MobileBottomNav`).
+  - Reubicados los botones de la barra inferior del mapa (`bottom-7` en móvil) y **«🔍 Buscar en esta zona»** (`bottom-[4.5rem]` en móvil, `top-3` en escritorio) para evitar solapes en pantallas estrechas, y cabecera de *Lugares Destacados* en dos líneas limpias.
+  - Añadido degradado indicador en el borde derecho de los carruseles de `MobileFilterBar` para mostrar que continúan horizontalmente.
+- **Descubrimiento de la Guía Rápida (`?`)**: Añadido indicador visual sutil la primera vez (persistido en `localStorage`) y acceso directo **«❓ ¿Cómo funciona?»** dentro del banner de bienvenida.
+- **«➕ Añadir sitio aquí» desde *Fijar punto* y URL compartible (`PlacesExplorer`, `/new`)**: Al fijar un punto en el mapa, nuevo botón directo que abre `/new?lat=...&lng=...` con confirmación visual arriba del formulario; además, el punto fijado y su radio (`pinLat`, `pinLng`, `r`) se guardan en la URL al usar *Compartir vista*, y el *bottom sheet* móvil ajusta su margen para no tapar la barra de *Punto en mapa*.
+- **«🎲 Al azar» sin repeticiones (`RandomPickerModal`)**: Al pulsar *Probar otro*, evita repetir los locales ya mostrados en la sesión hasta agotar candidatos.
+- **Atajos de Campo y Seguridad al Borrar (`LocationPicker`, `PlaceCard`, `DecisionAssistantModal`)**:
+  - Botón **«📍 Usar mi ubicación»** en `/new` para capturar coordenadas GPS al instante si estás en el propio local.
+  - Toast con botón **«Deshacer»** al eliminar un sitio desde la tarjeta (restauración inmediata desde la Papelera).
+  - Filtro rápido **«Solo mis aportaciones»** dentro de *Filtros* (sincronizado en URL con `?mine=1`).
+  - Insignia discreta **«Nuevo»** en tarjetas añadidas hace menos de 7 días, botón **«Vista compacta»** en el listado y opción **«Abrir en Apple Maps»** en el menú compartir de cada tarjeta.
+  - Botón **«GastroMap»** visible en móvil en Guías Públicas (`/guide/[slug]`), aviso `beforeunload` si sales de `/new` con datos sin guardar y conteos SQL `COUNT(*)` optimizados en `stats.ts`.
+  - Código **QR de invitación** local en `GroupsModal` y `/group-admin`, botón **QR** y descarga en **PDF** desde Guías Públicas (`/guide/[slug]`), píldora rápida **«Limpiar (N)»** en el *bottom sheet* móvil y atajo **`/`** en escritorio para enfocar el buscador.
+- **Correcciones de Bugs, UX y Seguridad (`PlacesExplorer`, `/group-admin`, `/admin`, `sw.js`, `stats.ts`)**:
+  - Corregida la ordenación por distancia al usar *Fijar punto* (`customMapPoint`) sin GPS, y estabilizada la paginación al marcar favoritos o estados personales en páginas 2+.
+  - Corregido el reinicio silencioso de `requireJoinApproval` y la sincronización de la tabla de sitios al cambiar de grupo en `/group-admin`.
+  - Importación desde `/group-admin` vinculada explícitamente al grupo activo, con transacciones por sitio y aviso cuando un lote supera los 300 locales.
+  - Unificado el modal **«Mi nota»** (`PlacePersonalNotesModal`) para editar tanto puntuación como nota privada de texto, eliminado el sesgo por defecto a Granada en `LocationPicker`, añadido contador en la pestaña *Por descubrir*, icono `menu` en `MobileBottomNav`, i18n completo en `/p/[id]` y respaldo `copyText` en portapapeles HTTP/LAN.
+  - Excluidas las rutas `/api/*` y `?_rsc=` de la caché del Service Worker (`public/sw.js`), corregida la resolución por `scopeKey` de categorías en `stats.ts` y agregada taxonomía de todos los grupos en `/admin`.
+
 ## [0.2.9] - 2026-11-30
 
 ### 👋 Claridad de Grupos, Mapa y Guías Públicas

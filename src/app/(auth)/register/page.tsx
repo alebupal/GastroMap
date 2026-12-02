@@ -138,7 +138,9 @@ export default async function RegisterPage({
           </div>
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-            <span>{t("auth.open_groups_notice")}</span>
+            <span>
+              {publicRegistrationEnabled ? t("auth.open_groups_notice") : t("auth.private_invite_notice")}
+            </span>
             <span className="px-2 py-0.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold">
               v{APP_VERSION}
             </span>

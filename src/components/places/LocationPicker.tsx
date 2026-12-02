@@ -39,17 +39,13 @@ export function LocationPicker({
   );
   const [customCountry, setCustomCountry] = useState<string>("");
 
-  // Estado selector de provincias y municipios de España
-  // Por defecto Granada para la provincia y municipio inicial
-  const defaultProv =
-    SPANISH_PROVINCES.find((p) => p.id === "granada") || SPANISH_PROVINCES[0];
-
+  // Estado selector de provincias y municipios de España (sin sesgar a una ciudad por defecto)
   const [selectedProvinceId, setSelectedProvinceId] = useState<string>(() => {
     if (parsedInitial.country === "España" && parsedInitial.city) {
       const match = findSpanishLocation(parsedInitial.city);
       if (match) return match.province.id;
     }
-    return defaultProv.id;
+    return "";
   });
 
   const [selectedMunicipality, setSelectedMunicipality] = useState<string>(() => {
@@ -57,7 +53,7 @@ export function LocationPicker({
       const match = findSpanishLocation(parsedInitial.city);
       if (match) return match.municipality;
     }
-    return defaultProv.municipalities[0] || "Granada";
+    return "";
   });
 
   // Ciudad manual cuando el país NO es España
@@ -70,6 +66,7 @@ export function LocationPicker({
   const [lat, setLat] = useState<string>(initialLat);
   const [lng, setLng] = useState<string>(initialLng);
   const [isGeocodingAddress, setIsGeocodingAddress] = useState<boolean>(false);
+  const [isLocatingUser, setIsLocatingUser] = useState<boolean>(false);
   const [geocodeMessage, setGeocodeMessage] = useState<{ type: "success" | "warning"; text: string } | null>(null);
   const [showManualCoords, setShowManualCoords] = useState<boolean>(false);
 
@@ -81,14 +78,14 @@ export function LocationPicker({
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const currentProvince =
-    SPANISH_PROVINCES.find((p) => p.id === selectedProvinceId) || defaultProv;
+    SPANISH_PROVINCES.find((p) => p.id === selectedProvinceId) || null;
 
   const isSpain = selectedCountry === "España";
 
   // Calcular la ciudad efectiva final
   const effectiveCity = useMemo(() => {
     if (isSpain) {
-      return formatCityCountry(selectedMunicipality || "Granada", "España");
+      return selectedMunicipality ? formatCityCountry(selectedMunicipality, "España") : "";
     }
     const countryName = selectedCountry === "Otro" ? customCountry.trim() : selectedCountry;
     return formatCityCountry(manualCity, countryName);
@@ -283,6 +280,32 @@ export function LocationPicker({
     }
   }
 
+  function handleUseMyLocation() {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGeocodeMessage({ type: "warning", text: t("location.gps_error") });
+      return;
+    }
+    setIsLocatingUser(true);
+    setGeocodeMessage(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLat(pos.coords.latitude.toFixed(6));
+        setLng(pos.coords.longitude.toFixed(6));
+        setGeocodeMessage({
+          type: "success",
+          text: `${t("location.coords_found")}: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`,
+        });
+        setShowManualCoords(false);
+        setIsLocatingUser(false);
+      },
+      () => {
+        setGeocodeMessage({ type: "warning", text: t("location.gps_error") });
+        setIsLocatingUser(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }
+
   return (
     <div className="space-y-3 p-2.5 sm:p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800">
       {/* 1. Buscador inteligente de direcciones con OpenStreetMap / Nominatim */}
@@ -362,12 +385,11 @@ export function LocationPicker({
                 const newProvId = e.target.value;
                 setSelectedProvinceId(newProvId);
                 const prov = SPANISH_PROVINCES.find((p) => p.id === newProvId);
-                if (prov && prov.municipalities.length > 0) {
-                  setSelectedMunicipality(prov.municipalities[0]);
-                }
+                setSelectedMunicipality(prov && prov.municipalities.length > 0 ? prov.municipalities[0] : "");
               }}
               className="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
             >
+              <option value="">—</option>
               {SPANISH_PROVINCES.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -378,14 +400,16 @@ export function LocationPicker({
 
           <div>
             <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              {t("location.municipality_label")} ({currentProvince.municipalities.length})
+              {t("location.municipality_label")} {currentProvince ? `(${currentProvince.municipalities.length})` : ""}
             </label>
             <select
               value={selectedMunicipality}
               onChange={(e) => setSelectedMunicipality(e.target.value)}
-              className="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
+              disabled={!currentProvince}
+              className="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium disabled:opacity-50"
             >
-              {currentProvince.municipalities.map((m) => (
+              {!currentProvince && <option value="">—</option>}
+              {(currentProvince?.municipalities || []).map((m) => (
                 <option key={m} value={m}>
                   {m}
                 </option>
@@ -448,6 +472,18 @@ export function LocationPicker({
               {isGeocodingAddress ? "progress_activity" : "search"}
             </span>
             <span>{isGeocodingAddress ? t("location.searching_coords") : t("location.search_coords_btn")}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            disabled={isLocatingUser}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 border border-blue-200/80 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 text-xs font-bold shrink-0 transition disabled:opacity-40 cursor-pointer"
+            title={t("location.use_my_location_btn")}
+          >
+            <span className={`material-symbols-outlined text-sm leading-none ${isLocatingUser ? "animate-spin" : ""}`}>
+              {isLocatingUser ? "progress_activity" : "my_location"}
+            </span>
+            <span>{isLocatingUser ? t("location.locating_btn") : t("location.use_my_location_btn")}</span>
           </button>
         </div>
       </div>

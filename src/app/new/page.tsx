@@ -18,6 +18,8 @@ interface NewPageProps {
     url?: string;
     title?: string;
     text?: string;
+    lat?: string;
+    lng?: string;
   }>;
 }
 
@@ -62,6 +64,17 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
     }
   }
 
+  // Coordenadas pre-fijadas opcionales (p. ej. desde «Añadir sitio aquí» en el mapa)
+  const parsedLat = params.lat !== undefined ? Number(params.lat) : NaN;
+  const parsedLng = params.lng !== undefined ? Number(params.lng) : NaN;
+  const hasValidCoords =
+    Number.isFinite(parsedLat) &&
+    Number.isFinite(parsedLng) &&
+    parsedLat >= -90 &&
+    parsedLat <= 90 &&
+    parsedLng >= -180 &&
+    parsedLng <= 180;
+
   return (
     <div className="min-h-screen bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex flex-col justify-between transition-colors duration-200">
       <div className="max-w-[1720px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col">
@@ -97,6 +110,8 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
             currentUserId={currentUser.id}
             initialUrl={initialUrl}
             initialTitle={initialTitle}
+            initialLat={hasValidCoords ? parsedLat.toFixed(6) : ""}
+            initialLng={hasValidCoords ? parsedLng.toFixed(6) : ""}
             availableOccasions={occasions}
             popularTags={popularTags}
             availableGroups={availableGroups}

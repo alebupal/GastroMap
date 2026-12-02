@@ -11,6 +11,7 @@ interface ExportImportModalProps {
   isOpen: boolean;
   onClose: () => void;
   places: PlaceWithDetails[];
+  targetSpace?: string;
 }
 
 function downloadFile(content: string, filename: string, mimeType: string) {
@@ -403,7 +404,7 @@ const SAMPLE_TEMPLATES = {
   },
 };
 
-export function ExportImportModal({ isOpen, onClose, places }: ExportImportModalProps) {
+export function ExportImportModal({ isOpen, onClose, places, targetSpace }: ExportImportModalProps) {
   const { t } = useT();
   const sheet = useSwipeToClose(onClose);
   const [tab, setTab] = useState<"export" | "import">("export");
@@ -580,14 +581,19 @@ ${wpts}
     if (previewItems.length === 0 || importing) return;
     setImporting(true);
     setMessage(null);
-    const res = await importPlacesAction(previewItems, importPublic);
+    const res = await importPlacesAction(previewItems, importPublic, targetSpace);
     setImporting(false);
     if (res.error) {
       setMessage({ type: "error", text: res.error });
     } else {
+      const baseMsg = t("export_import.success_msg", { count: String(res.importedCount) });
+      const truncatedNote =
+        res.truncatedCount && res.truncatedCount > 0
+          ? ` (${t("export_import.truncated_note", { count: String(res.truncatedCount) })})`
+          : "";
       setMessage({
         type: "success",
-        text: t("export_import.success_msg", { count: String(res.importedCount) }),
+        text: `${baseMsg}${truncatedNote}`,
       });
       setPreviewItems([]);
       setTimeout(() => {

@@ -29,6 +29,9 @@
     "toggle_aria": "Cambiar tema de color"
   },
   "places": {
+    "compact_view": "Compacta",
+    "compact_view_tooltip": "Alternar vista compacta de tarjetas",
+    "only_added_by_me": "Solo mis aportaciones",
     "add_new": "Añadir sitio",
     "search_placeholder": "Buscar restaurante, plato, ciudad (Roma, Tokio, Granada...)",
     "all": "Todos",
@@ -143,6 +146,8 @@
     "search_towns_placeholder": "Buscar pueblo o municipio..."
   },
   "cards": {
+    "new_badge": "Nuevo",
+    "apple_maps": "Abrir en Apple Maps",
     "pending": "Pendiente",
     "want_to_go": "Quiero ir",
     "visited": "Ya he ido",
@@ -176,6 +181,9 @@
     "search_google": "Buscar en Google"
   },
   "location": {
+    "use_my_location_btn": "Usar mi ubicación",
+    "locating_btn": "Localizando...",
+    "gps_error": "No se pudo obtener tu ubicación actual. Revisa los permisos del navegador.",
     "title": "Localización y Coordenadas",
     "search_label": "Buscador de dirección en mapa",
     "any_country": "🌍 Cualquier país",
@@ -240,6 +248,7 @@
     "more_tags": "+{count} más"
   },
   "form": {
+    "prefilled_coords_banner": "Ubicación pre-fijada desde el mapa ({lat}, {lng}). Escribe el nombre y los detalles del local para guardarlo.",
     "import_label": "Autocompletar pegando enlace de Google Maps",
     "import_how_to_get": "Abre el local dentro de Google Maps (app o web, no desde el buscador de Google) y pulsa «Compartir → Copiar enlace» (empieza por maps.app.goo.gl/... o google.com/maps/...).",
     "google_search_url_warning": "Has pegado un enlace del buscador de Google y no de Google Maps. En Google, toca la pestaña «Maps» del local y usa «Compartir → Copiar enlace».",
@@ -454,7 +463,9 @@
     "personal_notes_hint": "Solo tú puedes ver esta puntuación.",
     "rating_label": "Puntuación (1 a 10)",
     "no_rating": "Sin nota",
-    "personal_notes_placeholder": "Qué pedir, mesa favorita, precio aproximado, con quién fuiste..."
+    "personal_notes_placeholder": "Qué pedir, mesa favorita, precio aproximado, con quién fuiste...",
+    "private_note_label": "Nota privada (solo para ti)",
+    "private_note_placeholder": "Apunta qué pedir, mesa favorita o cualquier recordatorio personal..."
   },
   "compare": {
     "title": "Comparador de Establecimientos",
@@ -487,6 +498,7 @@
     "selected_capacity": "{count} de 3 locales seleccionados"
   },
   "export_import": {
+    "truncated_note": "lote limitado a 300 sitios; quedaron {count} pendientes",
     "title": "Importar / Exportar Catálogo",
     "subtitle": "JSON, CSV, GeoJSON, KML, GPX y Google Takeout",
     "tab_export": "Exportar",
@@ -543,6 +555,10 @@
     "register_bullet_isolated": "Cada grupo es un espacio aislado con sus propios sitios, planes y administrador."
   },
   "groups": {
+    "qr_btn": "Ver código QR",
+    "qr_title": "Código QR de invitación",
+    "qr_hint": "Escanea este código con la cámara de otro móvil para unirte al grupo al instante.",
+    "qr_too_long": "El enlace es demasiado largo para generar el QR.",
     "title": "Mis grupos de amigos",
     "create": "Crear nuevo grupo",
     "name": "Nombre del grupo",
@@ -1079,6 +1095,14 @@
     "filtered_title": "Resultados filtrados",
     "recommendations_count": "{count} recomendaciones gastronómicas"
   },
+  "public_place": {
+    "not_available_title": "Sitio no disponible",
+    "default_desc": "Recomendación gastronómica compartida desde GastroMap.",
+    "invalid_title": "Enlace no válido o caducado",
+    "invalid_desc": "Esta ficha compartida no está disponible o el enlace es incorrecto.",
+    "go_to_app": "Ir a GastroMap",
+    "open_in_maps": "Abrir en Google Maps"
+  },
   "map": {
     "cache_first_synced": "Base de datos sincronizada localmente (Cache First)",
     "open_in_maps": "Abrir en Maps ↗",
@@ -1098,6 +1122,7 @@
     "fullscreen_enter": "Pantalla completa",
     "fullscreen_exit": "Salir de pantalla completa",
     "pick_point_btn": "Fijar punto",
+    "add_here_btn": "Añadir sitio aquí",
     "pick_point_active": "Pulsa en el mapa para fijar el punto",
     "pick_point_clear": "Quitar punto",
     "custom_point_label": "Punto en mapa",
