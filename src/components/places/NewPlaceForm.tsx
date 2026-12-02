@@ -33,6 +33,8 @@ interface NewPlaceFormProps {
   currentUserId: string;
   initialUrl?: string;
   initialTitle?: string;
+  initialLat?: string;
+  initialLng?: string;
   availableOccasions: Occasion[];
   popularTags?: string[];
   availableGroups?: Array<{ id: string; name: string; icon?: string }>;
@@ -43,6 +45,8 @@ export function NewPlaceForm({
   currentUserId,
   initialUrl = "",
   initialTitle = "",
+  initialLat = "",
+  initialLng = "",
   availableOccasions,
   popularTags = [],
   availableGroups = [],
@@ -54,8 +58,8 @@ export function NewPlaceForm({
   const [name, setName] = useState(initialTitle);
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
-  const [lat, setLat] = useState<string>("");
-  const [lng, setLng] = useState<string>("");
+  const [lat, setLat] = useState<string>(initialLat);
+  const [lng, setLng] = useState<string>(initialLng);
   const [priceRange, setPriceRange] = useState("???");
   const [notes, setNotes] = useState("");
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(

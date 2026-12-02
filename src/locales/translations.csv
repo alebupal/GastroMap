@@ -1003,6 +1003,7 @@
 "location.select_country","Seleccionar país...","Select country..."
 "location.spain_ine","🇪🇸 España (INE)","🇪🇸 Spain (INE)"
 "location.title","Localización y Coordenadas","Location & Coordinates"
+"map.add_here_btn","Añadir sitio aquí","Add place here"
 "map.cache_first_synced","Base de datos sincronizada localmente (Cache First)","Locally synced database (Cache First)"
 "map.center_me","Mi ubicación","My location"
 "map.cities_count","{count} ciudades","{count} cities"

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-02
+
+### ✨ Mobile Polish, Quick Guide Discovery & Add from Map
+- **Mobile Spacing & User Menu (`MapView`, `PlacesExplorer`, `UserHeader`)**:
+  - Raised the user and space switcher dropdowns to `z-[1100]` so they are never clipped behind the mobile bottom sheet (`z-[450]`).
+  - Removed the redundant mobile floating `+ Add place` FAB to keep the *Featured Places* header and first card unobstructed, keeping the fixed **Add** tab in `MobileBottomNav`.
+  - Repositioned the map bottom toolbar (`bottom-7` on mobile) and **«🔍 Search this area»** (`bottom-[4.5rem]` on mobile, `top-3` on desktop) to prevent overlaps on narrow viewports, plus a clean two-line header on the mobile sheet.
+  - Added a subtle right-edge fade hint on `MobileFilterBar` horizontal carousels.
+- **Quick Guide (`?`) Discovery**: Added a first-visit pulse indicator (persisted in `localStorage`) and a direct **«❓ How it works»** button inside the onboarding welcome banner.
+- **«➕ Add place here» from *Pin point***: Pinning a point on the map now includes a direct shortcut to `/new?lat=...&lng=...` with coordinates pre-filled.
+
 ## [0.2.9] - 2026-11-30
 
 ### 👋 Group Onboarding, Map Area Search & Public Guides

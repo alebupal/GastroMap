@@ -104,7 +104,8 @@ export function MobileFilterBar({
       </div>
 
       {/* Fila 2: Carrusel horizontal de píldoras rápidas */}
-      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 cursor-grab active:cursor-grabbing">
+      <div className="relative">
+        <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 pr-6 cursor-grab active:cursor-grabbing">
         <button
           type="button"
           onClick={() => {
@@ -254,10 +255,13 @@ export function MobileFilterBar({
             </button>
           );
         })}
-      </HorizontalScroll>
+        </HorizontalScroll>
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0.5 w-6 bg-gradient-to-l from-[#faf8ff] dark:from-[#0b1120] to-transparent" />
+      </div>
 
       {/* Fila 3: Tira compacta de accesos estrella (Filtros destacado, Cerca de mí y Al azar) */}
-      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 cursor-grab active:cursor-grabbing">
+      <div className="relative">
+        <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 pr-6 cursor-grab active:cursor-grabbing">
         <button
           type="button"
           onClick={onToggleExtraFilters}
@@ -354,7 +358,9 @@ export function MobileFilterBar({
           </span>
           <span>{t("places.save_filter")}</span>
         </button>
-      </HorizontalScroll>
+        </HorizontalScroll>
+        <div className="pointer-events-none absolute right-0 top-0 bottom-0.5 w-6 bg-gradient-to-l from-[#faf8ff] dark:from-[#0b1120] to-transparent" />
+      </div>
     </section>
   );
 }

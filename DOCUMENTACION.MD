@@ -120,7 +120,7 @@ Al acceder por primera vez a una instancia limpia:
   - Insignia flotante superior derecha con recuento local en tiempo real y pulso radar en el pin seleccionado.
   - Modo **«Deslizar lista»** activado por defecto en móvil para hacer scroll sin quedar atrapado dentro del mapa.
   - Botón **«🔍 Buscar en esta zona»** sobre el mapa al mover o hacer zoom para filtrar la lista únicamente por el área visible.
-  - **Herramientas del mapa**: Selector de capas (**Callejero** y **Satélite**), **«Fijar punto»** en el mapa para buscar por radio sin estar allí, botones **«Encajar todos»** / **«Mi ubicación»**, leyenda de colores y **Pantalla completa**.
+  - **Herramientas del mapa**: Selector de capas (**Callejero** y **Satélite**), **«Fijar punto»** en el mapa para buscar por radio sin estar allí (con acceso directo **«Añadir sitio aquí»** para abrir `/new` con las coordenadas pre-rellenadas), botones **«Encajar todos»** / **«Mi ubicación»**, leyenda de colores y **Pantalla completa**.
 - **Micro-interacciones, View Transitions y Paginación Moderna**:
   - Transición suave de tema Claro/Oscuro vía **View Transitions API**, píldora deslizante en selectores segmentados, contadores animados en KPIs, barras crecientes, skeletons *shimmer* y botones de paginación circulares con selectores desplegables personalizados (`CustomSelect`). Todo respetando `prefers-reduced-motion`.
 - **Ayuda Contextual y Guía Rápida («❓ ¿Cómo funciona?»)**:

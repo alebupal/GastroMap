@@ -1220,13 +1220,22 @@ export function PlacesExplorer({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleDismissOnboarding}
-            className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
-          >
-            {t("spaces.onboarding_dismiss")}
-          </button>
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("gastromap:open-quick-guide"))}
+              className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[11px] font-bold transition shrink-0 cursor-pointer"
+            >
+              ❓ {t("help.quick_guide_btn")}
+            </button>
+            <button
+              type="button"
+              onClick={handleDismissOnboarding}
+              className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+            >
+              {t("spaces.onboarding_dismiss")}
+            </button>
+          </div>
         </div>
       )}
 
@@ -1939,6 +1948,13 @@ export function PlacesExplorer({
                       {r === null ? "∞" : r < 1 ? `${r * 1000} m` : `${r} km`}
                     </button>
                   ))}
+                  <Link
+                    href={`/new?lat=${customMapPoint.latitude.toFixed(6)}&lng=${customMapPoint.longitude.toFixed(6)}`}
+                    className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition"
+                  >
+                    <span className="material-symbols-outlined text-[13px] leading-none">add_location_alt</span>
+                    <span>{t("map.add_here_btn")}</span>
+                  </Link>
                   <button
                     type="button"
                     onClick={() => {
@@ -2680,17 +2696,6 @@ export function PlacesExplorer({
             </button>
           </div>
         </div>
-      )}
-
-      {/* FAB flotante «Añadir sitio» estilo Stitch en móvil (oculto si hay tarjeta seleccionada, comparador o filtros abiertos) */}
-      {!selectedPlace && !isAssistantOpen && compareIds.length === 0 && (
-        <a
-          href="/new"
-          className="lg:hidden fixed right-4 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] z-[950] inline-flex items-center gap-1.5 px-4 py-3 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-lg shadow-orange-600/35 active:scale-95 transition"
-        >
-          <span className="material-symbols-outlined text-[18px] leading-none">add_location_alt</span>
-          <span>{t("places.add_new")}</span>
-        </a>
       )}
 
       {/* Barra de navegación inferior fija móvil estilo Stitch */}

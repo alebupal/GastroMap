@@ -1098,6 +1098,7 @@
     "fullscreen_enter": "Pantalla completa",
     "fullscreen_exit": "Salir de pantalla completa",
     "pick_point_btn": "Fijar punto",
+    "add_here_btn": "Añadir sitio aquí",
     "pick_point_active": "Pulsa en el mapa para fijar el punto",
     "pick_point_clear": "Quitar punto",
     "custom_point_label": "Punto en mapa",

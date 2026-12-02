@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-02
+
+### ✨ Pulido Móvil, Guía Rápida y Alta desde el Mapa
+- **Espaciado Móvil y Menú de Usuario (`MapView`, `PlacesExplorer`, `UserHeader`)**:
+  - Elevado el `z-index` del menú desplegable de usuario y de espacios (`z-[1100]`) para que nunca queden cortados detrás del *bottom sheet* móvil (`z-[450]`).
+  - Retirado el botón flotante redundante `+ Añadir sitio` (FAB) en móvil para despejar la cabecera de *Lugares Destacados* y la primera tarjeta, manteniendo el acceso fijo **Añadir** en la barra inferior (`MobileBottomNav`).
+  - Reubicados los botones de la barra inferior del mapa (`bottom-7` en móvil) y **«🔍 Buscar en esta zona»** (`bottom-[4.5rem]` en móvil, `top-3` en escritorio) para evitar solapes en pantallas estrechas, y cabecera de *Lugares Destacados* en dos líneas limpias.
+  - Añadido degradado indicador en el borde derecho de los carruseles de `MobileFilterBar` para mostrar que continúan horizontalmente.
+- **Descubrimiento de la Guía Rápida (`?`)**: Añadido indicador visual sutil la primera vez (persistido en `localStorage`) y acceso directo **«❓ ¿Cómo funciona?»** dentro del banner de bienvenida.
+- **«➕ Añadir sitio aquí» desde *Fijar punto***: Al fijar un punto en el mapa, nuevo botón directo que abre `/new?lat=...&lng=...` con las coordenadas ya pre-rellenadas.
+
 ## [0.2.9] - 2026-11-30
 
 ### 👋 Claridad de Grupos, Mapa y Guías Públicas

@@ -1098,6 +1098,7 @@
     "fullscreen_enter": "Fullscreen",
     "fullscreen_exit": "Exit fullscreen",
     "pick_point_btn": "Pin point",
+    "add_here_btn": "Add place here",
     "pick_point_active": "Tap anywhere on the map to set reference point",
     "pick_point_clear": "Clear point",
     "custom_point_label": "Map pin",
