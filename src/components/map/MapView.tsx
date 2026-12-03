@@ -701,7 +701,7 @@ export default function MapView({
       )}
 
       {/* Barra compacta de herramientas en la esquina inferior izquierda (Encajar, Mi ubicación, Capas, Punto, Leyenda, Fullscreen) */}
-      <div className="absolute bottom-7 lg:bottom-3 left-3 z-30 flex items-center gap-1.5 flex-wrap max-w-[calc(100%-1.5rem)] lg:max-w-[calc(100%-6rem)]">
+      <div className="absolute bottom-7 lg:bottom-3 left-3 z-40 flex items-center gap-1.5 flex-wrap max-w-[calc(100%-1.5rem)] lg:max-w-[calc(100%-6rem)]">
         <button
           type="button"
           onClick={handleFitAllPlaces}
@@ -879,8 +879,8 @@ export default function MapView({
         );
       })()}
       {/* Botón flotante «Buscar en esta zona» / «Quitar filtro de zona» */}
-      {onSearchInBounds && (mapMovedByUser || hasBoundsFilter) && (
-        <div className="absolute bottom-[4.5rem] lg:bottom-auto lg:top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 max-w-[calc(100%-1.5rem)]">
+      {onSearchInBounds && (mapMovedByUser || hasBoundsFilter) && !showLegend && !showLayerMenu && (
+        <div className="absolute bottom-[4.5rem] lg:bottom-auto lg:top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 max-w-[calc(100%-1.5rem)]">
           {mapMovedByUser && (
             <button
               type="button"
