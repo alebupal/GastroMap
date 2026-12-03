@@ -13,6 +13,8 @@ export interface PdfPlaceItem {
   priceRange?: string | null;
   rating?: number | null;
   notes?: string | null;
+  dayLabel?: string | null;
+  stopNote?: string | null;
   occasions?: string[];
   tags?: string[];
 }
@@ -147,18 +149,72 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
 
   drawFirstPageHeader();
 
+  // Si hay días asignados (Modo Viaje), agrupar preservando el orden de aparición
+  const hasDayLabels = places.some((p) => Boolean(p.dayLabel?.trim()));
+  const orderedEntries: Array<{
+    place: PdfPlaceItem;
+    index: number;
+    dayHeader?: string | null;
+  }> = [];
+
+  if (hasDayLabels) {
+    const dayGroups = new Map<string, PdfPlaceItem[]>();
+    for (const p of places) {
+      const key = p.dayLabel?.trim() || "";
+      const arr = dayGroups.get(key) || [];
+      arr.push(p);
+      dayGroups.set(key, arr);
+    }
+    const keys = Array.from(dayGroups.keys()).filter(Boolean);
+    if (dayGroups.has("")) keys.push("");
+    for (const key of keys) {
+      const groupItems = dayGroups.get(key) || [];
+      groupItems.forEach((place, idx) => {
+        orderedEntries.push({
+          place,
+          index: idx,
+          dayHeader: idx === 0 ? key || "Sin dia asignado" : null,
+        });
+      });
+    }
+  } else {
+    places.forEach((place, idx) => {
+      orderedEntries.push({ place, index: idx, dayHeader: null });
+    });
+  }
+
   // Renderizar cada establecimiento
-  places.forEach((place, index) => {
+  orderedEntries.forEach(({ place, index, dayHeader }) => {
+    if (dayHeader) {
+      if (currentY - 30 < MARGIN_BOTTOM + 40) {
+        startNewPage();
+      }
+      currentPage.commands.push(
+        `0.93 0.94 0.99 rg`,
+        `${MARGIN_LEFT} ${currentY - 14} ${CONTENT_WIDTH} 18 re f`,
+        `BT`,
+        `/F2 10.5 Tf`,
+        `0.24 0.25 0.65 rg`,
+        `${MARGIN_LEFT + 8} ${currentY - 9} Td`,
+        `(${encodePdfString(dayHeader.toUpperCase())}) Tj`,
+        `ET`
+      );
+      currentY -= 24;
+    }
+
     // Estimación de altura necesaria para este establecimiento
     const locParts = [place.city, place.address].filter(Boolean).join(" • ");
     const mapsUrl = place.googleMapsUrl || (place.latitude != null && place.longitude != null ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}` : null);
+    const combinedNotes = [place.stopNote?.trim(), place.notes?.trim()]
+      .filter((val, idx, arr) => Boolean(val) && arr.indexOf(val) === idx)
+      .join(" | ");
 
     let neededHeight = 36;
     if (locParts) neededHeight += 12;
     if (mapsUrl) neededHeight += 12;
     if (place.occasions && place.occasions.length > 0) neededHeight += 12;
     if (place.tags && place.tags.length > 0) neededHeight += 12;
-    if (place.notes) neededHeight += 16;
+    if (combinedNotes) neededHeight += 16;
 
     if (currentY - neededHeight < MARGIN_BOTTOM + 30) {
       startNewPage();
@@ -285,8 +341,8 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
     }
 
     // 5. Notas / Comentario
-    if (place.notes) {
-      const truncatedNotes = place.notes.length > 130 ? place.notes.slice(0, 127) + "..." : place.notes;
+    if (combinedNotes) {
+      const truncatedNotes = combinedNotes.length > 130 ? combinedNotes.slice(0, 127) + "..." : combinedNotes;
       currentPage.commands.push(
         `BT`,
         `/F1 8 Tf`,
@@ -308,7 +364,7 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
   // Dibujar pie de página con numeración en todas las páginas
   const totalPagesCount = pages.length;
   pages.forEach((page, idx) => {
-    const footerText = `Página ${idx + 1} de ${totalPagesCount} • GastroMap v0.1.0`;
+    const footerText = `Página ${idx + 1} de ${totalPagesCount} • GastroMap v0.4.0`;
     page.commands.push(
       `0.88 0.90 0.94 RG`,
       `0.5 w`,

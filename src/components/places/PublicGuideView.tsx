@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import type { PublicGuideData } from "@/lib/actions/lists";
+import {
+  importPublicGuideToSpaceAction,
+  type PublicGuideData,
+} from "@/lib/actions/lists";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
@@ -24,9 +27,17 @@ const PRICE_RANGE_LABELS: Record<string, string> = {
   "???": "???",
 };
 
+interface GuideTargetSpaceOption {
+  id: string | null;
+  name: string;
+  icon?: string;
+  isPersonal?: boolean;
+}
+
 interface PublicGuideViewProps {
   guide: PublicGuideData;
   canEdit?: boolean;
+  availableSpaces?: GuideTargetSpaceOption[];
 }
 
 function buildGoogleRouteUrl(items: PublicGuideData["items"]): string | null {
@@ -48,11 +59,18 @@ function buildGoogleRouteUrl(items: PublicGuideData["items"]): string | null {
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
-export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps) {
+export function PublicGuideView({
+  guide,
+  canEdit = false,
+  availableSpaces = [],
+}: PublicGuideViewProps) {
   const { t } = useT();
   const { toast } = useToast();
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [savingToSpaceId, setSavingToSpaceId] = useState<string | null>(null);
+  const [selectedDayFilter, setSelectedDayFilter] = useState<string | null>(null);
   const hasDayLabels = useMemo(
     () => guide.items.some((item) => Boolean(item.dayLabel?.trim())),
     [guide.items]
@@ -63,10 +81,18 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
 
   const authorHandle = guide.authorUsername ? `@${guide.authorUsername}` : guide.authorName;
 
-  // Adaptamos los ítems públicos al formato esperado por MapView (solo datos públicos)
+  const visibleItems = useMemo(() => {
+    if (!selectedDayFilter) return guide.items;
+    if (selectedDayFilter === "__unassigned__") {
+      return guide.items.filter((item) => !item.dayLabel?.trim());
+    }
+    return guide.items.filter((item) => (item.dayLabel?.trim() || "") === selectedDayFilter);
+  }, [guide.items, selectedDayFilter]);
+
+  // Adaptamos los ítems públicos visibles al formato esperado por MapView (solo datos públicos)
   const mapPlaces = useMemo<PlaceWithDetails[]>(() => {
     const now = new Date();
-    return guide.items.map((item) => ({
+    return visibleItems.map((item) => ({
       id: item.placeId,
       groupId: null,
       name: item.name,
@@ -96,15 +122,15 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
       privateNotes: null,
       commentsCount: 0,
     }));
-  }, [guide]);
+  }, [visibleItems, guide.authorName, guide.authorUsername]);
 
   const mappableItems = useMemo(
-    () => guide.items.filter((item) => item.latitude != null && item.longitude != null),
-    [guide.items]
+    () => visibleItems.filter((item) => item.latitude != null && item.longitude != null),
+    [visibleItems]
   );
 
   // Construye URL de ruta en Google Maps cuando hay al menos 2 paradas con coordenadas
-  const googleRouteUrl = useMemo(() => buildGoogleRouteUrl(guide.items), [guide.items]);
+  const googleRouteUrl = useMemo(() => buildGoogleRouteUrl(visibleItems), [visibleItems]);
 
   const dayGroups = useMemo(() => {
     const groups = new Map<string, Array<{ item: PublicGuideData["items"][number]; globalIdx: number }>>();
@@ -128,6 +154,14 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
     }
     return ordered;
   }, [guide.items]);
+
+  const visibleDayGroups = useMemo(() => {
+    if (!selectedDayFilter) return dayGroups;
+    if (selectedDayFilter === "__unassigned__") {
+      return dayGroups.filter((g) => g.dayKey === "");
+    }
+    return dayGroups.filter((g) => g.dayKey === selectedDayFilter);
+  }, [dayGroups, selectedDayFilter]);
 
   async function handleCopyLink() {
     if (typeof window === "undefined") return;
@@ -160,10 +194,33 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
+  async function handleImportGuide(targetGroupId: string | null) {
+    if (savingToSpaceId !== null) return;
+    setSavingToSpaceId(targetGroupId ?? "__personal__");
+    const res = await importPublicGuideToSpaceAction(guide.shareSlug, targetGroupId);
+    setSavingToSpaceId(null);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    setShowSaveModal(false);
+    if ((res.importedCount || 0) === 0) {
+      toast(t("lists.save_guide_all_skipped_toast"), { kind: "info" });
+    } else {
+      toast(
+        t("lists.save_guide_imported_toast", {
+          imported: String(res.importedCount || 0),
+          skipped: String(res.skippedCount || 0),
+        }),
+        { kind: "success" }
+      );
+    }
+  }
+
   function handleDownloadPdf() {
-    if (typeof window === "undefined" || guide.items.length === 0) return;
+    if (typeof window === "undefined" || visibleItems.length === 0) return;
     const pdfBytes = generatePlacesPdf(
-      guide.items.map((item) => ({
+      visibleItems.map((item) => ({
         name: item.name,
         city: item.city,
         address: item.address,
@@ -171,11 +228,15 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
         longitude: item.longitude,
         googleMapsUrl: item.googleMapsUrl,
         priceRange: item.priceRange,
-        notes: item.note || item.notes,
+        dayLabel: item.dayLabel,
+        stopNote: item.note,
+        notes: item.notes,
         occasions: item.occasions,
         tags: item.tags,
       })),
-      guide.name
+      selectedDayFilter
+        ? `${guide.name} (${selectedDayFilter === "__unassigned__" ? t("lists.unassigned_day") : selectedDayFilter})`
+        : guide.name
     );
     const copy = new Uint8Array(pdfBytes.byteLength);
     copy.set(pdfBytes);
@@ -323,6 +384,16 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
                 <span className="material-symbols-outlined text-base leading-none">qr_code_2</span>
                 <span>QR</span>
               </button>
+              {availableSpaces.length > 0 && guide.items.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowSaveModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base leading-none">library_add</span>
+                  <span>{t("lists.save_guide_to_gastromap")}</span>
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -358,29 +429,68 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
             {/* Tarjetas numeradas de paradas */}
             <div className={`${mappableItems.length > 0 ? "lg:col-span-6 lg:order-1" : "lg:col-span-12"} space-y-4`}>
               {hasDayLabels && (
-                <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("itinerary")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
-                      viewMode === "itinerary"
-                        ? "bg-indigo-600 text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-300 hover:text-indigo-600"
-                    }`}
-                  >
-                    🗓️ {t("lists.itinerary_mode")}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("list")}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
-                      viewMode === "list"
-                        ? "bg-orange-600 text-white shadow-xs"
-                        : "text-slate-600 dark:text-slate-300 hover:text-orange-600"
-                    }`}
-                  >
-                    📋 {t("lists.list_mode")}
-                  </button>
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("itinerary")}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                        viewMode === "itinerary"
+                          ? "bg-indigo-600 text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-300 hover:text-indigo-600"
+                      }`}
+                    >
+                      🗓️ {t("lists.itinerary_mode")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("list")}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                        viewMode === "list"
+                          ? "bg-orange-600 text-white shadow-xs"
+                          : "text-slate-600 dark:text-slate-300 hover:text-orange-600"
+                      }`}
+                    >
+                      📋 {t("lists.list_mode")}
+                    </button>
+                  </div>
+
+                  {/* Píldoras de filtro por día (actualizan mapa, tarjetas y PDF) */}
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDayFilter(null)}
+                      className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition cursor-pointer border ${
+                        selectedDayFilter === null
+                          ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white"
+                          : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-indigo-300"
+                      }`}
+                    >
+                      {t("lists.all_days")} ({guide.items.length})
+                    </button>
+                    {dayGroups.map((grp) => {
+                      const filterVal = grp.dayKey || "__unassigned__";
+                      const active = selectedDayFilter === filterVal;
+                      return (
+                        <button
+                          key={filterVal}
+                          type="button"
+                          onClick={() =>
+                            setSelectedDayFilter((prev) =>
+                              prev === filterVal ? null : filterVal
+                            )
+                          }
+                          className={`px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition cursor-pointer border ${
+                            active
+                              ? "bg-indigo-600 border-indigo-600 text-white shadow-xs"
+                              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-800 hover:border-indigo-300"
+                          }`}
+                        >
+                          {grp.dayKey || t("lists.unassigned_day")} ({grp.entries.length})
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -506,7 +616,7 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
                 if (hasDayLabels && viewMode === "itinerary") {
                   return (
                     <div className="space-y-6">
-                      {dayGroups.map(({ dayKey, entries }) => {
+                      {visibleDayGroups.map(({ dayKey, entries }) => {
                         const dayRouteUrl = buildGoogleRouteUrl(entries.map((e) => e.item));
                         return (
                           <section key={dayKey || "__unassigned__"} className="space-y-3">
@@ -547,7 +657,7 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
 
                 return (
                   <div className="space-y-3">
-                    {guide.items.map((item, idx) => renderStopCard(item, idx + 1))}
+                    {visibleItems.map((item, idx) => renderStopCard(item, idx + 1))}
                   </div>
                 );
               })()}
@@ -562,6 +672,61 @@ export function PublicGuideView({ guide, canEdit = false }: PublicGuideViewProps
           url={window.location.href}
           title={guide.name}
         />
+      )}
+      {showSaveModal && (
+        <div
+          className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm text-left"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSaveModal(false);
+          }}
+        >
+          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">
+                  {t("lists.save_guide_modal_title")}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  {t("lists.save_guide_modal_subtitle", { count: guide.items.length })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowSaveModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer"
+                aria-label={t("common.close")}
+              >
+                <span className="material-symbols-outlined text-base leading-none">close</span>
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {availableSpaces.map((sp) => {
+                const key = sp.id ?? "__personal__";
+                const busy = savingToSpaceId === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    disabled={savingToSpaceId !== null}
+                    onClick={() => handleImportGuide(sp.id)}
+                    className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-800/50 hover:border-indigo-400 text-left transition cursor-pointer disabled:opacity-50"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-lg shrink-0">{sp.icon || "🍻"}</span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                        {sp.name}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                      {busy ? t("common.loading") : t("lists.save_guide_confirm")}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

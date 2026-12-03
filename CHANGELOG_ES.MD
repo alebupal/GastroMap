@@ -9,19 +9,23 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 
 ### 🗳️ Votaciones en Vivo, Actividad de Grupo, Itinerarios por Días y Cierres
 - **Votación en vivo «🗳️ ¿Dónde vamos hoy?» (`GroupPollsModal`)**:
-  - Nueva herramienta colaborativa dentro de los grupos para crear encuestas rápidas (2 a 8 locales, voto simple o múltiple) desde el explorador (**🗳️ Votar**) o directamente desde el **Comparador**.
-  - Resultados con actualización automática cada 10 s, insignia de ganador (`🏆`), enlace directo compartible (`/?poll=<id>`) y envío formateado por **WhatsApp**, además de cierre/reapertura y borrado para el autor o administradores del grupo.
+  - Nueva herramienta colaborativa dentro de los grupos para crear encuestas rápidas (2 a 8 locales, voto simple o múltiple) desde el explorador (**🗳️ Votar** con contador en vivo de encuestas abiertas), desde **«🗳️ Votar estos N»** cuando filtras 2–8 locales de un grupo, desde **«🎲 Al azar»** o directamente desde el **Comparador**.
+  - Resultados con actualización automática cada 10 s, insignia de ganador (`🏆`), botón **«🎲 Desempatar al azar»** cuando hay empate en cabeza, enlace directo compartible (`/?poll=<id>`) y envío formateado por **WhatsApp**, además de cierre/reapertura y borrado para el autor o administradores del grupo.
 - **Feed de «🔔 Actividad reciente del grupo» (`GroupActivityModal`)**:
-  - Timeline unificado accesible desde el botón de campana en la cabecera y el menú de usuario (cuando hay grupos activos) con los últimos locales añadidos, comentarios y votaciones del grupo o de *Todos mis sitios*.
+  - Timeline unificado accesible desde el botón de campana en la cabecera (con indicador visual de novedades no leídas) y el menú de usuario cuando hay grupos activos, con los últimos locales añadidos, comentarios y votaciones del grupo o de *Todos mis sitios*.
   - Pestañas rápidas por tipo (*Todo*, *Locales*, *Comentarios*, *Votaciones*) y salto directo al establecimiento o votación al tocar cualquier entrada.
+- **Pulso del grupo y puntuación rápida en tarjetas (`PlaceCard`)**:
+  - Las tarjetas de grupo muestran de un vistazo cuántos amigos quieren ir (`🕒`), cuántos lo han probado (`✅`) y la media del grupo (`★`) cuando hay 2 o más valoraciones, manteniendo privadas las notas individuales.
+  - Al marcar un sitio como **✅ Ya he ido** sin nota previa, aparece un toast con acceso directo **«Puntuar»** en un toque.
 - **Enviar opciones a WhatsApp desde el Comparador (`ComparePlacesModal`)**:
   - Botones directos **💬 Enviar a WhatsApp**, **📋 Copiar** y **🗳️ Crear votación** en el comparador lateral para compartir al instante las opciones finalistas (con precio, dirección y enlace a Maps) o convertirlas en encuesta del grupo.
-- **Estado «⚠️ Cerrado permanentemente»**:
+- **Estado «⚠️ Cerrado permanentemente» + revisión en Salud de Datos**:
   - Interruptor rápido en el menú `⋮` de cada tarjeta y en *Editar establecimiento* para marcar o reabrir locales cerrados definitivamente.
-  - Los locales cerrados se ocultan por defecto de las búsquedas, el mapa y *Al azar* para evitar recomendaciones obsoletas, con opción explícita **«Mostrar locales cerrados permanentemente»** en *Filtros* (`?closed=1`).
-- **«🗓️ Modo Viaje / Itinerario por días» en Guías Públicas (`/guide/[slug]`)**:
-  - Editor inline por parada dentro de *Mis listas y guías* para asignar un día (*Día 1*, *Día 2*, o etiqueta libre) y una nota breve por parada.
-  - Conmutador **Itinerario por días / Lista completa** en las guías públicas que agrupa las paradas por jornada y genera un botón independiente **«Ruta del día»** en Google Maps cuando una jornada tiene 2 o más paradas.
+  - Los locales cerrados se ocultan por defecto de las búsquedas, el mapa y *Al azar* para evitar recomendaciones obsoletas, con opción explícita **«Mostrar locales cerrados permanentemente»** en *Filtros* (`?closed=1`), además de filtro e interruptor **«Reabrir»** en `/admin` y `/group-admin > Salud de datos`.
+- **«🗓️ Modo Viaje / Itinerario por días» en Guías Públicas (`/guide/[slug]`) y Clonar Guía**:
+  - Editor inline por parada dentro de *Mis listas y guías* para asignar una jornada libre (con autocompletado de los días ya usados en esa guía) y una nota breve por parada.
+  - Conmutador **Itinerario por días / Lista completa** en las guías públicas que agrupa las paradas por jornada, permite **filtrar el mapa y las paradas por día** con píldoras rápidas, genera un **PDF agrupado por días** con las notas de cada parada y ofrece un botón independiente **«Ruta del día»** en Google Maps cuando una jornada tiene 2 o más paradas.
+  - Nuevo botón **«Guardar en mi GastroMap»** en las guías públicas para copiar sus locales a tu Mapa Personal o a cualquiera de tus grupos omitiendo duplicados.
 - **Simplificación de fichas (eliminación de teléfono y web)**:
   - Retirados por completo los campos `phone` y `website` de base de datos, autocompletado, importación/exportación y formularios para mantener fichas más limpias centradas en ubicación, mapas, planes y valoraciones.
 

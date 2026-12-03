@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { logoutAction } from "@/lib/actions/auth";
 import { switchActiveSpaceAction } from "@/lib/actions/groups";
+import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
@@ -59,6 +60,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
   const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [hasUnreadActivity, setHasUnreadActivity] = useState(false);
   const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
@@ -73,6 +75,37 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const spaceMenuRef = useRef<HTMLDivElement>(null);
+
+  // Comprobar si hay actividad reciente sin leer en los grupos
+  useEffect(() => {
+    if (!workspace || workspace.mode === "personal") {
+      setHasUnreadActivity(false);
+      return;
+    }
+    let active = true;
+    getGroupPulseBadgeAction()
+      .then((res) => {
+        if (!active || !res.latestActivityAt) {
+          if (active) setHasUnreadActivity(false);
+          return;
+        }
+        try {
+          const seenAt = localStorage.getItem("gastromap_activity_seen_at");
+          const unread =
+            !seenAt ||
+            new Date(res.latestActivityAt).getTime() > new Date(seenAt).getTime();
+          setHasUnreadActivity(unread);
+        } catch {
+          setHasUnreadActivity(false);
+        }
+      })
+      .catch(() => {
+        // Silencioso
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspace?.mode, workspace?.groupId]);
 
   // Comprobar si hay nueva versión publicada en GitHub (caché de 30 min en servidor)
   useEffect(() => {
@@ -465,14 +498,27 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
           {workspace && workspace.mode !== "personal" && (
             <button
               type="button"
-              onClick={() => setIsActivityOpen(true)}
-              className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center transition cursor-pointer active:scale-95"
+              onClick={() => {
+                setHasUnreadActivity(false);
+                if (typeof window !== "undefined") {
+                  try {
+                    localStorage.setItem("gastromap_activity_seen_at", new Date().toISOString());
+                  } catch {
+                    // Silencioso
+                  }
+                }
+                setIsActivityOpen(true);
+              }}
+              className="relative w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center transition cursor-pointer active:scale-95"
               title={t("activity.title")}
               aria-label={t("activity.title")}
             >
               <span className="material-symbols-outlined text-[18px] leading-none">
                 notifications_active
               </span>
+              {hasUnreadActivity && (
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-orange-600 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+              )}
             </button>
           )}
 
@@ -655,6 +701,14 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                         type="button"
                         onClick={() => {
                           setIsMenuOpen(false);
+                          setHasUnreadActivity(false);
+                          if (typeof window !== "undefined") {
+                            try {
+                              localStorage.setItem("gastromap_activity_seen_at", new Date().toISOString());
+                            } catch {
+                              // Silencioso
+                            }
+                          }
                           setIsActivityOpen(true);
                         }}
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
@@ -662,7 +716,10 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                         <span className="material-symbols-outlined text-[18px] leading-none text-amber-500 group-hover:text-amber-600 transition-colors">
                           notifications_active
                         </span>
-                        <span>{t("activity.menu_label")}</span>
+                        <span className="flex-1">{t("activity.menu_label")}</span>
+                        {hasUnreadActivity && (
+                          <span className="w-2 h-2 rounded-full bg-orange-600 shrink-0" />
+                        )}
                       </button>
                     )}
 

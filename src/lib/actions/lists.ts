@@ -11,6 +11,7 @@ import {
   placeOccasions,
   placeTags,
   occasions,
+  tags,
   users,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -23,6 +24,8 @@ import {
   type ListFilterCriteria,
 } from "@/lib/list-filters";
 import { parseCityCountry, resolveFilterCity } from "@/lib/location";
+import { normalizeMapsUrlKey } from "@/lib/place-identity";
+import { normalizeSearchText } from "@/lib/search";
 
 export interface UserPlaceListSummary {
   id: string;
@@ -1096,4 +1099,144 @@ export async function updateListItemMetaAction(
     revalidatePath(`/guide/${existing.shareSlug}`);
   }
   return { success: true, dayLabel: cleanDay, note: cleanNote };
+}
+
+/**
+ * Copia los locales de una guía pública al Mapa Personal o a un grupo del usuario autenticado,
+ * omitiendo los duplicados ya existentes en el espacio destino.
+ */
+export async function importPublicGuideToSpaceAction(
+  shareSlug: string,
+  targetGroupId: string | null
+): Promise<{ importedCount?: number; skippedCount?: number; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para guardar esta guía." };
+  }
+
+  if (targetGroupId !== null) {
+    const membership = await getGroupMembership(currentUser.id, targetGroupId);
+    if (!membership.isMember && currentUser.role !== "admin") {
+      return { error: "No perteneces al grupo destino seleccionado." };
+    }
+  }
+
+  const guide = await getPublicGuideBySlug(shareSlug);
+  if (!guide || guide.items.length === 0) {
+    return { error: "La guía pública ya no está disponible o no tiene sitios." };
+  }
+
+  const existingRows = await db
+    .select({
+      name: places.name,
+      mapsUrlKey: places.mapsUrlKey,
+      googleMapsUrl: places.googleMapsUrl,
+    })
+    .from(places)
+    .where(
+      targetGroupId === null
+        ? and(
+            isNull(places.groupId),
+            eq(places.createdById, currentUser.id),
+            isNull(places.deletedAt)
+          )
+        : and(eq(places.groupId, targetGroupId), isNull(places.deletedAt))
+    );
+
+  const existingKeys = new Set<string>();
+  const existingNames = new Set<string>();
+  for (const row of existingRows) {
+    const key = row.mapsUrlKey || normalizeMapsUrlKey(row.googleMapsUrl);
+    if (key) existingKeys.add(key);
+    const normName = normalizeSearchText(row.name);
+    if (normName) existingNames.add(normName);
+  }
+
+  const scopeKey = buildScopeKey(targetGroupId, currentUser.id);
+  let importedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of guide.items) {
+    const urlKey = normalizeMapsUrlKey(item.googleMapsUrl);
+    const normName = normalizeSearchText(item.name);
+    if ((urlKey && existingKeys.has(urlKey)) || (normName && existingNames.has(normName))) {
+      skippedCount++;
+      continue;
+    }
+
+    const [created] = await db
+      .insert(places)
+      .values({
+        groupId: targetGroupId,
+        name: item.name,
+        address: item.address,
+        city: item.city,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        googleMapsUrl: item.googleMapsUrl,
+        mapsUrlKey: urlKey,
+        priceRange: item.priceRange || "???",
+        notes: item.notes,
+        communityPublished: targetGroupId !== null,
+        isClosed: false,
+        createdById: currentUser.id,
+      })
+      .returning();
+
+    if (urlKey) existingKeys.add(urlKey);
+    if (normName) existingNames.add(normName);
+
+    const uniqueOccs = Array.from(
+      new Set((item.occasions || []).map((o) => o.trim().toLowerCase()).filter(Boolean))
+    );
+    if (uniqueOccs.length > 0) {
+      await db
+        .insert(occasions)
+        .values(
+          uniqueOccs.map((occId) => ({
+            scopeKey,
+            id: occId,
+            name: guide.occasionMap[occId]?.name || occId,
+            icon: guide.occasionMap[occId]?.icon || "🍽️",
+          }))
+        )
+        .onConflictDoNothing();
+      await db
+        .insert(placeOccasions)
+        .values(uniqueOccs.map((occ) => ({ placeId: created.id, occasion: occ })))
+        .onConflictDoNothing();
+    }
+
+    const uniqueTags = Array.from(
+      new Set((item.tags || []).map((tg) => tg.trim().toLowerCase()).filter(Boolean))
+    );
+    if (uniqueTags.length > 0) {
+      await db
+        .insert(tags)
+        .values(uniqueTags.map((tg) => ({ scopeKey, id: tg, name: tg })))
+        .onConflictDoNothing();
+      await db
+        .insert(placeTags)
+        .values(uniqueTags.map((tg) => ({ placeId: created.id, tag: tg })))
+        .onConflictDoNothing();
+    }
+
+    importedCount++;
+  }
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "list",
+    entityId: guide.id,
+    action: "guide_imported",
+    metadata: {
+      shareSlug,
+      targetGroupId,
+      importedCount,
+      skippedCount,
+    },
+  });
+
+  revalidatePath("/");
+  return { importedCount, skippedCount };
 }

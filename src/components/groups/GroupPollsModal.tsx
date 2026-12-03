@@ -25,6 +25,7 @@ interface GroupPollsModalProps {
   initialPollId?: string | null;
   preselectedPlaceIds?: string[];
   onSelectPlace?: (placeId: string) => void;
+  onOpenPollsCountChange?: (count: number) => void;
 }
 
 export function GroupPollsModal({
@@ -34,6 +35,7 @@ export function GroupPollsModal({
   initialPollId = null,
   preselectedPlaceIds = [],
   onSelectPlace,
+  onOpenPollsCountChange,
 }: GroupPollsModalProps) {
   const { t } = useT();
   const { toast } = useToast();
@@ -47,6 +49,7 @@ export function GroupPollsModal({
   const [activePollId, setActivePollId] = useState<string | null>(initialPollId);
   const [votingOptionId, setVotingOptionId] = useState<string | null>(null);
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
+  const [tiebreakWinnerByPoll, setTiebreakWinnerByPoll] = useState<Record<string, string>>({});
 
   // Estado formulario crear votación
   const [title, setTitle] = useState("");
@@ -86,6 +89,7 @@ export function GroupPollsModal({
         if (!silent) toast(res.error, { kind: "error" });
       } else {
         setPolls(res.polls);
+        onOpenPollsCountChange?.(res.polls.filter((p) => p.status === "open").length);
         if (initialPollId && res.polls.some((p) => p.id === initialPollId)) {
           setActivePollId(initialPollId);
         }
@@ -93,7 +97,7 @@ export function GroupPollsModal({
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [initialPollId, toast]);
+  }, [initialPollId, toast, onOpenPollsCountChange]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -596,52 +600,95 @@ export function GroupPollsModal({
                     </div>
 
                     {/* Acciones de votación */}
-                    <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-slate-200/70 dark:border-slate-800">
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const { pollUrl } = buildPollShareText(poll);
-                            const ok = await copyText(pollUrl);
-                            if (ok) toast(t("polls.link_copied"), { kind: "success" });
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-300 cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-xs leading-none">link</span>
-                          <span>{t("polls.copy_link")}</span>
-                        </button>
-                        <a
-                          href={`https://wa.me/?text=${encodeURIComponent(buildPollShareText(poll).text)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
-                        >
-                          <span>💬</span>
-                          <span>WhatsApp</span>
-                        </a>
-                      </div>
+                    {(() => {
+                      const topOptions =
+                        maxVotes > 0
+                          ? poll.options.filter((o) => o.votesCount === maxVotes)
+                          : [];
+                      const tiebreakOptionId = tiebreakWinnerByPoll[poll.id];
+                      const tiebreakOption = tiebreakOptionId
+                        ? poll.options.find((o) => o.id === tiebreakOptionId)
+                        : null;
 
-                      {poll.canManage && (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busyPollId === poll.id}
-                            onClick={() => handleToggleClose(poll)}
-                            className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-40"
-                          >
-                            {poll.status === "open" ? t("polls.close_poll") : t("polls.reopen_poll")}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyPollId === poll.id}
-                            onClick={() => handleDeletePoll(poll)}
-                            className="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-[11px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer disabled:opacity-40"
-                          >
-                            {t("common.delete")}
-                          </button>
+                      return (
+                        <div className="space-y-2 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                          {tiebreakOption && topOptions.length >= 2 && (
+                            <div className="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1.5">
+                              <span>🎉</span>
+                              <span>
+                                {t("polls.tiebreak_winner", { name: tiebreakOption.placeName })}
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {topOptions.length >= 2 && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const pick =
+                                      topOptions[Math.floor(Math.random() * topOptions.length)];
+                                    if (pick) {
+                                      setTiebreakWinnerByPoll((prev) => ({
+                                        ...prev,
+                                        [poll.id]: pick.id,
+                                      }));
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-200 text-[11px] font-bold cursor-pointer"
+                                >
+                                  <span>🎲</span>
+                                  <span>{t("polls.tiebreak_btn")}</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const { pollUrl } = buildPollShareText(poll);
+                                  const ok = await copyText(pollUrl);
+                                  if (ok) toast(t("polls.link_copied"), { kind: "success" });
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-indigo-300 cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-xs leading-none">link</span>
+                                <span>{t("polls.copy_link")}</span>
+                              </button>
+                              <a
+                                href={`https://wa.me/?text=${encodeURIComponent(buildPollShareText(poll).text)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                              >
+                                <span>💬</span>
+                                <span>WhatsApp</span>
+                              </a>
+                            </div>
+
+                            {poll.canManage && (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={busyPollId === poll.id}
+                                  onClick={() => handleToggleClose(poll)}
+                                  className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-40"
+                                >
+                                  {poll.status === "open" ? t("polls.close_poll") : t("polls.reopen_poll")}
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyPollId === poll.id}
+                                  onClick={() => handleDeletePoll(poll)}
+                                  className="px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-[11px] font-bold text-rose-600 dark:text-rose-400 cursor-pointer disabled:opacity-40"
+                                >
+                                  {t("common.delete")}
+                                </button>
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      )}
-                    </div>
+                      );
+                    })()}
                   </div>
                 );
               })}

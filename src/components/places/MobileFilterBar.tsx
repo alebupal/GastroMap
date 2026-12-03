@@ -33,6 +33,7 @@ interface MobileFilterBarProps {
   isSaveFilterOpen: boolean;
   onToggleSaveFilter: () => void;
   showPolls?: boolean;
+  openPollsCount?: number;
   onOpenPolls?: () => void;
 }
 
@@ -62,6 +63,7 @@ export function MobileFilterBar({
   isSaveFilterOpen,
   onToggleSaveFilter,
   showPolls = false,
+  openPollsCount = 0,
   onOpenPolls,
 }: MobileFilterBarProps) {
   const { t } = useT();
@@ -333,6 +335,11 @@ export function MobileFilterBar({
           >
             <span>🗳️</span>
             <span>{t("polls.short_button")}</span>
+            {openPollsCount > 0 && (
+              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                {openPollsCount}
+              </span>
+            )}
           </button>
         )}
 

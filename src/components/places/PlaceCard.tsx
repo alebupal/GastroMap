@@ -282,6 +282,13 @@ function PlaceCardComponent({
     }
     try {
       await setPersonalStatusAction(place.id, finalStatus);
+      if (finalStatus === "visited" && rating === null) {
+        toast(t("cards.visited_rate_prompt"), {
+          kind: "info",
+          actionLabel: t("cards.rate_now_btn"),
+          onAction: () => setShowNotesModal(true),
+        });
+      }
     } catch {
       await enqueueOfflineMutation({
         type: "set_status",
@@ -610,6 +617,46 @@ function PlaceCardComponent({
             </button>
           </div>
         )}
+
+        {/* Pulso social del grupo (solo en grupos compartidos cuando hay actividad) */}
+        {Boolean(place.groupId) &&
+          ((place.pendingUserIds?.length || 0) > 0 ||
+            (place.visitedUserIds?.length || 0) > 0 ||
+            ((place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null)) && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+              {(place.pendingUserIds?.length || 0) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
+                  <span>🕒</span>
+                  <span>
+                    {t("cards.group_pulse_pending", {
+                      count: place.pendingUserIds!.length,
+                    })}
+                  </span>
+                </span>
+              )}
+              {(place.visitedUserIds?.length || 0) > 0 && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">
+                  <span>✅</span>
+                  <span>
+                    {t("cards.group_pulse_visited", {
+                      count: place.visitedUserIds!.length,
+                    })}
+                  </span>
+                </span>
+              )}
+              {(place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">
+                  <span>★</span>
+                  <span>
+                    {t("cards.group_pulse_rating", {
+                      avg: place.groupRatingAvg.toFixed(1),
+                      count: place.groupRatingsCount || 0,
+                    })}
+                  </span>
+                </span>
+              )}
+            </div>
+          )}
 
         {/* Barra de Colección Personal (Quiero ir, Ya he ido, Mi nota) */}
         <div className="mt-3 grid grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/60">

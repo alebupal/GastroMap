@@ -181,7 +181,12 @@
     "share_instagram": "Instagram",
     "instagram_copied_toast": "Copied: paste it in Instagram",
     "view_on_map": "View on map",
-    "search_google": "Search on Google"
+    "search_google": "Search on Google",
+    "visited_rate_prompt": "Want to rate this place?",
+    "rate_now_btn": "Rate now",
+    "group_pulse_pending": "{count} want to go",
+    "group_pulse_visited": "{count} visited",
+    "group_pulse_rating": "{avg} ({count})"
   },
   "location": {
     "use_my_location_btn": "Use my location",
@@ -229,7 +234,8 @@
     "free_price": "Any price",
     "available_places": "{count} places available",
     "only_unexplored": "Only \"To discover\"",
-    "notes_heading": "Notes & recommendations"
+    "notes_heading": "Notes & recommendations",
+    "send_to_poll": "Send to group poll"
   },
   "assistant": {
     "title": "Assistant: Find a place",
@@ -1247,8 +1253,14 @@
     "edit_day_note_tooltip": "Assign trip day or stop note",
     "day_label_placeholder": "Day (e.g. Day 1 - Arrival)",
     "stop_note_placeholder": "Short note (e.g. Book a table / Must-try)",
-    "day_preset_prefix": "Day",
-    "day_note_saved": "Day & note saved in guide"
+    "day_note_saved": "Day & note saved in guide",
+    "all_days": "All days",
+    "save_guide_to_gastromap": "Save to my GastroMap",
+    "save_guide_modal_title": "Copy places from this guide",
+    "save_guide_modal_subtitle": "Choose a space to copy these {count} places (duplicates are skipped):",
+    "save_guide_confirm": "Save here",
+    "save_guide_imported_toast": "{imported} places saved ({skipped} already existed)",
+    "save_guide_all_skipped_toast": "All places from this guide were already in that space"
   },
   "friends_filter": {
     "title": "Dining with friends",
@@ -1507,6 +1519,8 @@
     "issue_missing_coords": "Missing coordinates",
     "issue_no_occasion": "No plan",
     "issue_no_city": "No city",
+    "issue_closed": "Perm. closed",
+    "reopen_btn": "Reopen",
     "all_clean": "All places have complete and valid data!"
   },
   "polls": {
@@ -1544,7 +1558,10 @@
     "copy_link": "Copy link",
     "link_copied": "Direct poll link copied",
     "close_poll": "Close",
-    "reopen_poll": "Reopen"
+    "reopen_poll": "Reopen",
+    "tiebreak_btn": "Break tie randomly",
+    "tiebreak_winner": "Random tiebreak pick: «{name}»!",
+    "from_filters_btn": "Vote on these {count}"
   },
   "activity": {
     "menu_label": "Group activity",

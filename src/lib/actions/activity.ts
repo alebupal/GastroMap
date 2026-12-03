@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   groupPolls,
@@ -11,6 +11,77 @@ import {
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getActiveWorkspace } from "@/lib/workspace";
+
+export async function getGroupPulseBadgeAction(): Promise<{
+  openPollsCount: number;
+  latestActivityAt: string | null;
+}> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { openPollsCount: 0, latestActivityAt: null };
+  }
+
+  const workspace = await getActiveWorkspace();
+  let targetGroupIds: string[] = [];
+
+  if (workspace) {
+    if (workspace.mode === "group" && workspace.groupId) {
+      targetGroupIds = [workspace.groupId];
+    } else if (workspace.mode === "all" && workspace.myGroups.length > 0) {
+      targetGroupIds = workspace.myGroups.map((g) => g.id);
+    }
+  }
+
+  if (targetGroupIds.length === 0) {
+    return { openPollsCount: 0, latestActivityAt: null };
+  }
+
+  const [[openPollCountRow], [latestPlace], [latestComment], [latestPoll]] =
+    await Promise.all([
+      db
+        .select({ total: count() })
+        .from(groupPolls)
+        .where(
+          and(
+            inArray(groupPolls.groupId, targetGroupIds),
+            eq(groupPolls.status, "open")
+          )
+        ),
+      db
+        .select({ createdAt: places.createdAt })
+        .from(places)
+        .where(and(inArray(places.groupId, targetGroupIds), isNull(places.deletedAt)))
+        .orderBy(desc(places.createdAt))
+        .limit(1),
+      db
+        .select({ createdAt: placeComments.createdAt })
+        .from(placeComments)
+        .innerJoin(places, eq(placeComments.placeId, places.id))
+        .where(and(inArray(places.groupId, targetGroupIds), isNull(places.deletedAt)))
+        .orderBy(desc(placeComments.createdAt))
+        .limit(1),
+      db
+        .select({ createdAt: groupPolls.createdAt })
+        .from(groupPolls)
+        .where(inArray(groupPolls.groupId, targetGroupIds))
+        .orderBy(desc(groupPolls.createdAt))
+        .limit(1),
+    ]);
+
+  const timestamps = [
+    latestPlace?.createdAt,
+    latestComment?.createdAt,
+    latestPoll?.createdAt,
+  ]
+    .filter((d): d is Date => Boolean(d))
+    .map((d) => d.getTime());
+
+  return {
+    openPollsCount: Number(openPollCountRow?.total || 0),
+    latestActivityAt:
+      timestamps.length > 0 ? new Date(Math.max(...timestamps)).toISOString() : null,
+  };
+}
 
 export type GroupActivityType = "place" | "comment" | "poll";
 

@@ -47,10 +47,53 @@ test("v0.4.0 activity actions scope by active workspace and exclude deleted plac
   assert.match(activity, /isNull\(places\.deletedAt\)/);
 });
 
-test("v0.4.0 lists itinerary exposes updateListItemMetaAction with manage guard", () => {
+test("v0.4.0 lists itinerary exposes updateListItemMetaAction and guide import", () => {
   const lists = readSrc("src/lib/actions/lists.ts");
   assert.match(lists, /dayLabel:\s*string \| null/);
   assert.match(lists, /export async function updateListItemMetaAction/);
+  assert.match(lists, /export async function importPublicGuideToSpaceAction/);
   assert.match(lists, /canManageList\(/);
   assert.match(lists, /isNull\(places\.deletedAt\)/);
+});
+
+test("v0.4.0 activity pulse badge & lists autocomplete remove hardcoded 4-day limit", () => {
+  const activity = readSrc("src/lib/actions/activity.ts");
+  assert.match(activity, /export async function getGroupPulseBadgeAction/);
+
+  const listsModal = readSrc("src/components/profile/ListsModal.tsx");
+  assert.doesNotMatch(listsModal, /\[1,\s*2,\s*3,\s*4\]/);
+  assert.match(listsModal, /<datalist/);
+
+  const dataHealth = readSrc("src/components/admin/DataHealthPanel.tsx");
+  assert.match(dataHealth, /"closed"/);
+  assert.match(dataHealth, /togglePlaceClosedAction/);
+});
+
+test("v0.4.0 generatePlacesPdf handles dayLabel headers and stopNote cleanly", async () => {
+  const { generatePlacesPdf } = await import("../src/lib/pdf.ts");
+  const bytes = generatePlacesPdf(
+    [
+      {
+        name: "Bar La Esquina",
+        city: "Granada",
+        priceRange: "€",
+        dayLabel: "Viernes",
+        stopNote: "Pedir ensaladilla",
+        notes: "Tapas clásicas",
+      },
+      {
+        name: "Bodega Norte",
+        city: "Granada",
+        priceRange: "€€",
+        dayLabel: "Sábado",
+      },
+    ],
+    "Escapada Granada"
+  );
+  assert.ok(bytes instanceof Uint8Array);
+  const text = Buffer.from(bytes).toString("latin1");
+  assert.match(text, /%PDF-1\.4/);
+  assert.match(text, /VIERNES/);
+  assert.match(text, /Pedir ensaladilla/);
+  assert.match(text, /GastroMap v0\.4\.0/);
 });

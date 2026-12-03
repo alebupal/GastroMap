@@ -1387,45 +1387,46 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                 )}
                               </div>
 
-                              {editingMetaId === item.itemId && (
-                                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                                  <div className="flex flex-wrap items-center gap-1">
-                                    {[1, 2, 3, 4].map((dayNum) => {
-                                      const preset = `${t("lists.day_preset_prefix")} ${dayNum}`;
-                                      return (
-                                        <button
-                                          key={dayNum}
-                                          type="button"
-                                          onClick={() => setMetaDayDraft(preset)}
-                                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
-                                            metaDayDraft === preset
-                                              ? "bg-indigo-600 border-indigo-600 text-white"
-                                              : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
-                                          }`}
-                                        >
-                                          {preset}
-                                        </button>
-                                      );
-                                    })}
-                                    {metaDayDraft && (
-                                      <button
-                                        type="button"
-                                        onClick={() => setMetaDayDraft("")}
-                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
-                                      >
-                                        {t("places.clear_filter")}
-                                      </button>
-                                    )}
-                                  </div>
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                                    <input
-                                      type="text"
-                                      value={metaDayDraft}
-                                      onChange={(e) => setMetaDayDraft(e.target.value)}
-                                      maxLength={60}
-                                      placeholder={t("lists.day_label_placeholder")}
-                                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                                    />
+                              {editingMetaId === item.itemId && (() => {
+                                const usedDays = Array.from(
+                                  new Set(
+                                    items
+                                      .map((it) => it.dayLabel?.trim())
+                                      .filter((d): d is string => Boolean(d))
+                                  )
+                                );
+                                return (
+                                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                      <div className="relative flex items-center">
+                                        <input
+                                          type="text"
+                                          list={`list-days-${l.id}`}
+                                          value={metaDayDraft}
+                                          onChange={(e) => setMetaDayDraft(e.target.value)}
+                                          maxLength={60}
+                                          placeholder={t("lists.day_label_placeholder")}
+                                          className="w-full px-2.5 py-1.5 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                        />
+                                        {metaDayDraft && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setMetaDayDraft("")}
+                                            className="absolute right-2 text-[11px] font-bold text-slate-400 hover:text-rose-600 cursor-pointer"
+                                            aria-label={t("places.clear_filter")}
+                                            title={t("places.clear_filter")}
+                                          >
+                                            ✕
+                                          </button>
+                                        )}
+                                        {usedDays.length > 0 && (
+                                          <datalist id={`list-days-${l.id}`}>
+                                            {usedDays.map((d) => (
+                                              <option key={d} value={d} />
+                                            ))}
+                                          </datalist>
+                                        )}
+                                      </div>
                                     <input
                                       type="text"
                                       value={metaNoteDraft}
@@ -1453,7 +1454,8 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                     </button>
                                   </div>
                                 </div>
-                              )}
+                                );
+                              })()}
                             </div>
                           ))
                         )}

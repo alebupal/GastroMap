@@ -28,6 +28,7 @@ import { MobileFilterBar } from "./MobileFilterBar";
 import { useToast } from "@/components/ui/Toast";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { copyText } from "@/lib/clipboard";
+import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
 
 const RandomPickerModal = dynamic(() =>
   import("./RandomPickerModal").then((m) => m.RandomPickerModal)
@@ -308,6 +309,25 @@ export function PlacesExplorer({
   const [isPollsOpen, setIsPollsOpen] = useState(false);
   const [initialPollId, setInitialPollId] = useState<string | null>(null);
   const [pollPreselectedIds, setPollPreselectedIds] = useState<string[]>([]);
+  const [openPollsCount, setOpenPollsCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (workspaceMode === "personal") {
+      setOpenPollsCount(0);
+      return;
+    }
+    let active = true;
+    getGroupPulseBadgeAction()
+      .then((res) => {
+        if (active) setOpenPollsCount(res.openPollsCount);
+      })
+      .catch(() => {
+        // Silencioso
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspaceMode, activeSpaceName]);
   const [experienceFilter, setExperienceFilter] = useState<
     "all" | "visited_by_me" | "untried" | "favorite" | "pending"
   >("all");
@@ -1293,6 +1313,15 @@ export function PlacesExplorer({
     [communityUsers, currentUserId]
   );
 
+  // Si hay filtros activos sobre un grupo único con 2..8 locales abiertos, ofrecer enviarlos directo a votación
+  const quickPollCandidateIds = useMemo(() => {
+    if (workspaceMode === "personal" || activeFiltersCount === 0) return [];
+    const eligible = filteredPlaces.filter((p) => Boolean(p.groupId) && !p.isClosed);
+    if (eligible.length < 2 || eligible.length > 8) return [];
+    const groups = new Set(eligible.map((p) => p.groupId));
+    return groups.size === 1 ? eligible.map((p) => p.id) : [];
+  }, [workspaceMode, activeFiltersCount, filteredPlaces]);
+
   const friendSelectOptions = useMemo(
     () =>
       otherCommunityUsers.map((u) => ({
@@ -1388,6 +1417,7 @@ export function PlacesExplorer({
         isSaveFilterOpen={isSaveFilterOpen}
         onToggleSaveFilter={() => setIsSaveFilterOpen((v) => !v)}
         showPolls={workspaceMode !== "personal"}
+        openPollsCount={openPollsCount}
         onOpenPolls={() => {
           setPollPreselectedIds([]);
           setInitialPollId(null);
@@ -1490,6 +1520,11 @@ export function PlacesExplorer({
               >
                 <span>🗳️</span>
                 <span className="hidden sm:inline">{t("polls.short_button")}</span>
+                {openPollsCount > 0 && (
+                  <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                    {openPollsCount}
+                  </span>
+                )}
               </button>
             )}
 
@@ -1655,6 +1690,21 @@ export function PlacesExplorer({
           </div>
 
           <div className="flex items-center gap-2 text-xs">
+            {quickPollCandidateIds.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInitialPollId(null);
+                  setPollPreselectedIds(quickPollCandidateIds);
+                  setIsPollsOpen(true);
+                }}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shrink-0 cursor-pointer shadow-2xs"
+                title={t("polls.from_filters_btn", { count: quickPollCandidateIds.length })}
+              >
+                <span>🗳️</span>
+                <span>{t("polls.from_filters_btn", { count: quickPollCandidateIds.length })}</span>
+              </button>
+            )}
             {filteredPlaces.length > 0 && (
               <button
                 type="button"
@@ -2669,6 +2719,13 @@ export function PlacesExplorer({
           places={filteredPlaces}
           onSelectOnMap={(id) => handleSelectOnMap(id)}
           onSelectInList={(id) => handleSelectInList(id)}
+          canSendToPoll={workspaceMode !== "personal"}
+          onSendToPoll={(ids) => {
+            setIsRandomModalOpen(false);
+            setInitialPollId(null);
+            setPollPreselectedIds(ids);
+            setIsPollsOpen(true);
+          }}
         />
       )}
 
@@ -2792,6 +2849,7 @@ export function PlacesExplorer({
           initialPollId={initialPollId}
           preselectedPlaceIds={pollPreselectedIds}
           onSelectPlace={(id) => handleSelectOnMap(id)}
+          onOpenPollsCountChange={setOpenPollsCount}
         />
       )}
 

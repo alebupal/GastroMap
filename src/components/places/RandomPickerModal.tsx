@@ -12,6 +12,8 @@ interface RandomPickerModalProps {
   places: PlaceWithDetails[];
   onSelectOnMap?: (placeId: string) => void;
   onSelectInList?: (placeId: string) => void;
+  canSendToPoll?: boolean;
+  onSendToPoll?: (placeIds: string[]) => void;
 }
 
 function formatPriceLabel(priceRange: string | null | undefined, fallback: string) {
@@ -35,6 +37,8 @@ export function RandomPickerModal({
   places,
   onSelectOnMap,
   onSelectInList,
+  canSendToPoll = false,
+  onSendToPoll,
 }: RandomPickerModalProps) {
   const { t } = useT();
   const sheet = useSwipeToClose(onClose);
@@ -47,6 +51,32 @@ export function RandomPickerModal({
     if (!excludeVisited) return places;
     return places.filter((p) => p.personalStatus !== "visited");
   }, [places, excludeVisited]);
+
+  const pollCandidateIds = useMemo(() => {
+    const targetGroupId =
+      selectedPlace?.groupId || eligiblePlaces.find((p) => Boolean(p.groupId) && !p.isClosed)?.groupId;
+    if (!targetGroupId) return [];
+    const sameGroup = eligiblePlaces.filter(
+      (p) => p.groupId === targetGroupId && !p.isClosed
+    );
+    if (sameGroup.length < 2) return [];
+    const orderedIds: string[] = [];
+    if (selectedPlace && selectedPlace.groupId === targetGroupId && !selectedPlace.isClosed) {
+      orderedIds.push(selectedPlace.id);
+    }
+    for (const id of seenIds) {
+      if (!orderedIds.includes(id) && sameGroup.some((p) => p.id === id)) {
+        orderedIds.push(id);
+      }
+    }
+    for (const p of sameGroup) {
+      if (!orderedIds.includes(p.id)) {
+        orderedIds.push(p.id);
+      }
+      if (orderedIds.length >= 5) break;
+    }
+    return orderedIds.slice(0, 5);
+  }, [eligiblePlaces, selectedPlace, seenIds]);
 
   function spin(pool: PlaceWithDetails[] = eligiblePlaces, currentSeen: string[] = seenIds) {
     if (pool.length === 0) {
@@ -365,6 +395,17 @@ export function RandomPickerModal({
                 </button>
               )}
             </div>
+          )}
+
+          {canSendToPoll && onSendToPoll && pollCandidateIds.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => onSendToPoll(pollCandidateIds)}
+              className="w-full py-2 px-3 rounded-2xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/60 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <span>🗳️</span>
+              <span>{t("random.send_to_poll")} ({pollCandidateIds.length})</span>
+            </button>
           )}
         </div>
 

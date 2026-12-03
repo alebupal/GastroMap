@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import type { PlaceWithDetails } from "@/lib/actions/places";
+import { togglePlaceClosedAction, type PlaceWithDetails } from "@/lib/actions/places";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
 import { EditPlaceModal } from "@/components/places/EditPlaceModal";
 import { useT } from "@/lib/i18n/client";
+import { useToast } from "@/components/ui/Toast";
 
-type IssueFilter = "all" | "invalid_url" | "missing_coords" | "no_occasion" | "no_city";
+type IssueFilter = "all" | "invalid_url" | "missing_coords" | "no_occasion" | "no_city" | "closed";
 
 interface DataHealthPanelProps {
   places: PlaceWithDetails[];
@@ -15,8 +16,11 @@ interface DataHealthPanelProps {
 
 export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelProps) {
   const { t } = useT();
+  const { toast } = useToast();
   const [filter, setFilter] = useState<IssueFilter>("all");
   const [editingPlace, setEditingPlace] = useState<PlaceWithDetails | null>(null);
+  const [reopenedIds, setReopenedIds] = useState<Set<string>>(new Set());
+  const [reopeningId, setReopeningId] = useState<string | null>(null);
 
   const issues = useMemo(() => {
     const list: Array<{
@@ -25,6 +29,7 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
       missingCoords: boolean;
       noOccasion: boolean;
       noCity: boolean;
+      isClosed: boolean;
     }> = [];
 
     for (const p of places) {
@@ -32,12 +37,13 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
       const missingCoords = p.latitude == null || p.longitude == null;
       const noOccasion = !p.occasions || p.occasions.length === 0;
       const noCity = !p.city || !p.city.trim();
-      if (invalidUrl || missingCoords || noOccasion || noCity) {
-        list.push({ place: p, invalidUrl, missingCoords, noOccasion, noCity });
+      const isClosed = Boolean(p.isClosed) && !reopenedIds.has(p.id);
+      if (invalidUrl || missingCoords || noOccasion || noCity || isClosed) {
+        list.push({ place: p, invalidUrl, missingCoords, noOccasion, noCity, isClosed });
       }
     }
     return list;
-  }, [places]);
+  }, [places, reopenedIds]);
 
   const counts = useMemo(
     () => ({
@@ -46,6 +52,7 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
       missing_coords: issues.filter((i) => i.missingCoords).length,
       no_occasion: issues.filter((i) => i.noOccasion).length,
       no_city: issues.filter((i) => i.noCity).length,
+      closed: issues.filter((i) => i.isClosed).length,
     }),
     [issues]
   );
@@ -57,9 +64,22 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
       if (filter === "missing_coords") return i.missingCoords;
       if (filter === "no_occasion") return i.noOccasion;
       if (filter === "no_city") return i.noCity;
+      if (filter === "closed") return i.isClosed;
       return true;
     });
   }, [issues, filter]);
+
+  async function handleReopenPlace(placeId: string) {
+    setReopeningId(placeId);
+    const res = await togglePlaceClosedAction(placeId, false);
+    setReopeningId(null);
+    if (res?.error) {
+      toast(res.error, { kind: "error" });
+    } else {
+      setReopenedIds((prev) => new Set(prev).add(placeId));
+      toast(t("cards.marked_open_toast"), { kind: "success" });
+    }
+  }
 
   const availableTags = useMemo(
     () => Array.from(new Set(places.flatMap((p) => p.tags || []))),
@@ -93,6 +113,7 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
             { id: "missing_coords", label: `${t("data_health.issue_missing_coords")} (${counts.missing_coords})` },
             { id: "no_occasion", label: `${t("data_health.issue_no_occasion")} (${counts.no_occasion})` },
             { id: "no_city", label: `${t("data_health.issue_no_city")} (${counts.no_city})` },
+            { id: "closed", label: `⚠️ ${t("data_health.issue_closed")} (${counts.closed})` },
           ] as const
         ).map((item) => (
           <button
@@ -116,7 +137,7 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
         </div>
       ) : (
         <div className="space-y-2">
-          {visibleIssues.map(({ place, invalidUrl, missingCoords, noOccasion, noCity }) => (
+          {visibleIssues.map(({ place, invalidUrl, missingCoords, noOccasion, noCity, isClosed }) => (
             <div
               key={place.id}
               className="p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
@@ -133,6 +154,11 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 flex-wrap">
+                  {isClosed && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300">
+                      ⚠️ {t("data_health.issue_closed")}
+                    </span>
+                  )}
                   {invalidUrl && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200">
                       {t("data_health.issue_invalid_url")}
@@ -156,14 +182,27 @@ export function DataHealthPanel({ places, occasionsList = [] }: DataHealthPanelP
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setEditingPlace(place)}
-                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white transition cursor-pointer shrink-0 self-start sm:self-center"
-              >
-                <span className="material-symbols-outlined text-sm leading-none">edit</span>
-                <span>{t("common.edit")}</span>
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center">
+                {isClosed && (
+                  <button
+                    type="button"
+                    disabled={reopeningId === place.id}
+                    onClick={() => handleReopenPlace(place.id)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">storefront</span>
+                    <span>{t("data_health.reopen_btn")}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setEditingPlace(place)}
+                  className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">edit</span>
+                  <span>{t("common.edit")}</span>
+                </button>
+              </div>
             </div>
           ))}
         </div>

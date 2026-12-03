@@ -74,6 +74,8 @@ export interface PlaceWithDetails extends Place {
   visitedUserIds?: string[];
   favoriteUserIds?: string[];
   highRatedUserIds?: string[];
+  groupRatingAvg?: number | null;
+  groupRatingsCount?: number;
 }
 
 export interface CommunityUserSummary {
@@ -1697,6 +1699,8 @@ export async function getAllPlaces(
   const visitedUsersByPlace = new Map<string, string[]>();
   const favoriteUsersByPlace = new Map<string, string[]>();
   const highRatedUsersByPlace = new Map<string, string[]>();
+  const ratingSumByPlace = new Map<string, number>();
+  const ratingCountByPlace = new Map<string, number>();
   const myInteractionByPlace = new Map<
     string,
     {
@@ -1727,6 +1731,10 @@ export async function getAllPlaces(
       const list = highRatedUsersByPlace.get(row.placeId) || [];
       list.push(row.userId);
       highRatedUsersByPlace.set(row.placeId, list);
+    }
+    if (row.rating !== null && row.rating > 0) {
+      ratingSumByPlace.set(row.placeId, (ratingSumByPlace.get(row.placeId) || 0) + row.rating);
+      ratingCountByPlace.set(row.placeId, (ratingCountByPlace.get(row.placeId) || 0) + 1);
     }
     if (row.userId === currentUser.id) {
       myInteractionByPlace.set(row.placeId, {
@@ -1842,6 +1850,13 @@ export async function getAllPlaces(
         visitedUserIds: placeVisitedUserIds,
         favoriteUserIds: placeFavoriteUserIds,
         highRatedUserIds: placeHighRatedUserIds,
+        groupRatingsCount: ratingCountByPlace.get(place.id) || 0,
+        groupRatingAvg:
+          (ratingCountByPlace.get(place.id) || 0) >= 2
+            ? Math.round(
+                ((ratingSumByPlace.get(place.id) || 0) / (ratingCountByPlace.get(place.id) || 1)) * 10
+              ) / 10
+            : null,
       };
     }
   );
