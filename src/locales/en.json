@@ -322,10 +322,10 @@
     "occasions_empty": "No categories available.",
     "import_ok": "✓ Link processed successfully",
     "import": {
-      "label": "Autocomplete by pasting a Google Maps link",
-      "placeholder": "https://maps.app.goo.gl/... or paste shared link",
+      "label": "Autocomplete by pasting a Google Maps or share.google link",
+      "placeholder": "https://maps.app.goo.gl/... or https://share.google/...",
       "button": "Read data ⚡",
-      "hint": "We detect the name, coordinates, and address when pasting Google Maps links.",
+      "hint": "We detect the name, coordinates, and address when pasting Google Maps or share.google links (and generate the official Maps link).",
       "nothing": "No automatic data found in the provided URL.",
       "reading": "Reading link...",
       "ok": "✓ Link processed successfully"
@@ -336,10 +336,10 @@
     "public_for_community": "Public for your community",
     "visibility_hint": "Choose who can see this place in their searches.",
     "price_no_estimate": "No estimate",
-    "maps_parse_error": "We could not automatically parse the Google Maps link.",
+    "maps_parse_error": "We could not automatically parse the Google Maps or share.google link.",
     "analyze_button": "Analyze",
     "analyzing": "Analyzing...",
-    "non_maps_url_warning": "This does not look like a Google Maps link. You can remove it to rely on the map coordinates, or keep it anyway (the card will open Maps using coordinates).",
+    "non_maps_url_warning": "This does not look like a Google Maps or share.google link. You can remove it to rely on the map coordinates, or keep it anyway (the card will open Maps using coordinates).",
     "remove_url_btn": "Remove link",
     "keep_url_anyway_btn": "Keep anyway",
     "adding_to_space": "Adding to {space}",
@@ -1392,7 +1392,7 @@
     "empty_space_desc": "Add your first restaurant, import saved places from Google Maps, or switch to another space in the top bar.",
     "empty_space_add": "Add first place",
     "empty_space_import": "Import places",
-    "new_share_trick": "Mobile tip: in Google Maps or Instagram you can tap «Share → GastroMap» to prefill this form automatically."
+    "new_share_trick": "Mobile tip: in Google Maps, Google (share.google), or Instagram you can tap «Share → GastroMap» to prefill this form automatically."
   },
   "admin_groups": {
     "title": "Instance Groups",

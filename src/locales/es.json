@@ -322,10 +322,10 @@
     "occasions_empty": "No hay categorías disponibles.",
     "import_ok": "✓ Enlace procesado correctamente",
     "import": {
-      "label": "Autocompletar pegando enlace de Google Maps",
-      "placeholder": "https://maps.app.goo.gl/... o pega enlace compartido",
+      "label": "Autocompletar pegando enlace de Google Maps o share.google",
+      "placeholder": "https://maps.app.goo.gl/... o https://share.google/...",
       "button": "Leer datos ⚡",
-      "hint": "Detectamos el nombre, coordenadas y dirección al pegar enlaces de Google Maps.",
+      "hint": "Detectamos el nombre, coordenadas y dirección al pegar enlaces de Google Maps o share.google (y generamos el enlace oficial de Maps).",
       "nothing": "No se encontraron datos automáticos en la URL introducida.",
       "reading": "Leyendo enlace...",
       "ok": "✓ Enlace procesado correctamente"
@@ -336,10 +336,10 @@
     "public_for_community": "Público para tu comunidad",
     "visibility_hint": "Decide quién puede consultar este establecimiento en sus búsquedas.",
     "price_no_estimate": "Sin estimación",
-    "maps_parse_error": "No pudimos leer automáticamente el enlace de Google Maps.",
+    "maps_parse_error": "No pudimos leer automáticamente el enlace de Google Maps o share.google.",
     "analyze_button": "Analizar",
     "analyzing": "Analizando...",
-    "non_maps_url_warning": "No parece un enlace de Google Maps. Puedes quitarlo para usar las coordenadas del mapa o mantenerlo igualmente (la tarjeta abrirá Maps con las coordenadas).",
+    "non_maps_url_warning": "No parece un enlace de Google Maps ni de share.google. Puedes quitarlo para usar las coordenadas del mapa o mantenerlo igualmente (la tarjeta abrirá Maps con las coordenadas).",
     "remove_url_btn": "Quitar enlace",
     "keep_url_anyway_btn": "Mantener igualmente",
     "adding_to_space": "Se añadirá a {space}",
@@ -1392,7 +1392,7 @@
     "empty_space_desc": "Añade tu primer restaurante, importa tus lugares guardados de Google Maps o cambia a otro espacio desde la cabecera.",
     "empty_space_add": "Añadir primer sitio",
     "empty_space_import": "Importar lugares",
-    "new_share_trick": "Truco móvil: en Google Maps o Instagram puedes pulsar «Compartir → GastroMap» para rellenar este formulario al instante."
+    "new_share_trick": "Truco móvil: en Google Maps, Google (share.google) o Instagram puedes pulsar «Compartir → GastroMap» para rellenar este formulario al instante."
   },
   "admin_groups": {
     "title": "Grupos de la Instancia",
