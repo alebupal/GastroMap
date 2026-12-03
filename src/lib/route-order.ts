@@ -135,6 +135,37 @@ export function buildGoogleMapsRouteUrl(
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
+export function formatDurationCompact(minutes: number): string {
+  const safeMin = Math.max(1, Math.round(minutes));
+  if (safeMin < 60) return `${safeMin} min`;
+  const h = Math.floor(safeMin / 60);
+  const m = safeMin % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/**
+ * Calcula siempre ambas estimaciones (a pie y en coche) junto a su texto compacto.
+ */
+export function getTravelTimeEstimates(meters: number): {
+  walkMinutes: number;
+  driveMinutes: number;
+  walkText: string;
+  driveText: string;
+} {
+  const safeMeters = Math.max(0, meters);
+  const walkMinutes = Math.max(1, Math.round(safeMeters / 75));
+  const driveMinutes =
+    safeMeters <= 10000
+      ? Math.max(1, Math.round(safeMeters / 500))
+      : Math.max(1, Math.round(safeMeters / 950));
+  return {
+    walkMinutes,
+    driveMinutes,
+    walkText: formatDurationCompact(walkMinutes),
+    driveText: formatDurationCompact(driveMinutes),
+  };
+}
+
 /**
  * Estima el tiempo de desplazamiento en minutos a pie (<= 2.5 km) o en coche (> 2.5 km).
  */

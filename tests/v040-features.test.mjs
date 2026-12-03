@@ -324,3 +324,27 @@ test("v0.4.0 duplicateListAction and MapView routePoints polyline exist", () => 
   assert.match(mapSrc, /routePoints\?: Array<\[number, number\]>/);
   assert.match(mapSrc, /L\.polyline\(/);
 });
+
+test("v0.4.0 getTravelTimeEstimates always computes walk + drive and PlaceCard portals menus", async () => {
+  const { getTravelTimeEstimates, formatDurationCompact } = await import(
+    "../src/lib/route-order.ts"
+  );
+  assert.equal(formatDurationCompact(45), "45 min");
+  assert.equal(formatDurationCompact(75), "1h 15m");
+  assert.deepEqual(getTravelTimeEstimates(375), {
+    walkMinutes: 5,
+    driveMinutes: 1,
+    walkText: "5 min",
+    driveText: "1 min",
+  });
+  assert.deepEqual(getTravelTimeEstimates(6000), {
+    walkMinutes: 80,
+    driveMinutes: 12,
+    walkText: "1h 20m",
+    driveText: "12 min",
+  });
+
+  const placeCardSrc = readSrc("src/components/places/PlaceCard.tsx");
+  assert.match(placeCardSrc, /createPortal\(/);
+  assert.match(placeCardSrc, /getTravelTimeEstimates\(/);
+});

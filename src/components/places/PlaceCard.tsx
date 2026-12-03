@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, memo } from "react";
+import { useState, useEffect, useRef, memo } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import {
   deletePlaceAction,
@@ -20,7 +21,40 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getGoogleSearchHref, getMapsHref } from "@/lib/maps";
 import { copyText } from "@/lib/clipboard";
-import { formatTravelTimeEstimate } from "@/lib/route-order";
+import { getTravelTimeEstimates } from "@/lib/route-order";
+
+interface FixedPopoverPosition {
+  top?: number;
+  bottom?: number;
+  left: number;
+}
+
+function computeFixedPopoverPosition(
+  rect: DOMRect,
+  menuWidth: number,
+  estimatedHeight: number,
+  preferAbove: boolean
+): FixedPopoverPosition {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+  const left = Math.max(8, Math.min(rect.right - menuWidth, vw - menuWidth - 8));
+  const spaceAbove = rect.top - 8;
+  const spaceBelow = vh - rect.bottom - 8;
+  const openAbove = preferAbove
+    ? spaceAbove >= estimatedHeight || spaceAbove > spaceBelow
+    : spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+
+  if (openAbove) {
+    return {
+      bottom: Math.max(8, vh - rect.top + 6),
+      left,
+    };
+  }
+  return {
+    top: Math.max(8, rect.bottom + 6),
+    left,
+  };
+}
 
 const PlaceCommentsThread = dynamic(() =>
   import("./PlaceCommentsThread").then((m) => m.PlaceCommentsThread)
@@ -116,6 +150,29 @@ function PlaceCardComponent({
   const [copiedPlace, setCopiedPlace] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const actionsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const shareBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [actionsMenuPos, setActionsMenuPos] = useState<FixedPopoverPosition | null>(null);
+  const [shareMenuPos, setShareMenuPos] = useState<FixedPopoverPosition | null>(null);
+
+  useEffect(() => {
+    if (!showActionsMenu && !showShareMenu) return;
+    const closeAll = () => {
+      setShowActionsMenu(false);
+      setShowShareMenu(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeAll();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", closeAll, { capture: true, passive: true });
+    window.addEventListener("resize", closeAll);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", closeAll, { capture: true });
+      window.removeEventListener("resize", closeAll);
+    };
+  }, [showActionsMenu, showShareMenu]);
   const [showAllTags, setShowAllTags] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
@@ -359,20 +416,17 @@ function PlaceCardComponent({
                   </span>
                 )}
                 {typeof place.distanceMeters === "number" && (() => {
-                  const eta = formatTravelTimeEstimate(place.distanceMeters);
+                  const eta = getTravelTimeEstimates(place.distanceMeters);
                   return (
-                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
                       <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
                       <span>
                         {place.distanceMeters < 1000
                           ? `${place.distanceMeters} m`
                           : `${(place.distanceMeters / 1000).toFixed(1)} km`}
                       </span>
-                      <span className="opacity-80">
-                        ·{" "}
-                        {eta.mode === "walk"
-                          ? t("cards.eta_walk", { min: eta.minutes })
-                          : t("cards.eta_drive", { min: eta.minutes })}
+                      <span className="opacity-85">
+                        · {t("cards.eta_walk", { time: eta.walkText })} · {t("cards.eta_drive", { time: eta.driveText })}
                       </span>
                     </span>
                   );
@@ -403,8 +457,20 @@ function PlaceCardComponent({
 
             <div className="relative">
               <button
+                ref={actionsBtnRef}
                 type="button"
-                onClick={() => setShowActionsMenu((prev) => !prev)}
+                onClick={() => {
+                  if (showActionsMenu) {
+                    setShowActionsMenu(false);
+                    return;
+                  }
+                  setShowShareMenu(false);
+                  const rect = actionsBtnRef.current?.getBoundingClientRect();
+                  if (rect) {
+                    setActionsMenuPos(computeFixedPopoverPosition(rect, 208, 280, false));
+                  }
+                  setShowActionsMenu(true);
+                }}
                 aria-label={t("common.actions")}
                 aria-expanded={showActionsMenu}
                 title={t("common.actions")}
@@ -417,13 +483,21 @@ function PlaceCardComponent({
                 <span className="material-symbols-outlined text-lg leading-none">more_vert</span>
               </button>
 
-              {showActionsMenu && (
+              {showActionsMenu && actionsMenuPos && typeof document !== "undefined" &&
+                createPortal(
                 <>
                   <div
-                    className="fixed inset-0 z-40"
+                    className="fixed inset-0 z-[1240]"
                     onClick={() => setShowActionsMenu(false)}
                   />
-                  <div className="absolute right-0 top-full mt-1 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xl z-50 p-1.5 space-y-0.5 gm-popover-in">
+                  <div
+                    style={{
+                      top: actionsMenuPos.top,
+                      bottom: actionsMenuPos.bottom,
+                      left: actionsMenuPos.left,
+                    }}
+                    className="fixed w-52 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 space-y-0.5 gm-popover-in text-left"
+                  >
                     <button
                       type="button"
                       onClick={() => {
@@ -524,7 +598,8 @@ function PlaceCardComponent({
                       </button>
                     )}
                   </div>
-                </>
+                </>,
+                document.body
               )}
             </div>
           </div>
@@ -869,8 +944,20 @@ function PlaceCardComponent({
 
           <div className="relative">
             <button
+              ref={shareBtnRef}
               type="button"
-              onClick={() => setShowShareMenu((prev) => !prev)}
+              onClick={() => {
+                if (showShareMenu) {
+                  setShowShareMenu(false);
+                  return;
+                }
+                setShowActionsMenu(false);
+                const rect = shareBtnRef.current?.getBoundingClientRect();
+                if (rect) {
+                  setShareMenuPos(computeFixedPopoverPosition(rect, 196, 330, true));
+                }
+                setShowShareMenu(true);
+              }}
               aria-label={t("cards.copy_place_tooltip")}
               aria-expanded={showShareMenu}
               title={t("cards.copy_place_tooltip")}
@@ -891,13 +978,21 @@ function PlaceCardComponent({
               <span className="text-[9.5px] sm:text-[11px] leading-tight">{t("cards.copy_place")}</span>
             </button>
 
-            {showShareMenu && (
+            {showShareMenu && shareMenuPos && typeof document !== "undefined" &&
+              createPortal(
               <>
                 <div
-                  className="fixed inset-0 z-40"
+                  className="fixed inset-0 z-[1240]"
                   onClick={() => setShowShareMenu(false)}
                 />
-                <div className="absolute right-0 bottom-full mb-1.5 w-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xl z-50 p-1.5 space-y-0.5 gm-popover-in">
+                <div
+                  style={{
+                    top: shareMenuPos.top,
+                    bottom: shareMenuPos.bottom,
+                    left: shareMenuPos.left,
+                  }}
+                  className="fixed w-48 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 space-y-0.5 gm-popover-in text-left"
+                >
                   <button
                     type="button"
                     onClick={handleWhatsAppShare}
@@ -988,7 +1083,8 @@ function PlaceCardComponent({
                     </button>
                   )}
                 </div>
-              </>
+              </>,
+              document.body
             )}
           </div>
         </div>

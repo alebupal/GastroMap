@@ -1801,24 +1801,6 @@ export function PlacesExplorer({
                 <span className="hidden sm:inline">{t("lists.bulk_add_view_btn")}</span>
               </button>
             )}
-            {activeListFilter && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveListFilter(null);
-                  setCurrentPage(1);
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
-                title={t("places.clear_filter")}
-              >
-                <span className="material-symbols-outlined text-xs leading-none">
-                  {activeListFilter.icon || "bookmark"}
-                </span>
-                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
-                <span>✕</span>
-              </button>
-            )}
-
             {activeFiltersCount > 0 && (
               <button
                 type="button"
@@ -2146,25 +2128,7 @@ export function PlacesExplorer({
                 tune
               </span>
               <span>{t("places.more_filters").replace(/^\+\s*/, "")}</span>
-              {activeListFilter && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveListFilter(null);
-                  setCurrentPage(1);
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
-                title={t("places.clear_filter")}
-              >
-                <span className="material-symbols-outlined text-xs leading-none">
-                  {activeListFilter.icon || "bookmark"}
-                </span>
-                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
-                <span>✕</span>
-              </button>
-            )}
-
-            {activeFiltersCount > 0 && (
+              {activeFiltersCount > 0 && (
                 <span
                   key={activeFiltersCount}
                   className="min-w-[16px] h-[16px] px-1 rounded-full bg-white text-orange-700 text-[10px] font-black inline-flex items-center justify-center leading-none gm-pop"
@@ -2181,14 +2145,14 @@ export function PlacesExplorer({
                   setActiveListFilter(null);
                   setCurrentPage(1);
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-300/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[11px] font-bold transition cursor-pointer active:scale-95"
                 title={t("places.clear_filter")}
               >
-                <span className="material-symbols-outlined text-xs leading-none">
+                <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
                   {activeListFilter.icon || "bookmark"}
                 </span>
                 <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
-                <span>✕</span>
+                <span className="text-amber-700/70 dark:text-amber-300/70">✕</span>
               </button>
             )}
 
@@ -2320,22 +2284,22 @@ export function PlacesExplorer({
                     {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
                   </h2>
                   {activeListFilter && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveListFilter(null);
-                  setCurrentPage(1);
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
-                title={t("places.clear_filter")}
-              >
-                <span className="material-symbols-outlined text-xs leading-none">
-                  {activeListFilter.icon || "bookmark"}
-                </span>
-                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
-                <span>✕</span>
-              </button>
-            )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveListFilter(null);
+                        setCurrentPage(1);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-300/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 transition"
+                      title={t("places.clear_filter")}
+                    >
+                      <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
+                        {activeListFilter.icon || "bookmark"}
+                      </span>
+                      <span className="max-w-[110px] truncate">{activeListFilter.name}</span>
+                      <span className="text-amber-700/70 dark:text-amber-300/70">✕</span>
+                    </button>
+                  )}
 
             {activeFiltersCount > 0 && (
                     <button
@@ -2427,30 +2391,28 @@ export function PlacesExplorer({
               </p>
 
               {/* Chips clicables para quitar solo un filtro activo */}
-              {activeListFilter && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveListFilter(null);
-                  setCurrentPage(1);
-                }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
-                title={t("places.clear_filter")}
-              >
-                <span className="material-symbols-outlined text-xs leading-none">
-                  {activeListFilter.icon || "bookmark"}
-                </span>
-                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
-                <span>✕</span>
-              </button>
-            )}
-
-            {activeFiltersCount > 0 && (
+              {activeFiltersCount > 0 && (
                 <div className="mb-4 space-y-2">
                   <p className="text-[11px] font-semibold text-slate-400">
                     {t("places.active_filters_remove_hint")}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {activeListFilter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveListFilter(null);
+                          setCurrentPage(1);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-bold hover:bg-amber-100 transition active:scale-95 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
+                          {activeListFilter.icon || "bookmark"}
+                        </span>
+                        <span>{activeListFilter.name}</span>
+                        <span className="material-symbols-outlined text-xs leading-none">close</span>
+                      </button>
+                    )}
                     {textSearch.trim() && (
                       <button
                         type="button"

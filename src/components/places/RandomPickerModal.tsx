@@ -10,7 +10,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import {
   buildChainedPlan,
   buildGoogleMapsRouteUrl,
-  formatTravelTimeEstimate,
+  getTravelTimeEstimates,
 } from "@/lib/route-order";
 
 interface RandomPickerModalProps {
@@ -472,7 +472,7 @@ export function RandomPickerModal({
                   const occInfo = occasionMap.get(stop.occasionId);
                   const eta =
                     stop.legMetersFromPrev !== null
-                      ? formatTravelTimeEstimate(stop.legMetersFromPrev)
+                      ? getTravelTimeEstimates(stop.legMetersFromPrev)
                       : null;
                   return (
                     <div key={`${stop.place.id}-${idx}`} className="space-y-1.5">
@@ -485,11 +485,9 @@ export function RandomPickerModal({
                               : `${(stop.legMetersFromPrev / 1000).toFixed(1)} km`}
                           </span>
                           <span>·</span>
-                          <span>
-                            {eta.mode === "walk"
-                              ? t("cards.eta_walk", { min: eta.minutes })
-                              : t("cards.eta_drive", { min: eta.minutes })}
-                          </span>
+                          <span>{t("cards.eta_walk", { time: eta.walkText })}</span>
+                          <span>·</span>
+                          <span>{t("cards.eta_drive", { time: eta.driveText })}</span>
                         </div>
                       )}
                       <div className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between gap-2.5">
@@ -865,7 +863,7 @@ export function RandomPickerModal({
           {(mode === "roulette" ? selectedPlace : tournamentWinner) && (() => {
             const actionPlace = (mode === "roulette" ? selectedPlace : tournamentWinner)!;
             return (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {onSelectOnMap && (
                 <button
                   type="button"
@@ -873,10 +871,10 @@ export function RandomPickerModal({
                     onSelectOnMap(actionPlace.id);
                     onClose();
                   }}
-                  className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">map</span>
-                  <span className="truncate">{t("random.view_on_map")}</span>
+                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none shrink-0">map</span>
+                  <span>{t("random.view_on_map")}</span>
                 </button>
               )}
 
@@ -887,20 +885,20 @@ export function RandomPickerModal({
                     onSelectInList(actionPlace.id);
                     onClose();
                   }}
-                  className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-sm text-slate-600 dark:text-slate-300 leading-none">list_alt</span>
-                  <span className="truncate">{t("random.view_in_list")}</span>
+                  <span className="material-symbols-outlined text-sm text-slate-600 dark:text-slate-300 leading-none shrink-0">list_alt</span>
+                  <span>{t("random.view_in_list")}</span>
                 </button>
               )}
 
               <button
                 type="button"
                 onClick={() => setShowCalendarModal(true)}
-                className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <span className="material-symbols-outlined text-sm text-indigo-600 leading-none">calendar_add_on</span>
-                <span className="truncate">{t("calendar.short_btn")}</span>
+                <span className="material-symbols-outlined text-sm text-indigo-600 leading-none shrink-0">calendar_add_on</span>
+                <span>{t("calendar.short_btn")}</span>
               </button>
 
               {actionPlace.googleMapsUrl ? (
@@ -908,16 +906,16 @@ export function RandomPickerModal({
                   href={actionPlace.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center justify-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-sm text-emerald-600 leading-none">open_in_new</span>
-                  <span className="truncate">Maps</span>
+                  <span className="material-symbols-outlined text-sm text-emerald-600 leading-none shrink-0">open_in_new</span>
+                  <span>Maps</span>
                 </a>
               ) : (
                 <button
                   type="button"
                   onClick={onClose}
-                  className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
                 >
                   <span>{t("common.close")}</span>
                 </button>
