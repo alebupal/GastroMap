@@ -5,6 +5,11 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.3.1] - 2026-12-03
+
+### 🗺️ Mapa Móvil
+- **Popovers de Leyenda y Capas sin solapes (`MapView`)**: Elevado el `z-index` de la barra inferior de herramientas (`z-40`) y ocultado temporalmente el botón **«🔍 Buscar en esta zona»** (`z-20`) mientras está abierto el desplegable de **Leyenda (`?`)** o el selector de **Capas** en móvil.
+
 ## [0.3.0] - 2026-12-02
 
 ### ✨ Pulido Móvil, Guía Rápida y Alta desde el Mapa

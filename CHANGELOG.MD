@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.1] - 2026-12-03
+
+### 🗺️ Mobile Map
+- **Legend & Layer Popovers Without Overlap (`MapView`)**: Raised the bottom map toolbar to `z-40` and temporarily hid the **«🔍 Search this area»** button (`z-20`) while the **Legend (`?`)** or **Layers** popover is open on mobile.
+
 ## [0.3.0] - 2026-12-02
 
 ### ✨ Mobile Polish, Quick Guide Discovery & Add from Map
