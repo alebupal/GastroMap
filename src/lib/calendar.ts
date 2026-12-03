@@ -123,3 +123,129 @@ export function buildPlaceCalendarLocation(place: {
     .filter(Boolean);
   return Array.from(new Set(parts)).join(", ");
 }
+
+export interface TripCalendarItem {
+  name: string;
+  dayLabel?: string | null;
+  note?: string | null;
+  address?: string | null;
+  city?: string | null;
+  googleMapsUrl?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  notes?: string | null;
+}
+
+function resolvePlaceMapsUrlForIcs(item: TripCalendarItem): string | null {
+  const cleanUrl = (item.googleMapsUrl || "").trim();
+  if (/^https?:\/\//i.test(cleanUrl)) return cleanUrl;
+  if (
+    typeof item.latitude === "number" &&
+    typeof item.longitude === "number" &&
+    Number.isFinite(item.latitude) &&
+    Number.isFinite(item.longitude)
+  ) {
+    return `https://www.google.com/maps/search/?api=1&query=${item.latitude},${item.longitude}`;
+  }
+  return null;
+}
+
+/**
+ * Genera un único archivo `.ics` (RFC 5545) con todas las paradas de un viaje agrupadas por día.
+ */
+export function generateTripIcsCalendar(input: {
+  tripName: string;
+  startDate: Date;
+  items: ReadonlyArray<TripCalendarItem>;
+}): string {
+  const now = new Date();
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//GastroMap//Trip//ES",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${escapeIcsText(input.tripName.trim() || "Viaje GastroMap")}`,
+  ];
+
+  // Agrupar respetando el orden de aparición de las jornadas (sin día va al final si hay mezcla)
+  const dayBuckets = new Map<string, TripCalendarItem[]>();
+  const orderedKeys: string[] = [];
+  let hasUnassigned = false;
+
+  for (const item of input.items) {
+    const lbl = (item.dayLabel || "").trim();
+    if (!lbl) {
+      hasUnassigned = true;
+      const existing = dayBuckets.get("") || [];
+      existing.push(item);
+      dayBuckets.set("", existing);
+      continue;
+    }
+    if (!dayBuckets.has(lbl)) {
+      orderedKeys.push(lbl);
+      dayBuckets.set(lbl, []);
+    }
+    dayBuckets.get(lbl)!.push(item);
+  }
+  if (hasUnassigned) {
+    orderedKeys.push("");
+  }
+
+  const stamp = formatIcsUtcDate(now);
+  let eventSeq = 0;
+
+  orderedKeys.forEach((dayKey, dayIdx) => {
+    const dayItems = dayBuckets.get(dayKey) || [];
+    const dayDate = new Date(input.startDate);
+    dayDate.setDate(dayDate.getDate() + dayIdx);
+
+    dayItems.forEach((item, stopIdx) => {
+      eventSeq++;
+      const startHourFloat = (dayItems.length <= 2 ? 13.5 : 11.0) + stopIdx * 2.5;
+      const cappedHourFloat = Math.min(22.0, startHourFloat);
+      const hour = Math.floor(cappedHourFloat);
+      const minute = Math.round((cappedHourFloat - hour) * 60);
+
+      const start = new Date(
+        dayDate.getFullYear(),
+        dayDate.getMonth(),
+        dayDate.getDate(),
+        hour,
+        minute,
+        0
+      );
+      const end = new Date(start.getTime() + 90 * 60_000);
+      const mapsUrl = resolvePlaceMapsUrlForIcs(item);
+      const location = buildPlaceCalendarLocation(item);
+      const summary = dayKey ? `[${dayKey}] ${item.name}` : item.name;
+
+      const descParts: string[] = [];
+      if (item.note?.trim()) descParts.push(`📌 ${item.note.trim()}`);
+      if (item.notes?.trim()) descParts.push(item.notes.trim());
+      if (mapsUrl) descParts.push(`Google Maps: ${mapsUrl}`);
+
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:gastromap-trip-${start.getTime()}-${eventSeq}@gastromap.app`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${formatIcsUtcDate(start)}`,
+        `DTEND:${formatIcsUtcDate(end)}`,
+        `SUMMARY:${escapeIcsText(summary)}`
+      );
+      if (location) {
+        lines.push(`LOCATION:${escapeIcsText(location)}`);
+      }
+      if (descParts.length > 0) {
+        lines.push(`DESCRIPTION:${escapeIcsText(descParts.join("\n\n"))}`);
+      }
+      if (mapsUrl) {
+        lines.push(`URL:${mapsUrl}`);
+      }
+      lines.push("END:VEVENT");
+    });
+  });
+
+  lines.push("END:VCALENDAR", "");
+  return lines.join("\r\n");
+}

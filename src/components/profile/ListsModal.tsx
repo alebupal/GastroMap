@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   getMyListsAction,
   getListItemsAction,
@@ -8,6 +9,7 @@ import {
   createListAction,
   updateListAction,
   deleteListAction,
+  duplicateListAction,
   togglePlaceInListAction,
   syncListPlacesAction,
   reorderListItemsAction,
@@ -16,6 +18,8 @@ import {
   type ListPlaceItemDetail,
   type ListEditorData,
 } from "@/lib/actions/lists";
+import { generatePlacesPdf } from "@/lib/pdf";
+import { ExportTripCalendarModal } from "@/components/places/ExportTripCalendarModal";
 import {
   hasActiveListFilters,
   matchesListFilterCriteria,
@@ -41,6 +45,7 @@ const PRICE_OPTIONS = ["€", "€€", "€€€", "€€€€"];
 export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const { t } = useT();
   const { toast } = useToast();
+  const router = useRouter();
   const sheet = useSwipeToClose(onClose);
 
   const [lists, setLists] = useState<UserPlaceListSummary[]>([]);
@@ -87,6 +92,12 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [draftIsAuto, setDraftIsAuto] = useState(false);
   const [draftCriteria, setDraftCriteria] = useState<ListFilterCriteria>({});
   const [savingFilterId, setSavingFilterId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [busyExportListId, setBusyExportListId] = useState<string | null>(null);
+  const [tripCalendarTarget, setTripCalendarTarget] = useState<{
+    name: string;
+    items: ListPlaceItemDetail[];
+  } | null>(null);
 
   async function loadLists() {
     setLoading(true);
@@ -457,6 +468,123 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     toast(t("lists.optimize_route_toast"), { kind: "success" });
   }
 
+  async function ensureItemsLoaded(listId: string): Promise<ListPlaceItemDetail[]> {
+    if (itemsByList[listId]) return itemsByList[listId];
+    const loaded = await getListItemsAction(listId);
+    setItemsByList((prev) => ({ ...prev, [listId]: loaded }));
+    return loaded;
+  }
+
+  async function handleDuplicateList(list: UserPlaceListSummary) {
+    if (duplicatingId) return;
+    setDuplicatingId(list.id);
+    try {
+      const res = await duplicateListAction(list.id);
+      if (res.error) {
+        toast(res.error, { kind: "error" });
+        return;
+      }
+      toast(t("lists.duplicated_toast"), { kind: "success" });
+      await loadLists();
+    } finally {
+      setDuplicatingId(null);
+    }
+  }
+
+  async function handleFilterOnMap(list: UserPlaceListSummary) {
+    setBusyExportListId(list.id);
+    try {
+      const placeIds =
+        !list.isAuto && list.placeIds.length > 0
+          ? list.placeIds
+          : (await ensureItemsLoaded(list.id)).map((it) => it.placeId);
+      const payload = {
+        id: list.id,
+        name: list.name,
+        icon: list.icon || "bookmark",
+        placeIds,
+      };
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem("gastromap_pending_list_filter", JSON.stringify(payload));
+        } catch {
+          // Silencioso
+        }
+        window.dispatchEvent(new CustomEvent("gastromap:filter-list", { detail: payload }));
+        onClose();
+        if (window.location.pathname !== "/") {
+          router.push("/");
+        }
+      }
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
+  async function handleDownloadPdf(list: UserPlaceListSummary) {
+    if (typeof window === "undefined") return;
+    setBusyExportListId(list.id);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      const pdfBytes = generatePlacesPdf(
+        listItems.map((item) => ({
+          name: item.name,
+          city: item.city,
+          address: item.address,
+          latitude: item.latitude,
+          longitude: item.longitude,
+          googleMapsUrl: item.googleMapsUrl,
+          priceRange: item.priceRange,
+          dayLabel: item.dayLabel,
+          stopNote: item.note,
+          notes: item.notes,
+          occasions: item.occasions,
+          tags: item.tags,
+        })),
+        list.name
+      );
+      const copy = new Uint8Array(pdfBytes.byteLength);
+      copy.set(pdfBytes);
+      const blob = new Blob([copy.buffer], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const slugBase =
+        list.name
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "lista";
+      a.download = `${slugBase}-gastromap.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast(t("lists.pdf_downloaded_toast"), { kind: "success" });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
+  async function handleOpenTripCalendar(list: UserPlaceListSummary) {
+    setBusyExportListId(list.id);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      setTripCalendarTarget({ name: list.name, items: listItems });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
   return (
     <div
       style={sheet.backdropStyle}
@@ -674,34 +802,80 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           </div>
                         </button>
 
-                        {l.canManage && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingId(l.id);
-                                setEditName(l.name);
-                                setEditDesc(l.description || "");
-                              }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
-                              title={t("common.edit")}
-                            >
-                              <span className="material-symbols-outlined text-base leading-none">
-                                edit
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(l)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
-                              title={t("common.delete")}
-                            >
-                              <span className="material-symbols-outlined text-base leading-none">
-                                delete
-                              </span>
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={duplicatingId === l.id}
+                            onClick={() => handleDuplicateList(l)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer disabled:opacity-40"
+                            title={t("lists.duplicate_btn")}
+                          >
+                            <span className="material-symbols-outlined text-base leading-none">
+                              library_add
+                            </span>
+                          </button>
+                          {l.canManage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(l.id);
+                                  setEditName(l.name);
+                                  setEditDesc(l.description || "");
+                                }}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
+                                title={t("common.edit")}
+                              >
+                                <span className="material-symbols-outlined text-base leading-none">
+                                  edit
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(l)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
+                                title={t("common.delete")}
+                              >
+                                <span className="material-symbols-outlined text-base leading-none">
+                                  delete
+                                </span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Acciones rápidas de visualización / exportación de lista */}
+                    {l.placesCount > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          disabled={busyExportListId === l.id}
+                          onClick={() => handleFilterOnMap(l)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:border-orange-400 transition cursor-pointer disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">map</span>
+                          <span>{t("lists.filter_on_map_btn")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyExportListId === l.id}
+                          onClick={() => handleDownloadPdf(l)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:border-rose-400 transition cursor-pointer disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">picture_as_pdf</span>
+                          <span>{t("lists.download_pdf_btn")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyExportListId === l.id}
+                          onClick={() => handleOpenTripCalendar(l)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:border-indigo-400 transition cursor-pointer disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">date_range</span>
+                          <span>{t("lists.export_trip_ics_btn")}</span>
+                        </button>
                       </div>
                     )}
 
@@ -1554,6 +1728,15 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           </button>
         </div>
       </div>
+
+      {tripCalendarTarget && (
+        <ExportTripCalendarModal
+          isOpen={Boolean(tripCalendarTarget)}
+          onClose={() => setTripCalendarTarget(null)}
+          tripName={tripCalendarTarget.name}
+          items={tripCalendarTarget.items}
+        />
+      )}
     </div>
   );
 }

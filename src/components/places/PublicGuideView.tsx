@@ -19,6 +19,7 @@ import { copyText } from "@/lib/clipboard";
 import { generatePlacesPdf } from "@/lib/pdf";
 import { InviteQrModal } from "@/components/ui/InviteQrModal";
 import { buildGoogleMapsRouteUrl } from "@/lib/route-order";
+import { ExportTripCalendarModal } from "@/components/places/ExportTripCalendarModal";
 
 const PRICE_RANGE_LABELS: Record<string, string> = {
   "€": "< 20 €",
@@ -51,6 +52,7 @@ export function PublicGuideView({
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showTripCalendarModal, setShowTripCalendarModal] = useState(false);
   const [savingToSpaceId, setSavingToSpaceId] = useState<string | null>(null);
   const [selectedDayFilter, setSelectedDayFilter] = useState<string | null>(null);
   const [checkedPlaceIds, setCheckedPlaceIds] = useState<string[]>([]);
@@ -397,6 +399,16 @@ export function PublicGuideView({
                   <span>PDF</span>
                 </button>
               )}
+              {visibleItems.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowTripCalendarModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-base leading-none">date_range</span>
+                  <span>{t("lists.export_trip_ics_btn")}</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowQr(true)}
@@ -444,6 +456,9 @@ export function PublicGuideView({
                   onSelectPlace={(id) => setSelectedPlaceId(id)}
                   occasionMap={guide.occasionMap}
                   isFiltered={true}
+                  routePoints={mappableItems.map(
+                    (it) => [Number(it.latitude), Number(it.longitude)] as [number, number]
+                  )}
                 />
               </div>
             )}
@@ -800,6 +815,15 @@ export function PublicGuideView({
             </div>
           </div>
         </div>
+      )}
+
+      {showTripCalendarModal && (
+        <ExportTripCalendarModal
+          isOpen={showTripCalendarModal}
+          onClose={() => setShowTripCalendarModal(false)}
+          tripName={guide.name}
+          items={visibleItems}
+        />
       )}
     </div>
   );

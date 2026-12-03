@@ -6,11 +6,18 @@ import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { AddToCalendarModal } from "@/components/places/AddToCalendarModal";
+import { OccasionIcon } from "@/components/ui/OccasionIcon";
+import {
+  buildChainedPlan,
+  buildGoogleMapsRouteUrl,
+  formatTravelTimeEstimate,
+} from "@/lib/route-order";
 
 interface RandomPickerModalProps {
   isOpen: boolean;
   onClose: () => void;
   places: PlaceWithDetails[];
+  occasionsList?: Array<{ id: string; name: string; icon: string }>;
   onSelectOnMap?: (placeId: string) => void;
   onSelectInList?: (placeId: string) => void;
   canSendToPoll?: boolean;
@@ -36,6 +43,7 @@ export function RandomPickerModal({
   isOpen,
   onClose,
   places,
+  occasionsList = [],
   onSelectOnMap,
   onSelectInList,
   canSendToPoll = false,
@@ -49,7 +57,7 @@ export function RandomPickerModal({
   const [excludeLowRated, setExcludeLowRated] = useState(true);
   const [onlyHighRated, setOnlyHighRated] = useState(false);
   const [seenIds, setSeenIds] = useState<string[]>([]);
-  const [mode, setMode] = useState<"roulette" | "tournament">("roulette");
+  const [mode, setMode] = useState<"roulette" | "tournament" | "chain">("roulette");
   const [bracketRound, setBracketRound] = useState<PlaceWithDetails[]>([]);
   const [nextRound, setNextRound] = useState<PlaceWithDetails[]>([]);
   const [pairIndex, setPairIndex] = useState(0);
@@ -57,6 +65,8 @@ export function RandomPickerModal({
   const [tournamentWinner, setTournamentWinner] = useState<PlaceWithDetails | null>(null);
   const [tournamentFinalists, setTournamentFinalists] = useState<string[]>([]);
   const [showCalendarModal, setShowCalendarModal] = useState(false);
+  const [chainSteps, setChainSteps] = useState<string[]>([]);
+  const [chainSeed, setChainSeed] = useState(0);
 
   const eligiblePlaces = useMemo(() => {
     return places.filter((p) => {
@@ -194,11 +204,48 @@ export function RandomPickerModal({
     }, 85);
   }
 
+  const occasionMap = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; icon: string }>();
+    for (const o of occasionsList) map.set(o.id, o);
+    return map;
+  }, [occasionsList]);
+
+  const availableChainOccasions = useMemo(() => {
+    return occasionsList.filter((o) =>
+      eligiblePlaces.some((p) => !p.isClosed && p.occasions.includes(o.id))
+    );
+  }, [occasionsList, eligiblePlaces]);
+
+  const defaultChainSteps = useMemo(() => {
+    const availIds = new Set(availableChainOccasions.map((o) => o.id));
+    const preferred = ["tapear", "comer", "copas"].filter((id) => availIds.has(id));
+    if (preferred.length >= 2) return preferred;
+    return availableChainOccasions.slice(0, 3).map((o) => o.id);
+  }, [availableChainOccasions]);
+
+  const activeChainSteps =
+    chainSteps.length >= 2 ? chainSteps : defaultChainSteps;
+
+  const chainResult = useMemo(
+    () => buildChainedPlan(eligiblePlaces, activeChainSteps, chainSeed),
+    [eligiblePlaces, activeChainSteps, chainSeed]
+  );
+
+  const chainRouteUrl = useMemo(
+    () =>
+      chainResult
+        ? buildGoogleMapsRouteUrl(chainResult.stops.map((s) => s.place))
+        : null,
+    [chainResult]
+  );
+
   useEffect(() => {
     if (isOpen) {
       setSeenIds([]);
       setMode("roulette");
       setTournamentWinner(null);
+      setChainSeed(0);
+      setChainSteps([]);
       spin(eligiblePlaces, []);
       startTournament(eligiblePlaces);
     }
@@ -255,7 +302,11 @@ export function RandomPickerModal({
               <span
                 className={`material-symbols-outlined text-xs leading-none ${isSpinning ? "animate-spin" : ""}`}
               >
-                {mode === "tournament" ? "swords" : "casino"}
+                {mode === "tournament"
+                  ? "swords"
+                  : mode === "chain"
+                    ? "route"
+                    : "casino"}
               </span>
               <span>{t("ui.indecision_mode")}</span>
             </span>
@@ -277,8 +328,8 @@ export function RandomPickerModal({
           </button>
         </div>
 
-        {/* Selector Ruleta vs Torneo 1 vs 1 */}
-        <div className="grid grid-cols-2 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 gap-1">
+        {/* Selector Ruleta vs Torneo 1 vs 1 vs Plan Encadenado */}
+        <div className="grid grid-cols-3 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 gap-1">
           <button
             type="button"
             onClick={() => {
@@ -287,14 +338,14 @@ export function RandomPickerModal({
                 spin(eligiblePlaces, seenIds);
               }
             }}
-            className={`py-1.5 px-3 rounded-full text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1 min-w-0 ${
               mode === "roulette"
                 ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
             <span>🎰</span>
-            <span>{t("random.mode_roulette")}</span>
+            <span className="truncate">{t("random.mode_roulette")}</span>
           </button>
           <button
             type="button"
@@ -303,14 +354,30 @@ export function RandomPickerModal({
               setMode("tournament");
               startTournament(eligiblePlaces);
             }}
-            className={`py-1.5 px-3 rounded-full text-xs font-extrabold transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1 min-w-0 ${
               mode === "tournament"
                 ? "bg-orange-600 text-white shadow-xs"
                 : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
             }`}
           >
             <span>🥊</span>
-            <span>{t("random.mode_tournament")}</span>
+            <span className="truncate">{t("random.mode_tournament")}</span>
+          </button>
+          <button
+            type="button"
+            disabled={availableChainOccasions.length < 2 || eligiblePlaces.length < 2}
+            onClick={() => {
+              setMode("chain");
+              if (chainSteps.length < 2) setChainSteps(defaultChainSteps);
+            }}
+            className={`py-1.5 px-2 rounded-full text-[11px] sm:text-xs font-extrabold transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1 min-w-0 ${
+              mode === "chain"
+                ? "bg-indigo-600 text-white shadow-xs"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <span>🌙</span>
+            <span className="truncate">{t("random.mode_chain")}</span>
           </button>
         </div>
 
@@ -337,8 +404,198 @@ export function RandomPickerModal({
           </button>
         </div>
 
-        {/* Modo Torneo 1 vs 1 activo o Tarjeta del destino seleccionado */}
-        {mode === "tournament" && !tournamentWinner ? (
+        {/* Modo Plan Encadenado, Torneo 1 vs 1 o Ruleta */}
+        {mode === "chain" ? (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+              {t("random.chain_subtitle")}
+            </p>
+
+            {/* Selectores de etapas */}
+            <div className="space-y-2 p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
+              {activeChainSteps.map((occId, stepIdx) => (
+                <div key={`${stepIdx}-${occId}`} className="flex items-center gap-2">
+                  <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-[11px] font-black flex items-center justify-center shrink-0">
+                    {stepIdx + 1}
+                  </span>
+                  <select
+                    value={occId}
+                    onChange={(e) => {
+                      const next = [...activeChainSteps];
+                      next[stepIdx] = e.target.value;
+                      setChainSteps(next);
+                      setChainSeed(0);
+                    }}
+                    className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-800 dark:text-slate-100"
+                  >
+                    {availableChainOccasions.map((occ) => (
+                      <option key={occ.id} value={occ.id}>
+                        {occ.name}
+                      </option>
+                    ))}
+                  </select>
+                  {activeChainSteps.length > 2 && stepIdx === activeChainSteps.length - 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setChainSteps(activeChainSteps.slice(0, 2))}
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                      aria-label={t("random.chain_remove_step")}
+                      title={t("random.chain_remove_step")}
+                    >
+                      <span className="material-symbols-outlined text-sm leading-none">close</span>
+                    </button>
+                  )}
+                </div>
+              ))}
+              {activeChainSteps.length < 3 && availableChainOccasions.length >= 3 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const unused =
+                      availableChainOccasions.find((o) => !activeChainSteps.includes(o.id)) ||
+                      availableChainOccasions[0];
+                    if (unused) {
+                      setChainSteps([...activeChainSteps, unused.id]);
+                      setChainSeed(0);
+                    }
+                  }}
+                  className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer pl-8"
+                >
+                  + {t("random.chain_add_step")}
+                </button>
+              )}
+            </div>
+
+            {chainResult ? (
+              <div className="space-y-2.5">
+                {chainResult.stops.map((stop, idx) => {
+                  const occInfo = occasionMap.get(stop.occasionId);
+                  const eta =
+                    stop.legMetersFromPrev !== null
+                      ? formatTravelTimeEstimate(stop.legMetersFromPrev)
+                      : null;
+                  return (
+                    <div key={`${stop.place.id}-${idx}`} className="space-y-1.5">
+                      {stop.legMetersFromPrev !== null && eta && (
+                        <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                          <span>↓</span>
+                          <span>
+                            {stop.legMetersFromPrev < 1000
+                              ? `${stop.legMetersFromPrev} m`
+                              : `${(stop.legMetersFromPrev / 1000).toFixed(1)} km`}
+                          </span>
+                          <span>·</span>
+                          <span>
+                            {eta.mode === "walk"
+                              ? t("cards.eta_walk", { min: eta.minutes })
+                              : t("cards.eta_drive", { min: eta.minutes })}
+                          </span>
+                        </div>
+                      )}
+                      <div className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between gap-2.5">
+                        <div className="min-w-0 flex-1">
+                          <div className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                            {occInfo && (
+                              <OccasionIcon icon={occInfo.icon} msClassName="text-[12px]" />
+                            )}
+                            <span>
+                              {idx + 1}. {occInfo?.name || stop.occasionId}
+                            </span>
+                          </div>
+                          <h4 className="font-extrabold text-sm text-slate-900 dark:text-slate-100 truncate">
+                            {stop.place.name}
+                          </h4>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {[stop.place.city || stop.place.address, formatPriceLabel(stop.place.priceRange, t("random.free_price"))]
+                              .filter(Boolean)
+                              .join(" • ")}
+                          </p>
+                        </div>
+                        {onSelectOnMap && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onSelectOnMap(stop.place.id);
+                              onClose();
+                            }}
+                            className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-orange-600 hover:bg-orange-50 cursor-pointer shrink-0"
+                            title={t("random.view_on_map")}
+                          >
+                            <span className="material-symbols-outlined text-base leading-none">
+                              map
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {chainResult.totalMeters > 0 && (
+                  <div className="text-center text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                    {t("random.chain_total_distance", {
+                      distance:
+                        chainResult.totalMeters < 1000
+                          ? `${chainResult.totalMeters} m`
+                          : `${(chainResult.totalMeters / 1000).toFixed(1)} km`,
+                    })}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setChainSeed((s) => s + 1)}
+                    className="py-2.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <span>🔄</span>
+                    <span>{t("random.chain_reroll")}</span>
+                  </button>
+                  {chainRouteUrl && (
+                    <a
+                      href={chainRouteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2.5 px-3 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5"
+                    >
+                      <span className="material-symbols-outlined text-sm leading-none">
+                        directions
+                      </span>
+                      <span className="truncate">{t("random.chain_open_route")}</span>
+                    </a>
+                  )}
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      [
+                        `🌙 *${t("random.chain_whatsapp_header")}*`,
+                        "",
+                        ...chainResult.stops.map((st, idx) => {
+                          const occLabel = occasionMap.get(st.occasionId)?.name || st.occasionId;
+                          return `${idx + 1}. *${occLabel}*: ${st.place.name}${
+                            st.place.city ? ` (${st.place.city})` : ""
+                          }`;
+                        }),
+                        chainRouteUrl ? `\n🗺️ ${chainRouteUrl}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join("\n")
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition flex items-center justify-center gap-1.5"
+                  >
+                    <span>💬</span>
+                    <span>{t("random.chain_share_whatsapp")}</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 p-6 text-center text-xs text-slate-500">
+                {t("random.chain_no_match")}
+              </div>
+            )}
+          </div>
+        ) : mode === "tournament" && !tournamentWinner ? (
           bracketRound.length >= 2 && pairIndex + 1 < bracketRound.length ? (() => {
             const left = bracketRound[pairIndex];
             const right = bracketRound[pairIndex + 1];
@@ -576,6 +833,7 @@ export function RandomPickerModal({
         )}
 
         {/* Botón principal ¡Girar de nuevo! o Nuevo torneo */}
+        {mode !== "chain" && (
         <div className="space-y-2.5">
           {mode === "tournament" ? (
             tournamentWinner && (
@@ -679,6 +937,7 @@ export function RandomPickerModal({
             </button>
           )}
         </div>
+        )}
 
         {/* Interruptores inferiores de preferencia */}
         <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">

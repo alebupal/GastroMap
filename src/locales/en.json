@@ -144,7 +144,8 @@
     "active_filters_remove_hint": "Remove a filter to broaden results:",
     "towns_filter": "Towns",
     "all_towns": "All towns",
-    "search_towns_placeholder": "Search town or municipality..."
+    "search_towns_placeholder": "Search town or municipality...",
+    "nearby_place_toast": "Showing places within 1 km of «{name}»"
   },
   "cards": {
     "new_badge": "New",
@@ -189,7 +190,13 @@
     "group_pulse_pending": "{count} want to go",
     "group_pulse_visited_one": "1 tried",
     "group_pulse_visited": "{count} tried",
-    "group_pulse_rating": "Group average: ★ {avg} ({count} ratings)"
+    "group_pulse_rating": "Group average: ★ {avg} ({count} ratings)",
+    "eta_walk": "~{min} min 🚶",
+    "eta_drive": "~{min} min 🚗",
+    "find_nearby": "Find nearby places",
+    "open_waze": "Open in Waze",
+    "copy_coords": "Copy coordinates",
+    "coords_copied_toast": "Coordinates copied to clipboard"
   },
   "location": {
     "use_my_location_btn": "Use my location",
@@ -247,7 +254,17 @@
     "tournament_final": "GRAND FINAL 1v1",
     "tournament_pick_prompt": "Which one sounds better right now? Tap your pick:",
     "tournament_winner_badge": "Tournament champion",
-    "tournament_restart": "New tournament"
+    "tournament_restart": "New tournament",
+    "mode_chain": "Full evening",
+    "chain_subtitle": "Chain 2 or 3 nearby occasions together so you can walk from one spot to the next:",
+    "chain_add_step": "Add 3rd stop",
+    "chain_remove_step": "Remove stop",
+    "chain_reroll": "Try another combo",
+    "chain_open_route": "Route in Maps",
+    "chain_share_whatsapp": "WhatsApp",
+    "chain_total_distance": "Total estimated distance between stops: {distance}",
+    "chain_no_match": "No distinct places match all selected steps under your current filters.",
+    "chain_whatsapp_header": "Full outing proposal:"
   },
   "assistant": {
     "title": "Assistant: Find a place",
@@ -1308,7 +1325,14 @@
     "checklist_progress": "Trip checklist: {done} of {total} visited",
     "checklist_reset": "Reset checks",
     "open_maps_route": "Open route in Maps",
-    "open_day_route_tooltip": "Open «{day}» route in Google Maps"
+    "open_day_route_tooltip": "Open «{day}» route in Google Maps",
+    "filter_on_map_btn": "View on map",
+    "filtered_on_map_toast": "Showing places from «{name}»",
+    "download_pdf_btn": "Download PDF",
+    "pdf_downloaded_toast": "List PDF downloaded",
+    "duplicate_btn": "Duplicate list",
+    "duplicated_toast": "List duplicated successfully",
+    "export_trip_ics_btn": "Trip .ics"
   },
   "friends_filter": {
     "title": "Dining with friends",
@@ -1628,7 +1652,12 @@
     "preset_dinner": "Dinner 21:00",
     "hint": "Downloads a standard .ics file compatible with Apple Calendar, Google Calendar, and Outlook.",
     "download_btn": "Download .ics event",
-    "downloaded_toast": "✓ .ics event saved for your calendar"
+    "downloaded_toast": "✓ .ics event saved for your calendar",
+    "trip_modal_title": "Export trip to calendar (.ics)",
+    "trip_start_date": "Trip start date (Day 1)",
+    "trip_summary": "{stops} stops across {days} day(s) will be exported.",
+    "trip_download_btn": "Download trip .ics",
+    "trip_downloaded_toast": "✓ Trip .ics saved for your calendar"
   },
   "activity": {
     "menu_label": "Group activity",

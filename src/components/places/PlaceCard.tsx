@@ -20,6 +20,7 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getGoogleSearchHref, getMapsHref } from "@/lib/maps";
 import { copyText } from "@/lib/clipboard";
+import { formatTravelTimeEstimate } from "@/lib/route-order";
 
 const PlaceCommentsThread = dynamic(() =>
   import("./PlaceCommentsThread").then((m) => m.PlaceCommentsThread)
@@ -72,6 +73,7 @@ interface PlaceCardProps {
   isSpaceAdmin?: boolean;
   isSelected?: boolean;
   compact?: boolean;
+  onFindNearby?: (place: { name: string; latitude: number; longitude: number }) => void;
 }
 
 function PlaceCardComponent({
@@ -92,6 +94,7 @@ function PlaceCardComponent({
   isSpaceAdmin = false,
   isSelected = false,
   compact = false,
+  onFindNearby,
 }: PlaceCardProps) {
   const { t } = useT();
   const { toast } = useToast();
@@ -355,16 +358,25 @@ function PlaceCardComponent({
                     {t("cards.new_badge")}
                   </span>
                 )}
-                {typeof place.distanceMeters === "number" && (
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
-                    <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
-                    <span>
-                      {place.distanceMeters < 1000
-                        ? `${place.distanceMeters} m`
-                        : `${(place.distanceMeters / 1000).toFixed(1)} km`}
+                {typeof place.distanceMeters === "number" && (() => {
+                  const eta = formatTravelTimeEstimate(place.distanceMeters);
+                  return (
+                    <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
+                      <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
+                      <span>
+                        {place.distanceMeters < 1000
+                          ? `${place.distanceMeters} m`
+                          : `${(place.distanceMeters / 1000).toFixed(1)} km`}
+                      </span>
+                      <span className="opacity-80">
+                        ·{" "}
+                        {eta.mode === "walk"
+                          ? t("cards.eta_walk", { min: eta.minutes })
+                          : t("cards.eta_drive", { min: eta.minutes })}
+                      </span>
                     </span>
-                  </span>
-                )}
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -446,6 +458,23 @@ function PlaceCardComponent({
                       <span className="material-symbols-outlined text-base leading-none text-orange-600">travel_explore</span>
                       <span>{t("cards.search_google")}</span>
                     </a>
+                    {hasCoords && onFindNearby && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowActionsMenu(false);
+                          onFindNearby({
+                            name: place.name,
+                            latitude: Number(place.latitude),
+                            longitude: Number(place.longitude),
+                          });
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none">radar</span>
+                        <span>{t("cards.find_nearby")}</span>
+                      </button>
+                    )}
                     {canEdit && (
                       <>
                         <button
@@ -902,16 +931,40 @@ function PlaceCardComponent({
                     <span>{t("cards.copy_place_tooltip")}</span>
                   </button>
                   {hasCoords && (
-                    <a
-                      href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setShowShareMenu(false)}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
-                    >
-                      <span className="material-symbols-outlined text-base leading-none text-blue-600">explore</span>
-                      <span>{t("cards.apple_maps")}</span>
-                    </a>
+                    <>
+                      <a
+                        href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowShareMenu(false)}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-blue-600">explore</span>
+                        <span>{t("cards.apple_maps")}</span>
+                      </a>
+                      <a
+                        href={`https://waze.com/ul?ll=${place.latitude},${place.longitude}&navigate=yes`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowShareMenu(false)}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-sky-500">directions_car</span>
+                        <span>{t("cards.open_waze")}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setShowShareMenu(false);
+                          const ok = await copyText(`${place.latitude}, ${place.longitude}`);
+                          if (ok) toast(t("cards.coords_copied_toast"), { kind: "success" });
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-slate-500">pin_drop</span>
+                        <span>{t("cards.copy_coords")}</span>
+                      </button>
+                    </>
                   )}
                   <button
                     type="button"

@@ -263,3 +263,64 @@ test("v0.4.0 polls focusPollId cross-space support and stats passport/leaderboar
   assert.match(statsSrc, /groupLeaderboard:/);
   assert.match(statsSrc, /highestConsensusPlace/);
 });
+
+test("v0.4.0 formatTravelTimeEstimate and buildChainedPlan compute ETAs and walkable combos", async () => {
+  const { formatTravelTimeEstimate, buildChainedPlan } = await import(
+    "../src/lib/route-order.ts"
+  );
+
+  assert.deepEqual(formatTravelTimeEstimate(375), { mode: "walk", minutes: 5 });
+  assert.deepEqual(formatTravelTimeEstimate(4000), { mode: "drive", minutes: 8 });
+
+  const candidates = [
+    { id: "t1", occasions: ["tapear"], latitude: 37.176, longitude: -3.598 },
+    { id: "c-far", occasions: ["comer"], latitude: 37.25, longitude: -3.7 },
+    { id: "c-near", occasions: ["comer"], latitude: 37.177, longitude: -3.599 },
+    { id: "k-near", occasions: ["copas"], latitude: 37.178, longitude: -3.5995 },
+  ];
+  const chain = buildChainedPlan(candidates, ["tapear", "comer", "copas"], 0);
+  assert.ok(chain);
+  assert.equal(chain.stops.length, 3);
+  assert.deepEqual(
+    chain.stops.map((s) => s.place.id),
+    ["t1", "c-near", "k-near"]
+  );
+  assert.ok(chain.totalMeters < 500);
+});
+
+test("v0.4.0 generateTripIcsCalendar emits multi-day VCALENDAR with ordered events", async () => {
+  const { generateTripIcsCalendar } = await import("../src/lib/calendar.ts");
+  const ics = generateTripIcsCalendar({
+    tripName: "Escapada Granada",
+    startDate: new Date("2026-12-10T00:00:00"),
+    items: [
+      {
+        name: "Bodegas Castañeda",
+        dayLabel: "Día 1",
+        note: "Tomar vino de la casa",
+        latitude: 37.176,
+        longitude: -3.598,
+      },
+      {
+        name: "Bar Los Diamantes",
+        dayLabel: "Día 2",
+        city: "Granada",
+      },
+    ],
+  });
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /X-WR-CALNAME:Escapada Granada/);
+  assert.match(ics, /SUMMARY:\[Día 1\] Bodegas Castañeda/);
+  assert.match(ics, /SUMMARY:\[Día 2\] Bar Los Diamantes/);
+  assert.match(ics, /END:VCALENDAR/);
+});
+
+test("v0.4.0 duplicateListAction and MapView routePoints polyline exist", () => {
+  const listsSrc = readSrc("src/lib/actions/lists.ts");
+  assert.match(listsSrc, /export async function duplicateListAction/);
+  assert.match(listsSrc, /\(copia\)/);
+
+  const mapSrc = readSrc("src/components/map/MapView.tsx");
+  assert.match(mapSrc, /routePoints\?: Array<\[number, number\]>/);
+  assert.match(mapSrc, /L\.polyline\(/);
+});

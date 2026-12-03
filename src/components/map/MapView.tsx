@@ -34,6 +34,7 @@ interface MapViewProps {
   onClearBoundsFilter?: () => void;
   customPoint?: { latitude: number; longitude: number } | null;
   onPickPoint?: (point: { latitude: number; longitude: number } | null) => void;
+  routePoints?: Array<[number, number]>;
 }
 
 const SPAIN_CENTER: [number, number] = [40.4168, -3.7038];
@@ -117,6 +118,7 @@ export default function MapView({
   onClearBoundsFilter,
   customPoint = null,
   onPickPoint,
+  routePoints,
 }: MapViewProps) {
   const { t } = useT();
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -127,6 +129,7 @@ export default function MapView({
   const userMarkerRef = useRef<L.Marker | null>(null);
   const customPointMarkerRef = useRef<L.Marker | null>(null);
   const radiusCircleRef = useRef<L.Circle | null>(null);
+  const routePolylineRef = useRef<L.Polyline | null>(null);
   const hasInitializedBoundsRef = useRef(false);
   const lastCenteredIdRef = useRef<string | null>(null);
   const lastBoundsKeyRef = useRef<string>("");
@@ -243,6 +246,10 @@ export default function MapView({
         radiusCircleRef.current.remove();
         radiusCircleRef.current = null;
       }
+      if (routePolylineRef.current) {
+        routePolylineRef.current.remove();
+        routePolylineRef.current = null;
+      }
       tileLayerRef.current = null;
       map.remove();
       mapInstanceRef.current = null;
@@ -287,6 +294,31 @@ export default function MapView({
       return () => clearTimeout(timer);
     }
   }, [isFullscreen]);
+
+  // 1d. Dibujar línea de recorrido cuando se visualiza una ruta / guía ordenada
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (routePolylineRef.current) {
+      routePolylineRef.current.remove();
+      routePolylineRef.current = null;
+    }
+    if (!map || !routePoints || routePoints.length < 2) return;
+
+    const poly = L.polyline(routePoints, {
+      color: "#ea580c",
+      weight: 3.5,
+      opacity: 0.8,
+      dashArray: "7 7",
+    }).addTo(map);
+    routePolylineRef.current = poly;
+
+    return () => {
+      poly.remove();
+      if (routePolylineRef.current === poly) {
+        routePolylineRef.current = null;
+      }
+    };
+  }, [routePoints]);
 
   useEffect(() => {
     if (!isFullscreen) return;

@@ -39,6 +39,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - New **«🧭 Passport»** tab inside *Personal Stats* (`StatsModal` + `stats.ts`) displaying conquered countries/cities and a **Group Leaderboard** (top discoverer, top explorer, toughest critic, group consensus, and member table).
   - Autocomplete and bulk link importer now also accept **Apple Maps (`maps.apple.com`)** URLs and **pasted coordinates (`40.4168, -3.7038`)**, resolving and converting them into canonical Google Maps links.
   - Added **«🗺️ Open route in Maps»** and dynamic per-day route chips inside *My lists & guides* (`ListsModal` + `buildGoogleMapsRouteUrl`).
+- **Map List Filtering with Polyline, Chained Evening Plan, ETA, Nearby Spots, Waze & Trip `.ics`**:
+  - Added **«🗺️ View on map»** in *My lists & guides* to filter the main explorer by any list (including private ones) and draw the route polyline on Leaflet—also rendered on Public Guides (`/guide/[slug]`).
+  - Added direct **Duplicate list**, **Download PDF** (now available for private lists too), and **Trip `.ics`** export (`ExportTripCalendarModal` + `generateTripIcsCalendar`, also on public guides) to export multi-day trips into a single calendar file.
+  - New **«🌙 Full evening»** mode inside *🎲 Random Pick* (`RandomPickerModal` + `buildChainedPlan`) that chains 2 or 3 nearby occasions (e.g. *Tapas → Dinner → Drinks*) with leg distances, Maps route link, and WhatsApp share.
+  - Added walking/driving ETA estimates (`~min 🚶/🚗`) next to card distances, **«Find nearby places»** (1 km radius) in the `⋮` menu, and **Open in Waze** + **Copy coordinates** inside the card share menu.
 
 ## [0.3.1] - 2026-12-03
 

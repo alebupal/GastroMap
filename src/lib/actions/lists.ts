@@ -1240,3 +1240,81 @@ export async function importPublicGuideToSpaceAction(
   revalidatePath("/");
   return { importedCount, skippedCount };
 }
+
+/**
+ * Duplica una lista/itinerario existente (con sus paradas, días y notas si es manual,
+ * o sus reglas de filtro si es autoalimentada). La copia se crea siempre como privada.
+ */
+export async function duplicateListAction(listId: string): Promise<{
+  success?: boolean;
+  listId?: string;
+  error?: string;
+}> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "No autenticado" };
+  }
+
+  const [source] = await db
+    .select()
+    .from(placeLists)
+    .where(eq(placeLists.id, listId))
+    .limit(1);
+
+  if (!source) {
+    return { error: "Lista no encontrada" };
+  }
+
+  const allowed = await canReadList(currentUser.id, currentUser.role, source);
+  if (!allowed) {
+    return { error: "No tienes acceso a esta lista" };
+  }
+
+  let targetGroupId: string | null = null;
+  if (source.groupId) {
+    const membership = await getGroupMembership(currentUser.id, source.groupId);
+    if (membership.isMember || currentUser.role === "admin") {
+      targetGroupId = source.groupId;
+    }
+  }
+
+  const copyName = `${source.name} (copia)`.slice(0, 80);
+
+  const [created] = await db
+    .insert(placeLists)
+    .values({
+      ownerId: currentUser.id,
+      groupId: targetGroupId,
+      name: copyName,
+      description: source.description,
+      icon: source.icon,
+      isPublic: false,
+      shareSlug: null,
+      isAuto: source.isAuto,
+      filterCriteria: source.filterCriteria,
+    })
+    .returning();
+
+  if (!source.isAuto) {
+    const sourceItems = await db
+      .select()
+      .from(placeListItems)
+      .where(eq(placeListItems.listId, source.id))
+      .orderBy(asc(placeListItems.position), asc(placeListItems.createdAt));
+
+    if (sourceItems.length > 0) {
+      await db.insert(placeListItems).values(
+        sourceItems.map((it) => ({
+          listId: created.id,
+          placeId: it.placeId,
+          position: it.position,
+          dayLabel: it.dayLabel,
+          note: it.note,
+        }))
+      );
+    }
+  }
+
+  revalidatePath("/");
+  return { success: true, listId: created.id };
+}

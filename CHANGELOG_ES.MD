@@ -40,6 +40,11 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - Nueva pestaña **«🧭 Pasaporte»** en *Mis estadísticas* (`StatsModal` + `stats.ts`) con países y ciudades conquistadas (`probados / guardados`) y **Ranking amistoso del grupo** (mayor descubridor, más explorador, crítico más exigente, consenso del grupo y tabla comparativa).
   - Autocompletado e importación masiva compatibles ahora también con enlaces de **Apple Maps (`maps.apple.com`)** y **coordenadas pegadas (`40.4168, -3.7038`)**, convirtiéndolos automáticamente a enlace oficial de Google Maps.
   - Nuevos botones **«🗺️ Abrir ruta en Maps»** y chips por jornada dentro de *Mis listas y guías* (`ListsModal` + `buildGoogleMapsRouteUrl`).
+- **Filtro por Lista en Mapa con Polyline, Plan Encadenado, ETA, Cercanos, Waze y Viaje `.ics`**:
+  - Nuevo botón **«🗺️ Ver en el mapa»** en *Mis listas y guías* que filtra el explorador por esa lista (incluso privada) y traza la línea de ruta (`Polyline`) en Leaflet —también activa en las Guías Públicas (`/guide/[slug]`).
+  - Nuevas acciones directas en *Mis listas y guías*: **Duplicar lista**, **Descargar PDF** (disponible también en listas privadas) y **Viaje `.ics`** (`ExportTripCalendarModal` + `generateTripIcsCalendar`, también en guías públicas) para exportar todas las jornadas del viaje en un único calendario.
+  - Nueva pestaña **«🌙 Plan completo»** en *🎲 Al azar* (`RandomPickerModal` + `buildChainedPlan`) que encadena 2 o 3 planes cercanos entre sí (ej. *Tapear → Comer → Copas*) con distancias, ruta en Maps y envío por WhatsApp.
+  - Estimación de tiempo a pie / en coche (`~min 🚶/🚗`) junto a la distancia en tarjetas, acción **«Ver sitios cerca de este»** (radio 1 km) en el menú `⋮`, y **Abrir en Waze** + **Copiar coordenadas** en el menú Compartir.
 
 ## [0.3.1] - 2026-12-03
 

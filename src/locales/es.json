@@ -144,7 +144,8 @@
     "active_filters_remove_hint": "Quita algún filtro para ampliar resultados:",
     "towns_filter": "Pueblos",
     "all_towns": "Todos los pueblos",
-    "search_towns_placeholder": "Buscar pueblo o municipio..."
+    "search_towns_placeholder": "Buscar pueblo o municipio...",
+    "nearby_place_toast": "Mostrando sitios a menos de 1 km de «{name}»"
   },
   "cards": {
     "new_badge": "Nuevo",
@@ -189,7 +190,13 @@
     "group_pulse_pending": "{count} quieren ir",
     "group_pulse_visited_one": "1 probó",
     "group_pulse_visited": "{count} probaron",
-    "group_pulse_rating": "Media del grupo: ★ {avg} ({count} valoraciones)"
+    "group_pulse_rating": "Media del grupo: ★ {avg} ({count} valoraciones)",
+    "eta_walk": "~{min} min 🚶",
+    "eta_drive": "~{min} min 🚗",
+    "find_nearby": "Ver sitios cerca de este",
+    "open_waze": "Abrir en Waze",
+    "copy_coords": "Copiar coordenadas",
+    "coords_copied_toast": "Coordenadas copiadas al portapapeles"
   },
   "location": {
     "use_my_location_btn": "Usar mi ubicación",
@@ -247,7 +254,17 @@
     "tournament_final": "GRAN FINAL 1 vs 1",
     "tournament_pick_prompt": "¿Cuál te apetece más ahora mismo? Toca tu favorito:",
     "tournament_winner_badge": "Campeón del torneo",
-    "tournament_restart": "Nuevo torneo"
+    "tournament_restart": "Nuevo torneo",
+    "mode_chain": "Plan completo",
+    "chain_subtitle": "Encadena 2 o 3 planes cercanos entre sí para ir andando de un sitio a otro:",
+    "chain_add_step": "Añadir 3ª parada",
+    "chain_remove_step": "Quitar parada",
+    "chain_reroll": "Probar otro combo",
+    "chain_open_route": "Ruta en Maps",
+    "chain_share_whatsapp": "WhatsApp",
+    "chain_total_distance": "Recorrido total estimado entre paradas: {distance}",
+    "chain_no_match": "No hay locales distintos para encadenar estos planes con tus filtros actuales.",
+    "chain_whatsapp_header": "Propuesta de plan completo:"
   },
   "assistant": {
     "title": "Asistente: Encontrar un sitio",
@@ -1308,7 +1325,14 @@
     "checklist_progress": "Checklist del viaje: {done} de {total} visitados",
     "checklist_reset": "Reiniciar checks",
     "open_maps_route": "Abrir ruta en Maps",
-    "open_day_route_tooltip": "Abrir ruta de «{day}» en Google Maps"
+    "open_day_route_tooltip": "Abrir ruta de «{day}» en Google Maps",
+    "filter_on_map_btn": "Ver en el mapa",
+    "filtered_on_map_toast": "Mostrando sitios de «{name}»",
+    "download_pdf_btn": "Descargar PDF",
+    "pdf_downloaded_toast": "PDF de la lista descargado",
+    "duplicate_btn": "Duplicar lista",
+    "duplicated_toast": "Lista duplicada correctamente",
+    "export_trip_ics_btn": "Viaje .ics"
   },
   "friends_filter": {
     "title": "Plan con amigos",
@@ -1628,7 +1652,12 @@
     "preset_dinner": "Cena 21:00",
     "hint": "Descarga un archivo .ics compatible con Apple Calendar, Google Calendar y Outlook.",
     "download_btn": "Descargar evento .ics",
-    "downloaded_toast": "✓ Evento .ics guardado para tu calendario"
+    "downloaded_toast": "✓ Evento .ics guardado para tu calendario",
+    "trip_modal_title": "Exportar viaje al calendario (.ics)",
+    "trip_start_date": "Fecha del primer día del viaje",
+    "trip_summary": "Se exportarán {stops} paradas repartidas en {days} jornada(s).",
+    "trip_download_btn": "Descargar viaje .ics",
+    "trip_downloaded_toast": "✓ Viaje .ics guardado para tu calendario"
   },
   "activity": {
     "menu_label": "Actividad del grupo",

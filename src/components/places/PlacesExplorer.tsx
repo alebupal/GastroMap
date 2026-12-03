@@ -135,6 +135,12 @@ export function PlacesExplorer({
     longitude: number;
   } | null>(null);
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
+  const [activeListFilter, setActiveListFilter] = useState<{
+    id: string;
+    name: string;
+    icon: string;
+    placeIds: string[];
+  } | null>(null);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
@@ -525,12 +531,46 @@ export function PlacesExplorer({
         setPendingFocusId(detail.placeId);
       }
     };
+    const onFilterList = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        id: string;
+        name: string;
+        icon: string;
+        placeIds: string[];
+      }>).detail;
+      if (detail && Array.isArray(detail.placeIds)) {
+        setActiveListFilter(detail);
+        setCurrentPage(1);
+        toast(t("lists.filtered_on_map_toast", { name: detail.name }), { kind: "success" });
+        try {
+          sessionStorage.removeItem("gastromap_pending_list_filter");
+        } catch {
+          // Silencioso
+        }
+      }
+    };
+    try {
+      const pendingRaw = sessionStorage.getItem("gastromap_pending_list_filter");
+      if (pendingRaw) {
+        const parsed = JSON.parse(pendingRaw);
+        if (parsed && Array.isArray(parsed.placeIds)) {
+          setActiveListFilter(parsed);
+          setCurrentPage(1);
+        }
+        sessionStorage.removeItem("gastromap_pending_list_filter");
+      }
+    } catch {
+      // Silencioso
+    }
     window.addEventListener("gastromap:open-poll", onOpenPoll);
     window.addEventListener("gastromap:focus-place", onFocusPlace);
+    window.addEventListener("gastromap:filter-list", onFilterList);
     return () => {
       window.removeEventListener("gastromap:open-poll", onOpenPoll);
       window.removeEventListener("gastromap:focus-place", onFocusPlace);
+      window.removeEventListener("gastromap:filter-list", onFilterList);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Sincronizar filtros activos con la URL para compartir vistas filtradas
@@ -762,7 +802,20 @@ export function PlacesExplorer({
     setRadiusKm(null);
     setMapBoundsFilter(null);
     setCustomMapPoint(null);
+    setActiveListFilter(null);
   }
+
+  const handleFindNearbyPlace = useCallback(
+    (target: { name: string; latitude: number; longitude: number }) => {
+      setCustomMapPoint({ latitude: target.latitude, longitude: target.longitude });
+      setRadiusKm(1);
+      setSortBy("distance");
+      setSelectedPlaceId(null);
+      setCurrentPage(1);
+      toast(t("places.nearby_place_toast", { name: target.name }), { kind: "info" });
+    },
+    [toast, t]
+  );
 
   // Lista única de países y ciudades filtradas con contadores (priorizando columna country real)
   const { allCountries, countryCounts, availableCities, cityCounts } = useMemo(() => {
@@ -962,6 +1015,12 @@ export function PlacesExplorer({
       );
     }
 
+    // 4d. Filtro por lista seleccionada («Ver en el mapa»)
+    if (activeListFilter) {
+      const listIdSet = new Set(activeListFilter.placeIds);
+      result = result.filter((p) => listIdSet.has(p.id));
+    }
+
     // 5. Filtro por Radio en Km (GPS o punto fijado en mapa)
     if (refPoint && radiusKm && radiusKm > 0) {
       const radiusMeters = radiusKm * 1000;
@@ -1150,6 +1209,7 @@ export function PlacesExplorer({
     customMapPoint,
     radiusKm,
     mapBoundsFilter,
+    activeListFilter,
     sortBy,
     tasteProfile,
   ]);
@@ -1317,7 +1377,21 @@ export function PlacesExplorer({
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
+    (activeListFilter ? 1 : 0) +
     (textSearch.trim() ? 1 : 0);
+
+  const activeListRoutePoints = useMemo(() => {
+    if (!activeListFilter) return undefined;
+    const byId = new Map(filteredPlaces.map((p) => [p.id, p]));
+    const pts: Array<[number, number]> = [];
+    for (const pid of activeListFilter.placeIds) {
+      const pl = byId.get(pid);
+      if (pl && pl.latitude != null && pl.longitude != null) {
+        pts.push([Number(pl.latitude), Number(pl.longitude)]);
+      }
+    }
+    return pts.length >= 2 ? pts : undefined;
+  }, [activeListFilter, filteredPlaces]);
 
   const otherCommunityUsers = useMemo(
     () => communityUsers.filter((u) => u.id !== currentUserId),
@@ -1727,6 +1801,24 @@ export function PlacesExplorer({
                 <span className="hidden sm:inline">{t("lists.bulk_add_view_btn")}</span>
               </button>
             )}
+            {activeListFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveListFilter(null);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                title={t("places.clear_filter")}
+              >
+                <span className="material-symbols-outlined text-xs leading-none">
+                  {activeListFilter.icon || "bookmark"}
+                </span>
+                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
+                <span>✕</span>
+              </button>
+            )}
+
             {activeFiltersCount > 0 && (
               <button
                 type="button"
@@ -2054,7 +2146,25 @@ export function PlacesExplorer({
                 tune
               </span>
               <span>{t("places.more_filters").replace(/^\+\s*/, "")}</span>
-              {activeFiltersCount > 0 && (
+              {activeListFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveListFilter(null);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                title={t("places.clear_filter")}
+              >
+                <span className="material-symbols-outlined text-xs leading-none">
+                  {activeListFilter.icon || "bookmark"}
+                </span>
+                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
+                <span>✕</span>
+              </button>
+            )}
+
+            {activeFiltersCount > 0 && (
                 <span
                   key={activeFiltersCount}
                   className="min-w-[16px] h-[16px] px-1 rounded-full bg-white text-orange-700 text-[10px] font-black inline-flex items-center justify-center leading-none gm-pop"
@@ -2063,6 +2173,24 @@ export function PlacesExplorer({
                 </span>
               )}
             </button>
+
+            {activeListFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveListFilter(null);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                title={t("places.clear_filter")}
+              >
+                <span className="material-symbols-outlined text-xs leading-none">
+                  {activeListFilter.icon || "bookmark"}
+                </span>
+                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
+                <span>✕</span>
+              </button>
+            )}
 
             {activeFiltersCount > 0 && (
               <button
@@ -2099,6 +2227,7 @@ export function PlacesExplorer({
                 radiusKm={radiusKm}
                 occasionMap={occasionMap}
                 isFiltered={isFiltered}
+                routePoints={activeListRoutePoints}
                 onSearchInBounds={(b) => {
                   setMapBoundsFilter(b);
                   setCurrentPage(1);
@@ -2190,7 +2319,25 @@ export function PlacesExplorer({
                   <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
                     {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
                   </h2>
-                  {activeFiltersCount > 0 && (
+                  {activeListFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveListFilter(null);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                title={t("places.clear_filter")}
+              >
+                <span className="material-symbols-outlined text-xs leading-none">
+                  {activeListFilter.icon || "bookmark"}
+                </span>
+                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
+                <span>✕</span>
+              </button>
+            )}
+
+            {activeFiltersCount > 0 && (
                     <button
                       type="button"
                       onClick={resetAllFilters}
@@ -2280,7 +2427,25 @@ export function PlacesExplorer({
               </p>
 
               {/* Chips clicables para quitar solo un filtro activo */}
-              {activeFiltersCount > 0 && (
+              {activeListFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveListFilter(null);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-bold shadow-xs cursor-pointer"
+                title={t("places.clear_filter")}
+              >
+                <span className="material-symbols-outlined text-xs leading-none">
+                  {activeListFilter.icon || "bookmark"}
+                </span>
+                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
+                <span>✕</span>
+              </button>
+            )}
+
+            {activeFiltersCount > 0 && (
                 <div className="mb-4 space-y-2">
                   <p className="text-[11px] font-semibold text-slate-400">
                     {t("places.active_filters_remove_hint")}
@@ -2620,6 +2785,7 @@ export function PlacesExplorer({
                     isCompared={compareIds.includes(place.id)}
                     onToggleCompareId={toggleComparePlace}
                     onPersonalUpdate={handlePersonalUpdate}
+                    onFindNearby={handleFindNearbyPlace}
                     isSelected={selectedPlaceId === place.id}
                     compact={compactView}
                   />
@@ -2728,6 +2894,7 @@ export function PlacesExplorer({
           isOpen={isRandomModalOpen}
           onClose={() => setIsRandomModalOpen(false)}
           places={filteredPlaces}
+          occasionsList={occasionsList}
           onSelectOnMap={(id) => handleSelectOnMap(id)}
           onSelectInList={(id) => handleSelectInList(id)}
           canSendToPoll={workspaceMode !== "personal"}
