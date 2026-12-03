@@ -106,8 +106,8 @@ Reglas estáticas verificadas por `npm run security:check` para prevenir alertas
 ## 📝 Regla Estricta de Documentación (.MDs) ante Cambios o Novedades
 > ⚠️ **REGLA OBLIGATORIA:** Cada vez que se desarrolle una nueva funcionalidad, se modifique el comportamiento existente o se añada una mejora visible, **ES OBLIGATORIO ACTUALIZAR LOS ARCHIVOS .MD**:
 >
-> 1. **`CHANGELOG_ES.MD` y `CHANGELOG.MD`**: Registrar los cambios detallados en su versión correspondiente (`[0.1.0]`) bajo la sección adecuada (`### Añadido`, `### Cambiado y Corregido`, etc.) tanto en español como en inglés.
-> 2. **`README_ES.MD` y `README.MD`**: Resumen público de lo que hace la aplicación para quien la descubra en GitHub. **No debe incluir detalles técnicos de implementación interna**, sino describir de forma atractiva las capacidades y el valor de la app.
+> 1. **`CHANGELOG_ES.MD` y `CHANGELOG.MD`**: Registrar los cambios detallados en su versión correspondiente (`[X.Y.Z]`) bajo la sección adecuada (`### Añadido`, `### Cambiado y Corregido`, etc.) tanto en español como en inglés.
+> 2. **`README_ES.MD`, `README.MD` y `SECURITY.md`**: Resumen público de lo que hace la aplicación para quien la descubra en GitHub (**sin detalles técnicos de implementación interna**) y actualizar obligatoriamente el badge `version-X.Y.Z-blue.svg` en ambos README (además de la línea soportada `0.X.x` en `SECURITY.md` cuando cambie de versión menor).
 > 3. **`DOCUMENTACION.MD` y `DOCUMENTATION.MD`**: Guía y manual completo sobre **cómo usar la web**, flujos de trabajo, pantallas, importación/exportación y administración, enfocado en el uso práctico del usuario y administrador (sin tecnicismos de código fuente).
 
 ---

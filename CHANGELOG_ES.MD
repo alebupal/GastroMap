@@ -11,6 +11,8 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Generación criptográfica de aleatoriedad (CSPRNG, CWE-338)**:
   - Nuevo módulo [`src/lib/random.ts`](src/lib/random.ts) basado en `crypto.getRandomValues` (compatible tanto con navegador HTTP/HTTPS como con Node.js) con muestreo por rechazo (*rejection sampling*) uniforme.
   - Sustituido `Math.random()` por `crypto.getRandomValues` en el generador de UIDs para calendarios `.ics` (`src/lib/calendar.ts`), en la ruleta y emparejamiento de torneo (`RandomPickerModal`), en el planificador de rutas encadenadas (`src/lib/route-order.ts`) y en el desempate aleatorio de votaciones (`GroupPollsModal`), resolviendo las alertas de seguridad *Insecure randomness* detectadas por CodeQL.
+- **Comprobación local pre-release (`npm run preflight`)**:
+  - Incorporado `scripts/security-check.mjs` (`npm run security:check`) y el flujo completo `npm run preflight` (`i18n:check`, `security:check`, `tsc --noEmit`, `eslint --quiet` y `npm test`) alineado con GitHub CodeQL para prevenir alertas antes de cada release.
 
 ## [0.4.0] - 2026-12-03
 

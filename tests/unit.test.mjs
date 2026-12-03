@@ -340,3 +340,41 @@ test("Documentación: los 6 archivos oficiales existen y tienen contenido válid
   }
 });
 
+test("Documentación: versión sincronizada en package.json, README, CHANGELOG y SECURITY.md", () => {
+  const root = path.join(__dirname, "..");
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const version = pkg.version;
+  assert.match(version, /^\d+\.\d+\.\d+$/);
+
+  const [major, minor] = version.split(".");
+  const minorLine = `${major}.${minor}.x`;
+
+  const readme = fs.readFileSync(path.join(root, "README.MD"), "utf8");
+  const readmeEs = fs.readFileSync(path.join(root, "README_ES.MD"), "utf8");
+  assert.ok(
+    readme.includes(`badge/version-${version}-blue.svg`),
+    `README.MD debe mostrar el badge de la versión ${version}`
+  );
+  assert.ok(
+    readmeEs.includes(`badge/version-${version}-blue.svg`),
+    `README_ES.MD debe mostrar el badge de la versión ${version}`
+  );
+
+  const changelog = fs.readFileSync(path.join(root, "CHANGELOG.MD"), "utf8");
+  const changelogEs = fs.readFileSync(path.join(root, "CHANGELOG_ES.MD"), "utf8");
+  assert.ok(
+    changelog.includes(`## [${version}]`),
+    `CHANGELOG.MD debe documentar la versión ${version}`
+  );
+  assert.ok(
+    changelogEs.includes(`## [${version}]`),
+    `CHANGELOG_ES.MD debe documentar la versión ${version}`
+  );
+
+  const security = fs.readFileSync(path.join(root, "SECURITY.md"), "utf8");
+  assert.ok(
+    security.includes(`| ${minorLine}`),
+    `SECURITY.md debe incluir la línea soportada ${minorLine}`
+  );
+});
+
