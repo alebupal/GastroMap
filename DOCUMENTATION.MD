@@ -136,7 +136,7 @@ When launching on a clean database:
 
 ### 🎲 Decision Assistant & Random Pick
 - **🎲 Random Pick (Roulette, 1v1 Bracket & Full Evening)**: Automatically picks a restaurant among currently filtered results in **Roulette** mode, **🥊 1v1 Bracket** elimination rounds (up to 8 filtered candidates), or **🌙 Full evening** mode (chains 2 or 3 nearby spots across consecutive occasions such as *Tapas → Dinner → Drinks* with leg distances, Maps route link, and WhatsApp share), skipping closed places and low-rated spots by default.
-- **Decision Wizard**: Step-by-step guidance defining budget, mood, country, city, distance radius, visit state, and a **«New to everyone in group»** filter (`?untriedGroup=1`).
+- **Decision Wizard**: Step-by-step guidance defining budget, mood, country, city, distance radius, visit state, **filtering by list / guide**, and a **«New to everyone in group»** filter (`?untriedGroup=1`).
 
 ### 💬 Collaborative Comments, Ratings & Detail Modals
 - **Unified Comments & Private Note**: The comments modal brings together community reviews and your private note (visible only to you) with animated tabs (`All`, `Private`, `Community`), inline editing of your private note, and a mobile-friendly collapsible composer. Administrators can edit or delete any comment for moderation or fixes (tracked in the audit log).

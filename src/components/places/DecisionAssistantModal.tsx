@@ -8,6 +8,11 @@ import { MultiSearchableSelect, type MultiSelectOption } from "@/components/ui/M
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { normalizeSearchText } from "@/lib/search";
+import {
+  getMyListsAction,
+  getListItemsAction,
+  type UserPlaceListSummary,
+} from "@/lib/actions/lists";
 
 interface DecisionAssistantModalProps {
   isOpen: boolean;
@@ -78,6 +83,10 @@ interface DecisionAssistantModalProps {
   showClosedPlaces?: boolean;
   closedPlacesCount?: number;
   onToggleShowClosed?: (val: boolean) => void;
+  activeListFilter?: { id: string; name: string; icon: string; placeIds: string[] } | null;
+  onSelectListFilter?: (
+    list: { id: string; name: string; icon: string; placeIds: string[] } | null
+  ) => void;
   matchingCount?: number;
   onReset: () => void;
 }
@@ -127,6 +136,8 @@ export function DecisionAssistantModal({
   showClosedPlaces = false,
   closedPlacesCount = 0,
   onToggleShowClosed,
+  activeListFilter = null,
+  onSelectListFilter,
   matchingCount,
   onReset,
 }: DecisionAssistantModalProps) {
@@ -134,6 +145,60 @@ export function DecisionAssistantModal({
   const sheet = useSwipeToClose(onClose);
   const [tagQuery, setTagQuery] = useState("");
   const [showAllTags, setShowAllTags] = useState(false);
+  const [availableLists, setAvailableLists] = useState<UserPlaceListSummary[]>([]);
+  const [selectingListId, setSelectingListId] = useState<string | null>(null);
+  const [listQuery, setListQuery] = useState("");
+
+  useEffect(() => {
+    if (!isOpen || !onSelectListFilter) return;
+    let cancelled = false;
+    getMyListsAction()
+      .then((rows) => {
+        if (!cancelled) setAvailableLists(rows);
+      })
+      .catch(() => {
+        // Silencioso si no hay listas accesibles
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, onSelectListFilter]);
+
+  const visibleLists = useMemo(() => {
+    const q = normalizeSearchText(listQuery);
+    return q
+      ? availableLists.filter((l) => normalizeSearchText(l.name).includes(q))
+      : availableLists;
+  }, [availableLists, listQuery]);
+
+  async function handleToggleList(list: UserPlaceListSummary) {
+    if (!onSelectListFilter || selectingListId) return;
+    if (activeListFilter?.id === list.id) {
+      onSelectListFilter(null);
+      return;
+    }
+    if (!list.isAuto && list.placeIds.length > 0) {
+      onSelectListFilter({
+        id: list.id,
+        name: list.name,
+        icon: list.icon || "bookmark",
+        placeIds: list.placeIds,
+      });
+      return;
+    }
+    setSelectingListId(list.id);
+    try {
+      const items = await getListItemsAction(list.id);
+      onSelectListFilter({
+        id: list.id,
+        name: list.name,
+        icon: list.icon || "bookmark",
+        placeIds: items.map((it) => it.placeId),
+      });
+    } finally {
+      setSelectingListId(null);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -734,6 +799,78 @@ export function DecisionAssistantModal({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* 7b. Filtro por lista / guía */}
+          {onSelectListFilter && (availableLists.length > 0 || activeListFilter) && (
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                    bookmarks
+                  </span>
+                  <span>
+                    {t("assistant.filter_by_list")}
+                    {availableLists.length > 0 ? ` (${availableLists.length})` : ""}
+                  </span>
+                </label>
+                {activeListFilter && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectListFilter(null)}
+                    className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                  >
+                    {t("places.clear_filter")}
+                  </button>
+                )}
+              </div>
+
+              {availableLists.length > 6 && (
+                <input
+                  type="text"
+                  value={listQuery}
+                  onChange={(e) => setListQuery(e.target.value)}
+                  placeholder={t("assistant.list_search_placeholder")}
+                  className="w-full px-3 py-1.5 mb-2 rounded-full border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                />
+              )}
+
+              <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+                {visibleLists.map((list) => {
+                  const active = activeListFilter?.id === list.id;
+                  const loadingThis = selectingListId === list.id;
+                  return (
+                    <button
+                      key={list.id}
+                      type="button"
+                      disabled={Boolean(selectingListId)}
+                      onClick={() => handleToggleList(list)}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer border disabled:opacity-60 ${
+                        active
+                          ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                          : "bg-[#f8f9ff] dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-orange-300"
+                      }`}
+                    >
+                      <span
+                        className={`material-symbols-outlined text-[14px] leading-none ${
+                          active ? "text-white" : "text-orange-600 dark:text-orange-400"
+                        }`}
+                      >
+                        {loadingThis ? "progress_activity" : list.icon || "bookmark"}
+                      </span>
+                      <span className="truncate max-w-[180px]">{list.name}</span>
+                      <span
+                        className={`text-[10px] ${
+                          active ? "text-white/80" : "text-slate-400"
+                        }`}
+                      >
+                        {list.placesCount}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 

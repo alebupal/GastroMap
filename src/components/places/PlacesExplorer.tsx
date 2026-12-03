@@ -2929,6 +2929,11 @@ export function PlacesExplorer({
           showClosedPlaces={showClosedPlaces}
           closedPlacesCount={closedPlacesCount}
           onToggleShowClosed={setShowClosedPlaces}
+          activeListFilter={activeListFilter}
+          onSelectListFilter={(list) => {
+            setActiveListFilter(list);
+            setCurrentPage(1);
+          }}
           matchingCount={filteredPlaces.length}
           onReset={resetAllFilters}
         />

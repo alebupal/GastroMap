@@ -285,7 +285,9 @@
     "show_less": "Show less",
     "more_tags": "+{count} more",
     "show_closed_places": "Show permanently closed places",
-    "show_closed_places_hint": "Hidden by default so closed spots are not recommended."
+    "show_closed_places_hint": "Hidden by default so closed spots are not recommended.",
+    "filter_by_list": "Filter by list / guide",
+    "list_search_placeholder": "Search list by name..."
   },
   "form": {
     "prefilled_coords_banner": "Location pre-pinned from the map ({lat}, {lng}). Enter the venue name and details to save it.",

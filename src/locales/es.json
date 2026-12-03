@@ -285,7 +285,9 @@
     "show_less": "Ver menos",
     "more_tags": "+{count} más",
     "show_closed_places": "Mostrar locales cerrados permanentemente",
-    "show_closed_places_hint": "Se ocultan por defecto para no recomendar sitios que ya cerraron."
+    "show_closed_places_hint": "Se ocultan por defecto para no recomendar sitios que ya cerraron.",
+    "filter_by_list": "Filtrar por lista / guía",
+    "list_search_placeholder": "Buscar lista por nombre..."
   },
   "form": {
     "prefilled_coords_banner": "Ubicación pre-fijada desde el mapa ({lat}, {lng}). Escribe el nombre y los detalles del local para guardarlo.",

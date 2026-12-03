@@ -136,7 +136,7 @@ Al acceder por primera vez a una instancia limpia:
 
 ### 🎲 Asistente de Decisión y Elección al Azar
 - **🎲 Al azar (Ruleta, Torneo 1 vs 1 y Plan completo)**: Cuando el grupo no se pone de acuerdo, elige entre el modo **Ruleta** clásica, **🥊 Torneo 1 vs 1** (eliminatorias rápidas entre hasta 8 candidatos filtrados) o **🌙 Plan completo** (encadena 2 o 3 planes cercanos entre sí, como *Tapear → Comer → Copas*, con distancias entre paradas, ruta en Maps y envío a WhatsApp), evitando por defecto locales cerrados o con nota inferior a 5.
-- **Asistente de Decisión**: Guía paso a paso para definir presupuesto, tipo de plan, país, ciudad, distancia máxima, estado de visita y filtro rápido **«Nuevo para todo el grupo (nadie ha ido)»** (`?untriedGroup=1`).
+- **Asistente de Decisión**: Guía paso a paso para definir presupuesto, tipo de plan, país, ciudad, distancia máxima, estado de visita, **filtrar por lista / guía** y filtro rápido **«Nuevo para todo el grupo (nadie ha ido)»** (`?untriedGroup=1`).
 
 ### 💬 Comentarios Colaborativos, Valoración y Ficha Enriquecida
 - **Comentarios y Nota Privada Unificados**: El modal de comentarios agrupa las reseñas de la comunidad y tu nota privada (solo visible para ti) con pestañas animadas (`Todos`, `Privadas`, `Comunidad`), edición inline de tu nota privada y compositor desplegable optimizado para móvil. Los administradores pueden editar o eliminar cualquier comentario para moderar o corregir erratas (con registro en auditoría).
