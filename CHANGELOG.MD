@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cryptographically secure randomness (CSPRNG, CWE-338)**:
   - Added [`src/lib/random.ts`](src/lib/random.ts) powered by `crypto.getRandomValues` (compatible with both HTTP/HTTPS browsers and Node.js) with unbiased rejection sampling.
   - Replaced `Math.random()` with `crypto.getRandomValues` across `.ics` calendar event UID generation (`src/lib/calendar.ts`), roulette and tournament shuffling (`RandomPickerModal`), chained route suggestions (`src/lib/route-order.ts`), and group poll tiebreakers (`GroupPollsModal`), resolving the CodeQL *Insecure randomness* alerts.
+- **Local pre-release verification (`npm run preflight`)**:
+  - Added `scripts/security-check.mjs` (`npm run security:check`) and the unified `npm run preflight` check (`i18n:check`, `security:check`, `tsc --noEmit`, `eslint --quiet`, and `npm test`) aligned with GitHub CodeQL rules to catch issues before publishing releases.
 
 ## [0.4.0] - 2026-12-03
 
