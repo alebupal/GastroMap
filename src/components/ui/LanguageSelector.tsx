@@ -97,9 +97,9 @@ export function LanguageSelector({
             : "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800/90 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200/80 dark:border-slate-700/60 text-xs font-bold text-slate-800 dark:text-slate-100 shadow-xs transition cursor-pointer"
         }
       >
-        <span className="inline-flex items-center gap-2 min-w-0">
+        <span className="inline-flex items-center gap-1.5 sm:gap-2 min-w-0">
           <span className="leading-none">{current?.flag}</span>
-          <span className="truncate">{current?.name}</span>
+          <span className={fullWidth ? "truncate" : "hidden sm:inline truncate"}>{current?.name}</span>
         </span>
         <span
           className={`material-symbols-outlined text-sm text-slate-400 leading-none transition-transform duration-150 shrink-0 ${

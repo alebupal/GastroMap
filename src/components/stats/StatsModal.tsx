@@ -365,7 +365,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
 
           {stats && stats.availableSpaces.length > 0 && (
             <div className="mt-2.5 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
                 {t("stats.space_filter_label")}
               </span>
               <SearchableSelect
@@ -393,7 +393,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
                 ]}
                 searchPlaceholder={t("admin_places.search_space_placeholder")}
                 ariaLabel={t("stats.space_filter_label")}
-                className="w-56 sm:w-64"
+                className="flex-1 min-w-0 max-w-[230px] sm:flex-initial sm:w-64"
                 buttonClassName="w-full justify-between !py-1.5 !px-3 !text-xs bg-[#f2f3ff] dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"
               />
             </div>
@@ -470,14 +470,14 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
               {/* Franja de progreso de exploración */}
               {stats.totalAvailablePlaces > 0 && (
                 <div className="p-3.5 rounded-2xl bg-[#f4f5ff] dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-extrabold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
                         explore
                       </span>
                       <span>{t("stats.exploration_progress")}</span>
                     </span>
-                    <div className="flex items-center gap-2 font-bold">
+                    <div className="flex flex-wrap items-center gap-2 font-bold">
                       <span className="text-emerald-700 dark:text-emerald-400">
                         {t("stats.visited_pct", {
                           pct: Math.round((stats.visitedCount / stats.totalAvailablePlaces) * 100),

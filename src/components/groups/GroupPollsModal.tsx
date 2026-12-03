@@ -308,7 +308,7 @@ export function GroupPollsModal({
         </div>
 
         {/* Contenido */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
+        <div className="p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 overflow-y-auto flex-1 space-y-4">
           {activeTab === "create" ? (
             <form onSubmit={handleCreatePoll} className="space-y-4">
               <div>

@@ -97,7 +97,7 @@ export function SegmentedTabs<T extends string = string>({
       aria-label={ariaLabel}
       className={`relative ${
         fullWidth ? "flex w-full" : "inline-flex max-w-full"
-      } items-stretch gap-1 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 overflow-x-auto scrollbar-none ${className}`}
+      } items-stretch gap-1 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 overflow-x-auto no-scrollbar ${className}`}
     >
       {indicator && (
         <span

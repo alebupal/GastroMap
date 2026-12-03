@@ -5,6 +5,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --background: #faf8ff;
   --foreground: #131b2e;
   --surface: #ffffff;
@@ -14,6 +15,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: #0b1120;
   --foreground: #f1f5f9;
   --surface: #0f172a;
@@ -27,6 +29,10 @@
     --background: #0b1120;
     --foreground: #f1f5f9;
   }
+}
+
+html {
+  background-color: var(--background);
 }
 
 body {
@@ -74,6 +80,12 @@ body {
   overflow: hidden;
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
   background: #ffffff;
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: #0f172a;
+  color: #f1f5f9;
 }
 
 .leaflet-popup-content {
@@ -544,5 +556,14 @@ html:not(.dark) .leaflet-container {
 
   .gm-card-hover:hover {
     transform: none !important;
+  }
+}
+
+/* Evitar auto-zoom forzado en iOS Safari al enfocar inputs, textareas o selects menores de 16px */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 }

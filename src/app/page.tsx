@@ -62,7 +62,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex flex-col justify-between transition-colors duration-200">
       {/* Contenedor principal responsive ancho completo Stitch */}
-      <div className="max-w-[1720px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col gap-3">
+      <div className="max-w-[1720px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col gap-3">
         {/* 1. Barra de navegación, selector de espacio y usuario */}
         <UserHeader currentUser={currentUser} workspace={workspace} />
 
@@ -85,8 +85,8 @@ export default async function Home() {
         </section>
       </div>
 
-      {/* 4. Pie de página estilizado Stitch (espacio inferior extra en móvil para la barra de navegación fija + FAB Añadir sitio) */}
-      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-6 pb-[calc(9rem+env(safe-area-inset-bottom,0px))] lg:pb-6 mt-8">
+      {/* 4. Pie de página estilizado Stitch */}
+      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:py-6 lg:pb-6 mt-3 lg:mt-6">
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <GastroMapIcon className="w-6 h-6 shrink-0 shadow-xs rounded-[28%]" />

@@ -286,22 +286,23 @@ export function PublicGuideView({
   return (
     <div className="min-h-screen bg-[#faf9ff] dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       {/* Cabecera pública */}
-      <header className="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800">
-        <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 pt-[env(safe-area-inset-top,0px)] bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800">
+        <div className="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2">
           <Link href="/" className="flex items-center group shrink-0">
             <GastroMapLogo
-              iconClassName="w-8 h-8 group-hover:scale-105 transition-transform"
-              textClassName="text-lg"
+              iconClassName="w-7 h-7 sm:w-8 sm:h-8 group-hover:scale-105 transition-transform"
+              textClassName="text-base sm:text-lg"
             />
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <ThemeToggle />
             <LanguageSelector />
             {canEdit && (
               <Link
                 href="/?openLists=1"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 hover:bg-indigo-100 text-xs font-bold transition"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/60 hover:bg-indigo-100 text-xs font-bold transition shrink-0"
+                title={t("lists.edit_list_btn")}
               >
                 <span className="material-symbols-outlined text-sm leading-none">edit</span>
                 <span className="hidden sm:inline">{t("lists.edit_list_btn")}</span>
@@ -310,16 +311,16 @@ export function PublicGuideView({
             <Link
               href="/"
               className="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition shadow-xs shrink-0"
+              title={t("lists.back_to_gastromap")}
             >
               <span className="material-symbols-outlined text-sm leading-none">explore</span>
               <span className="hidden sm:inline">{t("lists.back_to_gastromap")}</span>
-              <span className="sm:hidden">GastroMap</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <main className="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-6">
         {/* Hero de la guía */}
         <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-7">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -768,7 +769,7 @@ export function PublicGuideView({
             if (e.target === e.currentTarget) setShowSaveModal(false);
           }}
         >
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 space-y-4">
+          <div className="w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">

@@ -121,7 +121,7 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
       </div>
 
       {/* Pie de página minimalista coherente (espacio extra en móvil para MobileBottomNav) */}
-      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 pb-24 lg:pb-5 mt-8">
+      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-6 mt-8">
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <GastroMapIcon className="w-5 h-5 shrink-0 shadow-xs rounded-[28%]" />

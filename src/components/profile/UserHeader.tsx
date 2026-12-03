@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import { logoutAction } from "@/lib/actions/auth";
 import { switchActiveSpaceAction } from "@/lib/actions/groups";
@@ -54,6 +54,7 @@ interface UserHeaderProps {
 export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   const { t } = useT();
   const router = useRouter();
+  const pathname = usePathname();
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isGroupsOpen, setIsGroupsOpen] = useState(false);
   const [isListsOpen, setIsListsOpen] = useState(false);
@@ -206,9 +207,6 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
     }
     function handleOpenMenu() {
       setIsMenuOpen((prev) => !prev);
-      if (typeof window !== "undefined") {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
     }
     window.addEventListener(MOBILE_NAV_EVENTS.OPEN_STATS, handleOpenStats);
     window.addEventListener(MOBILE_NAV_EVENTS.OPEN_MENU, handleOpenMenu);
@@ -221,6 +219,10 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   // Cerrar el menú desplegable al hacer click fuera o pulsar Escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
+      const targetEl = event.target as HTMLElement | null;
+      if (targetEl?.closest?.('[data-mobile-menu-trigger="true"]')) {
+        return;
+      }
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
@@ -522,19 +524,21 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
             </button>
           )}
 
-          {/* Botón búsqueda rápida estilo Stitch en móvil */}
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_COMMAND_PALETTE));
-              }
-            }}
-            className="lg:hidden w-9 h-9 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer active:scale-95"
-            aria-label={t("command_palette.placeholder")}
-          >
-            <span className="material-symbols-outlined text-[20px] leading-none">search</span>
-          </button>
+          {/* Botón búsqueda rápida estilo Stitch en móvil (solo en explorador principal) */}
+          {pathname === "/" && (
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== "undefined") {
+                  window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_COMMAND_PALETTE));
+                }
+              }}
+              className="lg:hidden w-9 h-9 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer active:scale-95"
+              aria-label={t("command_palette.placeholder")}
+            >
+              <span className="material-symbols-outlined text-[20px] leading-none">search</span>
+            </button>
+          )}
 
           {/* Aviso de nueva versión disponible estilo TVSpy */}
           {updateInfo?.hasUpdate && (
@@ -608,9 +612,15 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
               </span>
             </button>
 
-            {/* Menú Desplegable Flotante */}
+            {/* Menú Desplegable Flotante (en móvil fijado sobre la barra inferior sin perder scroll) */}
             {isMenuOpen && (
-              <div className="absolute right-0 top-full mt-2 w-56 sm:w-64 max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl dark:shadow-2xl z-[1100] p-2 space-y-1 gm-popover-in">
+              <>
+                <div
+                  aria-hidden="true"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="fixed inset-0 bg-slate-950/30 z-[965] sm:hidden"
+                />
+                <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] max-h-[75dvh] sm:inset-x-auto sm:bottom-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64 sm:max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-[970] sm:z-[1100] p-2 space-y-1 gm-popover-in">
                 {/* Cabecera con datos del usuario */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-1">
@@ -821,6 +831,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                   </form>
                 </div>
               </div>
+              </>
             )}
           </div>
         </div>

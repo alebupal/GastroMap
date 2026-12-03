@@ -27,7 +27,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f172a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf8ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
+  ],
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -66,10 +69,26 @@ export default async function RootLayout({
             try {
               var saved = localStorage.getItem('gastromap_theme');
               var isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+              var root = document.documentElement;
               if (isDark) {
-                document.documentElement.classList.add('dark');
+                root.classList.add('dark');
+                root.classList.remove('light');
               } else {
-                document.documentElement.classList.remove('dark');
+                root.classList.remove('dark');
+                root.classList.add('light');
+              }
+              root.style.colorScheme = isDark ? 'dark' : 'light';
+              var themeColor = isDark ? '#0b1120' : '#faf8ff';
+              var metas = document.querySelectorAll('meta[name="theme-color"]');
+              if (metas.length > 0) {
+                for (var i = 0; i < metas.length; i++) {
+                  metas[i].setAttribute('content', themeColor);
+                }
+              } else if (document.head) {
+                var meta = document.createElement('meta');
+                meta.setAttribute('name', 'theme-color');
+                meta.setAttribute('content', themeColor);
+                document.head.appendChild(meta);
               }
             } catch (_) {}
 

@@ -255,8 +255,9 @@ export function EditPlaceModal({
           </button>
         </div>
 
-        {/* Formulario scrollable */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
+        {/* Formulario scrollable + pie fijo */}
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
           {error && (
             <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 text-xs font-medium flex items-center gap-1.5">
               <span className="material-symbols-outlined text-sm leading-none shrink-0">warning</span>
@@ -391,7 +392,7 @@ export function EditPlaceModal({
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
               {t("form.price_label")}
             </label>
-            <div className="flex gap-1.5">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
               {PRICE_OPTIONS.map((p) => {
                 const isSelected = priceRange === p.id;
                 return (
@@ -399,7 +400,7 @@ export function EditPlaceModal({
                     key={p.id}
                     type="button"
                     onClick={() => setPriceRange(p.id)}
-                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer border ${isSelected
+                    className={`py-1.5 px-2 rounded-lg text-xs font-bold transition cursor-pointer border text-center ${isSelected
                       ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border-slate-900 dark:border-slate-100 shadow-xs"
                       : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700"
                       }`}
@@ -484,9 +485,10 @@ export function EditPlaceModal({
               </span>
             </span>
           </div>
+          </div>
 
-          {/* Acciones */}
-          <div className="pt-3 flex items-center justify-end gap-2 sticky bottom-0 bg-white dark:bg-slate-900 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] sm:pb-1 border-t border-slate-100 dark:border-slate-800">
+          {/* Acciones fijas al pie sin fugas de scroll */}
+          <div className="shrink-0 px-4 sm:px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}

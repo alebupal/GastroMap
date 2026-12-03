@@ -218,7 +218,7 @@ export function AdminDashboard({
   );
 
   return (
-    <div className="min-h-screen flex overflow-x-hidden bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen flex overflow-x-clip bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
       {/* Sidebar escritorio */}
       <aside className="hidden lg:block w-64 shrink-0 bg-[#f2f3ff] dark:bg-slate-900/90 border-r border-slate-200/70 dark:border-slate-800/80 sticky top-0 h-screen overflow-y-auto overflow-x-hidden">
         {sidebarContent}
@@ -407,7 +407,7 @@ export function AdminDashboard({
         </main>
 
         {/* Footer estilo Stitch idéntico al de la web principal */}
-        <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-6 mt-auto">
+        <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] lg:pb-6 mt-auto">
           <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
             <div className="flex items-center gap-2">
               <GastroMapIcon className="w-6 h-6 shrink-0 shadow-xs rounded-[28%]" />
