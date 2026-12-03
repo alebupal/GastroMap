@@ -4,6 +4,33 @@ export interface RoutableStop {
   dayLabel?: string | null;
 }
 
+/**
+ * Entero aleatorio uniforme en `[0, maxExclusive)` usando CSPRNG (`crypto.getRandomValues`)
+ * manteniendo el módulo libre de imports internos para tests Node ESM directos.
+ */
+function secureRandomInt(maxExclusive: number): number {
+  const max = Math.floor(maxExclusive);
+  if (!Number.isFinite(max) || max <= 1) {
+    return 0;
+  }
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+    throw new Error("Crypto getRandomValues is not available in this environment");
+  }
+  const range = 0x1_0000_0000;
+  if (max > range) {
+    throw new RangeError("maxExclusive exceeds 32-bit range");
+  }
+  const limit = range - (range % max);
+  const buf = new Uint32Array(1);
+  let value = 0;
+  do {
+    cryptoApi.getRandomValues(buf);
+    value = buf[0];
+  } while (value >= limit);
+  return value % max;
+}
+
 function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -323,7 +350,7 @@ export function buildChainedPlan<T extends ChainablePlace>(
   const chosenIdx =
     typeof pickIndex === "number" && Number.isFinite(pickIndex)
       ? Math.abs(Math.floor(pickIndex)) % topPool.length
-      : Math.floor(Math.random() * Math.min(5, topPool.length));
+      : secureRandomInt(Math.min(5, topPool.length));
   const chosen = topPool[chosenIdx];
 
   return {

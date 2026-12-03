@@ -5,6 +5,13 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.1] - 2026-12-03
+
+### 🔒 Seguridad
+- **Generación criptográfica de aleatoriedad (CSPRNG, CWE-338)**:
+  - Nuevo módulo [`src/lib/random.ts`](src/lib/random.ts) basado en `crypto.getRandomValues` (compatible tanto con navegador HTTP/HTTPS como con Node.js) con muestreo por rechazo (*rejection sampling*) uniforme.
+  - Sustituido `Math.random()` por `crypto.getRandomValues` en el generador de UIDs para calendarios `.ics` (`src/lib/calendar.ts`), en la ruleta y emparejamiento de torneo (`RandomPickerModal`), en el planificador de rutas encadenadas (`src/lib/route-order.ts`) y en el desempate aleatorio de votaciones (`GroupPollsModal`), resolviendo las alertas de seguridad *Insecure randomness* detectadas por CodeQL.
+
 ## [0.4.0] - 2026-12-03
 
 ### 🗳️ Votaciones en Vivo, Actividad de Grupo, Itinerarios por Días y Cierres

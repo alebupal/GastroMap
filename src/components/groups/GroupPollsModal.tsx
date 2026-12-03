@@ -8,6 +8,7 @@ import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { copyText } from "@/lib/clipboard";
 import { getMapsHref } from "@/lib/maps";
 import { normalizeSearchText } from "@/lib/search";
+import { randomInt } from "@/lib/random";
 import { AddToCalendarModal, type CalendarPlaceTarget } from "@/components/places/AddToCalendarModal";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import {
@@ -698,7 +699,7 @@ export function GroupPollsModal({
                                   type="button"
                                   onClick={() => {
                                     const pick =
-                                      topOptions[Math.floor(Math.random() * topOptions.length)];
+                                      topOptions[randomInt(topOptions.length)];
                                     if (pick) {
                                       setTiebreakWinnerByPoll((prev) => ({
                                         ...prev,

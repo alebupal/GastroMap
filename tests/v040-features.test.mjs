@@ -348,3 +348,52 @@ test("v0.4.0 getTravelTimeEstimates always computes walk + drive and PlaceCard p
   assert.match(placeCardSrc, /createPortal\(/);
   assert.match(placeCardSrc, /getTravelTimeEstimates\(/);
 });
+
+test("v0.4.1 uses CSPRNG (crypto.getRandomValues) and eliminates Math.random in src/", async () => {
+  const srcRoot = path.join(rootDir, "src");
+  const offenders = [];
+  function walk(dir) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) {
+        const content = fs.readFileSync(fullPath, "utf8");
+        if (/\bMath\.random\s*\(/.test(content)) {
+          offenders.push(path.relative(rootDir, fullPath));
+        }
+      }
+    }
+  }
+  walk(srcRoot);
+  assert.deepEqual(offenders, []);
+
+  const { randomInt, randomHex } = await import("../src/lib/random.ts");
+  assert.equal(randomInt(0), 0);
+  assert.equal(randomInt(1), 0);
+  assert.equal(randomInt(-5), 0);
+  for (let k = 0; k < 50; k++) {
+    const val = randomInt(7);
+    assert.equal(Number.isInteger(val), true);
+    assert.ok(val >= 0 && val < 7);
+  }
+
+  const hex = randomHex(6);
+  assert.equal(hex.length, 12);
+  assert.match(hex, /^[0-9a-f]{12}$/);
+
+  const { generatePlaceIcsEvent } = await import("../src/lib/calendar.ts");
+  const baseEvent = {
+    title: "Prueba CSPRNG",
+    startDate: new Date("2026-12-10T20:00:00.000Z"),
+  };
+  const icsA = generatePlaceIcsEvent(baseEvent);
+  const icsB = generatePlaceIcsEvent(baseEvent);
+  const uidA = icsA.match(/^UID:(.+)$/m)?.[1];
+  const uidB = icsB.match(/^UID:(.+)$/m)?.[1];
+  assert.ok(uidA);
+  assert.ok(uidB);
+  assert.match(uidA, /^gastromap-\d+-[0-9a-f]{12}@gastromap\.app$/);
+  assert.match(uidB, /^gastromap-\d+-[0-9a-f]{12}@gastromap\.app$/);
+  assert.notEqual(uidA, uidB);
+});

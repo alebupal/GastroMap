@@ -12,6 +12,7 @@ import {
   buildGoogleMapsRouteUrl,
   getTravelTimeEstimates,
 } from "@/lib/route-order";
+import { randomInt } from "@/lib/random";
 
 interface RandomPickerModalProps {
   isOpen: boolean;
@@ -132,7 +133,7 @@ export function RandomPickerModal({
     }
     const shuffled = [...pool];
     for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = randomInt(i + 1);
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     const bracketSize = Math.min(8, shuffled.length);
@@ -188,10 +189,10 @@ export function RandomPickerModal({
     const totalFlips = 12;
     const interval = setInterval(() => {
       const animSource = pool.length > 1 ? pool : effectivePool;
-      const randomIndex = Math.floor(Math.random() * animSource.length);
+      const randomIndex = randomInt(animSource.length);
       const candidate =
         counter >= totalFlips - 1
-          ? effectivePool[Math.floor(Math.random() * effectivePool.length)]
+          ? effectivePool[randomInt(effectivePool.length)]
           : animSource[randomIndex];
       setSelectedPlace(candidate);
       counter++;
