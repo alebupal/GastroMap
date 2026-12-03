@@ -184,9 +184,11 @@
     "search_google": "Buscar en Google",
     "visited_rate_prompt": "¿Qué nota le pones a este sitio?",
     "rate_now_btn": "Puntuar",
+    "group_pulse_pending_one": "1 quiere ir",
     "group_pulse_pending": "{count} quieren ir",
-    "group_pulse_visited": "{count} han ido",
-    "group_pulse_rating": "{avg} ({count})"
+    "group_pulse_visited_one": "1 probó",
+    "group_pulse_visited": "{count} probaron",
+    "group_pulse_rating": "Media del grupo: ★ {avg} ({count} valoraciones)"
   },
   "location": {
     "use_my_location_btn": "Usar mi ubicación",

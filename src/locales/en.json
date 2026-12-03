@@ -184,9 +184,11 @@
     "search_google": "Search on Google",
     "visited_rate_prompt": "Want to rate this place?",
     "rate_now_btn": "Rate now",
+    "group_pulse_pending_one": "1 wants to go",
     "group_pulse_pending": "{count} want to go",
-    "group_pulse_visited": "{count} visited",
-    "group_pulse_rating": "{avg} ({count})"
+    "group_pulse_visited_one": "1 tried",
+    "group_pulse_visited": "{count} tried",
+    "group_pulse_rating": "Group average: ★ {avg} ({count} ratings)"
   },
   "location": {
     "use_my_location_btn": "Use my location",

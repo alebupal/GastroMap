@@ -618,46 +618,6 @@ function PlaceCardComponent({
           </div>
         )}
 
-        {/* Pulso social del grupo (solo en grupos compartidos cuando hay actividad) */}
-        {Boolean(place.groupId) &&
-          ((place.pendingUserIds?.length || 0) > 0 ||
-            (place.visitedUserIds?.length || 0) > 0 ||
-            ((place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null)) && (
-            <div className="flex flex-wrap items-center gap-1.5 mt-2 text-[10px] font-bold text-slate-600 dark:text-slate-300">
-              {(place.pendingUserIds?.length || 0) > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50">
-                  <span>🕒</span>
-                  <span>
-                    {t("cards.group_pulse_pending", {
-                      count: place.pendingUserIds!.length,
-                    })}
-                  </span>
-                </span>
-              )}
-              {(place.visitedUserIds?.length || 0) > 0 && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50">
-                  <span>✅</span>
-                  <span>
-                    {t("cards.group_pulse_visited", {
-                      count: place.visitedUserIds!.length,
-                    })}
-                  </span>
-                </span>
-              )}
-              {(place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50">
-                  <span>★</span>
-                  <span>
-                    {t("cards.group_pulse_rating", {
-                      avg: place.groupRatingAvg.toFixed(1),
-                      count: place.groupRatingsCount || 0,
-                    })}
-                  </span>
-                </span>
-              )}
-            </div>
-          )}
-
         {/* Barra de Colección Personal (Quiero ir, Ya he ido, Mi nota) */}
         <div className="mt-3 grid grid-cols-3 gap-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800/60">
           <button
@@ -730,10 +690,10 @@ function PlaceCardComponent({
 
       {/* Pie de tarjeta: en móvil barra uniforme de acciones + autor abajo; en desktop 1 fila horizontal */}
       <div className="pt-2 border-t border-slate-100 dark:border-slate-800/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between text-[11px] text-slate-500 dark:text-slate-400 gap-2">
-        <div className="flex items-center gap-1.5 shrink-0 pt-1 sm:pt-0 border-t border-slate-100/80 dark:border-slate-800/50 sm:border-t-0">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 pt-1 sm:pt-0 border-t border-slate-100/80 dark:border-slate-800/50 sm:border-t-0">
           {place.createdByUsername === "usuario_eliminado" ? (
             <>
-              <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] flex items-center justify-center border border-slate-200 dark:border-slate-700">
+              <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
                 👻
               </span>
               <span className="font-semibold italic text-slate-400 dark:text-slate-500">
@@ -742,7 +702,7 @@ function PlaceCardComponent({
             </>
           ) : (
             <>
-              <span className="w-5 h-5 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-900 dark:text-orange-200 font-bold text-[9px] flex items-center justify-center border border-orange-200/70 dark:border-orange-800/60">
+              <span className="w-5 h-5 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-900 dark:text-orange-200 font-bold text-[9px] flex items-center justify-center border border-orange-200/70 dark:border-orange-800/60 shrink-0">
                 {(place.createdByUsername || place.createdByName || "A").charAt(0).toUpperCase()}
               </span>
               <span className="font-bold text-slate-700 dark:text-slate-300">
@@ -750,6 +710,51 @@ function PlaceCardComponent({
               </span>
             </>
           )}
+          {(() => {
+            if (!place.groupId) return null;
+            const pendingCount = place.pendingUserIds?.length || 0;
+            const visitedCount = place.visitedUserIds?.length || 0;
+            const hasGroupAvg = (place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null;
+            if (pendingCount === 0 && visitedCount === 0 && !hasGroupAvg) return null;
+
+            const parts: string[] = [];
+            if (pendingCount > 0) {
+              parts.push(
+                pendingCount === 1
+                  ? t("cards.group_pulse_pending_one")
+                  : t("cards.group_pulse_pending", { count: pendingCount })
+              );
+            }
+            if (visitedCount > 0) {
+              parts.push(
+                visitedCount === 1
+                  ? t("cards.group_pulse_visited_one")
+                  : t("cards.group_pulse_visited", { count: visitedCount })
+              );
+            }
+            if (hasGroupAvg && place.groupRatingAvg != null) {
+              parts.push(`★ ${place.groupRatingAvg.toFixed(1)}`);
+            }
+
+            const tooltipText =
+              hasGroupAvg && place.groupRatingAvg != null
+                ? t("cards.group_pulse_rating", {
+                    avg: place.groupRatingAvg.toFixed(1),
+                    count: place.groupRatingsCount || 0,
+                  })
+                : undefined;
+
+            return (
+              <span
+                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-400 dark:text-slate-500"
+                title={tooltipText}
+              >
+                <span aria-hidden="true">·</span>
+                <span className="material-symbols-outlined text-[13px] leading-none">group</span>
+                <span>{parts.join(" · ")}</span>
+              </span>
+            );
+          })()}
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-1 sm:gap-2 sm:flex-wrap w-full sm:w-auto">
