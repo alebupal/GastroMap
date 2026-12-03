@@ -5,6 +5,7 @@ import type { PlaceWithDetails } from "@/lib/actions/places";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
+import { AddToCalendarModal } from "@/components/places/AddToCalendarModal";
 
 interface RandomPickerModalProps {
   isOpen: boolean;
@@ -48,6 +49,14 @@ export function RandomPickerModal({
   const [excludeLowRated, setExcludeLowRated] = useState(true);
   const [onlyHighRated, setOnlyHighRated] = useState(false);
   const [seenIds, setSeenIds] = useState<string[]>([]);
+  const [mode, setMode] = useState<"roulette" | "tournament">("roulette");
+  const [bracketRound, setBracketRound] = useState<PlaceWithDetails[]>([]);
+  const [nextRound, setNextRound] = useState<PlaceWithDetails[]>([]);
+  const [pairIndex, setPairIndex] = useState(0);
+  const [roundNumber, setRoundNumber] = useState(1);
+  const [tournamentWinner, setTournamentWinner] = useState<PlaceWithDetails | null>(null);
+  const [tournamentFinalists, setTournamentFinalists] = useState<string[]>([]);
+  const [showCalendarModal, setShowCalendarModal] = useState(false);
 
   const eligiblePlaces = useMemo(() => {
     return places.filter((p) => {
@@ -75,8 +84,17 @@ export function RandomPickerModal({
     );
     if (sameGroup.length < 2) return [];
     const orderedIds: string[] = [];
+    if (mode === "tournament") {
+      for (const id of tournamentFinalists) {
+        if (!orderedIds.includes(id) && sameGroup.some((p) => p.id === id)) {
+          orderedIds.push(id);
+        }
+      }
+    }
     if (selectedPlace && selectedPlace.groupId === targetGroupId && !selectedPlace.isClosed) {
-      orderedIds.push(selectedPlace.id);
+      if (!orderedIds.includes(selectedPlace.id)) {
+        orderedIds.push(selectedPlace.id);
+      }
     }
     for (const id of seenIds) {
       if (!orderedIds.includes(id) && sameGroup.some((p) => p.id === id)) {
@@ -90,7 +108,59 @@ export function RandomPickerModal({
       if (orderedIds.length >= 5) break;
     }
     return orderedIds.slice(0, 5);
-  }, [eligiblePlaces, selectedPlace, seenIds]);
+  }, [eligiblePlaces, selectedPlace, seenIds, mode, tournamentFinalists]);
+
+  function startTournament(pool: PlaceWithDetails[] = eligiblePlaces) {
+    if (pool.length < 2) {
+      setBracketRound([]);
+      setNextRound([]);
+      setPairIndex(0);
+      setRoundNumber(1);
+      setTournamentWinner(null);
+      setTournamentFinalists([]);
+      return;
+    }
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const bracketSize = Math.min(8, shuffled.length);
+    setBracketRound(shuffled.slice(0, bracketSize));
+    setNextRound([]);
+    setPairIndex(0);
+    setRoundNumber(1);
+    setTournamentWinner(null);
+    setTournamentFinalists([]);
+  }
+
+  function pickTournamentOption(winner: PlaceWithDetails, loser: PlaceWithDetails) {
+    const updatedNext = [...nextRound, winner];
+    if (bracketRound.length === 2 && pairIndex === 0) {
+      setTournamentFinalists([winner.id, loser.id]);
+    }
+    const nextPair = pairIndex + 2;
+    if (nextPair + 1 < bracketRound.length) {
+      setNextRound(updatedNext);
+      setPairIndex(nextPair);
+      return;
+    }
+    if (nextPair < bracketRound.length) {
+      updatedNext.push(bracketRound[nextPair]);
+    }
+    if (updatedNext.length <= 1) {
+      const champion = updatedNext[0] || winner;
+      setTournamentWinner(champion);
+      setSelectedPlace(champion);
+      setNextRound([]);
+      setPairIndex(0);
+      return;
+    }
+    setBracketRound(updatedNext);
+    setNextRound([]);
+    setPairIndex(0);
+    setRoundNumber((r) => r + 1);
+  }
 
   function spin(pool: PlaceWithDetails[] = eligiblePlaces, currentSeen: string[] = seenIds) {
     if (pool.length === 0) {
@@ -127,7 +197,10 @@ export function RandomPickerModal({
   useEffect(() => {
     if (isOpen) {
       setSeenIds([]);
+      setMode("roulette");
+      setTournamentWinner(null);
       spin(eligiblePlaces, []);
+      startTournament(eligiblePlaces);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, excludeVisited, excludeLowRated, onlyHighRated]);
@@ -182,7 +255,7 @@ export function RandomPickerModal({
               <span
                 className={`material-symbols-outlined text-xs leading-none ${isSpinning ? "animate-spin" : ""}`}
               >
-                casino
+                {mode === "tournament" ? "swords" : "casino"}
               </span>
               <span>{t("ui.indecision_mode")}</span>
             </span>
@@ -201,6 +274,43 @@ export function RandomPickerModal({
             aria-label={t("common.close")}
           >
             <span className="material-symbols-outlined text-lg leading-none">close</span>
+          </button>
+        </div>
+
+        {/* Selector Ruleta vs Torneo 1 vs 1 */}
+        <div className="grid grid-cols-2 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              setMode("roulette");
+              if (!selectedPlace && eligiblePlaces.length > 0) {
+                spin(eligiblePlaces, seenIds);
+              }
+            }}
+            className={`py-1.5 px-3 rounded-full text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 ${
+              mode === "roulette"
+                ? "bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-400 shadow-xs"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <span>🎰</span>
+            <span>{t("random.mode_roulette")}</span>
+          </button>
+          <button
+            type="button"
+            disabled={eligiblePlaces.length < 2}
+            onClick={() => {
+              setMode("tournament");
+              startTournament(eligiblePlaces);
+            }}
+            className={`py-1.5 px-3 rounded-full text-xs font-extrabold transition cursor-pointer disabled:opacity-40 flex items-center justify-center gap-1.5 ${
+              mode === "tournament"
+                ? "bg-orange-600 text-white shadow-xs"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+            }`}
+          >
+            <span>🥊</span>
+            <span>{t("random.mode_tournament")}</span>
           </button>
         </div>
 
@@ -227,18 +337,138 @@ export function RandomPickerModal({
           </button>
         </div>
 
-        {/* Tarjeta del destino seleccionado */}
-        {selectedPlace ? (
+        {/* Modo Torneo 1 vs 1 activo o Tarjeta del destino seleccionado */}
+        {mode === "tournament" && !tournamentWinner ? (
+          bracketRound.length >= 2 && pairIndex + 1 < bracketRound.length ? (() => {
+            const left = bracketRound[pairIndex];
+            const right = bracketRound[pairIndex + 1];
+            const totalMatches = Math.floor(bracketRound.length / 2);
+            const currentMatch = Math.floor(pairIndex / 2) + 1;
+            const isFinal = bracketRound.length === 2;
+            const contenders: Array<{ candidate: PlaceWithDetails; opponent: PlaceWithDetails }> = [
+              { candidate: left, opponent: right },
+              { candidate: right, opponent: left },
+            ];
+            return (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold">
+                    <span>{isFinal ? "🏆" : "🥊"}</span>
+                    <span>
+                      {isFinal
+                        ? t("random.tournament_final")
+                        : t("random.tournament_round", {
+                            round: roundNumber,
+                            match: currentMatch,
+                            total: totalMatches,
+                          })}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => startTournament(eligiblePlaces)}
+                    className="text-[11px] font-bold text-slate-500 hover:text-orange-600 cursor-pointer"
+                  >
+                    🔄 {t("random.tournament_restart")}
+                  </button>
+                </div>
+
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-medium text-center">
+                  {t("random.tournament_pick_prompt")}
+                </p>
+
+                <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                  {contenders.map(({ candidate, opponent }, idx) => (
+                    <button
+                      key={candidate.id}
+                      type="button"
+                      onClick={() => pickTournamentOption(candidate, opponent)}
+                      className="group text-left rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/70 hover:bg-orange-50/70 dark:hover:bg-orange-950/30 border-2 border-slate-200/80 dark:border-slate-700/80 hover:border-orange-500 p-4 flex flex-col justify-between gap-2.5 transition active:scale-[0.98] cursor-pointer"
+                    >
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-black text-orange-600">
+                            {idx === 0 ? "A" : "B"}
+                          </span>
+                          {candidate.rating != null && (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-black">
+                              ★ {candidate.rating}/10
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-slate-100 leading-tight line-clamp-2 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">
+                          {candidate.name}
+                        </h3>
+                        {(candidate.city || candidate.address) && (
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            📍 {candidate.city || candidate.address}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        {candidate.notes && (
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2 italic">
+                            {candidate.notes}
+                          </p>
+                        )}
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                            {formatPriceLabel(candidate.priceRange, t("random.free_price"))}
+                          </span>
+                          {candidate.occasions.slice(0, 2).map((occ) => (
+                            <span
+                              key={occ}
+                              className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                            >
+                              {occ}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                  <div
+                    aria-hidden="true"
+                    className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-orange-600 text-white text-[10px] font-black items-center justify-center shadow-md pointer-events-none"
+                  >
+                    VS
+                  </div>
+                </div>
+              </div>
+            );
+          })() : (
+            <div className="rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 p-8 text-center">
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
+                {t("random.no_places")}
+              </p>
+            </div>
+          )
+        ) : (mode === "tournament" ? tournamentWinner : selectedPlace) ? (() => {
+          const displayedPlace = (mode === "tournament" ? tournamentWinner : selectedPlace)!;
+          const displayedInitials = displayedPlace.name
+            .split(/\s+/)
+            .map((w) => w[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
+          return (
           <div className="relative">
+            {mode === "tournament" && tournamentWinner && (
+              <div className="mb-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-black">
+                <span>🏆</span>
+                <span>{t("random.tournament_winner_badge")}</span>
+              </div>
+            )}
             <div
-              key={isSpinning ? "spinning" : `winner-${selectedPlace.id}`}
+              key={isSpinning ? "spinning" : `winner-${displayedPlace.id}`}
               className={`rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 p-4 sm:p-5 space-y-3.5 transition-all duration-150 ${isSpinning ? "scale-[0.98] opacity-75 blur-[0.5px]" : "gm-winner-reveal"
                 }`}
             >
               <div className="flex items-start gap-3">
                 {/* Avatar de iniciales naranja oficial con insignia de cubiertos */}
                 <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-orange-600 text-white font-black text-lg sm:text-2xl flex items-center justify-center shrink-0 shadow-md shadow-orange-600/20">
-                  {initials}
+                  {displayedInitials || initials}
                   <span className="absolute -bottom-1.5 -right-1.5 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-orange-600 flex items-center justify-center shadow-xs">
                     <span className="material-symbols-outlined text-[11px] sm:text-xs leading-none">restaurant</span>
                   </span>
@@ -247,22 +477,22 @@ export function RandomPickerModal({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-slate-100 leading-tight line-clamp-2">
-                      {selectedPlace.name}
+                      {displayedPlace.name}
                     </h3>
-                    {selectedPlace.rating !== null && selectedPlace.rating !== undefined && (
+                    {displayedPlace.rating !== null && displayedPlace.rating !== undefined && (
                       <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-black shrink-0">
-                        ★ {selectedPlace.rating}/10
+                        ★ {displayedPlace.rating}/10
                       </span>
                     )}
                   </div>
 
-                  {(selectedPlace.city || selectedPlace.address) && (
+                  {(displayedPlace.city || displayedPlace.address) && (
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1 truncate">
                       <span className="material-symbols-outlined text-xs text-slate-400 shrink-0">near_me</span>
                       <span className="truncate">
-                        {selectedPlace.address || selectedPlace.city}
-                        {selectedPlace.address && selectedPlace.city && !selectedPlace.address.includes(selectedPlace.city)
-                          ? `, ${selectedPlace.city}`
+                        {displayedPlace.address || displayedPlace.city}
+                        {displayedPlace.address && displayedPlace.city && !displayedPlace.address.includes(displayedPlace.city)
+                          ? `, ${displayedPlace.city}`
                           : ""}
                       </span>
                     </p>
@@ -271,9 +501,9 @@ export function RandomPickerModal({
                   {/* Chips de precio, ocasiones y comunidad */}
                   <div className="flex flex-wrap items-center gap-1.5 mt-2.5 text-[10px] font-bold">
                     <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200">
-                      {formatPriceLabel(selectedPlace.priceRange, t("random.free_price"))}
+                      {formatPriceLabel(displayedPlace.priceRange, t("random.free_price"))}
                     </span>
-                    {selectedPlace.occasions.slice(0, 2).map((occ) => (
+                    {displayedPlace.occasions.slice(0, 2).map((occ) => (
                       <span
                         key={occ}
                         className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200"
@@ -281,31 +511,31 @@ export function RandomPickerModal({
                         {occ}
                       </span>
                     ))}
-                    {selectedPlace.isFavorite ? (
+                    {displayedPlace.isFavorite ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
                         <span className="material-symbols-outlined text-xs leading-none">star</span>
                         <span>{t("ui.in_favorites")}</span>
                       </span>
-                    ) : selectedPlace.personalStatus === "visited" ? (
+                    ) : displayedPlace.personalStatus === "visited" ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
                         <span className="material-symbols-outlined text-xs leading-none">check_circle</span>
                         <span>{t("ui.already_tried")}</span>
                       </span>
-                    ) : selectedPlace.personalStatus === "pending" ? (
+                    ) : displayedPlace.personalStatus === "pending" ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">
                         <span className="material-symbols-outlined text-xs leading-none">schedule</span>
                         <span>{t("ui.in_wishlist")}</span>
                       </span>
-                    ) : !selectedPlace.communityPublished ? (
+                    ) : !displayedPlace.communityPublished ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                         <span className="material-symbols-outlined text-xs leading-none">lock</span>
                         <span>{t("ui.private_card")}</span>
                       </span>
-                    ) : (selectedPlace.commentsCount || 0) > 0 ? (
+                    ) : (displayedPlace.commentsCount || 0) > 0 ? (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
                         <span className="material-symbols-outlined text-xs leading-none">chat_bubble</span>
                         <span>
-                          {selectedPlace.commentsCount} {t("compare.comments").toLowerCase()}
+                          {displayedPlace.commentsCount} {t("compare.comments").toLowerCase()}
                         </span>
                       </span>
                     ) : (
@@ -319,7 +549,7 @@ export function RandomPickerModal({
               </div>
 
               {/* Notas / recomendaciones del sitio */}
-              {selectedPlace.notes && (
+              {displayedPlace.notes && (
                 <div className="rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200/70 dark:border-slate-700/70 p-3 flex items-start gap-2.5">
                   <div className="w-7 h-7 rounded-lg bg-orange-50 dark:bg-orange-950/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 mt-0.5">
                     <span className="material-symbols-outlined text-sm leading-none">restaurant_menu</span>
@@ -329,14 +559,15 @@ export function RandomPickerModal({
                       {t("random.notes_heading")}
                     </div>
                     <p className="text-xs text-slate-700 dark:text-slate-300 mt-0.5 leading-relaxed line-clamp-3">
-                      <LinkifiedText text={selectedPlace.notes} />
+                      <LinkifiedText text={displayedPlace.notes} />
                     </p>
                   </div>
                 </div>
               )}
             </div>
           </div>
-        ) : (
+          );
+        })() : (
           <div className="rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 p-8 text-center">
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
               {t("random.no_places")}
@@ -344,28 +575,44 @@ export function RandomPickerModal({
           </div>
         )}
 
-        {/* Botón principal ¡Girar de nuevo! */}
+        {/* Botón principal ¡Girar de nuevo! o Nuevo torneo */}
         <div className="space-y-2.5">
-          <button
-            type="button"
-            onClick={() => spin()}
-            disabled={isSpinning || eligiblePlaces.length === 0}
-            className="w-full py-3.5 px-5 rounded-full font-extrabold text-sm bg-orange-600 hover:bg-orange-700 text-white shadow-md shadow-orange-600/25 transition active:scale-[0.99] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            <span className={`material-symbols-outlined text-lg leading-none ${isSpinning ? "animate-spin" : ""}`}>
-              casino
-            </span>
-            <span>{isSpinning ? t("random.spinning") : t("random.spin_button")}</span>
-          </button>
+          {mode === "tournament" ? (
+            tournamentWinner && (
+              <button
+                type="button"
+                onClick={() => startTournament(eligiblePlaces)}
+                disabled={eligiblePlaces.length < 2}
+                className="w-full py-3.5 px-5 rounded-full font-extrabold text-sm bg-orange-600 hover:bg-orange-700 text-white shadow-md shadow-orange-600/25 transition active:scale-[0.99] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                <span>🥊</span>
+                <span>{t("random.tournament_restart")}</span>
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              onClick={() => spin()}
+              disabled={isSpinning || eligiblePlaces.length === 0}
+              className="w-full py-3.5 px-5 rounded-full font-extrabold text-sm bg-orange-600 hover:bg-orange-700 text-white shadow-md shadow-orange-600/25 transition active:scale-[0.99] cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              <span className={`material-symbols-outlined text-lg leading-none ${isSpinning ? "animate-spin" : ""}`}>
+                casino
+              </span>
+              <span>{isSpinning ? t("random.spinning") : t("random.spin_button")}</span>
+            </button>
+          )}
 
-          {/* 3 botones secundarios estilo Stitch */}
-          {selectedPlace && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          {/* Botones secundarios cuando hay un local ganador/seleccionado */}
+          {(mode === "roulette" ? selectedPlace : tournamentWinner) && (() => {
+            const actionPlace = (mode === "roulette" ? selectedPlace : tournamentWinner)!;
+            return (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {onSelectOnMap && (
                 <button
                   type="button"
                   onClick={() => {
-                    onSelectOnMap(selectedPlace.id);
+                    onSelectOnMap(actionPlace.id);
                     onClose();
                   }}
                   className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
@@ -379,7 +626,7 @@ export function RandomPickerModal({
                 <button
                   type="button"
                   onClick={() => {
-                    onSelectInList(selectedPlace.id);
+                    onSelectInList(actionPlace.id);
                     onClose();
                   }}
                   className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
@@ -389,12 +636,21 @@ export function RandomPickerModal({
                 </button>
               )}
 
-              {selectedPlace.googleMapsUrl ? (
+              <button
+                type="button"
+                onClick={() => setShowCalendarModal(true)}
+                className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+              >
+                <span className="material-symbols-outlined text-sm text-indigo-600 leading-none">calendar_add_on</span>
+                <span className="truncate">{t("calendar.short_btn")}</span>
+              </button>
+
+              {actionPlace.googleMapsUrl ? (
                 <a
-                  href={selectedPlace.googleMapsUrl}
+                  href={actionPlace.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="col-span-2 sm:col-span-1 py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span className="material-symbols-outlined text-sm text-emerald-600 leading-none">open_in_new</span>
                   <span className="truncate">Maps</span>
@@ -403,13 +659,14 @@ export function RandomPickerModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="col-span-2 sm:col-span-1 py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-2.5 px-2.5 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span>{t("common.close")}</span>
                 </button>
               )}
             </div>
-          )}
+            );
+          })()}
 
           {canSendToPoll && onSendToPoll && pollCandidateIds.length >= 2 && (
             <button
@@ -490,6 +747,24 @@ export function RandomPickerModal({
         </div>
         </div>
       </div>
+      {showCalendarModal && (mode === "roulette" ? selectedPlace : tournamentWinner) && (() => {
+        const calendarTarget = (mode === "roulette" ? selectedPlace : tournamentWinner)!;
+        return (
+          <AddToCalendarModal
+            isOpen={showCalendarModal}
+            onClose={() => setShowCalendarModal(false)}
+            place={{
+              name: calendarTarget.name,
+              city: calendarTarget.city,
+              address: calendarTarget.address,
+              googleMapsUrl: calendarTarget.googleMapsUrl,
+              latitude: calendarTarget.latitude,
+              longitude: calendarTarget.longitude,
+              notes: calendarTarget.notes,
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

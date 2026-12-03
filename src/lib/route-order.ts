@@ -101,3 +101,36 @@ export function optimizeStopsByProximity<T extends RoutableStop>(items: T[]): T[
   }
   return result;
 }
+
+/**
+ * Construye un enlace oficial de Google Maps con ruta multi-parada (`origin`, `destination` y hasta 9 `waypoints`).
+ * Devuelve `null` si hay menos de 2 paradas con coordenadas válidas.
+ */
+export function buildGoogleMapsRouteUrl(
+  items: ReadonlyArray<Pick<RoutableStop, "latitude" | "longitude">>
+): string | null {
+  const mappable = items.filter(
+    (item) =>
+      typeof item.latitude === "number" &&
+      typeof item.longitude === "number" &&
+      Number.isFinite(item.latitude) &&
+      Number.isFinite(item.longitude)
+  );
+  if (mappable.length < 2) return null;
+
+  const limited = mappable.slice(0, 11);
+  const first = limited[0];
+  const last = limited[limited.length - 1];
+  const waypoints = limited
+    .slice(1, -1)
+    .map((p) => `${p.latitude},${p.longitude}`)
+    .join("|");
+
+  const params = new URLSearchParams({
+    api: "1",
+    origin: `${first.latitude},${first.longitude}`,
+    destination: `${last.latitude},${last.longitude}`,
+  });
+  if (waypoints) params.set("waypoints", waypoints);
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}

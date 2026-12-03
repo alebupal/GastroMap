@@ -39,10 +39,14 @@ import { KNOWN_OCCASIONS } from "@/data/occasions";
 import {
   resolveGoogleMapsDetails,
   parseGoogleMapsUrl,
+  parseAppleMapsUrl,
+  parseRawCoordinates,
+  isAppleMapsUrl,
   suggestOccasionsFromMetadata,
   looksLikeStreetAddress,
   buildCanonicalGoogleMapsUrl,
   isValidGoogleMapsUrl,
+  extractFirstUrl,
 } from "@/lib/maps";
 import { resolvePlacesLookup } from "@/lib/places-api";
 import { getSetting } from "@/lib/actions/settings";
@@ -150,8 +154,38 @@ export interface CreatePlaceResult {
 }
 
 export async function parseUrlAction(rawUrl: string, targetSpace?: string | null) {
-  const resolvedDetails = await resolveGoogleMapsDetails(rawUrl);
-  const parsed = parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
+  const cleanTrimmed = (rawUrl || "").trim();
+  const hasHttpUrl = /https?:\/\//i.test(cleanTrimmed);
+  const rawCoords = !hasHttpUrl ? parseRawCoordinates(cleanTrimmed) : null;
+  const isAppleLink = isAppleMapsUrl(rawUrl);
+
+  const resolvedDetails = rawCoords
+    ? { resolvedUrl: "" }
+    : await resolveGoogleMapsDetails(rawUrl);
+
+  const parsed = rawCoords
+    ? {
+        originalUrl: "",
+        latitude: rawCoords.latitude,
+        longitude: rawCoords.longitude,
+      }
+    : isAppleLink
+      ? (() => {
+          const origApple = parseAppleMapsUrl(extractFirstUrl(rawUrl));
+          const resolvedApple = parseAppleMapsUrl(resolvedDetails.resolvedUrl);
+          const resolvedGoogle = parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
+          return {
+            originalUrl: origApple.originalUrl,
+            name: resolvedApple.name || resolvedGoogle.name || origApple.name,
+            address: resolvedApple.address || origApple.address,
+            latitude:
+              resolvedApple.latitude ?? resolvedGoogle.latitude ?? origApple.latitude,
+            longitude:
+              resolvedApple.longitude ?? resolvedGoogle.longitude ?? origApple.longitude,
+          };
+        })()
+      : parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
+
   const groupId =
     targetSpace && targetSpace !== "personal"
       ? targetSpace.replace(/^group:/, "")
@@ -160,7 +194,7 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
   let latitude = parsed.latitude ?? resolvedDetails.htmlLat;
   let longitude = parsed.longitude ?? resolvedDetails.htmlLng;
   let name = parsed.name || resolvedDetails.ogName;
-  let address = resolvedDetails.ogAddress;
+  let address = parsed.address || resolvedDetails.ogAddress;
   if (name && looksLikeStreetAddress(name)) {
     if (!address) address = name;
     name = undefined;

@@ -48,7 +48,10 @@ export interface GroupPollSummary {
   options: GroupPollOptionDetail[];
 }
 
-export async function getGroupPollsAction(explicitGroupId?: string | null): Promise<{
+export async function getGroupPollsAction(
+  explicitGroupId?: string | null,
+  focusPollId?: string | null
+): Promise<{
   polls: GroupPollSummary[];
   activeGroupId: string | null;
   activeGroupName: string | null;
@@ -85,6 +88,28 @@ export async function getGroupPollsAction(explicitGroupId?: string | null): Prom
       activeGroupName = workspace.group?.name || null;
     } else if (workspace.mode === "all" && workspace.myGroups.length > 0) {
       targetGroupIds = workspace.myGroups.map((g) => g.id);
+    }
+  }
+
+  if (focusPollId) {
+    const [focusPoll] = await db
+      .select({ groupId: groupPolls.groupId })
+      .from(groupPolls)
+      .where(eq(groupPolls.id, focusPollId))
+      .limit(1);
+
+    if (focusPoll && !targetGroupIds.includes(focusPoll.groupId)) {
+      const isMemberInWorkspace = (workspace?.myGroups || []).some(
+        (g) => g.id === focusPoll.groupId
+      );
+      let hasAccess = isMemberInWorkspace || currentUser.role === "admin";
+      if (!hasAccess) {
+        const membership = await getGroupMembership(currentUser.id, focusPoll.groupId);
+        hasAccess = membership.isMember;
+      }
+      if (hasAccess) {
+        targetGroupIds = [...targetGroupIds, focusPoll.groupId];
+      }
     }
   }
 

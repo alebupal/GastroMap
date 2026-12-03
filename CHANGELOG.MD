@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added **«New to everyone in group»** filter (`?untriedGroup=1`) in *Filters* and toggles in *🎲 Random Pick* to avoid low-rated venues (`< 5`) or limit picks to top-rated / favorites (`★ 8+`).
 - **Streamlined Place Cards (Removed Phone & Website)**:
   - Removed `phone` and `website` fields across database schema, link parsers, import/export, and forms to keep venue cards focused on location, maps, plans, and reviews.
+- **1v1 Tournament, Passport & Leaderboard, `.ics` Calendar, Apple Maps & List Route Buttons**:
+  - New **«🥊 1v1 Bracket»** mode inside *🎲 Random Pick* (`RandomPickerModal`) to decide via quick head-to-head rounds across up to 8 filtered candidates.
+  - **«📅 Add to calendar (.ics)»** modal in each card's share menu, *Random Pick* winner, and group poll options (`AddToCalendarModal` + `calendar.ts`), generating RFC 5545 `.ics` events for Apple Calendar, Google Calendar, and Outlook.
+  - Prominent **WhatsApp** call-to-action right after launching a group poll, plus cross-space resolution when opening `/?poll=<id>` deep-links from any workspace.
+  - New **«🧭 Passport»** tab inside *Personal Stats* (`StatsModal` + `stats.ts`) displaying conquered countries/cities and a **Group Leaderboard** (top discoverer, top explorer, toughest critic, group consensus, and member table).
+  - Autocomplete and bulk link importer now also accept **Apple Maps (`maps.apple.com`)** URLs and **pasted coordinates (`40.4168, -3.7038`)**, resolving and converting them into canonical Google Maps links.
+  - Added **«🗺️ Open route in Maps»** and dynamic per-day route chips inside *My lists & guides* (`ListsModal` + `buildGoogleMapsRouteUrl`).
 
 ## [0.3.1] - 2026-12-03
 

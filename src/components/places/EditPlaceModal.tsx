@@ -11,7 +11,12 @@ import { TagInput } from "./TagInput";
 import { OccasionPicker } from "./OccasionPicker";
 import { LocationPicker } from "./LocationPicker";
 import { formatCityCountry } from "@/lib/location";
-import { isValidGoogleMapsUrl, extractFirstUrl } from "@/lib/maps";
+import {
+  isSupportedMapInput,
+  isAppleMapsUrl,
+  parseRawCoordinates,
+  extractFirstUrl,
+} from "@/lib/maps";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
 const PRICE_OPTIONS = [
@@ -66,7 +71,7 @@ export function EditPlaceModal({
   const [error, setError] = useState<string | null>(null);
   const [allowNonMapsUrl, setAllowNonMapsUrl] = useState(false);
 
-  const isNonMapsUrl = Boolean(googleMapsUrl.trim()) && !isValidGoogleMapsUrl(googleMapsUrl);
+  const isNonMapsUrl = Boolean(googleMapsUrl.trim()) && !isSupportedMapInput(googleMapsUrl);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
 
   // Asegurar que las ocasiones de la ficha se muestren aunque la lista externa viniera parcial
@@ -101,9 +106,11 @@ export function EditPlaceModal({
   async function handleAutoResolve(rawUrl?: string) {
     const rawTarget = (rawUrl ?? googleMapsUrl).trim();
     if (!rawTarget) return;
-    const target = extractFirstUrl(rawTarget);
+    const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
+    const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
     const hasSearchQueryParam = /[?&]q=([^&]+)/i.test(target);
     if (
+      !rawCoords &&
       /^https?:\/\/(www\.)?google\.[a-z.]+\/(search|url)\b/i.test(target) &&
       !/\/maps\b/i.test(target) &&
       !hasSearchQueryParam
@@ -111,7 +118,10 @@ export function EditPlaceModal({
       toast(t("form.google_search_url_warning"), { kind: "info" });
       return;
     }
-    const wasIndirectShare = /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
+    const wasIndirectShare =
+      Boolean(rawCoords) ||
+      isAppleMapsUrl(target) ||
+      /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
     setResolving(true);
     setError(null);
     try {
@@ -280,7 +290,8 @@ export function EditPlaceModal({
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
-                type="url"
+                type="text"
+                inputMode="url"
                 value={googleMapsUrl}
                 onChange={(e) => {
                   setGoogleMapsUrl(e.target.value);
@@ -288,6 +299,15 @@ export function EditPlaceModal({
                 }}
                 onPaste={(e) => {
                   const pasted = e.clipboardData.getData("text").trim();
+                  const rawCoords = !/https?:\/\//i.test(pasted) ? parseRawCoordinates(pasted) : null;
+                  if (rawCoords) {
+                    e.preventDefault();
+                    const coordText = `${rawCoords.latitude}, ${rawCoords.longitude}`;
+                    setGoogleMapsUrl(coordText);
+                    setAllowNonMapsUrl(false);
+                    setTimeout(() => handleAutoResolve(coordText), 0);
+                    return;
+                  }
                   const cleanUrl = extractFirstUrl(pasted);
                   if (/^https?:\/\//i.test(cleanUrl) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(cleanUrl)) {
                     e.preventDefault();

@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { KNOWN_OCCASIONS } from "@/data/occasions";
 import { parseCityCountry, formatCityCountry } from "@/lib/location";
-import { isValidGoogleMapsUrl } from "@/lib/maps";
+import { isValidGoogleMapsUrl, isAppleMapsUrl, parseRawCoordinates } from "@/lib/maps";
 import { parseUrlAction } from "@/lib/actions/places";
 import { normalizeMapsUrlKey, normalizePlaceName } from "@/lib/place-identity";
 import { buildScopeKey, getActiveWorkspace, getGroupMembership } from "@/lib/workspace";
@@ -272,13 +272,21 @@ export async function resolveBulkMapLinksAction(
   }
 
   const rawMatches = rawText.match(/https?:\/\/[^\s<>"]+/gi) || [];
-  const cleanedUrls = Array.from(
-    new Set(
-      rawMatches
-        .map((u) => u.replace(/[),.;]+$/, "").trim())
-        .filter((u) => isValidGoogleMapsUrl(u))
-    )
-  ).slice(0, 20);
+  const validUrls = rawMatches
+    .map((u) => u.replace(/[),.;]+$/, "").trim())
+    .filter((u) => isValidGoogleMapsUrl(u) || isAppleMapsUrl(u));
+
+  const rawCoordEntries = rawText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !/https?:\/\//i.test(line))
+    .map((line) => {
+      const coords = parseRawCoordinates(line);
+      return coords ? `${coords.latitude},${coords.longitude}` : null;
+    })
+    .filter((entry): entry is string => Boolean(entry));
+
+  const cleanedUrls = Array.from(new Set([...validUrls, ...rawCoordEntries])).slice(0, 20);
 
   if (cleanedUrls.length === 0) {
     return { items: [], failedCount: 0, totalLinks: 0 };

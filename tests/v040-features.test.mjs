@@ -172,3 +172,94 @@ test("v0.4.0 resolveBulkMapLinksAction enforces auth guard in export-import.ts",
   assert.match(ei, /export async function resolveBulkMapLinksAction/);
   assert.match(ei, /getCurrentUser\(/);
 });
+
+test("v0.4.0 generatePlaceIcsEvent builds valid RFC 5545 VCALENDAR with escaping", async () => {
+  const { generatePlaceIcsEvent } = await import("../src/lib/calendar.ts");
+  const ics = generatePlaceIcsEvent({
+    title: "Cena; Casa Paco, Tapas",
+    startDate: new Date("2026-12-10T20:00:00.000Z"),
+    durationMinutes: 90,
+    location: "Casa Paco, Calle Real, Granada",
+    description: "Pedir croquetas\nMesa en terraza",
+    url: "https://www.google.com/maps/search/?api=1&query=37.176,-3.597",
+    uid: "test-uid@gastromap.app",
+  });
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /BEGIN:VEVENT\r\n/);
+  assert.match(ics, /UID:test-uid@gastromap\.app/);
+  assert.match(ics, /DTSTART:20261210T200000Z/);
+  assert.match(ics, /DTEND:20261210T213000Z/);
+  assert.match(ics, /SUMMARY:Cena\\; Casa Paco\\, Tapas/);
+  assert.match(ics, /LOCATION:Casa Paco\\, Calle Real\\, Granada/);
+  assert.match(ics, /DESCRIPTION:Pedir croquetas\\nMesa en terraza/);
+  assert.match(ics, /END:VEVENT\r\nEND:VCALENDAR/);
+});
+
+test("v0.4.0 Apple Maps & raw coordinates resolve cleanly to canonical Google Maps links", async () => {
+  const {
+    parseRawCoordinates,
+    isAppleMapsUrl,
+    parseAppleMapsUrl,
+    isSupportedMapInput,
+    buildCanonicalGoogleMapsUrl,
+  } = await import("../src/lib/maps.ts");
+
+  assert.deepEqual(parseRawCoordinates("40.4168, -3.7038"), {
+    latitude: 40.4168,
+    longitude: -3.7038,
+  });
+  assert.equal(parseRawCoordinates("https://maps.google.com/?q=40.4,-3.7"), null);
+  assert.equal(parseRawCoordinates("95.00, 10.00"), null);
+
+  const appleUrl =
+    "https://maps.apple.com/?ll=40.4168,-3.7038&q=Casa+Lucio&address=C.+de+la+Cava+Baja,+Madrid";
+  assert.equal(isAppleMapsUrl(appleUrl), true);
+  assert.equal(isSupportedMapInput(appleUrl), true);
+  assert.equal(isSupportedMapInput("40.4168, -3.7038"), true);
+
+  const parsedApple = parseAppleMapsUrl(appleUrl);
+  assert.equal(parsedApple.name, "Casa Lucio");
+  assert.equal(parsedApple.latitude, 40.4168);
+  assert.equal(parsedApple.longitude, -3.7038);
+
+  const canonicalFromApple = buildCanonicalGoogleMapsUrl({
+    resolvedUrl: appleUrl,
+    name: parsedApple.name,
+    address: parsedApple.address,
+    latitude: parsedApple.latitude,
+    longitude: parsedApple.longitude,
+  });
+  assert.ok(canonicalFromApple);
+  assert.match(canonicalFromApple, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
+  assert.match(decodeURIComponent(canonicalFromApple), /Casa Lucio/);
+});
+
+test("v0.4.0 buildGoogleMapsRouteUrl builds multi-stop directions URL or null", async () => {
+  const { buildGoogleMapsRouteUrl } = await import("../src/lib/route-order.ts");
+
+  assert.equal(buildGoogleMapsRouteUrl([{ latitude: 37.176, longitude: -3.598 }]), null);
+
+  const route = buildGoogleMapsRouteUrl([
+    { latitude: 37.176, longitude: -3.598 },
+    { latitude: null, longitude: null },
+    { latitude: 37.181, longitude: -3.601 },
+    { latitude: 37.189, longitude: -3.605 },
+  ]);
+  assert.ok(route);
+  assert.match(route, /^https:\/\/www\.google\.com\/maps\/dir\/\?/);
+  const parsed = new URL(route);
+  assert.equal(parsed.searchParams.get("origin"), "37.176,-3.598");
+  assert.equal(parsed.searchParams.get("waypoints"), "37.181,-3.601");
+  assert.equal(parsed.searchParams.get("destination"), "37.189,-3.605");
+});
+
+test("v0.4.0 polls focusPollId cross-space support and stats passport/leaderboard exist", () => {
+  const pollsSrc = readSrc("src/lib/actions/polls.ts");
+  assert.match(pollsSrc, /focusPollId\?: string \| null/);
+  assert.match(pollsSrc, /isMemberInWorkspace/);
+
+  const statsSrc = readSrc("src/lib/actions/stats.ts");
+  assert.match(statsSrc, /passport:/);
+  assert.match(statsSrc, /groupLeaderboard:/);
+  assert.match(statsSrc, /highestConsensusPlace/);
+});

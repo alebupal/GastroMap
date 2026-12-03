@@ -8,6 +8,7 @@ import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { copyText } from "@/lib/clipboard";
 import { getMapsHref } from "@/lib/maps";
 import { normalizeSearchText } from "@/lib/search";
+import { AddToCalendarModal, type CalendarPlaceTarget } from "@/components/places/AddToCalendarModal";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import {
   closeGroupPollAction,
@@ -50,6 +51,11 @@ export function GroupPollsModal({
   const [votingOptionId, setVotingOptionId] = useState<string | null>(null);
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
   const [tiebreakWinnerByPoll, setTiebreakWinnerByPoll] = useState<Record<string, string>>({});
+  const [justCreatedPollId, setJustCreatedPollId] = useState<string | null>(null);
+  const [calendarTarget, setCalendarTarget] = useState<{
+    place: CalendarPlaceTarget;
+    title: string;
+  } | null>(null);
 
   // Estado formulario crear votación
   const [title, setTitle] = useState("");
@@ -84,7 +90,7 @@ export function GroupPollsModal({
   const loadPolls = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await getGroupPollsAction();
+      const res = await getGroupPollsAction(null, initialPollId);
       if (res.error) {
         if (!silent) toast(res.error, { kind: "error" });
       } else {
@@ -161,6 +167,7 @@ export function GroupPollsModal({
     setSelectedIds([]);
     setSearchQuery("");
     setActivePollId(res.pollId || null);
+    setJustCreatedPollId(res.pollId || null);
     setActiveTab("list");
     await loadPolls(false);
   }
@@ -509,6 +516,47 @@ export function GroupPollsModal({
                       </div>
                     </div>
 
+                    {justCreatedPollId === poll.id && (
+                      <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                            {t("polls.just_created_share_hint")}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => setJustCreatedPollId(null)}
+                            className="text-emerald-700 dark:text-emerald-300 text-xs font-bold cursor-pointer"
+                            aria-label={t("common.close")}
+                          >
+                            ✕
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={`https://wa.me/?text=${encodeURIComponent(buildPollShareText(poll).text)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold"
+                          >
+                            <span>💬</span>
+                            <span>{t("polls.share_whatsapp_cta")}</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const { pollUrl } = buildPollShareText(poll);
+                              const ok = await copyText(pollUrl);
+                              if (ok) toast(t("polls.link_copied"), { kind: "success" });
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200 cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-xs leading-none">link</span>
+                            <span>{t("polls.copy_link")}</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Opciones */}
                     <div className="space-y-2">
                       {poll.options.map((opt) => {
@@ -593,6 +641,28 @@ export function GroupPollsModal({
                                   Maps ↗
                                 </a>
                               )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCalendarTarget({
+                                    place: {
+                                      name: opt.placeName,
+                                      city: opt.placeCity,
+                                      address: opt.placeAddress,
+                                      googleMapsUrl: opt.placeGoogleMapsUrl,
+                                      latitude: opt.placeLatitude,
+                                      longitude: opt.placeLongitude,
+                                    },
+                                    title: `🍽️ ${opt.placeName} (${poll.title})`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-[12px] leading-none">
+                                  calendar_add_on
+                                </span>
+                                <span>{t("calendar.short_btn")}</span>
+                              </button>
                             </div>
                           </div>
                         );
@@ -696,6 +766,14 @@ export function GroupPollsModal({
           )}
         </div>
       </div>
+      {calendarTarget && (
+        <AddToCalendarModal
+          isOpen={Boolean(calendarTarget)}
+          onClose={() => setCalendarTarget(null)}
+          place={calendarTarget.place}
+          defaultTitle={calendarTarget.title}
+        />
+      )}
     </div>
   );
 

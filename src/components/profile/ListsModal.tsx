@@ -23,7 +23,7 @@ import {
   type ListFilterCriteria,
 } from "@/lib/list-filters";
 import { resolveFilterCity, parseCityCountry } from "@/lib/location";
-import { optimizeStopsByProximity } from "@/lib/route-order";
+import { optimizeStopsByProximity, buildGoogleMapsRouteUrl } from "@/lib/route-order";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
@@ -765,6 +765,54 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                     {/* Paradas y herramientas avanzadas desplegadas */}
                     {isExpanded && (
                       <div className="pt-2 space-y-2.5">
+                        {(() => {
+                          const fullRouteUrl = buildGoogleMapsRouteUrl(items);
+                          if (!fullRouteUrl) return null;
+                          const daySegments: Array<{ dayLabel: string; url: string }> = [];
+                          const seenDays = new Set<string>();
+                          for (const it of items) {
+                            const lbl = (it.dayLabel || "").trim();
+                            if (!lbl || seenDays.has(lbl)) continue;
+                            seenDays.add(lbl);
+                            const dayItems = items.filter(
+                              (entry) => (entry.dayLabel || "").trim() === lbl
+                            );
+                            const dayUrl = buildGoogleMapsRouteUrl(dayItems);
+                            if (dayUrl) {
+                              daySegments.push({ dayLabel: lbl, url: dayUrl });
+                            }
+                          }
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <a
+                                href={fullRouteUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/60 hover:bg-orange-100"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  directions
+                                </span>
+                                <span>{t("lists.open_maps_route")}</span>
+                              </a>
+                              {daySegments.map((seg) => (
+                                <a
+                                  key={seg.dayLabel}
+                                  href={seg.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={t("lists.open_day_route_tooltip", {
+                                    day: seg.dayLabel,
+                                  })}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 hover:bg-indigo-100"
+                                >
+                                  <span>🗺️</span>
+                                  <span>{seg.dayLabel}</span>
+                                </a>
+                              ))}
+                            </div>
+                          );
+                        })()}
                         {l.canManage && (
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap">

@@ -19,7 +19,12 @@ import type { Occasion } from "@/db/schema";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { formatCityCountry } from "@/lib/location";
-import { isValidGoogleMapsUrl, extractFirstUrl } from "@/lib/maps";
+import {
+  isSupportedMapInput,
+  isAppleMapsUrl,
+  parseRawCoordinates,
+  extractFirstUrl,
+} from "@/lib/maps";
 
 const PRICE_OPTIONS = [
   { id: "???", hint: "Sin estimación" },
@@ -79,7 +84,7 @@ export function NewPlaceForm({
   const [googlePlaceId, setGooglePlaceId] = useState("");
   const autoResolvedInitialRef = useRef(false);
 
-  const isNonMapsUrl = Boolean(url.trim()) && !isValidGoogleMapsUrl(url);
+  const isNonMapsUrl = Boolean(url.trim()) && !isSupportedMapInput(url);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
   const activeGroupInfo = availableGroups.find((g) => g.id === targetSpace);
 
@@ -184,9 +189,11 @@ export function NewPlaceForm({
   async function handleAutoResolve(rawUrl?: string) {
     const rawTarget = (rawUrl ?? url).trim();
     if (!rawTarget) return;
-    const target = extractFirstUrl(rawTarget);
+    const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
+    const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
     const hasSearchQueryParam = /[?&]q=([^&]+)/i.test(target);
     if (
+      !rawCoords &&
       /^https?:\/\/(www\.)?google\.[a-z.]+\/(search|url)\b/i.test(target) &&
       !/\/maps\b/i.test(target) &&
       !hasSearchQueryParam
@@ -194,7 +201,10 @@ export function NewPlaceForm({
       toast(t("form.google_search_url_warning"), { kind: "info" });
       return;
     }
-    const wasIndirectShare = /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
+    const wasIndirectShare =
+      Boolean(rawCoords) ||
+      isAppleMapsUrl(target) ||
+      /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
     setResolving(true);
     setError(null);
     try {
@@ -263,7 +273,7 @@ export function NewPlaceForm({
     if (autoResolvedInitialRef.current) return;
     if (!initialUrl || initialLat) return;
     const clean = extractFirstUrl(initialUrl);
-    if (/^https?:\/\//i.test(clean) && isValidGoogleMapsUrl(clean)) {
+    if (/^https?:\/\//i.test(clean) && isSupportedMapInput(clean)) {
       autoResolvedInitialRef.current = true;
       setUrl(clean);
       void handleAutoResolve(clean);
@@ -390,7 +400,8 @@ export function NewPlaceForm({
               link
             </span>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               name="googleMapsUrl"
               value={url}
               onChange={(e) => {
@@ -399,6 +410,15 @@ export function NewPlaceForm({
               }}
               onPaste={(e) => {
                 const pasted = e.clipboardData.getData("text").trim();
+                const rawCoords = !/https?:\/\//i.test(pasted) ? parseRawCoordinates(pasted) : null;
+                if (rawCoords) {
+                  e.preventDefault();
+                  const coordText = `${rawCoords.latitude}, ${rawCoords.longitude}`;
+                  setUrl(coordText);
+                  setAllowNonMapsUrl(false);
+                  setTimeout(() => handleAutoResolve(coordText), 0);
+                  return;
+                }
                 const cleanUrl = extractFirstUrl(pasted);
                 if (/^https?:\/\//i.test(cleanUrl) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(cleanUrl)) {
                   e.preventDefault();

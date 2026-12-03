@@ -18,6 +18,7 @@ import { useT } from "@/lib/i18n/client";
 import { copyText } from "@/lib/clipboard";
 import { generatePlacesPdf } from "@/lib/pdf";
 import { InviteQrModal } from "@/components/ui/InviteQrModal";
+import { buildGoogleMapsRouteUrl } from "@/lib/route-order";
 
 const PRICE_RANGE_LABELS: Record<string, string> = {
   "€": "< 20 €",
@@ -38,25 +39,6 @@ interface PublicGuideViewProps {
   guide: PublicGuideData;
   canEdit?: boolean;
   availableSpaces?: GuideTargetSpaceOption[];
-}
-
-function buildGoogleRouteUrl(items: PublicGuideData["items"]): string | null {
-  const mappable = items.filter((item) => item.latitude != null && item.longitude != null);
-  if (mappable.length < 2) return null;
-  const limited = mappable.slice(0, 11);
-  const first = limited[0];
-  const last = limited[limited.length - 1];
-  const waypoints = limited
-    .slice(1, -1)
-    .map((p) => `${p.latitude},${p.longitude}`)
-    .join("|");
-  const params = new URLSearchParams({
-    api: "1",
-    origin: `${first.latitude},${first.longitude}`,
-    destination: `${last.latitude},${last.longitude}`,
-  });
-  if (waypoints) params.set("waypoints", waypoints);
-  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
 
 export function PublicGuideView({
@@ -170,7 +152,7 @@ export function PublicGuideView({
   );
 
   // Construye URL de ruta en Google Maps cuando hay al menos 2 paradas con coordenadas
-  const googleRouteUrl = useMemo(() => buildGoogleRouteUrl(visibleItems), [visibleItems]);
+  const googleRouteUrl = useMemo(() => buildGoogleMapsRouteUrl(visibleItems), [visibleItems]);
 
   const dayGroups = useMemo(() => {
     const groups = new Map<string, Array<{ item: PublicGuideData["items"][number]; globalIdx: number }>>();
@@ -708,7 +690,7 @@ export function PublicGuideView({
                   return (
                     <div className="space-y-6">
                       {visibleDayGroups.map(({ dayKey, entries }) => {
-                        const dayRouteUrl = buildGoogleRouteUrl(entries.map((e) => e.item));
+                        const dayRouteUrl = buildGoogleMapsRouteUrl(entries.map((e) => e.item));
                         return (
                           <section key={dayKey || "__unassigned__"} className="space-y-3">
                             <div className="flex items-center justify-between gap-2 px-1">

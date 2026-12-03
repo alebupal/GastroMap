@@ -36,6 +36,9 @@ const AddToListModal = dynamic(() =>
 const CopyPlaceModal = dynamic(() =>
   import("./CopyPlaceModal").then((m) => m.CopyPlaceModal)
 );
+const AddToCalendarModal = dynamic(() =>
+  import("./AddToCalendarModal").then((m) => m.AddToCalendarModal)
+);
 import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 
 const PRICE_RANGE_LABELS: Record<string, string> = {
@@ -106,6 +109,7 @@ function PlaceCardComponent({
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddToListModal, setShowAddToListModal] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
+  const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [copiedPlace, setCopiedPlace] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
@@ -909,6 +913,17 @@ function PlaceCardComponent({
                       <span>{t("cards.apple_maps")}</span>
                     </a>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      setShowCalendarModal(true);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none text-indigo-600">calendar_add_on</span>
+                    <span>{t("calendar.add_btn")}</span>
+                  </button>
                   {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
                     <button
                       type="button"
@@ -986,6 +1001,22 @@ function PlaceCardComponent({
           availableSpaces={availableSpaces}
           isOpen={showCopyModal}
           onClose={() => setShowCopyModal(false)}
+        />
+      )}
+
+      {showCalendarModal && (
+        <AddToCalendarModal
+          isOpen={showCalendarModal}
+          onClose={() => setShowCalendarModal(false)}
+          place={{
+            name: place.name,
+            city: place.city,
+            address: place.address,
+            googleMapsUrl: place.googleMapsUrl,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            notes: place.notes,
+          }}
         />
       )}
 

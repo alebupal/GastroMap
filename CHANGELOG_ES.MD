@@ -33,6 +33,13 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - Nuevo filtro **«Nuevo para todo el grupo (nadie ha ido)»** (`?untriedGroup=1`) en *Filtros* y opciones en *🎲 Al azar* para evitar sitios puntuados con nota baja (`< 5`) o elegir solo bien valorados / favoritos (`★ 8+`).
 - **Simplificación de fichas (eliminación de teléfono y web)**:
   - Retirados por completo los campos `phone` y `website` de base de datos, autocompletado, importación/exportación y formularios para mantener fichas más limpias centradas en ubicación, mapas, planes y valoraciones.
+- **Torneo 1 vs 1, Pasaporte + Ranking, Calendario `.ics`, Apple Maps y Rutas desde Listas**:
+  - Nuevo modo **«🥊 Torneo 1 vs 1»** dentro de *🎲 Al azar* (`RandomPickerModal`) para decidir por eliminatorias rápidas entre hasta 8 candidatos filtrados.
+  - Botón **«📅 Añadir al calendario (.ics)»** en el menú compartir de cada ficha, en el ganador de *🎲 Al azar* y en opciones de votación (`AddToCalendarModal` + `calendar.ts`), generando eventos estándar compatibles con Apple Calendar, Google Calendar y Outlook.
+  - Enlace rápido de **WhatsApp** destacado justo tras crear una votación y soporte cross-espacio al abrir enlaces directos `/?poll=<id>` aunque estés en otro espacio.
+  - Nueva pestaña **«🧭 Pasaporte»** en *Mis estadísticas* (`StatsModal` + `stats.ts`) con países y ciudades conquistadas (`probados / guardados`) y **Ranking amistoso del grupo** (mayor descubridor, más explorador, crítico más exigente, consenso del grupo y tabla comparativa).
+  - Autocompletado e importación masiva compatibles ahora también con enlaces de **Apple Maps (`maps.apple.com`)** y **coordenadas pegadas (`40.4168, -3.7038`)**, convirtiéndolos automáticamente a enlace oficial de Google Maps.
+  - Nuevos botones **«🗺️ Abrir ruta en Maps»** y chips por jornada dentro de *Mis listas y guías* (`ListsModal` + `buildGoogleMapsRouteUrl`).
 
 ## [0.3.1] - 2026-12-03
 
