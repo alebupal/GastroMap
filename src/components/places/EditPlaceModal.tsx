@@ -11,7 +11,7 @@ import { TagInput } from "./TagInput";
 import { OccasionPicker } from "./OccasionPicker";
 import { LocationPicker } from "./LocationPicker";
 import { formatCityCountry } from "@/lib/location";
-import { isValidGoogleMapsUrl } from "@/lib/maps";
+import { isValidGoogleMapsUrl, extractFirstUrl } from "@/lib/maps";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
 const PRICE_OPTIONS = [
@@ -99,28 +99,35 @@ export function EditPlaceModal({
   }
 
   async function handleAutoResolve(rawUrl?: string) {
-    const target = (rawUrl ?? googleMapsUrl).trim();
-    if (!target) return;
+    const rawTarget = (rawUrl ?? googleMapsUrl).trim();
+    if (!rawTarget) return;
+    const target = extractFirstUrl(rawTarget);
+    const hasSearchQueryParam = /[?&]q=([^&]+)/i.test(target);
     if (
       /^https?:\/\/(www\.)?google\.[a-z.]+\/(search|url)\b/i.test(target) &&
-      !/\/maps\b/i.test(target)
+      !/\/maps\b/i.test(target) &&
+      !hasSearchQueryParam
     ) {
       toast(t("form.google_search_url_warning"), { kind: "info" });
       return;
     }
+    const wasIndirectShare = /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
     setResolving(true);
     setError(null);
     try {
       const parsed = await parseUrlAction(target);
+      const nextUrl = parsed.canonicalMapsUrl || parsed.resolvedUrl;
       if (!parsed.latitude && !parsed.name) {
         toast(t("form.import_nothing"), { kind: "info" });
+      } else if (wasIndirectShare && parsed.canonicalMapsUrl) {
+        toast(t("form.share_google_converted_toast"), { kind: "success" });
       } else {
         toast(t("form.import_ok"), { kind: "success" });
       }
       if (parsed.name && !name.trim()) setName(parsed.name);
       if (parsed.latitude) setLat(String(parsed.latitude));
       if (parsed.longitude) setLng(String(parsed.longitude));
-      if (parsed.resolvedUrl) setGoogleMapsUrl(parsed.resolvedUrl);
+      if (nextUrl) setGoogleMapsUrl(nextUrl);
       if (parsed.priceRange && priceRange === "???") setPriceRange(parsed.priceRange);
       if (parsed.description && !notes.trim()) setNotes(parsed.description);
       if (
@@ -281,14 +288,15 @@ export function EditPlaceModal({
                 }}
                 onPaste={(e) => {
                   const pasted = e.clipboardData.getData("text").trim();
-                  if (/https?:\/\//i.test(pasted) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(pasted)) {
+                  const cleanUrl = extractFirstUrl(pasted);
+                  if (/^https?:\/\//i.test(cleanUrl) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(cleanUrl)) {
                     e.preventDefault();
-                    setGoogleMapsUrl(pasted);
+                    setGoogleMapsUrl(cleanUrl);
                     setAllowNonMapsUrl(false);
-                    setTimeout(() => handleAutoResolve(pasted), 0);
+                    setTimeout(() => handleAutoResolve(cleanUrl), 0);
                   }
                 }}
-                placeholder="https://maps.app.goo.gl/..."
+                placeholder={t("form.import_placeholder")}
                 className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
               />
               <button
