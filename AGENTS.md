@@ -16,6 +16,8 @@ cd GastroMap && <comando>
 ```
 
 ### Comandos Frecuentes
+- **Checklist completo pre-release (obligatorio antes de subir versión):** `npm run preflight`
+- **Auditoría estática de seguridad (CodeQL local):** `npm run security:check`
 - **Comprobación de tipos TypeScript:** `npx tsc -p tsconfig.json --noEmit`
 - **Tests unitarios:** `npm test`
 - **Verificar traducciones:** `npm run i18n:check`
@@ -23,6 +25,21 @@ cd GastroMap && <comando>
 - **Importar traducciones desde CSV:** `npm run i18n:import`
 - **Build de producción Next.js:** `npm run build`
 - **Desarrollo:** `npm run dev`
+
+---
+
+## 🛡️ Comprobaciones Locales Obligatorias Pre-Release (Seguridad / CodeQL)
+> ⚠️ **REGLA OBLIGATORIA:** Antes de fusionar en `main` o publicar cualquier tag/release (`vX.Y.Z`), ejecutar **siempre** en local:
+> ```bash
+> npm run preflight
+> ```
+> Este comando encadena en orden: `npm run i18n:check`, `npm run security:check`, `npx tsc -p tsconfig.json --noEmit`, `npm run lint -- --quiet` y `npm test`.
+> Si se han actualizado dependencias en `package.json` / `package-lock.json`, revisar también `npm audit --omit=dev`.
+
+Reglas estáticas verificadas por `npm run security:check` para prevenir alertas de **GitHub CodeQL** antes de publicar:
+- **Aleatoriedad segura (`CWE-338`):** Prohibido usar `Math.random()` en `src/`; usar `randomInt` / `randomHex` de `@/lib/random` (`globalThis.crypto.getRandomValues`, compatible con HTTP/HTTPS y Node.js).
+- **Inyección / XSS (`CWE-079`, `CWE-094`, `CWE-078`, `CWE-089`):** Prohibido `dangerouslySetInnerHTML`, `innerHTML`/`outerHTML`, `document.write()`, `eval()`, `new Function()`, `child_process`, `sql.raw()` y URLs `javascript:`.
+- **Criptografía y secretos (`CWE-327`, `CWE-295`, `CWE-798`):** Prohibido `md5`/`sha1` en `createHash`, `rejectUnauthorized: false` / `NODE_TLS_REJECT_UNAUTHORIZED` y claves privadas o tokens embebidos en el código.
 
 ---
 
