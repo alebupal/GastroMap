@@ -135,8 +135,8 @@ When launching on a clean database:
 - **Smart Pagination**: Place listings feature a configurable page size selector (10, 20, 50, or All) and page buttons for ultra-responsive navigation.
 
 ### 🎲 Decision Assistant & Random Pick
-- **🎲 Random Pick (Random Selector)**: Automatically picks a restaurant among currently filtered results when friends cannot agree, with options to view on the interactive map, open in Google Maps, or jump directly to its place card in the catalog list (`View in list`).
-- **Decision Wizard**: Step-by-step guidance defining budget, mood, country, city, distance radius, and visit state.
+- **🎲 Random Pick (Random Selector)**: Automatically picks a restaurant among currently filtered results when friends cannot agree (skipping closed places and venues rated below 5 by default, with an optional *Only top-rated / favorites ★ 8+* toggle), with options to view on the map, open in Google Maps, jump directly to its card (`View in list`), or send candidates to a group poll.
+- **Decision Wizard**: Step-by-step guidance defining budget, mood, country, city, distance radius, visit state, and a **«New to everyone in group»** filter (`?untriedGroup=1`).
 
 ### 💬 Collaborative Comments, Ratings & Detail Modals
 - **Unified Comments & Private Note**: The comments modal brings together community reviews and your private note (visible only to you) with animated tabs (`All`, `Private`, `Community`), inline editing of your private note, and a mobile-friendly collapsible composer. Administrators can edit or delete any comment for moderation or fixes (tracked in the audit log).
@@ -155,8 +155,8 @@ When launching on a clean database:
 
 ### 🔖 Shareable Lists & Collections (Personal Guides)
 - **Themed Organization, Bulk Table & Auto-Updating Lists**: From the user menu (*My lists & guides*) or via `⋮ > Save to list` on any place card, organize places into themed collections such as *“Tapas tour in Granada”*, *“Tenerife trip”*, or *“Special dinners”*. For trips or large collections, use the **«To list»** button in the explorer to add all filtered places at once (creating a public guide on the fly, optionally as **⚡ Auto-updating** so any future matching place is added automatically), or open **«Manage places (Table)»** and **«Edit filters»** inside any list to batch add/remove venues or tune dynamic rules.
-- **Manual Stop Ordering & Trip Day-by-Day Itinerary**: Expand any manual list in *My lists & guides* to reorder stops (`↑`/`↓`), remove places, or tap the calendar icon (`📅`) on any stop to assign a free-form **Trip day** (with autocomplete of days already used in that list) and a short stop note.
-- **Read-Only Public Link (`/guide/[slug]`)**: Toggle any list to **Public** to generate a shareable link (with one-tap copy, QR code, day-grouped PDF export, or WhatsApp share). When stops have days assigned, the guide offers a **Day-by-day itinerary / Full list** switcher plus **day filter pills** syncing the map and dedicated **«Day route»** links in Google Maps; logged-in visitors can also tap **«Save to my GastroMap»** to copy the guide into their Personal Map or a group while skipping duplicates. Switch the list back to **Private** at any time to immediately revoke public access.
+- **Manual Stop Ordering & Trip Day-by-Day Itinerary**: Expand any manual list in *My lists & guides* to reorder stops (`↑`/`↓`), **auto-sort stops by proximity (`Sort by proximity`)**, remove places, or tap the calendar icon (`📅`) on any stop to assign a free-form **Trip day** (with autocomplete of days already used in that list) and a short stop note.
+- **Read-Only Public Link (`/guide/[slug]`)**: Toggle any list to **Public** to generate a shareable link (with one-tap copy, QR code, day-grouped PDF export, or WhatsApp share). Includes a **local trip checklist** to tick off visited stops on your phone without an account, plus **Day-by-day itinerary / Full list** switcher, **day filter pills** syncing the map, and dedicated **«Day route»** links in Google Maps; logged-in visitors can also tap **«Save to my GastroMap»** to copy the guide into their Personal Map or a group while skipping duplicates. Switch the list back to **Private** at any time to immediately revoke public access.
 
 ---
 
@@ -207,6 +207,7 @@ In the **Import / Export** modal (`📦`):
 
 ### 📥 Import Formats
 - Import `.json`, `.geojson`, `.kml`, `.gpx`, and `.csv` files (including **Google Takeout / Google Maps** exports in Spanish or English, automatically stripping UTF-8 BOM and recognizing accented headers such as `Título`, `Nota`, `Comentario`, `URL`, and `Etiquetas`) with automatic space-level deduplication by Google Maps URL or normalized name and interactive preview.
+- **Bulk Link Pasting (`maps.app.goo.gl`, `share.google`)**: Inside *Import*, paste up to 20 links at once to resolve their venue names, coordinates, and canonical Google Maps URLs before deduplicated batch import.
 - **Downloadable Complete Sample Templates**: The import tab includes direct 1-click downloads for realistic, fully structured example documents in all 5 accepted formats (`JSON`, `CSV`, `GeoJSON`, `KML`, `GPX`), making it easy to verify the expected format before importing.
 - **Occasions & Tags Auto-creation**: When importing places with categories or occasions, the system automatically registers them in the `occasions` and `tags` tables, ensuring filters and selectors are synchronized.
 - **Automatic Linkification (LinkifiedText)**: Any URLs present in notes or comments are automatically rendered as secure clickable links.

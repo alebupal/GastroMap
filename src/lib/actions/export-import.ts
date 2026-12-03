@@ -7,7 +7,9 @@ import { places, occasions, placeOccasions, placeTags, tags, userPlaces, placeCo
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { KNOWN_OCCASIONS } from "@/data/occasions";
-import { parseCityCountry } from "@/lib/location";
+import { parseCityCountry, formatCityCountry } from "@/lib/location";
+import { isValidGoogleMapsUrl } from "@/lib/maps";
+import { parseUrlAction } from "@/lib/actions/places";
 import { normalizeMapsUrlKey, normalizePlaceName } from "@/lib/place-identity";
 import { buildScopeKey, getActiveWorkspace, getGroupMembership } from "@/lib/workspace";
 
@@ -244,4 +246,84 @@ export async function importPlacesAction(
   revalidatePath("/");
   revalidatePath("/admin");
   return { success: true, importedCount, skippedCount, truncatedCount };
+}
+
+/**
+ * Extrae múltiples enlaces de Google Maps o share.google pegados en bloque (hasta 20),
+ * los resuelve y devuelve borradores listos para previsualizar e importar.
+ */
+export async function resolveBulkMapLinksAction(
+  rawText: string,
+  targetSpace?: string | null
+): Promise<{
+  items: ImportPlacePayload[];
+  failedCount: number;
+  totalLinks: number;
+  error?: string;
+}> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return {
+      items: [],
+      failedCount: 0,
+      totalLinks: 0,
+      error: "Debes iniciar sesión para importar enlaces.",
+    };
+  }
+
+  const rawMatches = rawText.match(/https?:\/\/[^\s<>"]+/gi) || [];
+  const cleanedUrls = Array.from(
+    new Set(
+      rawMatches
+        .map((u) => u.replace(/[),.;]+$/, "").trim())
+        .filter((u) => isValidGoogleMapsUrl(u))
+    )
+  ).slice(0, 20);
+
+  if (cleanedUrls.length === 0) {
+    return { items: [], failedCount: 0, totalLinks: 0 };
+  }
+
+  const items: ImportPlacePayload[] = [];
+  let failedCount = 0;
+
+  for (let i = 0; i < cleanedUrls.length; i += 3) {
+    const chunk = cleanedUrls.slice(i, i + 3);
+    const resolvedChunk = await Promise.all(
+      chunk.map(async (url) => {
+        try {
+          return { url, parsed: await parseUrlAction(url, targetSpace) };
+        } catch {
+          return { url, parsed: null };
+        }
+      })
+    );
+
+    for (const { url, parsed } of resolvedChunk) {
+      if (!parsed || !parsed.name || parsed.name.trim().length < 2) {
+        failedCount++;
+        continue;
+      }
+      const city = parsed.locationDetails?.city
+        ? formatCityCountry(parsed.locationDetails.city, parsed.locationDetails.country)
+        : null;
+      items.push({
+        name: parsed.name.trim(),
+        city,
+        address: parsed.address || null,
+        latitude: parsed.latitude ?? null,
+        longitude: parsed.longitude ?? null,
+        priceRange: parsed.priceRange || "???",
+        googleMapsUrl: parsed.canonicalMapsUrl || parsed.resolvedUrl || url,
+        notes: parsed.description || null,
+        occasions: parsed.suggestedOccasions || [],
+      });
+    }
+  }
+
+  return {
+    items,
+    failedCount,
+    totalLinks: cleanedUrls.length,
+  };
 }

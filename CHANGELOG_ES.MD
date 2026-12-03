@@ -26,6 +26,11 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - Editor inline por parada dentro de *Mis listas y guías* para asignar una jornada libre (con autocompletado de los días ya usados en esa guía) y una nota breve por parada.
   - Conmutador **Itinerario por días / Lista completa** en las guías públicas que agrupa las paradas por jornada, permite **filtrar el mapa y las paradas por día** con píldoras rápidas, genera un **PDF agrupado por días** con las notas de cada parada y ofrece un botón independiente **«Ruta del día»** en Google Maps cuando una jornada tiene 2 o más paradas.
   - Nuevo botón **«Guardar en mi GastroMap»** en las guías públicas para copiar sus locales a tu Mapa Personal o a cualquiera de tus grupos omitiendo duplicados.
+- **Ordenación por cercanía en listas, checklist de viaje e importación múltiple de enlaces (incl. `share.google`)**:
+  - Botón **«Ordenar por cercanía»** en *Mis listas y guías* (`optimizeStopsByProximity`) que ordena las paradas por proximidad geográfica (globalmente o dentro de cada jornada del itinerario).
+  - **Checklist local del viaje** persistido en `localStorage` dentro de las guías públicas (`/guide/[slug]`) para ir tachando paradas sin necesidad de cuenta.
+  - Resuelto completo de enlaces **`share.google/...`** en `/new` e importación masiva: detecta el nombre del local desde la redirección, lo enriquece con ubicación y genera automáticamente la URL canónica de Google Maps (`buildCanonicalGoogleMapsUrl`), junto con la nueva caja **«Pegar enlaces de Google Maps o share.google»** en *Importar* (hasta 20 enlaces en bloque).
+  - Nuevo filtro **«Nuevo para todo el grupo (nadie ha ido)»** (`?untriedGroup=1`) en *Filtros* y opciones en *🎲 Al azar* para evitar sitios puntuados con nota baja (`< 5`) o elegir solo bien valorados / favoritos (`★ 8+`).
 - **Simplificación de fichas (eliminación de teléfono y web)**:
   - Retirados por completo los campos `phone` y `website` de base de datos, autocompletado, importación/exportación y formularios para mantener fichas más limpias centradas en ubicación, mapas, planes y valoraciones.
 

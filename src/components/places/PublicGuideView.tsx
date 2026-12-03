@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   importPublicGuideToSpaceAction,
@@ -71,6 +71,46 @@ export function PublicGuideView({
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [savingToSpaceId, setSavingToSpaceId] = useState<string | null>(null);
   const [selectedDayFilter, setSelectedDayFilter] = useState<string | null>(null);
+  const [checkedPlaceIds, setCheckedPlaceIds] = useState<string[]>([]);
+
+  const checklistStorageKey = `gastromap_guide_checked_${guide.shareSlug}`;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(checklistStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setCheckedPlaceIds(parsed.filter((id): id is string => typeof id === "string"));
+        }
+      }
+    } catch {
+      // Silencioso si localStorage no está disponible
+    }
+  }, [checklistStorageKey]);
+
+  function toggleCheckedPlace(placeId: string) {
+    setCheckedPlaceIds((prev) => {
+      const next = prev.includes(placeId)
+        ? prev.filter((id) => id !== placeId)
+        : [...prev, placeId];
+      try {
+        localStorage.setItem(checklistStorageKey, JSON.stringify(next));
+      } catch {
+        // Silencioso
+      }
+      return next;
+    });
+  }
+
+  function resetChecklist() {
+    setCheckedPlaceIds([]);
+    try {
+      localStorage.removeItem(checklistStorageKey);
+    } catch {
+      // Silencioso
+    }
+  }
   const hasDayLabels = useMemo(
     () => guide.items.some((item) => Boolean(item.dayLabel?.trim())),
     [guide.items]
@@ -428,6 +468,36 @@ export function PublicGuideView({
 
             {/* Tarjetas numeradas de paradas */}
             <div className={`${mappableItems.length > 0 ? "lg:col-span-6 lg:order-1" : "lg:col-span-12"} space-y-4`}>
+              {guide.items.length > 0 && (() => {
+                const doneCount = guide.items.filter((it) =>
+                  checkedPlaceIds.includes(it.placeId)
+                ).length;
+                return (
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs shadow-2xs">
+                    <span className="font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-base text-emerald-600 leading-none">
+                        task_alt
+                      </span>
+                      <span>
+                        {t("lists.checklist_progress", {
+                          done: String(doneCount),
+                          total: String(guide.items.length),
+                        })}
+                      </span>
+                    </span>
+                    {doneCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetChecklist}
+                        className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                      >
+                        {t("lists.checklist_reset")}
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
+
               {hasDayLabels && (
                 <div className="space-y-2">
                   <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
@@ -500,6 +570,7 @@ export function PublicGuideView({
                   stopNumber: number
                 ) => {
                   const isSelected = selectedPlaceId === item.placeId;
+                  const isChecked = checkedPlaceIds.includes(item.placeId);
                   const hasCoords = item.latitude != null && item.longitude != null;
                   const mapsHref =
                     item.googleMapsUrl ||
@@ -513,15 +584,35 @@ export function PublicGuideView({
                       className={`p-4 rounded-2xl bg-white dark:bg-slate-900 border transition shadow-xs ${
                         isSelected
                           ? "border-orange-500 ring-2 ring-orange-500/30 shadow-md"
-                          : "border-slate-200/80 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-800/60"
+                          : isChecked
+                            ? "border-emerald-200/80 dark:border-emerald-900/50 opacity-80"
+                            : "border-slate-200/80 dark:border-slate-800 hover:border-orange-300 dark:hover:border-orange-800/60"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
-                          <span className="w-7 h-7 rounded-full bg-orange-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">
-                            {stopNumber}
-                          </span>
-                          <h2 className="font-bold text-slate-900 dark:text-white text-base leading-snug break-words">
+                          <button
+                            type="button"
+                            onClick={() => toggleCheckedPlace(item.placeId)}
+                            title={t("lists.checklist_progress", {
+                              done: String(checkedPlaceIds.length),
+                              total: String(guide.items.length),
+                            })}
+                            className={`w-7 h-7 rounded-full font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs transition cursor-pointer ${
+                              isChecked
+                                ? "bg-emerald-600 text-white"
+                                : "bg-orange-600 text-white hover:bg-orange-700"
+                            }`}
+                          >
+                            {isChecked ? "✓" : stopNumber}
+                          </button>
+                          <h2
+                            className={`font-bold text-base leading-snug break-words ${
+                              isChecked
+                                ? "line-through text-slate-400 dark:text-slate-500"
+                                : "text-slate-900 dark:text-white"
+                            }`}
+                          >
                             {item.name}
                           </h2>
                           {viewMode === "list" && item.dayLabel && (

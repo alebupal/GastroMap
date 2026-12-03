@@ -24,7 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Permanently closed places are hidden by default from the catalog, map, and *Random Pick*, with an explicit **«Show permanently closed places»** toggle inside *Filters* (`?closed=1`), plus a **Perm. closed** filter and quick **Reopen** button in `/admin` & `/group-admin > Data health`.
 - **«🗓️ Trip Mode / Day-by-Day Itinerary» on Public Guides (`/guide/[slug]`) & Guide Import**:
   - Inline per-stop editor in *My lists & guides* to assign free-form trip day labels (with autocomplete for days already used in that guide) and short stop notes.
-  - **Day-by-day itinerary / Full list** switcher on public guides with **quick day filter pills** syncing the Leaflet map, **day-grouped PDF export** including stop notes, a dedicated **«Day route»** link in Google Maps for 2+ mapped stops, and **«Save to my GastroMap»** to copy any public guide into your Personal Map or a group while skipping duplicates.
+  - Added **«Day route»** links in Google Maps for 2+ mapped stops, and **«Save to my GastroMap»** to copy any public guide into your Personal Map or a group while skipping duplicates.
+- **Proximity Route Sorting, Trip Checklist & Bulk Link Import (incl. `share.google`)**:
+  - **«Sort by proximity»** action inside *My lists & guides* (`optimizeStopsByProximity`) reordering stops by Haversine distance globally or within each trip day.
+  - Client-side **Trip checklist** stored in `localStorage` on public guides (`/guide/[slug]`) so anyone can check off visited stops without an account.
+  - Full **`share.google/...`** resolution in `/new` and bulk import: extracts the venue query across redirects, enriches location details, and generates a canonical Google Maps link (`buildCanonicalGoogleMapsUrl`), paired with a new **«Paste Google Maps or share.google links»** bulk resolver inside *Import* (up to 20 links per batch).
+  - Added **«New to everyone in group»** filter (`?untriedGroup=1`) in *Filters* and toggles in *🎲 Random Pick* to avoid low-rated venues (`< 5`) or limit picks to top-rated / favorites (`★ 8+`).
 - **Streamlined Place Cards (Removed Phone & Website)**:
   - Removed `phone` and `website` fields across database schema, link parsers, import/export, and forms to keep venue cards focused on location, maps, plans, and reviews.
 

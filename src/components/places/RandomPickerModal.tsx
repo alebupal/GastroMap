@@ -45,12 +45,26 @@ export function RandomPickerModal({
   const [selectedPlace, setSelectedPlace] = useState<PlaceWithDetails | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [excludeVisited, setExcludeVisited] = useState(false);
+  const [excludeLowRated, setExcludeLowRated] = useState(true);
+  const [onlyHighRated, setOnlyHighRated] = useState(false);
   const [seenIds, setSeenIds] = useState<string[]>([]);
 
   const eligiblePlaces = useMemo(() => {
-    if (!excludeVisited) return places;
-    return places.filter((p) => p.personalStatus !== "visited");
-  }, [places, excludeVisited]);
+    return places.filter((p) => {
+      if (excludeVisited && p.personalStatus === "visited") return false;
+      if (excludeLowRated && p.rating !== null && p.rating !== undefined && p.rating < 5) {
+        return false;
+      }
+      if (onlyHighRated) {
+        const isGood =
+          Boolean(p.isFavorite) ||
+          (p.rating != null && p.rating >= 8) ||
+          (p.groupRatingAvg != null && p.groupRatingAvg >= 8);
+        if (!isGood) return false;
+      }
+      return true;
+    });
+  }, [places, excludeVisited, excludeLowRated, onlyHighRated]);
 
   const pollCandidateIds = useMemo(() => {
     const targetGroupId =
@@ -116,7 +130,7 @@ export function RandomPickerModal({
       spin(eligiblePlaces, []);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, excludeVisited]);
+  }, [isOpen, excludeVisited, excludeLowRated, onlyHighRated]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -409,26 +423,70 @@ export function RandomPickerModal({
           )}
         </div>
 
-        {/* Interruptor inferior: excluir sitios ya visitados */}
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
-            <span className="material-symbols-outlined text-base text-slate-400 leading-none">history</span>
-            <span>{t("ui.exclude_visited")}</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={excludeVisited}
-            onClick={() => setExcludeVisited((prev) => !prev)}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${excludeVisited ? "bg-orange-600" : "bg-slate-300 dark:bg-slate-700"
-              }`}
-            aria-label={t("ui.exclude_visited")}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${excludeVisited ? "translate-x-5" : "translate-x-0"
+        {/* Interruptores inferiores de preferencia */}
+        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <span className="material-symbols-outlined text-base text-slate-400 leading-none">history</span>
+              <span>{t("ui.exclude_visited")}</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={excludeVisited}
+              onClick={() => setExcludeVisited((prev) => !prev)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${excludeVisited ? "bg-orange-600" : "bg-slate-300 dark:bg-slate-700"
                 }`}
-            />
-          </button>
+              aria-label={t("ui.exclude_visited")}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${excludeVisited ? "translate-x-5" : "translate-x-0"
+                  }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <span className="material-symbols-outlined text-base text-slate-400 leading-none">thumb_down</span>
+              <span>{t("random.exclude_low_rated")}</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={excludeLowRated}
+              onClick={() => setExcludeLowRated((prev) => !prev)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${excludeLowRated ? "bg-orange-600" : "bg-slate-300 dark:bg-slate-700"
+                }`}
+              aria-label={t("random.exclude_low_rated")}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${excludeLowRated ? "translate-x-5" : "translate-x-0"
+                  }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 font-medium">
+              <span className="material-symbols-outlined text-base text-amber-500 leading-none">star</span>
+              <span>{t("random.only_high_rated")}</span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={onlyHighRated}
+              onClick={() => setOnlyHighRated((prev) => !prev)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${onlyHighRated ? "bg-orange-600" : "bg-slate-300 dark:bg-slate-700"
+                }`}
+              aria-label={t("random.only_high_rated")}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition duration-200 ${onlyHighRated ? "translate-x-5" : "translate-x-0"
+                  }`}
+              />
+            </button>
+          </div>
         </div>
         </div>
       </div>

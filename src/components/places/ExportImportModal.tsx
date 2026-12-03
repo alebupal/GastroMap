@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import type { PlaceWithDetails } from "@/lib/actions/places";
-import { importPlacesAction, type ImportPlacePayload } from "@/lib/actions/export-import";
+import {
+  importPlacesAction,
+  resolveBulkMapLinksAction,
+  type ImportPlacePayload,
+} from "@/lib/actions/export-import";
 import { generatePlacesPdf } from "@/lib/pdf";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
@@ -406,6 +410,8 @@ export function ExportImportModal({ isOpen, onClose, places, targetSpace }: Expo
   const [fileName, setFileName] = useState<string>("");
   const [importPublic, setImportPublic] = useState(true);
   const [importing, setImporting] = useState(false);
+  const [pastedLinks, setPastedLinks] = useState("");
+  const [resolvingLinks, setResolvingLinks] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   if (!isOpen) return null;
@@ -568,6 +574,37 @@ ${wpts}
         type: "error",
         text: t("export_import.error_read"),
       });
+    }
+  }
+
+  async function handleResolveBulkLinks() {
+    if (!pastedLinks.trim() || resolvingLinks) return;
+    setResolvingLinks(true);
+    setMessage(null);
+    setFileName("");
+    try {
+      const res = await resolveBulkMapLinksAction(pastedLinks, targetSpace);
+      if (res.error) {
+        setMessage({ type: "error", text: res.error });
+        return;
+      }
+      if (res.totalLinks === 0 || res.items.length === 0) {
+        setPreviewItems([]);
+        setMessage({ type: "error", text: t("export_import.paste_links_empty") });
+        return;
+      }
+      setPreviewItems(res.items);
+      if (res.failedCount > 0) {
+        setMessage({
+          type: "success",
+          text: t("export_import.paste_links_partial", {
+            ok: String(res.items.length),
+            failed: String(res.failedCount),
+          }),
+        });
+      }
+    } finally {
+      setResolvingLinks(false);
     }
   }
 
@@ -788,6 +825,43 @@ ${wpts}
                   className="hidden"
                 />
               </label>
+
+              {/* Importar varios enlaces de Google Maps / share.google pegados en bloque */}
+              <div className="p-4 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/70 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-base text-orange-600 leading-none">
+                      add_link
+                    </span>
+                    <span>{t("export_import.paste_links_title")}</span>
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t("export_import.paste_links_hint")}
+                </p>
+                <textarea
+                  rows={3}
+                  value={pastedLinks}
+                  onChange={(e) => setPastedLinks(e.target.value)}
+                  placeholder={t("export_import.paste_links_placeholder")}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 resize-none"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={!pastedLinks.trim() || resolvingLinks}
+                    onClick={handleResolveBulkLinks}
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">bolt</span>
+                    <span>
+                      {resolvingLinks
+                        ? t("export_import.paste_links_resolving")
+                        : t("export_import.paste_links_btn")}
+                    </span>
+                  </button>
+                </div>
+              </div>
 
               {/* Plantillas de ejemplo descargables */}
               <div className="p-4 rounded-2xl bg-[#f2f3ff] dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 space-y-2.5">

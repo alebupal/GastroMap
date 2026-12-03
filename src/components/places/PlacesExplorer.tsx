@@ -384,6 +384,7 @@ export function PlacesExplorer({
   >("untried_or_pending");
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
+  const [onlyGroupUntried, setOnlyGroupUntried] = useState(false);
   const [compactView, setCompactView] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -481,6 +482,7 @@ export function PlacesExplorer({
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
     if (mine === "1") setOnlyAddedByMe(true);
+    if (params.get("untriedGroup") === "1") setOnlyGroupUntried(true);
     if (params.get("closed") === "1") setShowClosedPlaces(true);
     const pollParam = params.get("poll");
     if (pollParam) {
@@ -544,6 +546,7 @@ export function PlacesExplorer({
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
     if (onlyAddedByMe) params.set("mine", "1");
+    if (onlyGroupUntried) params.set("untriedGroup", "1");
     if (showClosedPlaces) params.set("closed", "1");
     if (customMapPoint) {
       params.set("pinLat", customMapPoint.latitude.toFixed(6));
@@ -566,6 +569,7 @@ export function PlacesExplorer({
     selectedTags,
     selectedTowns,
     onlyAddedByMe,
+    onlyGroupUntried,
     showClosedPlaces,
     customMapPoint,
     radiusKm,
@@ -750,6 +754,7 @@ export function PlacesExplorer({
     setFriendsFilterMode("untried_or_pending");
     setIncludeMeWithFriends(true);
     setOnlyAddedByMe(false);
+    setOnlyGroupUntried(false);
     setSelectedSpaceFilterIds([]);
     setShowClosedPlaces(false);
     setTextSearch("");
@@ -1016,6 +1021,9 @@ export function PlacesExplorer({
     if (onlyAddedByMe) {
       result = result.filter((p) => p.createdById === currentUserId);
     }
+    if (onlyGroupUntried) {
+      result = result.filter((p) => (p.visitedUserIds?.length || 0) === 0);
+    }
 
     if (selectedFriendIds.length > 0) {
       const targetUserIds = includeMeWithFriends
@@ -1133,6 +1141,7 @@ export function PlacesExplorer({
     minRating,
     selectedFriendIds,
     onlyAddedByMe,
+    onlyGroupUntried,
     showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
@@ -1162,6 +1171,7 @@ export function PlacesExplorer({
     minRating,
     selectedFriendIds,
     onlyAddedByMe,
+    onlyGroupUntried,
     showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
@@ -1303,6 +1313,7 @@ export function PlacesExplorer({
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (onlyAddedByMe ? 1 : 0) +
+    (onlyGroupUntried ? 1 : 0) +
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
@@ -2777,6 +2788,8 @@ export function PlacesExplorer({
           onToggleIncludeMeWithFriends={setIncludeMeWithFriends}
           onlyAddedByMe={onlyAddedByMe}
           onToggleAddedByMe={setOnlyAddedByMe}
+          onlyGroupUntried={onlyGroupUntried}
+          onToggleGroupUntried={workspaceMode !== "personal" ? setOnlyGroupUntried : undefined}
           spaces={workspaceMode === "all" ? availableSpaces : []}
           selectedSpaceIds={selectedSpaceFilterIds}
           onToggleSpace={(sid) =>

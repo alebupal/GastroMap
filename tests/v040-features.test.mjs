@@ -97,3 +97,78 @@ test("v0.4.0 generatePlacesPdf handles dayLabel headers and stopNote cleanly", a
   assert.match(text, /Pedir ensaladilla/);
   assert.match(text, /GastroMap v0\.4\.0/);
 });
+
+test("v0.4.0 buildCanonicalGoogleMapsUrl converts share.google / Search redirects into Maps URLs", async () => {
+  const { buildCanonicalGoogleMapsUrl, parseGoogleMapsUrl } = await import("../src/lib/maps.ts");
+
+  const searchRedirect =
+    "https://www.google.com/search?kgmid=/g/11f5jnjrq0&q=Bodega+del+Genov%C3%A9s&utm_source=sh/x/loc/uni/m1/1";
+  const parsed = parseGoogleMapsUrl(searchRedirect);
+  assert.equal(parsed.name, "Bodega del Genovés");
+
+  const canonical = buildCanonicalGoogleMapsUrl({
+    resolvedUrl: searchRedirect,
+    originalUrl: "https://share.google/UlzNtDxEGMuTG3Wih",
+    name: parsed.name,
+    address: "Granada",
+    latitude: 37.176,
+    longitude: -3.597,
+  });
+  assert.ok(canonical);
+  assert.match(canonical, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
+  assert.match(decodeURIComponent(canonical), /Bodega del Genovés/);
+
+  const withPlaceId = buildCanonicalGoogleMapsUrl({
+    name: "Bodega del Genovés",
+    googlePlaceId: "ChIJ12345",
+  });
+  assert.equal(
+    withPlaceId,
+    "https://www.google.com/maps/search/?api=1&query=Bodega%20del%20Genov%C3%A9s&query_place_id=ChIJ12345"
+  );
+
+  const mapsUriPreferred = buildCanonicalGoogleMapsUrl({
+    googleMapsUri: "https://maps.google.com/?cid=12345",
+    name: "Bodega del Genovés",
+    googlePlaceId: "ChIJ12345",
+  });
+  assert.equal(mapsUriPreferred, "https://maps.google.com/?cid=12345");
+
+  const coordsFallback = buildCanonicalGoogleMapsUrl({
+    latitude: 37.176,
+    longitude: -3.597,
+  });
+  assert.equal(coordsFallback, "https://www.google.com/maps/search/?api=1&query=37.176,-3.597");
+});
+
+test("v0.4.0 optimizeStopsByProximity orders stops by distance within each day", async () => {
+  const { optimizeStopsByProximity } = await import("../src/lib/route-order.ts");
+
+  const sortedGlobal = optimizeStopsByProximity([
+    { id: "start", latitude: 37.176, longitude: -3.598 },
+    { id: "far", latitude: 37.21, longitude: -3.65 },
+    { id: "near", latitude: 37.177, longitude: -3.599 },
+    { id: "nocoord", latitude: null, longitude: null },
+  ]);
+  assert.deepEqual(
+    sortedGlobal.map((s) => s.id),
+    ["start", "near", "far", "nocoord"]
+  );
+
+  const sortedByDay = optimizeStopsByProximity([
+    { id: "d1-start", dayLabel: "Viernes", latitude: 37.176, longitude: -3.598 },
+    { id: "d1-far", dayLabel: "Viernes", latitude: 37.21, longitude: -3.65 },
+    { id: "d2-a", dayLabel: "Sábado", latitude: 40.416, longitude: -3.703 },
+    { id: "d1-near", dayLabel: "Viernes", latitude: 37.177, longitude: -3.599 },
+  ]);
+  assert.deepEqual(
+    sortedByDay.map((s) => s.id),
+    ["d1-start", "d1-near", "d1-far", "d2-a"]
+  );
+});
+
+test("v0.4.0 resolveBulkMapLinksAction enforces auth guard in export-import.ts", () => {
+  const ei = readSrc("src/lib/actions/export-import.ts");
+  assert.match(ei, /export async function resolveBulkMapLinksAction/);
+  assert.match(ei, /getCurrentUser\(/);
+});

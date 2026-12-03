@@ -70,6 +70,8 @@ interface DecisionAssistantModalProps {
   onToggleIncludeMeWithFriends?: (val: boolean) => void;
   onlyAddedByMe?: boolean;
   onToggleAddedByMe?: (val: boolean) => void;
+  onlyGroupUntried?: boolean;
+  onToggleGroupUntried?: (val: boolean) => void;
   spaces?: Array<{ id: string; name: string; icon?: string }>;
   selectedSpaceIds?: string[];
   onToggleSpace?: (spaceId: string) => void;
@@ -117,6 +119,8 @@ export function DecisionAssistantModal({
   onToggleIncludeMeWithFriends,
   onlyAddedByMe = false,
   onToggleAddedByMe,
+  onlyGroupUntried = false,
+  onToggleGroupUntried,
   spaces = [],
   selectedSpaceIds = [],
   onToggleSpace,
@@ -542,6 +546,31 @@ export function DecisionAssistantModal({
                 <span
                   className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black ${
                     onlyAddedByMe ? "bg-orange-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-transparent"
+                  }`}
+                >
+                  ✓
+                </span>
+              </button>
+            )}
+            {onToggleGroupUntried && (
+              <button
+                type="button"
+                onClick={() => onToggleGroupUntried(!onlyGroupUntried)}
+                className={`mt-2 w-full p-2.5 rounded-2xl border font-bold text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                  onlyGroupUntried
+                    ? "bg-indigo-50 dark:bg-indigo-950/50 border-indigo-300 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200"
+                    : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-base leading-none text-indigo-600">
+                    new_releases
+                  </span>
+                  <span>{t("places.only_group_untried")}</span>
+                </span>
+                <span
+                  className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black ${
+                    onlyGroupUntried ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-transparent"
                   }`}
                 >
                   ✓

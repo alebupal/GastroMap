@@ -32,6 +32,7 @@
     "compact_view": "Compact",
     "compact_view_tooltip": "Toggle compact card view",
     "only_added_by_me": "Only my contributions",
+    "only_group_untried": "New to everyone in group",
     "add_new": "Add place",
     "search_placeholder": "Search restaurant, dish, city (Rome, Tokyo, Granada...)",
     "all": "All",
@@ -237,7 +238,9 @@
     "available_places": "{count} places available",
     "only_unexplored": "Only \"To discover\"",
     "notes_heading": "Notes & recommendations",
-    "send_to_poll": "Send to group poll"
+    "send_to_poll": "Send to group poll",
+    "exclude_low_rated": "Avoid low-rated places (< 5)",
+    "only_high_rated": "Only top-rated / favorites (★ 8+)"
   },
   "assistant": {
     "title": "Assistant: Find a place",
@@ -540,7 +543,14 @@
     "error_read": "Error reading file. Verify it is a valid JSON, GeoJSON or CSV.",
     "sample_files_title": "Templates and complete examples",
     "sample_files_hint": "Download a sample file with real data",
-    "sample_download": "Download {type} template"
+    "sample_download": "Download {type} template",
+    "paste_links_title": "Paste Google Maps or share.google links",
+    "paste_links_hint": "Paste multiple links (one per line or separated by spaces, max 20) to resolve and bulk import them.",
+    "paste_links_placeholder": "https://maps.app.goo.gl/...\nhttps://share.google/...",
+    "paste_links_btn": "Resolve links",
+    "paste_links_resolving": "Resolving links...",
+    "paste_links_empty": "Could not extract any valid place from those links.",
+    "paste_links_partial": "Resolved {ok} links ({failed} could not be identified)."
   },
   "auth": {
     "login_title": "Sign in",
@@ -1262,7 +1272,11 @@
     "save_guide_modal_subtitle": "Choose a space to copy these {count} places (duplicates are skipped):",
     "save_guide_confirm": "Save here",
     "save_guide_imported_toast": "{imported} places saved ({skipped} already existed)",
-    "save_guide_all_skipped_toast": "All places from this guide were already in that space"
+    "save_guide_all_skipped_toast": "All places from this guide were already in that space",
+    "optimize_route_btn": "Sort by proximity",
+    "optimize_route_toast": "Stops reordered by proximity",
+    "checklist_progress": "Trip checklist: {done} of {total} visited",
+    "checklist_reset": "Reset checks"
   },
   "friends_filter": {
     "title": "Dining with friends",

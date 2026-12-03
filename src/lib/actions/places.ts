@@ -41,6 +41,8 @@ import {
   parseGoogleMapsUrl,
   suggestOccasionsFromMetadata,
   looksLikeStreetAddress,
+  buildCanonicalGoogleMapsUrl,
+  isValidGoogleMapsUrl,
 } from "@/lib/maps";
 import { resolvePlacesLookup } from "@/lib/places-api";
 import { getSetting } from "@/lib/actions/settings";
@@ -166,6 +168,8 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
   let priceRange = resolvedDetails.ogPriceRange;
   let description: string | undefined;
   let googleTypes: string[] | undefined;
+  let googlePlaceId: string | undefined;
+  let googleMapsUri: string | undefined;
   let source: "google_places" | "openstreetmap" | "url" = "url";
   let quotaExceeded = false;
 
@@ -183,6 +187,8 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
     const gp = lookup.data;
     if (gp) {
       source = "google_places";
+      if (gp.googlePlaceId) googlePlaceId = gp.googlePlaceId;
+      if (gp.googleMapsUri) googleMapsUri = gp.googleMapsUri;
       const isAddressOnlyType =
         gp.primaryType === "route" ||
         gp.primaryType === "street_address" ||
@@ -243,23 +249,46 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
       ? locationDetails.name
       : undefined;
 
+  const finalName = name || safeLocationName;
+  const finalAddress =
+    address ||
+    (locationDetails?.road
+      ? `${locationDetails.road}${locationDetails.postcode ? `, ${locationDetails.postcode}` : ""}`
+      : undefined);
+  const finalLat = latitude ?? locationDetails?.latitude;
+  const finalLng = longitude ?? locationDetails?.longitude;
+
+  const canonicalMapsUrl = buildCanonicalGoogleMapsUrl({
+    resolvedUrl: resolvedDetails.resolvedUrl,
+    originalUrl: parsed.originalUrl,
+    googleMapsUri,
+    googlePlaceId,
+    name: finalName,
+    address: finalAddress,
+    city: locationDetails?.city,
+    latitude: finalLat,
+    longitude: finalLng,
+  });
+
   return {
     ...parsed,
-    name: name || safeLocationName,
+    name: finalName,
     quotaExceeded,
-    address:
-      address ||
-      (locationDetails?.road
-        ? `${locationDetails.road}${locationDetails.postcode ? `, ${locationDetails.postcode}` : ""}`
-        : undefined),
+    address: finalAddress,
     priceRange,
     description,
     suggestedOccasions,
     source,
     categoryHint: resolvedDetails.ogCategoryHint,
-    latitude: latitude ?? locationDetails?.latitude,
-    longitude: longitude ?? locationDetails?.longitude,
-    resolvedUrl: resolvedDetails.resolvedUrl,
+    latitude: finalLat,
+    longitude: finalLng,
+    resolvedUrl:
+      canonicalMapsUrl ||
+      (isValidGoogleMapsUrl(resolvedDetails.resolvedUrl)
+        ? resolvedDetails.resolvedUrl
+        : parsed.originalUrl),
+    canonicalMapsUrl,
+    googlePlaceId,
     locationDetails,
   };
 }

@@ -32,6 +32,7 @@
     "compact_view": "Compacta",
     "compact_view_tooltip": "Alternar vista compacta de tarjetas",
     "only_added_by_me": "Solo mis aportaciones",
+    "only_group_untried": "Nuevo para todo el grupo (nadie ha ido)",
     "add_new": "Añadir sitio",
     "search_placeholder": "Buscar restaurante, plato, ciudad (Roma, Tokio, Granada...)",
     "all": "Todos",
@@ -237,7 +238,9 @@
     "available_places": "{count} locales disponibles",
     "only_unexplored": "Solo \"Por descubrir\"",
     "notes_heading": "Notas y recomendaciones",
-    "send_to_poll": "Mandar a votación de grupo"
+    "send_to_poll": "Mandar a votación de grupo",
+    "exclude_low_rated": "Evitar sitios con nota baja (< 5)",
+    "only_high_rated": "Solo bien valorados / favoritos (★ 8+)"
   },
   "assistant": {
     "title": "Asistente: Encontrar un sitio",
@@ -540,7 +543,14 @@
     "error_read": "Error al leer el archivo. Comprueba que es un JSON, GeoJSON o CSV válido.",
     "sample_files_title": "Plantillas y ejemplos completos",
     "sample_files_hint": "Descarga un archivo de muestra con datos reales",
-    "sample_download": "Descargar plantilla {type}"
+    "sample_download": "Descargar plantilla {type}",
+    "paste_links_title": "Pegar enlaces de Google Maps o share.google",
+    "paste_links_hint": "Pega varios enlaces (uno por línea o separados por espacios, máx. 20) para previsualizarlos e importarlos en bloque.",
+    "paste_links_placeholder": "https://maps.app.goo.gl/...\nhttps://share.google/...",
+    "paste_links_btn": "Resolver enlaces",
+    "paste_links_resolving": "Resolviendo enlaces...",
+    "paste_links_empty": "No se pudo extraer ningún sitio válido de esos enlaces.",
+    "paste_links_partial": "Se resolvieron {ok} enlaces ({failed} sin nombre detectado)."
   },
   "auth": {
     "login_title": "Iniciar sesión",
@@ -1262,7 +1272,11 @@
     "save_guide_modal_subtitle": "Elige en qué espacio guardar estos {count} locales (se omitirán los duplicados):",
     "save_guide_confirm": "Guardar aquí",
     "save_guide_imported_toast": "{imported} locales guardados ({skipped} ya existían)",
-    "save_guide_all_skipped_toast": "Todos los sitios de esta guía ya estaban en ese espacio"
+    "save_guide_all_skipped_toast": "Todos los sitios de esta guía ya estaban en ese espacio",
+    "optimize_route_btn": "Ordenar por cercanía",
+    "optimize_route_toast": "Paradas reordenadas por proximidad",
+    "checklist_progress": "Checklist del viaje: {done} de {total} visitados",
+    "checklist_reset": "Reiniciar checks"
   },
   "friends_filter": {
     "title": "Plan con amigos",

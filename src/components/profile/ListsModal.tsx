@@ -23,6 +23,7 @@ import {
   type ListFilterCriteria,
 } from "@/lib/list-filters";
 import { resolveFilterCity, parseCityCountry } from "@/lib/location";
+import { optimizeStopsByProximity } from "@/lib/route-order";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
@@ -444,6 +445,18 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     setItemsByList((prev) => ({ ...prev, [list.id]: freshItems }));
   }
 
+  async function handleOptimizeRoute(listId: string) {
+    const current = itemsByList[listId] || [];
+    if (current.length < 3) return;
+    const reordered = optimizeStopsByProximity(current);
+    setItemsByList((prev) => ({ ...prev, [listId]: reordered }));
+    await reorderListItemsAction(
+      listId,
+      reordered.map((it) => it.placeId)
+    );
+    toast(t("lists.optimize_route_toast"), { kind: "success" });
+  }
+
   return (
     <div
       style={sheet.backdropStyle}
@@ -756,20 +769,34 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {!l.isAuto && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenTable(l)}
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                    isTableOpen
-                                      ? "bg-orange-600 text-white"
-                                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400"
-                                  }`}
-                                >
-                                  <span className="material-symbols-outlined text-sm leading-none">
-                                    table_chart
-                                  </span>
-                                  <span>{t("lists.table_manage_btn")}</span>
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenTable(l)}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                                      isTableOpen
+                                        ? "bg-orange-600 text-white"
+                                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400"
+                                    }`}
+                                  >
+                                    <span className="material-symbols-outlined text-sm leading-none">
+                                      table_chart
+                                    </span>
+                                    <span>{t("lists.table_manage_btn")}</span>
+                                  </button>
+                                  {items.filter((it) => it.latitude != null && it.longitude != null).length >= 3 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOptimizeRoute(l.id)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 hover:bg-emerald-100"
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        route
+                                      </span>
+                                      <span>{t("lists.optimize_route_btn")}</span>
+                                    </button>
+                                  )}
+                                </>
                               )}
 
                               <button
