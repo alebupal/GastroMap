@@ -607,6 +607,7 @@ export function AdminGroupsManager() {
             onPageChange={setCurrentPage}
             onPageSizeChange={setPageSize}
             itemLabel={t("admin_groups.item_label")}
+            storageKey="groups"
           />
         </>
       )}

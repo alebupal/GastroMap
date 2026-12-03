@@ -11,6 +11,7 @@ import {
 } from "@/lib/map-icons";
 import { linkifyHtml } from "@/components/ui/LinkifiedText";
 import { useT } from "@/lib/i18n/client";
+import { useTheme } from "@/components/theme/ThemeProvider";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 
 function getPersonalBadge(place: PlaceWithDetails): PinPersonalBadge {
@@ -23,6 +24,7 @@ function getPersonalBadge(place: PlaceWithDetails): PinPersonalBadge {
 interface MapViewProps {
   places: PlaceWithDetails[];
   selectedPlaceId?: string | null;
+  hoveredPlaceId?: string | null;
   onSelectPlace?: (placeId: string | null) => void;
   userLocation?: { latitude: number; longitude: number } | null;
   radiusKm?: number | null;
@@ -48,6 +50,14 @@ const PRICE_RANGE_LABELS: Record<string, string> = {
   "???": "???",
 };
 
+const PRICE_RANGE_POPUP_STYLES: Record<string, { bg: string; color: string }> = {
+  "€": { bg: "#d1fae5", color: "#065f46" },
+  "€€": { bg: "#ccfbf1", color: "#115e59" },
+  "€€€": { bg: "#fef3c7", color: "#92400e" },
+  "€€€€": { bg: "#f3e8ff", color: "#6b21a8" },
+  "???": { bg: "#f1f5f9", color: "#475569" },
+};
+
 // Función auxiliar para construir el contenido HTML enriquecido del popup estilo Stitch
 function getPlacePopupHtml(
   place: PlaceWithDetails,
@@ -66,6 +76,7 @@ function getPlacePopupHtml(
       .toUpperCase() || "🍴";
 
   const priceLabel = PRICE_RANGE_LABELS[place.priceRange] || place.priceRange;
+  const priceStyle = PRICE_RANGE_POPUP_STYLES[place.priceRange] || PRICE_RANGE_POPUP_STYLES["???"];
   const statusLabel =
     place.personalStatus === "visited"
       ? `✅ ${labels.visited}`
@@ -80,7 +91,7 @@ function getPlacePopupHtml(
           <span style="width: 24px; height: 24px; border-radius: 8px; background: #ffdbce; color: #370e00; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.06);">${initials}</span>
           <strong style="font-size: 13px; color: #131b2e; font-weight: 700; line-height: 1.2;">${place.name}</strong>
         </div>
-        <span style="font-size: 10px; font-weight: 700; color: #005236; background: #6ffbbe; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;">${priceLabel}</span>
+        <span style="font-size: 10px; font-weight: 700; color: ${priceStyle.color}; background: ${priceStyle.bg}; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;">${priceLabel}</span>
       </div>
       ${
         place.city || place.address
@@ -107,6 +118,7 @@ function getPlacePopupHtml(
 export default function MapView({
   places,
   selectedPlaceId,
+  hoveredPlaceId = null,
   onSelectPlace,
   userLocation,
   radiusKm,
@@ -121,6 +133,8 @@ export default function MapView({
   routePoints,
 }: MapViewProps) {
   const { t } = useT();
+  const { theme } = useTheme();
+  const hydratedLayerRef = useRef(false);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
@@ -132,14 +146,15 @@ export default function MapView({
   const routePolylineRef = useRef<L.Polyline | null>(null);
   const hasInitializedBoundsRef = useRef(false);
   const lastCenteredIdRef = useRef<string | null>(null);
+  const prevHoveredIdRef = useRef<string | null>(null);
   const lastBoundsKeyRef = useRef<string>("");
   const onSelectPlaceRef = useRef(onSelectPlace);
   const onPickPointRef = useRef(onPickPoint);
   const pickPointModeRef = useRef(false);
   const isProgrammaticMoveRef = useRef(true);
   const [mapMovedByUser, setMapMovedByUser] = useState(false);
-  const [tileStyle, setTileStyle] = useState<"osm" | "satellite">("osm");
-  const prevTileStyleRef = useRef<"osm" | "satellite">("osm");
+  const [tileStyle, setTileStyle] = useState<"osm" | "dark" | "satellite">("osm");
+  const prevTileStyleRef = useRef<"osm" | "dark" | "satellite">("osm");
   const [showLayerMenu, setShowLayerMenu] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -257,18 +272,39 @@ export default function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // 1b. Cambiar capa de teselas (OSM / Satélite) solo cuando cambia realmente la selección
+  useEffect(() => {
+    if (!hydratedLayerRef.current) {
+      hydratedLayerRef.current = true;
+      try {
+        if (localStorage.getItem("gastromap_map_layer") === "satellite") {
+          setTileStyle("satellite");
+          return;
+        }
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+    }
+    setTileStyle((prev) => {
+      if (prev === "satellite") return prev;
+      return theme === "dark" ? "dark" : "osm";
+    });
+  }, [theme]);
+
+  // 1b. Cambiar capa de teselas (OSM / Oscuro / Satélite) solo cuando cambia el proveedor real
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
-    if (prevTileStyleRef.current === tileStyle && tileLayerRef.current) return;
+    const prevWasSatellite = prevTileStyleRef.current === "satellite";
+    const nextIsSatellite = tileStyle === "satellite";
     prevTileStyleRef.current = tileStyle;
+
+    if (tileLayerRef.current && prevWasSatellite === nextIsSatellite) return;
 
     if (tileLayerRef.current) {
       tileLayerRef.current.remove();
     }
 
-    if (tileStyle === "satellite") {
+    if (nextIsSatellite) {
       tileLayerRef.current = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         { maxZoom: 19 }
@@ -503,6 +539,9 @@ export default function MapView({
         openInMaps: t("map.open_in_maps"),
       });
 
+      const tipEl = document.createElement("span");
+      tipEl.textContent = place.name;
+
       let marker = markersRef.current.get(place.id);
       if (!marker || !map.hasLayer(marker)) {
         if (marker) marker.remove();
@@ -512,6 +551,12 @@ export default function MapView({
         })
           .addTo(map)
           .bindPopup(popupHtml)
+          .bindTooltip(tipEl, {
+            direction: "top",
+            offset: [0, -34],
+            opacity: 0.96,
+            className: "gm-map-tooltip",
+          })
           .on("click", () => {
             if (onSelectPlace) onSelectPlace(place.id);
           });
@@ -521,6 +566,16 @@ export default function MapView({
         marker.setIcon(icon);
         marker.setZIndexOffset(isSelected ? 500 : 100);
         marker.setPopupContent(popupHtml);
+        if (marker.getTooltip()) {
+          marker.setTooltipContent(tipEl);
+        } else {
+          marker.bindTooltip(tipEl, {
+            direction: "top",
+            offset: [0, -34],
+            opacity: 0.96,
+            className: "gm-map-tooltip",
+          });
+        }
       }
     });
 
@@ -669,6 +724,36 @@ export default function MapView({
     };
   }, [selectedPlaceId, places]);
 
+  // 3d. Resaltado ligero al pasar el ratón por una tarjeta (sin re-renderizar marcadores ni clústeres)
+  useEffect(() => {
+    const prevId = prevHoveredIdRef.current;
+    if (prevId && prevId !== hoveredPlaceId) {
+      const prevMarker = markersRef.current.get(prevId);
+      if (prevMarker) {
+        prevMarker.getElement()?.classList.remove("gm-pin-hover");
+        prevMarker.setZIndexOffset(prevId === selectedPlaceId ? 500 : 100);
+      }
+    }
+
+    if (hoveredPlaceId) {
+      const nextMarker = markersRef.current.get(hoveredPlaceId);
+      if (nextMarker) {
+        nextMarker.getElement()?.classList.add("gm-pin-hover");
+        nextMarker.setZIndexOffset(1200);
+      }
+    }
+
+    prevHoveredIdRef.current = hoveredPlaceId ?? null;
+
+    return () => {
+      if (hoveredPlaceId) {
+        const marker = markersRef.current.get(hoveredPlaceId);
+        marker?.getElement()?.classList.remove("gm-pin-hover");
+        marker?.setZIndexOffset(hoveredPlaceId === selectedPlaceId ? 500 : 100);
+      }
+    };
+  }, [hoveredPlaceId, selectedPlaceId]);
+
   const [mapUnlocked, setMapUnlocked] = useState(false);
 
   function handleFitAllPlaces() {
@@ -704,11 +789,11 @@ export default function MapView({
 
   return (
     <div
-      className={
+      className={`${
         isFullscreen
           ? "fixed inset-0 z-[1050] w-screen h-[100dvh] bg-slate-950 overflow-hidden"
           : `relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm ${className}`
-      }
+      } ${tileStyle === "dark" ? "gm-map-dark-tiles" : ""}`}
     >
       <div
         ref={mapContainerRef}
@@ -793,7 +878,9 @@ export default function MapView({
             title={t("map.layers_title")}
             aria-label={t("map.layers_title")}
             className={`w-8 h-8 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
-              tileStyle !== "osm" || showLayerMenu
+              tileStyle === "satellite" ||
+              showLayerMenu ||
+              (tileStyle === "dark") !== (theme === "dark")
                 ? "bg-orange-600 border-orange-600 text-white"
                 : "bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
             }`}
@@ -806,6 +893,7 @@ export default function MapView({
               {(
                 [
                   { id: "osm", label: t("map.layer_osm"), icon: "map" },
+                  { id: "dark", label: t("map.layer_dark"), icon: "dark_mode" },
                   { id: "satellite", label: t("map.layer_satellite"), icon: "satellite_alt" },
                 ] as const
               ).map((opt) => (
@@ -813,6 +901,14 @@ export default function MapView({
                   key={opt.id}
                   type="button"
                   onClick={() => {
+                    try {
+                      localStorage.setItem(
+                        "gastromap_map_layer",
+                        opt.id === "satellite" ? "satellite" : "auto"
+                      );
+                    } catch {
+                      // Ignorar errores de almacenamiento
+                    }
                     setTileStyle(opt.id);
                     setShowLayerMenu(false);
                   }}

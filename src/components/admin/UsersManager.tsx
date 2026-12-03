@@ -1007,6 +1007,7 @@ export function UsersManager({
                 onPageChange={setCurrentPage}
                 onPageSizeChange={setPageSize}
                 itemLabel="usuarios"
+                storageKey="users"
               />
             </div>
           )}

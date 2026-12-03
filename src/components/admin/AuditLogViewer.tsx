@@ -541,6 +541,7 @@ export function AuditLogViewer() {
         onPageChange={setCurrentPage}
         onPageSizeChange={setPageSize}
         itemLabel={t("pagination.records")}
+        storageKey="audit"
       />
     </div>
   );

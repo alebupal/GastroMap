@@ -122,6 +122,10 @@ export function PlacesExplorer({
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [showClosedPlaces, setShowClosedPlaces] = useState<boolean>(false);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
+  const handleHoverPlaceId = useCallback((placeId: string | null) => {
+    setHoveredPlaceId(placeId);
+  }, []);
   const [textSearch, setTextSearch] = useState<string>("");
   const deferredTextSearch = useDeferredValue(textSearch);
   const [mapBoundsFilter, setMapBoundsFilter] = useState<{
@@ -391,7 +395,87 @@ export function PlacesExplorer({
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
   const [onlyGroupUntried, setOnlyGroupUntried] = useState(false);
-  const [compactView, setCompactView] = useState(false);
+  const [layoutMode, setLayoutMode] = useState<"list" | "grid">("list");
+  const [compactView, setCompactView] = useState<boolean>(false);
+  const [hideDesktopMap, setHideDesktopMap] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      const savedLayout = localStorage.getItem("gastromap_layout_mode");
+      const savedCompact = localStorage.getItem("gastromap_compact_view");
+      if (savedLayout === "list" || savedLayout === "grid") {
+        setLayoutMode(savedLayout);
+      }
+      if (savedCompact === "true" || savedCompact === "false") {
+        setCompactView(savedCompact === "true");
+      } else if (!savedLayout) {
+        const legacyMode = localStorage.getItem("gastromap_view_mode");
+        if (legacyMode === "grid") {
+          setLayoutMode("grid");
+        } else if (legacyMode === "compact") {
+          setLayoutMode("list");
+          setCompactView(true);
+        }
+      }
+
+      if (localStorage.getItem("gastromap_hide_map") === "true") {
+        setHideDesktopMap(true);
+      }
+
+      const savedPageSize = localStorage.getItem("gastromap_page_size");
+      if (savedPageSize) {
+        const parsed = Number.parseInt(savedPageSize, 10);
+        if ([5, 10, 20, 50, 10000].includes(parsed)) {
+          setPageSize(parsed);
+        }
+      }
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, []);
+
+  function handleToggleDesktopMap() {
+    setHideDesktopMap((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("gastromap_hide_map", String(next));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      return next;
+    });
+  }
+
+  function handleChangeLayoutMode(mode: "list" | "grid") {
+    setLayoutMode(mode);
+    try {
+      localStorage.setItem("gastromap_layout_mode", mode);
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }
+
+  function handleToggleCompactView() {
+    setCompactView((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("gastromap_compact_view", String(next));
+      } catch {
+        // Ignorar errores de almacenamiento
+      }
+      return next;
+    });
+  }
+
+  function handleChangePageSize(nextSize: number) {
+    setPageSize(nextSize);
+    setCurrentPage(1);
+    try {
+      localStorage.setItem("gastromap_page_size", String(nextSize));
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -623,13 +707,9 @@ export function PlacesExplorer({
     }
   }
 
-  // Registro PWA Service Worker y caché offline de favoritos / pendientes
+  // Caché offline de favoritos / pendientes (el ciclo del Service Worker se gestiona desde layout.tsx)
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => { });
-    }
 
     // Guardar favoritos y pendientes en caché local para consulta sin cobertura
     try {
@@ -1239,12 +1319,45 @@ export function PlacesExplorer({
     sortBy,
   ]);
 
+  // Alternar filtros directamente desde badges clicables de tarjetas
+  const handleFilterOccasionFromCard = useCallback((occId: string) => {
+    setSelectedOccasions((prev) =>
+      prev.includes(occId) ? prev.filter((id) => id !== occId) : [...prev, occId]
+    );
+    setCurrentPage(1);
+  }, []);
+
+  const handleFilterTagFromCard = useCallback((tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+    setCurrentPage(1);
+  }, []);
+
+  const handleFilterCityFromCard = useCallback((cityKey: string) => {
+    setSelectedCities((prev) =>
+      prev.includes(cityKey) ? prev.filter((c) => c !== cityKey) : [...prev, cityKey]
+    );
+    setSelectedTowns([]);
+    setCurrentPage(1);
+  }, []);
+
   // Cálculo de locales paginados
   const totalPages = Math.max(1, Math.ceil(filteredPlaces.length / pageSize));
   const startIndex = (currentPage - 1) * pageSize;
   const paginatedPlaces = useMemo(() => {
     return filteredPlaces.slice(startIndex, startIndex + pageSize);
   }, [filteredPlaces, startIndex, pageSize]);
+
+  const visitedFilteredCount = useMemo(
+    () =>
+      filteredPlaces.filter(
+        (p) => p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0)
+      ).length,
+    [filteredPlaces]
+  );
+  const visitedFilteredPct =
+    filteredPlaces.length > 0 ? Math.round((visitedFilteredCount / filteredPlaces.length) * 100) : 0;
 
   const selectedPlace = useMemo(
     () => (selectedPlaceId ? filteredPlaces.find((p) => p.id === selectedPlaceId) || null : null),
@@ -2176,16 +2289,20 @@ export function PlacesExplorer({
           LAYOUT RESPONSIVE SPLIT-VIEW (Desktop 2 columnas, Móvil Mapa + Sheet o Lista completa)
          ========================================================================= */}
       <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start pt-0 lg:pt-2">
-        {/* Columna Mapa: en desktop siempre visible; en móvil visible arriba cuando activeMobileView === "map" */}
+        {/* Columna Mapa: en desktop visible salvo si hideDesktopMap; en móvil visible arriba cuando activeMobileView === "map" */}
         <div
-          className={`w-full lg:col-span-7 xl:col-span-7 lg:order-2 ${activeMobileView === "list" ? "hidden lg:block" : "block order-1"
-            }`}
+          className={`w-full lg:col-span-7 ${
+            layoutMode === "grid" ? "2xl:col-span-6" : "xl:col-span-7"
+          } lg:order-2 ${hideDesktopMap ? "lg:hidden" : ""} ${
+            activeMobileView === "list" ? "hidden lg:block" : "block order-1"
+          }`}
         >
           <div className="lg:sticky lg:top-4 space-y-2 pb-0">
             <div className="rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-lg lg:shadow-xl dark:shadow-2xl">
               <MapContainerWrapper
                 places={filteredPlaces}
                 selectedPlaceId={selectedPlaceId}
+                hoveredPlaceId={hoveredPlaceId}
                 onSelectPlace={handleSelectPlaceFromMap}
                 userLocation={userLocation}
                 radiusKm={radiusKm}
@@ -2269,7 +2386,11 @@ export function PlacesExplorer({
         {/* Columna Lista de Tarjetas: en desktop siempre visible; en móvil Bottom Sheet bajo el mapa o lista completa */}
         <div
           id="places-list-top"
-          className={`space-y-3.5 lg:col-span-5 xl:col-span-5 lg:order-1 order-2 w-full ${activeMobileView === "map"
+          className={`space-y-3.5 ${
+            hideDesktopMap
+              ? "lg:col-span-12"
+              : `lg:col-span-5 ${layoutMode === "grid" ? "2xl:col-span-6" : "xl:col-span-5"}`
+          } lg:order-1 order-2 w-full ${activeMobileView === "map"
             ? `${customMapPoint ? "mt-2" : "-mt-5"} relative z-[450] rounded-t-[28px] bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0`
             : "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
             }`}
@@ -2318,6 +2439,52 @@ export function PlacesExplorer({
                   </p>
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <div
+                      role="group"
+                      aria-label={t("places.view_list")}
+                      className="inline-flex items-center p-0.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 shrink-0"
+                    >
+                      {(
+                        [
+                          { id: "list", icon: "view_agenda", label: t("places.view_list") },
+                          { id: "grid", icon: "grid_view", label: t("places.view_grid") },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleChangeLayoutMode(opt.id)}
+                          title={opt.label}
+                          aria-label={opt.label}
+                          aria-pressed={layoutMode === opt.id}
+                          className={`inline-flex items-center justify-center p-1 rounded-full transition cursor-pointer ${
+                            layoutMode === opt.id
+                              ? "bg-orange-600 text-white shadow-xs"
+                              : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-[14px] leading-none">
+                            {opt.icon}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleToggleCompactView}
+                      title={t("places.view_compact")}
+                      aria-label={t("places.view_compact")}
+                      aria-pressed={compactView}
+                      className={`inline-flex items-center justify-center p-1.5 rounded-full border transition cursor-pointer shrink-0 ${
+                        compactView
+                          ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                          : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[14px] leading-none">
+                        density_small
+                      </span>
+                    </button>
                     <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
                       <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
                         sort
@@ -2337,7 +2504,9 @@ export function PlacesExplorer({
                         <option value="price_desc">{t("places.sort_price_desc")}</option>
                       </select>
                     </label>
-                    <HelpTip text={t("help.tip_for_you")} align="right" />
+                    {sortBy === "for_you" && (
+                      <HelpTip text={t("help.tip_for_you")} align="right" />
+                    )}
                   </div>
                 </div>
               </div>
@@ -2554,67 +2723,61 @@ export function PlacesExplorer({
             </div>
             )
           ) : (
-            <div className="space-y-3.5 lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1 no-scrollbar pb-4 lg:pb-0">
+            <div
+              className={`space-y-3 ${
+                hideDesktopMap ? "" : "lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1"
+              } no-scrollbar pb-4 lg:pb-0`}
+            >
               <div
-                className={`${activeMobileView === "map" ? "hidden lg:flex" : "flex"
-                  } items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium px-1 flex-wrap`}
+                className={`${
+                  activeMobileView === "map" ? "hidden lg:block" : "block"
+                } lg:sticky lg:top-0 lg:z-20 lg:bg-[#faf8ff]/90 dark:lg:bg-[#0b1120]/90 lg:backdrop-blur-md lg:py-2 lg:-mx-1 lg:px-2 lg:rounded-xl lg:border-b lg:border-slate-200/60 dark:lg:border-slate-800/60`}
               >
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-orange-600 text-sm">
-                    {filteredPlaces.length} {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
-                  </span>
-                  <span className="text-slate-300 dark:text-slate-700">•</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#ffddb8] text-[#684000] text-xs font-bold shadow-2xs">
-                    {t("places.page_of", { current: currentPage, total: totalPages })}
-                  </span>
-                  {textSearch && <span className="hidden sm:inline text-slate-400 text-xs">• «{textSearch}»</span>}
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap">
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span className="hidden sm:inline">{t("places.page_size")}:</span>
-                    <CustomSelect
-                      value={String(pageSize)}
-                      onChange={(val) => {
-                        setPageSize(Number(val));
-                        setCurrentPage(1);
-                      }}
-                      ariaLabel={t("places.page_size")}
-                      options={[
-                        { value: "10", label: `10 ${t("places.per_page")}` },
-                        { value: "20", label: `20 ${t("places.per_page")}` },
-                        { value: "50", label: `50 ${t("places.per_page")}` },
-                        { value: "10000", label: t("places.all") },
-                      ]}
-                    />
-                  </div>
-
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <button
-                      type="button"
-                      onClick={() => setCompactView((v) => !v)}
-                      title={t("places.compact_view_tooltip")}
-                      aria-label={t("places.compact_view_tooltip")}
-                      aria-pressed={compactView}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold border transition cursor-pointer ${
-                        compactView
-                          ? "bg-orange-600 border-orange-600 text-white shadow-xs"
-                          : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700"
-                      }`}
-                    >
-                      <span className="material-symbols-outlined text-[15px] leading-none">
-                        {compactView ? "view_agenda" : "density_small"}
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium px-1 lg:px-0 flex-wrap sm:flex-nowrap">
+                  <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+                    <span className="font-extrabold text-orange-600 text-sm whitespace-nowrap">
+                      {filteredPlaces.length} {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
+                    </span>
+                    <span className="text-slate-300 dark:text-slate-700">•</span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[11px] font-bold shadow-2xs whitespace-nowrap">
+                      {t("places.page_of", { current: currentPage, total: totalPages })}
+                    </span>
+                    {filteredPlaces.length > 0 && (
+                      <span
+                        className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[10.5px] font-bold whitespace-nowrap"
+                        title={t("places.visited_progress", {
+                          visited: visitedFilteredCount,
+                          total: filteredPlaces.length,
+                          pct: visitedFilteredPct,
+                        })}
+                      >
+                        <span className="material-symbols-outlined text-[12px] leading-none">
+                          check_circle
+                        </span>
+                        <span>
+                          {t("places.visited_progress", {
+                            visited: visitedFilteredCount,
+                            total: filteredPlaces.length,
+                            pct: visitedFilteredPct,
+                          })}
+                        </span>
                       </span>
-                      <span className="hidden xl:inline">{t("places.compact_view")}</span>
-                    </button>
+                    )}
+                    {textSearch && (
+                      <span className="hidden 2xl:inline text-slate-400 text-xs truncate max-w-[120px]">
+                        • «{textSearch}»
+                      </span>
+                    )}
                   </div>
 
-                  <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    <span className="hidden sm:inline">{t("places.sort_by")}:</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <CustomSelect
                       value={sortBy}
                       onChange={(val) => setSortBy(val as typeof sortBy)}
                       ariaLabel={t("places.sort_by")}
+                      align="right"
+                      buttonClassName="!py-1.5 !px-2.5 !text-[11px]"
                       options={[
                         {
                           value: "recent",
@@ -2685,9 +2848,101 @@ export function PlacesExplorer({
                         },
                       ] as Array<CustomSelectOption<typeof sortBy>>}
                     />
-                    <HelpTip text={t("help.tip_for_you")} align="right" />
+                    {sortBy === "for_you" && (
+                      <HelpTip text={t("help.tip_for_you")} align="right" />
+                    )}
                   </div>
+
+                  <CustomSelect
+                    value={String(pageSize)}
+                    onChange={(val) => handleChangePageSize(Number(val))}
+                    ariaLabel={t("places.page_size")}
+                    align="right"
+                    buttonClassName="!py-1.5 !px-2.5 !text-[11px]"
+                    options={[
+                      { value: "5", label: `5 ${t("places.per_page")}` },
+                      { value: "10", label: `10 ${t("places.per_page")}` },
+                      { value: "20", label: `20 ${t("places.per_page")}` },
+                      { value: "50", label: `50 ${t("places.per_page")}` },
+                      { value: "10000", label: t("places.all") },
+                    ]}
+                  />
+
+                  <div
+                    role="group"
+                    aria-label={t("places.view_list")}
+                    className="inline-flex items-center p-0.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 shrink-0"
+                  >
+                    {(
+                      [
+                        { id: "list", icon: "view_agenda", label: t("places.view_list") },
+                        { id: "grid", icon: "grid_view", label: t("places.view_grid") },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleChangeLayoutMode(opt.id)}
+                        title={opt.label}
+                        aria-label={opt.label}
+                        aria-pressed={layoutMode === opt.id}
+                        className={`inline-flex items-center justify-center p-1.5 rounded-full transition cursor-pointer ${
+                          layoutMode === opt.id
+                            ? "bg-orange-600 text-white shadow-xs"
+                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[15px] leading-none">
+                          {opt.icon}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleCompactView}
+                    title={t("places.view_compact")}
+                    aria-label={t("places.view_compact")}
+                    aria-pressed={compactView}
+                    className={`inline-flex items-center justify-center p-1.5 rounded-full border transition cursor-pointer shrink-0 ${
+                      compactView
+                        ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                        : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px] leading-none">
+                      density_small
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleToggleDesktopMap}
+                    title={hideDesktopMap ? t("places.show_map") : t("places.hide_map")}
+                    aria-label={hideDesktopMap ? t("places.show_map") : t("places.hide_map")}
+                    aria-pressed={!hideDesktopMap}
+                    className={`hidden lg:inline-flex items-center justify-center p-1.5 rounded-full border transition cursor-pointer shrink-0 ${
+                      hideDesktopMap
+                        ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                        : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[15px] leading-none">
+                      {hideDesktopMap ? "map" : "right_panel_close"}
+                    </span>
+                  </button>
                 </div>
+                </div>
+                {filteredPlaces.length > 0 && (
+                  <div
+                    className="h-[2px] w-full rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden mt-1.5"
+                    aria-hidden="true"
+                  >
+                    <div
+                      className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 transition-all duration-300"
+                      style={{ width: `${visitedFilteredPct}%` }}
+                    />
+                  </div>
+                )}
               </div>
 
               {sortBy === "for_you" && (
@@ -2726,36 +2981,64 @@ export function PlacesExplorer({
                 </div>
               )}
 
-              {/* Tarjetas paginadas con entrada escalonada sutil */}
-              {paginatedPlaces.map((place, idx) => (
-                <div
-                  key={`${place.id}-p${currentPage}`}
-                  className="gm-list-item-in"
-                  style={{ animationDelay: `${Math.min(idx, 5) * 28}ms` }}
-                >
-                  <PlaceCard
-                    place={place}
-                    currentUserId={currentUserId}
-                    isAdmin={isAdmin}
-                    isSpaceAdmin={isSpaceAdmin}
-                    availableSpaces={availableSpaces}
-                    showSpaceBadge={workspaceMode === "all"}
-                    occasionMap={occasionMap}
-                    occasionsList={occasionsList}
-                    availableTags={availableTagNames}
-                    onSelectPlaceId={handleSelectOnMap}
-                    isCompared={compareIds.includes(place.id)}
-                    onToggleCompareId={toggleComparePlace}
-                    onPersonalUpdate={handlePersonalUpdate}
-                    onFindNearby={handleFindNearbyPlace}
-                    isSelected={selectedPlaceId === place.id}
-                    compact={compactView}
-                  />
-                </div>
-              ))}
+              {/* Tarjetas paginadas con entrada escalonada sutil (Lista / Grid + Compacto) */}
+              <div
+                className={
+                  layoutMode === "grid"
+                    ? hideDesktopMap
+                      ? compactView
+                        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 items-stretch"
+                        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 items-stretch"
+                      : compactView
+                      ? "grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2 items-stretch"
+                      : "grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch"
+                    : compactView
+                    ? "space-y-2"
+                    : "space-y-3.5"
+                }
+              >
+                {paginatedPlaces.map((place, idx) => {
+                  const cardCityKey = resolveFilterCity(place.city, place.address, place.country);
+                  return (
+                  <div
+                    key={`${place.id}-p${currentPage}-${layoutMode}-${compactView ? "c" : "n"}`}
+                    className={`gm-list-item-in ${layoutMode === "grid" ? "h-full" : ""}`}
+                    style={{ animationDelay: `${Math.min(idx, 5) * 28}ms` }}
+                  >
+                    <PlaceCard
+                      place={place}
+                      currentUserId={currentUserId}
+                      isAdmin={isAdmin}
+                      isSpaceAdmin={isSpaceAdmin}
+                      availableSpaces={availableSpaces}
+                      showSpaceBadge={workspaceMode === "all"}
+                      occasionMap={occasionMap}
+                      occasionsList={occasionsList}
+                      availableTags={availableTagNames}
+                      onSelectPlaceId={handleSelectOnMap}
+                      onHoverPlaceId={handleHoverPlaceId}
+                      filterCityKey={cardCityKey}
+                      isCityFiltered={selectedCities.includes(cardCityKey)}
+                      activeOccasions={selectedOccasions}
+                      activeTags={selectedTags}
+                      onFilterOccasion={handleFilterOccasionFromCard}
+                      onFilterTag={handleFilterTagFromCard}
+                      onFilterCity={handleFilterCityFromCard}
+                      isCompared={compareIds.includes(place.id)}
+                      onToggleCompareId={toggleComparePlace}
+                      onPersonalUpdate={handlePersonalUpdate}
+                      onFindNearby={handleFindNearbyPlace}
+                      isSelected={selectedPlaceId === place.id}
+                      compact={compactView}
+                      gridMode={layoutMode === "grid"}
+                    />
+                  </div>
+                  );
+                })}
+              </div>
 
               {/* Barra de Paginación Moderna estilo Stitch */}
-              {(totalPages > 1 || filteredPlaces.length > 10) && (
+              {(totalPages > 1 || filteredPlaces.length > 5) && (
                 <nav className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 sm:px-3.5 py-2 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800/70 mt-2">
                   <button
                     type="button"

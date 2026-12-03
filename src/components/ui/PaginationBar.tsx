@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { useT } from "@/lib/i18n/client";
 
 interface PaginationBarProps {
@@ -10,7 +12,10 @@ interface PaginationBarProps {
   onPageSizeChange?: (size: number) => void;
   pageSizeOptions?: number[];
   itemLabel?: string;
+  storageKey?: string;
 }
+
+const VALID_PERSISTED_PAGE_SIZES = [5, 10, 15, 20, 50, 10000];
 
 export function PaginationBar({
   currentPage,
@@ -18,11 +23,37 @@ export function PaginationBar({
   pageSize,
   onPageChange,
   onPageSizeChange,
-  pageSizeOptions = [10, 20, 50, 10000],
+  pageSizeOptions = [5, 10, 20, 50, 10000],
   itemLabel,
+  storageKey,
 }: PaginationBarProps) {
   const { t } = useT();
+  const hydratedRef = useRef(false);
+  const resolvedStorageKey = storageKey
+    ? `gastromap_admin_page_size_${storageKey}`
+    : "gastromap_admin_page_size_default";
+
+  useEffect(() => {
+    if (hydratedRef.current || !onPageSizeChange) return;
+    hydratedRef.current = true;
+    try {
+      const raw = localStorage.getItem(resolvedStorageKey);
+      if (!raw) return;
+      const saved = Number.parseInt(raw, 10);
+      if (VALID_PERSISTED_PAGE_SIZES.includes(saved) && saved !== pageSize) {
+        onPageSizeChange(saved);
+        onPageChange(1);
+      }
+    } catch {
+      // Ignorar errores de almacenamiento
+    }
+  }, [resolvedStorageKey, pageSize, onPageSizeChange, onPageChange]);
+
   if (totalItems === 0) return null;
+
+  const effectiveOptions = pageSizeOptions.includes(pageSize)
+    ? pageSizeOptions
+    : [...pageSizeOptions, pageSize].sort((a, b) => a - b);
 
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
@@ -31,7 +62,7 @@ export function PaginationBar({
   const label = itemLabel || t("pagination.records");
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-3 px-1 text-xs text-slate-500 dark:text-slate-400">
+    <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-between gap-2.5 pt-3 px-1 text-xs text-slate-500 dark:text-slate-400">
       <div className="flex items-center gap-2.5 flex-wrap justify-center sm:justify-start">
         <span className="text-[11px] font-medium">
           {t("pagination.showing")}{" "}
@@ -49,12 +80,18 @@ export function PaginationBar({
             <select
               value={pageSize}
               onChange={(e) => {
-                onPageSizeChange(Number(e.target.value));
+                const next = Number(e.target.value);
+                try {
+                  localStorage.setItem(resolvedStorageKey, String(next));
+                } catch {
+                  // Ignorar errores de almacenamiento
+                }
+                onPageSizeChange(next);
                 onPageChange(1);
               }}
               className="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-amber-500 cursor-pointer"
             >
-              {pageSizeOptions.map((opt) => (
+              {effectiveOptions.map((opt) => (
                 <option key={opt} value={opt}>
                   {opt >= 10000 ? t("places.all") : opt}
                 </option>

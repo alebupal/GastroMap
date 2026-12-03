@@ -1,11 +1,10 @@
-const CACHE_VERSION = "gastromap-v2";
-const RUNTIME_CACHE = "gastromap-runtime-v2";
+const SW_VERSION = new URL(self.location.href).searchParams.get("v") || "v3";
+const CACHE_VERSION = `gastromap-pages-${SW_VERSION}`;
+const RUNTIME_CACHE = `gastromap-runtime-${SW_VERSION}`;
 const TILES_CACHE = "gastromap-tiles-v1";
 const MAX_TILES_ENTRIES = 600;
 
 const PRECACHE_URLS = [
-  "/",
-  "/new",
   "/manifest.json",
   "/icon.svg",
 ];
@@ -34,6 +33,12 @@ self.addEventListener("install", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener("activate", (event) => {
   const currentCaches = [CACHE_VERSION, RUNTIME_CACHE, TILES_CACHE];
   event.waitUntil(
@@ -58,7 +63,19 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // 1. Teselas de mapas (OpenStreetMap, CartoDB, etc.)
+  // Nunca interceptar el propio SW, manifest, HMR de desarrollo, endpoints API ni payloads RSC
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname === "/sw.js" ||
+      url.pathname === "/manifest.json" ||
+      url.pathname.startsWith("/_next/webpack-hmr") ||
+      url.pathname.startsWith("/api/") ||
+      url.searchParams.has("_rsc"))
+  ) {
+    return;
+  }
+
+  // 1. Teselas de mapas (OpenStreetMap, CartoDB, Esri)
   const host = url.hostname.toLowerCase();
   const isTileHost =
     host === "tile.openstreetmap.org" ||
@@ -90,11 +107,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Chunks estáticos de Next.js, fuentes, iconos (inmutables -> Cache First con actualización)
-  if (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname.match(/\.(woff2?|ttf|eot|png|jpg|jpeg|svg|webp|ico|css|js)$/i)
-  ) {
+  // 2. Chunks estáticos con hash de Next.js en producción (inmutables por versión -> Cache First)
+  if (url.origin === self.location.origin && url.pathname.startsWith("/_next/static/")) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
@@ -111,18 +125,30 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Nunca cachear endpoints de API ni payloads RSC de Next.js App Router
-  if (
-    url.origin === self.location.origin &&
-    (url.pathname.startsWith("/api/") || url.searchParams.has("_rsc"))
-  ) {
+  // 3. Fuentes e imágenes estáticas fuera de _next/static (Stale-While-Revalidate)
+  if (url.pathname.match(/\.(woff2?|ttf|eot|png|jpg|jpeg|svg|webp|ico)$/i)) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const fetchPromise = fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const clone = networkResponse.clone();
+              caches.open(RUNTIME_CACHE).then((cache) => cache.put(request, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => cached);
+
+        return cached || fetchPromise;
+      })
+    );
     return;
   }
 
-  // 3. Documentos HTML y navegación de páginas (Network First con fallback a caché y a '/')
+  // 4. Documentos HTML y navegación de páginas (Network First sin caché HTTP intermedia)
   if (request.mode === "navigate" || request.headers.get("accept")?.includes("text/html")) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: "no-cache" })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -140,7 +166,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 4. Recursos del mismo origen (Stale-While-Revalidate)
+  // 5. Otros recursos del mismo origen (Stale-While-Revalidate)
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -157,6 +183,5 @@ self.addEventListener("fetch", (event) => {
         return cached || fetchPromise;
       })
     );
-    return;
   }
 });

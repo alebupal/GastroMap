@@ -84,6 +84,31 @@ const PRICE_RANGE_LABELS: Record<string, string> = {
   "???": "???",
 };
 
+const PRICE_RANGE_STYLES: Record<string, string> = {
+  "€": "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60",
+  "€€": "bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-200/80 dark:border-teal-800/60",
+  "€€€": "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60",
+  "€€€€": "bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/60",
+  "???": "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700",
+};
+
+const AVATAR_PALETTES = [
+  "bg-orange-100 dark:bg-orange-950/80 text-orange-900 dark:text-orange-200 border-orange-200/70 dark:border-orange-800/60",
+  "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border-emerald-200/70 dark:border-emerald-800/60",
+  "bg-sky-100 dark:bg-sky-950/80 text-sky-900 dark:text-sky-200 border-sky-200/70 dark:border-sky-800/60",
+  "bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border-amber-200/70 dark:border-amber-800/60",
+  "bg-rose-100 dark:bg-rose-950/80 text-rose-900 dark:text-rose-200 border-rose-200/70 dark:border-rose-800/60",
+  "bg-violet-100 dark:bg-violet-950/80 text-violet-900 dark:text-violet-200 border-violet-200/70 dark:border-violet-800/60",
+] as const;
+
+function pickAvatarPalette(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_PALETTES[hash % AVATAR_PALETTES.length];
+}
+
 interface PlaceCardProps {
   place: PlaceWithDetails;
   currentUserId: string;
@@ -93,6 +118,14 @@ interface PlaceCardProps {
   availableTags?: string[];
   onSelectOnMap?: () => void;
   onSelectPlaceId?: (placeId: string) => void;
+  onHoverPlaceId?: (placeId: string | null) => void;
+  onFilterOccasion?: (occId: string) => void;
+  onFilterTag?: (tag: string) => void;
+  onFilterCity?: (cityKey: string) => void;
+  activeOccasions?: string[];
+  activeTags?: string[];
+  filterCityKey?: string;
+  isCityFiltered?: boolean;
   isCompared?: boolean;
   onToggleCompare?: () => void;
   onToggleCompareId?: (placeId: string) => void;
@@ -107,6 +140,7 @@ interface PlaceCardProps {
   isSpaceAdmin?: boolean;
   isSelected?: boolean;
   compact?: boolean;
+  gridMode?: boolean;
   onFindNearby?: (place: { name: string; latitude: number; longitude: number }) => void;
 }
 
@@ -119,6 +153,14 @@ function PlaceCardComponent({
   availableTags = [],
   onSelectOnMap,
   onSelectPlaceId,
+  onHoverPlaceId,
+  onFilterOccasion,
+  onFilterTag,
+  onFilterCity,
+  activeOccasions = [],
+  activeTags = [],
+  filterCityKey,
+  isCityFiltered = false,
   isCompared = false,
   onToggleCompare,
   onToggleCompareId,
@@ -128,10 +170,41 @@ function PlaceCardComponent({
   isSpaceAdmin = false,
   isSelected = false,
   compact = false,
+  gridMode = false,
   onFindNearby,
 }: PlaceCardProps) {
   const { t } = useT();
   const { toast } = useToast();
+  const isDense = compact || gridMode;
+  const isGridCompact = gridMode && compact;
+  const primaryOccasion = place.occasions[0] ? occasionMap[place.occasions[0]] : undefined;
+  const avatarPalette = pickAvatarPalette(place.occasions[0] || place.name);
+
+  const locationContent = (
+    <span className="truncate">
+      {place.city && filterCityKey && onFilterCity ? (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onFilterCity(filterCityKey);
+          }}
+          title={t("cards.filter_by_city")}
+          className={`hover:underline cursor-pointer ${
+            isCityFiltered
+              ? "font-bold text-orange-600 dark:text-orange-400"
+              : "hover:text-orange-600 dark:hover:text-orange-400"
+          }`}
+        >
+          {place.city}
+        </button>
+      ) : (
+        place.city || ""
+      )}
+      {place.city && place.address ? " • " : ""}
+      {place.address || ""}
+    </span>
+  );
   const [deleting, setDeleting] = useState(false);
   const [favorite, setFavorite] = useState(place.isFavorite ?? false);
   const [personalStatus, setPersonalStatus] = useState<"pending" | "visited" | null>(
@@ -149,16 +222,20 @@ function PlaceCardComponent({
   const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [copiedPlace, setCopiedPlace] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
+  const [showNavigateMenu, setShowNavigateMenu] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const actionsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const navigateBtnRef = useRef<HTMLButtonElement | null>(null);
   const shareBtnRef = useRef<HTMLButtonElement | null>(null);
   const [actionsMenuPos, setActionsMenuPos] = useState<FixedPopoverPosition | null>(null);
+  const [navigateMenuPos, setNavigateMenuPos] = useState<FixedPopoverPosition | null>(null);
   const [shareMenuPos, setShareMenuPos] = useState<FixedPopoverPosition | null>(null);
 
   useEffect(() => {
-    if (!showActionsMenu && !showShareMenu) return;
+    if (!showActionsMenu && !showNavigateMenu && !showShareMenu) return;
     const closeAll = () => {
       setShowActionsMenu(false);
+      setShowNavigateMenu(false);
       setShowShareMenu(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
@@ -172,7 +249,7 @@ function PlaceCardComponent({
       window.removeEventListener("scroll", closeAll, { capture: true });
       window.removeEventListener("resize", closeAll);
     };
-  }, [showActionsMenu, showShareMenu]);
+  }, [showActionsMenu, showNavigateMenu, showShareMenu]);
   const [showAllTags, setShowAllTags] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
@@ -371,38 +448,74 @@ function PlaceCardComponent({
   return (
     <article
       id={`place-card-${place.id}`}
-      className={`w-full ${compact ? "p-3 gap-2" : "p-4 gap-3"} rounded-2xl border gm-card-hover text-left flex flex-col justify-between shadow-sm hover:shadow-md relative ${
+      onMouseEnter={() => onHoverPlaceId?.(place.id)}
+      onMouseLeave={() => onHoverPlaceId?.(null)}
+      className={`w-full ${gridMode ? "h-full" : ""} ${
+        isGridCompact
+          ? "px-2.5 py-1.5 gap-1 rounded-xl"
+          : isDense
+          ? "px-3 py-2 gap-1.5 rounded-xl"
+          : "p-4 gap-3 rounded-2xl"
+      } border border-l-[3.5px] gm-card-hover text-left flex flex-col justify-between shadow-sm hover:shadow-md relative ${
         closed
           ? "bg-slate-50/90 dark:bg-slate-900/60 opacity-85"
           : "bg-white dark:bg-slate-900"
       } ${
         isSelected
-          ? "ring-2 ring-orange-500/50 border-orange-500 shadow-md gm-focus-pulse"
+          ? "ring-2 ring-orange-500/50 border-orange-500 border-l-orange-500 shadow-md gm-focus-pulse"
           : closed
-            ? "border-rose-200/80 dark:border-rose-900/50"
-            : "border-slate-200/80 dark:border-slate-800"
+            ? "border-rose-200/80 dark:border-rose-900/50 border-l-rose-400 dark:border-l-rose-500"
+            : personalStatus === "visited"
+              ? "border-slate-200/80 dark:border-slate-800 border-l-orange-500 dark:border-l-orange-400"
+              : personalStatus === "pending"
+                ? "border-slate-200/80 dark:border-slate-800 border-l-amber-400 dark:border-l-amber-400"
+                : "border-slate-200/80 dark:border-slate-800 border-l-slate-200 dark:border-l-slate-700"
       }`}
     >
       <div>
         {/* Cabecera de Tarjeta: Avatar iniciales + Nombre a la izquierda | Precio + Favorito + Menú a la derecha */}
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/80 text-orange-900 dark:text-orange-200 font-bold text-sm flex items-center justify-center shrink-0 shadow-xs border border-orange-200/60 dark:border-orange-800/60">
-              {place.name
-                .split(/\s+/)
-                .filter(Boolean)
-                .map((w) => w.charAt(0))
-                .slice(0, 2)
-                .join("")
-                .toUpperCase() || "🍴"}
+          <div className={`flex items-center ${isDense ? "gap-2" : "gap-2.5"} min-w-0 flex-1`}>
+            <div
+              title={primaryOccasion?.name}
+              className={`${
+                isGridCompact
+                  ? "w-6 h-6 rounded-md text-[11px]"
+                  : isDense
+                  ? "w-7 h-7 rounded-lg text-xs"
+                  : "w-9 h-9 rounded-xl text-sm"
+              } ${avatarPalette} font-bold flex items-center justify-center shrink-0 shadow-xs border`}
+            >
+              {primaryOccasion?.icon ? (
+                <OccasionIcon
+                  icon={primaryOccasion.icon}
+                  msClassName={isGridCompact ? "text-[14px]" : isDense ? "text-[16px]" : "text-[20px]"}
+                />
+              ) : (
+                place.name
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .map((w) => w.charAt(0))
+                  .slice(0, 2)
+                  .join("")
+                  .toUpperCase() || "🍴"
+              )}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className={`font-bold text-[15px] sm:text-base leading-snug break-words ${
-                  closed
-                    ? "line-through text-slate-500 dark:text-slate-400"
-                    : "text-slate-900 dark:text-slate-100"
-                }`}>
+                <h3
+                  className={`font-bold ${
+                    isGridCompact
+                      ? "text-[13px] leading-tight truncate"
+                      : isDense
+                      ? "text-sm leading-tight truncate"
+                      : "text-[15px] sm:text-base leading-snug break-words"
+                  } ${
+                    closed
+                      ? "line-through text-slate-500 dark:text-slate-400"
+                      : "text-slate-900 dark:text-slate-100"
+                  }`}
+                >
                   {place.name}
                 </h3>
                 {closed && (
@@ -410,7 +523,7 @@ function PlaceCardComponent({
                     ⚠️ {t("cards.closed_perm_badge")}
                   </span>
                 )}
-                {isRecentNew && !closed && (
+                {isRecentNew && !closed && !isDense && (
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-[9.5px] font-extrabold uppercase tracking-wider shrink-0">
                     {t("cards.new_badge")}
                   </span>
@@ -418,16 +531,22 @@ function PlaceCardComponent({
                 {typeof place.distanceMeters === "number" && (() => {
                   const eta = getTravelTimeEstimates(place.distanceMeters);
                   return (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
-                      <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 font-semibold shrink-0 ${
+                        isDense ? "px-1.5 py-0 text-[9.5px]" : "px-2 py-0.5 text-[10px]"
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-[11px] leading-none">near_me</span>
                       <span>
                         {place.distanceMeters < 1000
                           ? `${place.distanceMeters} m`
                           : `${(place.distanceMeters / 1000).toFixed(1)} km`}
                       </span>
-                      <span className="opacity-85">
-                        · {t("cards.eta_walk", { time: eta.walkText })} · {t("cards.eta_drive", { time: eta.driveText })}
-                      </span>
+                      {!isDense && (
+                        <span className="opacity-85">
+                          · {t("cards.eta_walk", { time: eta.walkText })} · {t("cards.eta_drive", { time: eta.driveText })}
+                        </span>
+                      )}
                     </span>
                   );
                 })()}
@@ -436,7 +555,17 @@ function PlaceCardComponent({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span className="px-2 py-0.5 rounded-full bg-[#6ffbbe] text-[#005236] font-bold text-[11px] shadow-xs">
+            <span
+              className={`rounded-full font-bold shadow-xs ${
+                PRICE_RANGE_STYLES[place.priceRange] || PRICE_RANGE_STYLES["???"]
+              } ${
+                isGridCompact
+                  ? "px-1.5 py-0 text-[9.5px]"
+                  : isDense
+                  ? "px-1.5 py-0.5 text-[10px]"
+                  : "px-2 py-0.5 text-[11px]"
+              }`}
+            >
               {PRICE_RANGE_LABELS[place.priceRange] || place.priceRange}
             </span>
             <button
@@ -464,10 +593,11 @@ function PlaceCardComponent({
                     setShowActionsMenu(false);
                     return;
                   }
+                  setShowNavigateMenu(false);
                   setShowShareMenu(false);
                   const rect = actionsBtnRef.current?.getBoundingClientRect();
                   if (rect) {
-                    setActionsMenuPos(computeFixedPopoverPosition(rect, 208, 280, false));
+                    setActionsMenuPos(computeFixedPopoverPosition(rect, 224, 340, false));
                   }
                   setShowActionsMenu(true);
                 }}
@@ -496,18 +626,32 @@ function PlaceCardComponent({
                       bottom: actionsMenuPos.bottom,
                       left: actionsMenuPos.left,
                     }}
-                    className="fixed w-52 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 space-y-0.5 gm-popover-in text-left"
+                    className="fixed w-56 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
                   >
+                    <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      {t("cards.menu_group_organize")}
+                    </div>
                     <button
                       type="button"
                       onClick={() => {
                         setShowActionsMenu(false);
                         setShowAddToListModal(true);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                     >
-                      <span className="material-symbols-outlined text-base leading-none text-orange-600">bookmark_add</span>
-                      <span>{t("lists.save_to_list_action")}</span>
+                      <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">bookmark_add</span>
+                      <span className="whitespace-nowrap truncate">{t("lists.save_to_list_action")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowActionsMenu(false);
+                        setShowCalendarModal(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none text-indigo-600 dark:text-indigo-400 shrink-0">calendar_add_on</span>
+                      <span className="whitespace-nowrap truncate">{t("calendar.add_btn")}</span>
                     </button>
                     {canCopyToOtherSpace && (
                       <button
@@ -516,22 +660,17 @@ function PlaceCardComponent({
                           setShowActionsMenu(false);
                           setShowCopyModal(true);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                       >
-                        <span className="material-symbols-outlined text-base leading-none text-orange-600">library_add</span>
-                        <span>{t("spaces.copy_to_space_menu")}</span>
+                        <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">library_add</span>
+                        <span className="whitespace-nowrap truncate">{t("spaces.copy_to_space_menu")}</span>
                       </button>
                     )}
-                    <a
-                      href={getGoogleSearchHref(place.name, place.city)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setShowActionsMenu(false)}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
-                    >
-                      <span className="material-symbols-outlined text-base leading-none text-orange-600">travel_explore</span>
-                      <span>{t("cards.search_google")}</span>
-                    </a>
+
+                    <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                    <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                      {t("cards.menu_group_explore")}
+                    </div>
                     {hasCoords && onFindNearby && (
                       <button
                         type="button"
@@ -543,59 +682,78 @@ function PlaceCardComponent({
                             longitude: Number(place.longitude),
                           });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer text-left"
                       >
-                        <span className="material-symbols-outlined text-base leading-none">radar</span>
-                        <span>{t("cards.find_nearby")}</span>
+                        <span className="material-symbols-outlined text-base leading-none shrink-0">radar</span>
+                        <span className="whitespace-nowrap truncate">{t("cards.find_nearby")}</span>
                       </button>
                     )}
-                    {canEdit && (
+                    <a
+                      href={getGoogleSearchHref(place.name, place.city)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setShowActionsMenu(false)}
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">travel_explore</span>
+                      <span className="whitespace-nowrap truncate">{t("cards.search_google")}</span>
+                    </a>
+
+                    {(canEdit || canDelete) && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowActionsMenu(false);
-                            setShowEditModal(true);
-                          }}
-                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
-                        >
-                          <span className="material-symbols-outlined text-base leading-none text-orange-600">edit</span>
-                          <span>{t("common.edit")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setShowActionsMenu(false);
-                            handleToggleClosed();
-                          }}
-                          className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
-                            closed
-                              ? "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
-                              : "text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
-                          }`}
-                        >
-                          <span className="material-symbols-outlined text-base leading-none">
-                            {closed ? "storefront" : "store_mall_directory"}
-                          </span>
-                          <span>
-                            {closed ? t("cards.reopen_place") : t("cards.mark_closed_perm")}
-                          </span>
-                        </button>
+                        <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                        <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                          {t("cards.menu_group_manage")}
+                        </div>
+                        {canEdit && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowActionsMenu(false);
+                                setShowEditModal(true);
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                            >
+                              <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">edit</span>
+                              <span className="whitespace-nowrap truncate">{t("common.edit")}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowActionsMenu(false);
+                                handleToggleClosed();
+                              }}
+                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
+                                closed
+                                  ? "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                                  : "text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-base leading-none shrink-0">
+                                {closed ? "storefront" : "store_mall_directory"}
+                              </span>
+                              <span className="whitespace-nowrap truncate">
+                                {closed ? t("cards.reopen_place") : t("cards.mark_closed_perm")}
+                              </span>
+                            </button>
+                          </>
+                        )}
+                        {canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowActionsMenu(false);
+                              handleDelete();
+                            }}
+                            disabled={deleting}
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer disabled:opacity-40 text-left"
+                          >
+                            <span className="material-symbols-outlined text-base leading-none shrink-0">delete</span>
+                            <span className="whitespace-nowrap truncate">{t("common.delete")}</span>
+                          </button>
+                        )}
                       </>
-                    )}
-                    {canDelete && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowActionsMenu(false);
-                          handleDelete();
-                        }}
-                        disabled={deleting}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer disabled:opacity-40 text-left"
-                      >
-                        <span className="material-symbols-outlined text-base leading-none">delete</span>
-                        <span>{t("common.delete")}</span>
-                      </button>
                     )}
                   </div>
                 </>,
@@ -605,15 +763,170 @@ function PlaceCardComponent({
           </div>
         </div>
 
+        {gridMode ? (
+          <>
+            {(place.city || place.address || showSpaceBadge) && (
+              <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0 overflow-hidden">
+                {(place.city || place.address) && (
+                  <span className="inline-flex items-center gap-0.5 min-w-0 truncate flex-1">
+                    <span className="material-symbols-outlined text-[13px] text-orange-600 leading-none shrink-0">
+                      location_on
+                    </span>
+                    {locationContent}
+                  </span>
+                )}
+                {showSpaceBadge && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-[9.5px] shrink-0">
+                    <span>{place.groupId ? place.groupIcon || "🍻" : "🏠"}</span>
+                    <span className="truncate max-w-[70px]">{place.groupId ? place.groupName || "Grupo" : t("spaces.personal_map")}</span>
+                  </span>
+                )}
+              </div>
+            )}
+            {!compact && (place.occasions.length > 0 || place.tags.length > 0) && (
+              <div className="mt-1.5 flex items-center gap-1 flex-wrap">
+                {place.occasions.slice(0, 3).map((occId) => {
+                  const info = occasionMap[occId] || { name: occId, icon: "🏷️" };
+                  const isOccActive = activeOccasions.includes(occId);
+                  const occCls = `inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full font-semibold text-[10px] transition ${
+                    isOccActive
+                      ? "bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 ring-1 ring-orange-400/70"
+                      : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-slate-700"
+                  }`;
+                  return onFilterOccasion ? (
+                    <button
+                      key={occId}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onFilterOccasion(occId);
+                      }}
+                      title={t("cards.filter_by_occasion")}
+                      className={`${occCls} cursor-pointer`}
+                    >
+                      <OccasionIcon icon={info.icon} msClassName="text-[11px]" />
+                      <span>{info.name}</span>
+                    </button>
+                  ) : (
+                    <span key={occId} className={occCls}>
+                      <OccasionIcon icon={info.icon} msClassName="text-[11px]" />
+                      <span>{info.name}</span>
+                    </span>
+                  );
+                })}
+                {place.occasions.length > 3 && (
+                  <span className="text-[10px] font-bold text-slate-400">
+                    +{place.occasions.length - 3}
+                  </span>
+                )}
+                {(showAllTags ? place.tags : place.tags.slice(0, 4)).map((tg) => {
+                  const isTagActive = activeTags.includes(tg);
+                  const tagCls = `px-1.5 py-0.5 rounded-md text-[10px] transition ${
+                    isTagActive
+                      ? "bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 font-bold ring-1 ring-orange-400/70"
+                      : "bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-medium hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-slate-700"
+                  }`;
+                  return onFilterTag ? (
+                    <button
+                      key={tg}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onFilterTag(tg);
+                      }}
+                      title={t("cards.filter_by_tag")}
+                      className={`${tagCls} cursor-pointer`}
+                    >
+                      #{tg}
+                    </button>
+                  ) : (
+                    <span key={tg} className={tagCls}>
+                      #{tg}
+                    </span>
+                  );
+                })}
+                {place.tags.length > 4 && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowAllTags((prev) => !prev);
+                    }}
+                    className="px-1.5 py-0.5 rounded-md bg-orange-50/80 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[10px] font-bold transition cursor-pointer"
+                  >
+                    {showAllTags
+                      ? t("assistant.show_less")
+                      : t("assistant.more_tags", { count: place.tags.length - 4 })}
+                  </button>
+                )}
+              </div>
+            )}
+            {!compact && place.notes && (
+              <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 italic line-clamp-2">
+                «{place.notes}»
+              </p>
+            )}
+          </>
+        ) : compact ? (
+          (place.city || place.address || showSpaceBadge || place.occasions.length > 0) && (
+            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0 overflow-hidden">
+              {(place.city || place.address) && (
+                <span className="inline-flex items-center gap-0.5 min-w-0 truncate flex-1">
+                  <span className="material-symbols-outlined text-[13px] text-orange-600 leading-none shrink-0">
+                    location_on
+                  </span>
+                  {locationContent}
+                </span>
+              )}
+              {showSpaceBadge && (
+                <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-[9.5px] shrink-0">
+                  <span>{place.groupId ? place.groupIcon || "🍻" : "🏠"}</span>
+                  <span className="truncate max-w-[75px]">{place.groupId ? place.groupName || "Grupo" : t("spaces.personal_map")}</span>
+                </span>
+              )}
+              {place.occasions.slice(0, 2).map((occId) => {
+                const info = occasionMap[occId] || { name: occId, icon: "🏷️" };
+                const isOccActive = activeOccasions.includes(occId);
+                const occCls = `hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0 rounded-full font-semibold text-[10px] shrink-0 transition ${
+                  isOccActive
+                    ? "bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 ring-1 ring-orange-400/70"
+                    : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-slate-700"
+                }`;
+                return onFilterOccasion ? (
+                  <button
+                    key={occId}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onFilterOccasion(occId);
+                    }}
+                    title={t("cards.filter_by_occasion")}
+                    className={`${occCls} cursor-pointer`}
+                  >
+                    <OccasionIcon icon={info.icon} msClassName="text-[11px]" />
+                    <span>{info.name}</span>
+                  </button>
+                ) : (
+                  <span key={occId} className={occCls}>
+                    <OccasionIcon icon={info.icon} msClassName="text-[11px]" />
+                    <span>{info.name}</span>
+                  </span>
+                );
+              })}
+              {place.occasions.length > 2 && (
+                <span className="hidden sm:inline text-[10px] font-bold text-slate-400 shrink-0">
+                  +{place.occasions.length - 2}
+                </span>
+              )}
+            </div>
+          )
+        ) : (
+          <>
         {/* Ubicación a ancho completo para que nunca se corte en móvil */}
         {(place.city || place.address) && (
           <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center gap-1 min-w-0">
             <span className="material-symbols-outlined text-sm text-orange-600 leading-none shrink-0">location_on</span>
-            <span className="truncate">
-              {place.city ? `${place.city}` : ""}
-              {place.city && place.address ? " • " : ""}
-              {place.address || ""}
-            </span>
+            {locationContent}
             <button
               type="button"
               onClick={(e) => {
@@ -663,25 +976,60 @@ function PlaceCardComponent({
               )}
             {place.occasions.map((occId) => {
               const info = occasionMap[occId] || { name: occId, icon: "🏷️" };
-              return (
-                <span
+              const isOccActive = activeOccasions.includes(occId);
+              const occCls = `inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-semibold text-[11px] transition ${
+                isOccActive
+                  ? "bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 ring-1 ring-orange-400/70"
+                  : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-orange-50 dark:hover:bg-slate-700"
+              }`;
+              return onFilterOccasion ? (
+                <button
                   key={occId}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px]"
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFilterOccasion(occId);
+                  }}
+                  title={t("cards.filter_by_occasion")}
+                  className={`${occCls} cursor-pointer`}
                 >
+                  <OccasionIcon icon={info.icon} msClassName="text-[13px]" />
+                  <span>{info.name}</span>
+                </button>
+              ) : (
+                <span key={occId} className={occCls}>
                   <OccasionIcon icon={info.icon} msClassName="text-[13px]" />
                   <span>{info.name}</span>
                 </span>
               );
             })}
-            {!compact && (showAllTags ? place.tags : place.tags.slice(0, 5)).map((tg) => (
-              <span
-                key={tg}
-                className="px-1.5 py-0.5 rounded-md bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 text-[11px] font-medium"
-              >
-                #{tg}
-              </span>
-            ))}
-            {!compact && place.tags.length > 5 && (
+            {(showAllTags ? place.tags : place.tags.slice(0, 5)).map((tg) => {
+              const isTagActive = activeTags.includes(tg);
+              const tagCls = `px-1.5 py-0.5 rounded-md text-[11px] transition ${
+                isTagActive
+                  ? "bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 font-bold ring-1 ring-orange-400/70"
+                  : "bg-slate-100/80 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-medium hover:bg-orange-50 hover:text-orange-600 dark:hover:bg-slate-700"
+              }`;
+              return onFilterTag ? (
+                <button
+                  key={tg}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onFilterTag(tg);
+                  }}
+                  title={t("cards.filter_by_tag")}
+                  className={`${tagCls} cursor-pointer`}
+                >
+                  #{tg}
+                </button>
+              ) : (
+                <span key={tg} className={tagCls}>
+                  #{tg}
+                </span>
+              );
+            })}
+            {place.tags.length > 5 && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -699,14 +1047,14 @@ function PlaceCardComponent({
         )}
 
         {/* Notas públicas del creador */}
-        {!compact && place.notes && (
+        {place.notes && (
           <p className="mt-2 text-xs text-slate-700 dark:text-slate-300 italic bg-amber-50/60 dark:bg-slate-800/40 p-2.5 rounded-xl border-l-2 border-orange-500/80">
             «<LinkifiedText text={place.notes} />»
           </p>
         )}
 
         {/* Notas privadas personales (solo visibles por el usuario logueado) */}
-        {!compact && privateNotes && (
+        {privateNotes && (
           <div className="mt-2 text-xs text-amber-900 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/30 p-2.5 rounded-xl border border-amber-200 dark:border-amber-800/40 flex items-start justify-between gap-2">
             <span className="italic inline-flex items-start gap-1">
               <span className="material-symbols-outlined text-[14px] leading-none mt-0.5 text-amber-600 dark:text-amber-400 shrink-0">
@@ -794,10 +1142,98 @@ function PlaceCardComponent({
             </span>
           </button>
         </div>
+          </>
+        )}
       </div>
 
-      {/* Pie de tarjeta: en móvil barra uniforme de acciones + autor abajo; en desktop 1 fila horizontal */}
-      <div className="pt-2 border-t border-slate-100 dark:border-slate-800/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between text-[11px] text-slate-500 dark:text-slate-400 gap-2">
+      {/* Pie de tarjeta: en modos densos (compact/grid) 1 fila con micro-píldoras de estado + iconos de acción */}
+      <div
+        className={`${
+          isGridCompact
+            ? "mt-auto pt-1 flex items-center justify-between gap-1.5"
+            : isDense
+            ? `${gridMode ? "mt-auto " : ""}pt-1.5 flex items-center justify-between gap-2`
+            : "pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2"
+        } border-t border-slate-100 dark:border-slate-800/60 text-[11px] text-slate-500 dark:text-slate-400`}
+      >
+        {isDense ? (
+          <div className="flex items-center gap-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => handleStatusChange("pending")}
+              title={personalStatus === "pending" ? t("places.remove_pending") : t("places.add_pending")}
+              aria-label={personalStatus === "pending" ? t("places.remove_pending") : t("places.add_pending")}
+              className={`inline-flex items-center gap-1 ${
+                gridMode ? "px-1.5 py-1" : "px-2 py-1"
+              } rounded-lg text-[10.5px] font-bold transition cursor-pointer shrink-0 ${
+                personalStatus === "pending"
+                  ? "bg-[#fea619] text-[#2a1700] shadow-xs"
+                  : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[13px] leading-none">schedule</span>
+              {!gridMode && <span className="hidden sm:inline">{t("cards.pending")}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStatusChange("visited")}
+              title={personalStatus === "visited" ? t("places.remove_visited") : t("places.mark_visited")}
+              aria-label={personalStatus === "visited" ? t("places.remove_visited") : t("places.mark_visited")}
+              className={`inline-flex items-center gap-1 ${
+                gridMode ? "px-1.5 py-1" : "px-2 py-1"
+              } rounded-lg text-[10.5px] font-bold transition cursor-pointer shrink-0 ${
+                personalStatus === "visited"
+                  ? "bg-orange-600 text-white shadow-xs"
+                  : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span
+                className={`material-symbols-outlined text-[13px] leading-none ${
+                  personalStatus === "visited" ? "text-white" : "text-emerald-600 dark:text-emerald-400"
+                }`}
+              >
+                check_circle
+              </span>
+              {!gridMode && <span className="hidden sm:inline">{t("cards.visited")}</span>}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNotesModal(true)}
+              title={t("help.tip_my_note")}
+              aria-label={t("cards.add_note_tooltip")}
+              className={`inline-flex items-center gap-1 ${
+                gridMode ? "px-1.5 py-1" : "px-2 py-1"
+              } rounded-lg text-[10.5px] font-bold transition cursor-pointer shrink-0 ${
+                rating !== null
+                  ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60"
+                  : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+              }`}
+            >
+              <span
+                className="material-symbols-outlined text-[13px] leading-none text-amber-500"
+                style={rating !== null ? { fontVariationSettings: "'FILL' 1" } : undefined}
+              >
+                star
+              </span>
+              {gridMode ? (
+                rating !== null && <span>{rating}</span>
+              ) : (
+                <span>{rating !== null ? `${rating}/10` : t("cards.private_note")}</span>
+              )}
+            </button>
+            {place.groupId && (place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null && (
+              <span
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-[10px] font-bold shrink-0"
+                title={t("cards.group_pulse_rating", {
+                  avg: place.groupRatingAvg.toFixed(1),
+                  count: place.groupRatingsCount || 0,
+                })}
+              >
+                ★ {place.groupRatingAvg.toFixed(1)}
+              </span>
+            )}
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 pt-1 sm:pt-0 border-t border-slate-100/80 dark:border-slate-800/50 sm:border-t-0">
           {place.createdByUsername === "usuario_eliminado" ? (
             <>
@@ -864,30 +1300,55 @@ function PlaceCardComponent({
             );
           })()}
         </div>
+        )}
 
-        <div className="flex items-center justify-between sm:justify-end gap-1 sm:gap-2 sm:flex-wrap w-full sm:w-auto">
+        <div
+          className={`flex items-center ${
+            isDense
+              ? "justify-end gap-0.5 shrink-0"
+              : "justify-between sm:justify-end gap-1 sm:gap-2 sm:flex-wrap w-full sm:w-auto"
+          }`}
+        >
           {/* Botón de comentarios */}
           <button
             type="button"
             onClick={() => setShowComments(!showComments)}
             aria-label={`${t("cards.comments")} (${commentsCount})`}
-            className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent transition cursor-pointer py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl whitespace-nowrap"
-            title={t("help.tip_comments")}
+            className={`transition cursor-pointer whitespace-nowrap ${
+              isDense
+                ? "inline-flex items-center gap-0.5 p-1 rounded-lg hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
+                : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
+            }`}
+            title={`${t("cards.comments")}${commentsCount > 0 ? ` (${commentsCount})` : ""}`}
           >
             <span className="relative inline-flex items-center justify-center">
-              <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none">chat_bubble_outline</span>
+              <span
+                className={`material-symbols-outlined text-[16px] sm:text-sm leading-none ${
+                  isDense && commentsCount > 0 ? "text-orange-600 dark:text-orange-400" : ""
+                }`}
+              >
+                chat_bubble_outline
+              </span>
               {commentsCount > 0 && (
-                <span className="sm:hidden absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-orange-600 text-white text-[9px] font-extrabold flex items-center justify-center leading-none shadow-xs">
+                <span
+                  className={
+                    isDense
+                      ? "absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-1 rounded-full bg-orange-600 text-white text-[8.5px] font-extrabold flex items-center justify-center leading-none shadow-xs"
+                      : "sm:hidden absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-orange-600 text-white text-[9px] font-extrabold flex items-center justify-center leading-none shadow-xs"
+                  }
+                >
                   {commentsCount}
                 </span>
               )}
             </span>
-            <span className="text-[9.5px] sm:text-[11px] leading-tight">
-              <span className="sm:hidden">{t("cards.comments")}</span>
-              <span className="hidden sm:inline">
-                {commentsCount > 0 ? `${t("cards.comments")} (${commentsCount})` : t("cards.comments")}
+            {!isDense && (
+              <span className="text-[9.5px] sm:text-[11px] leading-tight">
+                <span className="sm:hidden">{t("cards.comments")}</span>
+                <span className="hidden sm:inline">
+                  {commentsCount > 0 ? `${t("cards.comments")} (${commentsCount})` : t("cards.comments")}
+                </span>
               </span>
-            </span>
+            )}
           </button>
 
           {(onToggleCompareId || onToggleCompare) && (
@@ -897,14 +1358,24 @@ function PlaceCardComponent({
               aria-pressed={isCompared}
               aria-label={isCompared ? t("places.remove_compare") : t("places.add_compare")}
               title={isCompared ? t("places.remove_compare") : t("places.compare_side_by_side")}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition cursor-pointer whitespace-nowrap rounded-xl py-1.5 sm:py-0.5 px-0.5 sm:px-1 ${
-                isCompared
-                  ? "sm:px-2 sm:rounded-full bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 font-bold"
-                  : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
+              className={`transition cursor-pointer whitespace-nowrap ${
+                isDense
+                  ? `inline-flex items-center justify-center p-1 rounded-lg ${
+                      isCompared
+                        ? "bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400"
+                        : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
+                    }`
+                  : `flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 rounded-xl py-1.5 sm:py-0.5 px-0.5 sm:px-1 ${
+                      isCompared
+                        ? "sm:px-2 sm:rounded-full bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 font-bold"
+                        : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
+                    }`
               }`}
             >
               <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none">compare_arrows</span>
-              <span className="text-[9.5px] sm:text-[11px] leading-tight">{t("cards.compare")}</span>
+              <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight"}>
+                {t("cards.compare")}
+              </span>
             </button>
           )}
 
@@ -913,32 +1384,136 @@ function PlaceCardComponent({
               onClick={() => (onSelectPlaceId ? onSelectPlaceId(place.id) : onSelectOnMap?.())}
               type="button"
               aria-label={t("places.view_map")}
-              className="group flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/40 sm:hover:bg-transparent font-bold cursor-pointer py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl whitespace-nowrap transition"
-              title="Centrar en mapa"
+              className={`group text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 font-bold cursor-pointer whitespace-nowrap transition ${
+                isDense
+                  ? "inline-flex items-center justify-center p-1 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-950/40"
+                  : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:bg-orange-50 dark:hover:bg-orange-950/40 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
+              }`}
+              title={t("places.view_map")}
             >
               <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none no-underline">explore</span>
-              <span className="text-[9.5px] sm:text-[11px] leading-tight group-hover:underline underline-offset-2">{t("places.view_map")}</span>
+              <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight group-hover:underline underline-offset-2"}>
+                {t("places.view_map")}
+              </span>
             </button>
           )}
 
           {(() => {
             const effectiveMapsHref = getMapsHref(place);
-            if (!effectiveMapsHref) return null;
+            if (!effectiveMapsHref && !hasCoords) return null;
             return (
-              <a
-                href={effectiveMapsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Maps: ${place.name}`}
-                className="flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent font-medium transition py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl whitespace-nowrap"
-                title="Abrir en Google Maps"
-              >
-                <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none">open_in_new</span>
-                <span className="text-[9.5px] sm:text-[11px] leading-tight">
-                  <span className="sm:hidden">Maps</span>
-                  <span className="hidden sm:inline">Google Maps</span>
-                </span>
-              </a>
+              <div className="relative">
+                <button
+                  ref={navigateBtnRef}
+                  type="button"
+                  onClick={() => {
+                    if (showNavigateMenu) {
+                      setShowNavigateMenu(false);
+                      return;
+                    }
+                    setShowActionsMenu(false);
+                    setShowShareMenu(false);
+                    const rect = navigateBtnRef.current?.getBoundingClientRect();
+                    if (rect) {
+                      setNavigateMenuPos(computeFixedPopoverPosition(rect, 224, 220, true));
+                    }
+                    setShowNavigateMenu(true);
+                  }}
+                  aria-label={`${t("cards.menu_group_navigate")}: ${place.name}`}
+                  aria-expanded={showNavigateMenu}
+                  title={t("cards.menu_group_navigate")}
+                  className={`font-medium transition cursor-pointer whitespace-nowrap active:scale-95 ${
+                    isDense
+                      ? `inline-flex items-center justify-center p-1 rounded-lg ${
+                          showNavigateMenu
+                            ? "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40"
+                            : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
+                        }`
+                      : `flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl ${
+                          showNavigateMenu
+                            ? "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 sm:bg-transparent font-bold"
+                            : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
+                        }`
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none">directions</span>
+                  <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight"}>
+                    <span className="sm:hidden">{t("cards.navigate_short")}</span>
+                    <span className="hidden sm:inline">{t("cards.menu_group_navigate")}</span>
+                  </span>
+                </button>
+
+                {showNavigateMenu && navigateMenuPos && typeof document !== "undefined" &&
+                  createPortal(
+                  <>
+                    <div
+                      className="fixed inset-0 z-[1240]"
+                      onClick={() => setShowNavigateMenu(false)}
+                    />
+                    <div
+                      style={{
+                        top: navigateMenuPos.top,
+                        bottom: navigateMenuPos.bottom,
+                        left: navigateMenuPos.left,
+                      }}
+                      className="fixed w-56 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
+                    >
+                      <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                        {t("cards.menu_group_navigate")}
+                      </div>
+                      {effectiveMapsHref && (
+                        <a
+                          href={effectiveMapsHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setShowNavigateMenu(false)}
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                        >
+                          <span className="material-symbols-outlined text-base leading-none text-emerald-600 dark:text-emerald-400 shrink-0">open_in_new</span>
+                          <span className="whitespace-nowrap truncate">{t("cards.open_google_maps")}</span>
+                        </a>
+                      )}
+                      {hasCoords && (
+                        <>
+                          <a
+                            href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setShowNavigateMenu(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                          >
+                            <span className="material-symbols-outlined text-base leading-none text-blue-600 shrink-0">explore</span>
+                            <span className="whitespace-nowrap truncate">{t("cards.apple_maps")}</span>
+                          </a>
+                          <a
+                            href={`https://waze.com/ul?ll=${place.latitude},${place.longitude}&navigate=yes`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => setShowNavigateMenu(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                          >
+                            <span className="material-symbols-outlined text-base leading-none text-sky-500 shrink-0">directions_car</span>
+                            <span className="whitespace-nowrap truncate">{t("cards.open_waze")}</span>
+                          </a>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setShowNavigateMenu(false);
+                              const ok = await copyText(`${place.latitude}, ${place.longitude}`);
+                              if (ok) toast(t("cards.coords_copied_toast"), { kind: "success" });
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                          >
+                            <span className="material-symbols-outlined text-base leading-none text-slate-500 shrink-0">pin_drop</span>
+                            <span className="whitespace-nowrap truncate">{t("cards.copy_coords")}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </>,
+                  document.body
+                )}
+              </div>
             );
           })()}
 
@@ -952,21 +1527,32 @@ function PlaceCardComponent({
                   return;
                 }
                 setShowActionsMenu(false);
+                setShowNavigateMenu(false);
                 const rect = shareBtnRef.current?.getBoundingClientRect();
                 if (rect) {
-                  setShareMenuPos(computeFixedPopoverPosition(rect, 196, 330, true));
+                  setShareMenuPos(computeFixedPopoverPosition(rect, 224, 210, true));
                 }
                 setShowShareMenu(true);
               }}
               aria-label={t("cards.copy_place_tooltip")}
               aria-expanded={showShareMenu}
               title={t("cards.copy_place_tooltip")}
-              className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 transition cursor-pointer py-1.5 sm:py-0.5 px-1 rounded-xl active:scale-95 ${
-                copiedPlace
-                  ? "text-emerald-600 dark:text-emerald-400 font-bold"
-                  : showShareMenu
-                  ? "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 sm:bg-transparent font-bold"
-                  : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
+              className={`transition cursor-pointer active:scale-95 ${
+                isDense
+                  ? `inline-flex items-center justify-center p-1 rounded-lg ${
+                      copiedPlace
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : showShareMenu
+                        ? "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40"
+                        : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
+                    }`
+                  : `flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 py-1.5 sm:py-0.5 px-1 rounded-xl ${
+                      copiedPlace
+                        ? "text-emerald-600 dark:text-emerald-400 font-bold"
+                        : showShareMenu
+                        ? "text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-950/40 sm:bg-transparent font-bold"
+                        : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
+                    }`
               }`}
             >
               <span
@@ -975,7 +1561,9 @@ function PlaceCardComponent({
               >
                 {copiedPlace ? "check" : "share"}
               </span>
-              <span className="text-[9.5px] sm:text-[11px] leading-tight">{t("cards.copy_place")}</span>
+              <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight"}>
+                {t("cards.copy_place")}
+              </span>
             </button>
 
             {showShareMenu && shareMenuPos && typeof document !== "undefined" &&
@@ -991,95 +1579,51 @@ function PlaceCardComponent({
                     bottom: shareMenuPos.bottom,
                     left: shareMenuPos.left,
                   }}
-                  className="fixed w-48 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 space-y-0.5 gm-popover-in text-left"
+                  className="fixed w-56 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
                 >
+                  <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    {t("cards.menu_group_share")}
+                  </div>
                   <button
                     type="button"
                     onClick={handleWhatsAppShare}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition cursor-pointer text-left"
                   >
-                    <span className="material-symbols-outlined text-base leading-none">chat</span>
-                    <span>{t("cards.share_whatsapp")}</span>
+                    <span className="material-symbols-outlined text-base leading-none shrink-0">chat</span>
+                    <span className="whitespace-nowrap truncate">{t("cards.share_whatsapp")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleInstagramShare}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/50 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/50 transition cursor-pointer text-left"
                   >
-                    <span className="material-symbols-outlined text-base leading-none">photo_camera</span>
-                    <span>{t("cards.share_instagram")}</span>
+                    <span className="material-symbols-outlined text-base leading-none shrink-0">photo_camera</span>
+                    <span className="whitespace-nowrap truncate">{t("cards.share_instagram")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleCopyPublicLink}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition cursor-pointer text-left"
                   >
-                    <span className="material-symbols-outlined text-base leading-none">link</span>
-                    <span>{t("cards.share_public_link")}</span>
+                    <span className="material-symbols-outlined text-base leading-none shrink-0">link</span>
+                    <span className="whitespace-nowrap truncate">{t("cards.share_public_link")}</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleCopyPlace}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                   >
-                    <span className="material-symbols-outlined text-base leading-none text-slate-500">content_copy</span>
-                    <span>{t("cards.copy_place_tooltip")}</span>
-                  </button>
-                  {hasCoords && (
-                    <>
-                      <a
-                        href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setShowShareMenu(false)}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
-                      >
-                        <span className="material-symbols-outlined text-base leading-none text-blue-600">explore</span>
-                        <span>{t("cards.apple_maps")}</span>
-                      </a>
-                      <a
-                        href={`https://waze.com/ul?ll=${place.latitude},${place.longitude}&navigate=yes`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setShowShareMenu(false)}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
-                      >
-                        <span className="material-symbols-outlined text-base leading-none text-sky-500">directions_car</span>
-                        <span>{t("cards.open_waze")}</span>
-                      </a>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          setShowShareMenu(false);
-                          const ok = await copyText(`${place.latitude}, ${place.longitude}`);
-                          if (ok) toast(t("cards.coords_copied_toast"), { kind: "success" });
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
-                      >
-                        <span className="material-symbols-outlined text-base leading-none text-slate-500">pin_drop</span>
-                        <span>{t("cards.copy_coords")}</span>
-                      </button>
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowShareMenu(false);
-                      setShowCalendarModal(true);
-                    }}
-                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
-                  >
-                    <span className="material-symbols-outlined text-base leading-none text-indigo-600">calendar_add_on</span>
-                    <span>{t("calendar.add_btn")}</span>
+                    <span className="material-symbols-outlined text-base leading-none text-slate-500 shrink-0">content_copy</span>
+                    <span className="whitespace-nowrap truncate">{t("cards.copy_place_tooltip")}</span>
                   </button>
                   {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
                     <button
                       type="button"
                       onClick={handleNativeShare}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                     >
-                      <span className="material-symbols-outlined text-base leading-none text-orange-600">ios_share</span>
-                      <span>{t("cards.share_native")}</span>
+                      <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">ios_share</span>
+                      <span className="whitespace-nowrap truncate">{t("cards.share_native")}</span>
                     </button>
                   )}
                 </div>

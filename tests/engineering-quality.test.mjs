@@ -40,3 +40,27 @@ test("Mapa e i18n: sin coordenadas hardcodeadas de Granada ni textos fijos sin t
   assert.equal(explorer.includes("Base de datos sincronizada localmente"), false);
   assert.equal(docs.includes("Centro de Documentación"), false);
 });
+
+test("Service Worker y caché: versionado por APP_VERSION, no-store en sw.js y autolimpieza en dev", () => {
+  const sw = fs.readFileSync(path.join(root, "public/sw.js"), "utf8");
+  const layout = fs.readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
+  const explorer = fs.readFileSync(
+    path.join(root, "src/components/places/PlacesExplorer.tsx"),
+    "utf8"
+  );
+  const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
+
+  assert.ok(sw.includes('searchParams.get("v")'));
+  assert.ok(sw.includes('url.pathname === "/sw.js"'));
+  assert.ok(sw.includes('url.pathname.startsWith("/_next/webpack-hmr")'));
+  assert.ok(sw.includes('cache: "no-cache"'));
+
+  assert.ok(layout.includes("APP_VERSION"));
+  assert.ok(layout.includes("updateViaCache: 'none'"));
+  assert.ok(layout.includes(".unregister()"));
+
+  assert.equal(explorer.includes('serviceWorker.register("/sw.js")'), false);
+
+  assert.ok(nextConfig.includes('source: "/sw.js"'));
+  assert.ok(nextConfig.includes("no-cache, no-store, must-revalidate"));
+});

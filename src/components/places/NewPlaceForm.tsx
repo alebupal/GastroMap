@@ -10,6 +10,7 @@ import {
   checkPlaceAcrossSpacesAction,
   type PotentialDuplicate,
   type CrossSpaceMatch,
+  type DuplicateConflictInfo,
 } from "@/lib/actions/places";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
 import { TagInput } from "@/components/places/TagInput";
@@ -78,11 +79,14 @@ export function NewPlaceForm({
   const [submitting, setSubmitting] = useState(false);
   const [duplicates, setDuplicates] = useState<PotentialDuplicate[]>([]);
   const [dismissedDuplicates, setDismissedDuplicates] = useState(false);
+  const [blockedDuplicates, setBlockedDuplicates] = useState<DuplicateConflictInfo[]>([]);
   const [crossSpaceMatches, setCrossSpaceMatches] = useState<CrossSpaceMatch[]>([]);
   const [dismissedCrossSpace, setDismissedCrossSpace] = useState(false);
   const [allowNonMapsUrl, setAllowNonMapsUrl] = useState(false);
   const [googlePlaceId, setGooglePlaceId] = useState("");
   const autoResolvedInitialRef = useRef(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const duplicateBlockRef = useRef<HTMLDivElement | null>(null);
 
   const isNonMapsUrl = Boolean(url.trim()) && !isSupportedMapInput(url);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
@@ -142,6 +146,11 @@ export function NewPlaceForm({
     [availableGroups, t]
   );
 
+  // Limpiar bloqueo de duplicado si el usuario modifica cualquier dato relevante o el espacio
+  useEffect(() => {
+    setBlockedDuplicates([]);
+  }, [name, address, city, lat, lng, url, googlePlaceId, targetSpace]);
+
   // Detección automática en vivo de posibles establecimientos duplicados dentro del espacio destino
   useEffect(() => {
     const parsedLat = lat ? parseFloat(lat) : null;
@@ -158,9 +167,13 @@ export function NewPlaceForm({
     const timer = setTimeout(async () => {
       try {
         const [found, cross] = await Promise.all([
-          name.trim().length >= 3 || hasCoords
+          name.trim().length >= 3 || hasCoords || url.trim().length > 0
             ? findPotentialDuplicatesAction({
                 name: name.trim(),
+                address: address.trim() || null,
+                city: city.trim() || null,
+                googleMapsUrl: url.trim() || null,
+                googlePlaceId: googlePlaceId.trim() || null,
                 latitude: hasCoords ? parsedLat : null,
                 longitude: hasCoords ? parsedLng : null,
                 targetSpace,
@@ -184,7 +197,7 @@ export function NewPlaceForm({
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [name, lat, lng, url, targetSpace]);
+  }, [name, address, city, lat, lng, url, googlePlaceId, targetSpace]);
 
   async function handleAutoResolve(rawUrl?: string) {
     const rawTarget = (rawUrl ?? url).trim();
@@ -289,8 +302,8 @@ export function NewPlaceForm({
     }
   }
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submitPlace(forceDuplicate: boolean) {
+    if (!formRef.current) return;
     setSubmitting(true);
     setError(null);
 
@@ -300,8 +313,22 @@ export function NewPlaceForm({
       return;
     }
 
-    const formData = new FormData(e.currentTarget);
+    const formData = new FormData(formRef.current);
+    if (forceDuplicate) {
+      formData.set("confirmDuplicate", "1");
+    }
+
     const result = await createPlaceAction(formData);
+
+    if (result?.duplicateBlocked) {
+      setBlockedDuplicates(result.duplicates || []);
+      setError(null);
+      setSubmitting(false);
+      setTimeout(() => {
+        duplicateBlockRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 40);
+      return;
+    }
 
     if (result?.error) {
       setError(result.error);
@@ -309,8 +336,13 @@ export function NewPlaceForm({
     }
   }
 
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    await submitPlace(false);
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 text-left">
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 text-left">
       <input type="hidden" name="googlePlaceId" value={googlePlaceId} />
       {/* Banner de espacio activo de destino */}
       <div
@@ -768,6 +800,73 @@ export function NewPlaceForm({
       {/* 8. Campo oculto del espacio destino (gestionado desde el banner superior) */}
       <input type="hidden" name="targetSpace" value={targetSpace} />
 
+      {/* Confirmación explícita en servidor si se detecta un establecimiento duplicado */}
+      {blockedDuplicates.length > 0 && (
+        <div
+          ref={duplicateBlockRef}
+          className="rounded-3xl bg-amber-50/95 dark:bg-amber-950/45 border-2 border-amber-300 dark:border-amber-700/80 p-4 sm:p-5 space-y-3 shadow-sm animate-in fade-in duration-150"
+        >
+          <div className="flex items-start gap-2.5">
+            <span className="material-symbols-outlined text-xl text-amber-600 dark:text-amber-400 shrink-0 leading-none mt-0.5">
+              warning
+            </span>
+            <div className="space-y-0.5 min-w-0">
+              <h3 className="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-100">
+                {t("form.duplicate_blocked_title")}
+              </h3>
+              <p className="text-[11px] sm:text-xs text-amber-900/90 dark:text-amber-200/90 leading-snug">
+                {t("form.duplicate_blocked_desc")}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            {blockedDuplicates.map((dup) => (
+              <div
+                key={dup.id}
+                className="p-2.5 sm:px-3 rounded-2xl bg-white/95 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                    {dup.name}{" "}
+                    <span className="font-semibold text-emerald-700 dark:text-emerald-400 text-[11px]">
+                      ({dup.priceRange})
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {t(`form.duplicate_reason_${dup.reason}`)}
+                    {dup.city ? ` • ${dup.city}` : ""}
+                    {dup.address ? ` • ${dup.address}` : ""}
+                  </div>
+                </div>
+                <Link
+                  href={`/?q=${encodeURIComponent(dup.name)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition"
+                >
+                  {t("form.duplicate_view_catalog")}
+                </Link>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => submitPlace(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-sm leading-none">merge_type</span>
+              <span>
+                {submitting ? t("form.saving_button") : t("form.duplicate_save_anyway")}
+              </span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Botones finales */}
       <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">
         <Link
@@ -778,7 +877,7 @@ export function NewPlaceForm({
         </Link>
         <button
           type="submit"
-          disabled={submitting || hasUnresolvedNonMapsUrl || !targetSpace}
+          disabled={submitting || hasUnresolvedNonMapsUrl || !targetSpace || blockedDuplicates.length > 0}
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-orange-600/25 transition active:scale-[0.98] disabled:opacity-50 cursor-pointer"
         >
           <span className="material-symbols-outlined text-base leading-none">add_location_alt</span>

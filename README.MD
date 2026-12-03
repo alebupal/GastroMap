@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.4.1-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.2-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -17,7 +17,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 
 * **➕ Ultra-Fast Place Ingestion:**
   * Compatible with the **Web Share Target API**: Share a link directly from Google Maps or social networks and open the place card instantly on your phone.
-  * Top banner showing the destination space (*«Adding to…»*), automatic cross-space detection to **import basic venue details**, automatic URL resolution for Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps**, and **raw coordinates** (`lat, lon`) with mobile fallback, plus a **Search on Google** shortcut on every card.
+  * Top banner showing the destination space (*«Adding to…»*), automatic cross-space detection to **import basic venue details**, **preventive duplicate blocking in the same space** with explicit *«Save anyway»* confirmation, automatic URL resolution for Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps**, and **raw coordinates** (`lat, lon`) with mobile fallback, plus a **Search on Google** shortcut on every card.
   * Optional **Google Places API (New)** enrichment with **per-group encrypted API keys**, configurable monthly quotas (`900/mo` global, `50/mo` per group), 30-day shared cache, and free OpenStreetMap + Open Graph fallback.
   * Fast classification across 8 default plans (*Breakfast / Brunch, Tapas / Drinks, Lunch / Dinner, Casual / Quick, Coffee / Dessert, Cocktails / Drinks, Date / Special, Groups / Celebration*) customizable with emojis or **Material Symbols** icons, plus price range (`€` to `€€€€` or `???` so unknown places aren't left out).
 
@@ -25,11 +25,11 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Unified search bar, Quick Guide (`?`) & Command Palette (`Ctrl+K` / `⌘+K`)**: Rounded search input with keyboard-driven `⌘K` quick launcher, **`?` «How it works»** visual guide and contextual tooltips on key features, plus inline quick action pills (`🎯 Assistant`, `🎲 Random`, `📦 Import`, `📍 Near me`, and `➕ Add place`).
   * **Segmented experience filters (Row 1) & Shareable Views**: Personal status tabs (`All`, `⭐ Favorites`, `🕒 Want to go`, `✅ Visited`, `✨ To discover`), live URL query param sync with a **«Share view»** button, active filter chip (`✕`), and `💾 Save` button.
   * **Two-tier segmentation (Row 2) & Dining with friends**: Searchable dropdowns for countries (+195) and cities (accent-insensitive search), explicit price range chips (`< 20 €`, `20-30 €`, `30-40 €`, `> 40 €`), quick **minimum rating filter** (`★ 7+`, `★ 8+`, `★ 9+`), **«Dining with friends»** filter (including places *«New for the whole group»*), **list / guide filter** both in the filter bar and the *Decision Assistant*, featured tags with animated `+ Filters` panel, and actionable empty state with removable active-filter chips.
-  * **Stitch-styled place cards & «✨ For you» sorting**: Initials avatar, address with pin and **one-tap copy address**, emerald price badge, **walking and driving ETA estimates (`🚶 / 🚗`)** next to distances, **«⚠️ Perm. closed»** status for closed spots (hidden by default unless explicitly toggled in filters and reviewable under *Data health*), group social pulse (`🕒`, `✅`, `★`) and one-tap rating prompt after *Visited*, **«✨ For you (Your taste)» sorting** based on your favorites and ratings, **shareable public place card links (`/p/[id]`) with Open Graph previews** without exposing private notes or comments, *Share* shortcuts (**WhatsApp**, **Apple Maps**, **Waze**, **Copy coordinates**, and **Add to `.ics` calendar**), **«Find nearby places»** (1 km radius) in the `⋮` menu, and author footer with actions.
-  * **Modern pagination & synced map**: Circular pill buttons, live map floating count, and default **«Scroll list»** mode on mobile for effortless scrolling without getting trapped inside the map.
+  * **Stitch-styled place cards & «✨ For you» sorting**: Category-themed avatar, **clickable occasions, `#tags`, and city** for instant filtering, address with pin and **one-tap copy**, **color-scaled price badge** (`< 20 €` to `> 40 €`), state-coded left border (**Visited**, **Pending**, **Closed**, **To discover**), **walking & driving ETAs (`🚶 / 🚗`)** next to distances, **«⚠️ Perm. closed»** status, group social pulse (`🕒`, `✅`, `★`) and group average rating visible in dense modes as well, **«✨ For you» sorting**, **public card links (`/p/[id]`)** without exposing private data, separate *Directions*, *Share*, and sectioned `⋮` menus, plus synchronized card ↔ map hover.
+  * **Modern Pagination, Combinable View Modes (`List` / `Grid` + `Compact`), Wide Catalog & Skeletons**: Combinable view controls inside a sticky bar with an **exploration progress micro-bar**, desktop **Hide map** toggle (expanding the grid up to **4 columns**), page-size selector starting at **5 items per page** with saved local preferences across explorer and admin views, live map count, smooth *skeleton* loading transitions, and default **«Scroll list»** mode on mobile.
 
 * **🗺️ Interactive Leaflet Map:**
-  * Free, lightweight OpenStreetMap and Esri Satellite tiles (zero Google Maps API billing or quotas), featuring a layer switcher, **«🔍 Search this area»**, **«🎯 Pin point»** radius search without GPS, color legend, and **fullscreen** mode.
+  * Zero-cost OpenStreetMap and Esri Satellite tiles (no API keys or quotas), **automatic Dark map layer** synced with the app's light/dark theme, **hover name tooltips** on map pins, layer switcher, **«🔍 Search this area»**, **«🎯 Pin point»** radius search without GPS, color legend, and **fullscreen** mode.
   * Dynamic marker clustering and color-coded status badges.
 
 * **🌍 Independent Spaces, Friend Groups, Personal Map & Guides:**
@@ -74,7 +74,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 * **🛠️ Admin Dashboard & Database Integrity:**
   * Complete user management: create users directly, edit profile fields (name, @username, email, role, status), perform instant password resets, and use **«Log in as user»** (with a persistent top alert banner and one-click return to admin).
   * Advanced invitation registry: list all issued tokens with real-time status (Active 🟢, Used ✓, Expired ⏳), copy links on demand, and revoke invitations before their expiration date.
-  * Paginated global places table with duplicate merging, bulk deletion, and an administrative **Audit Log** tracking critical actions.
+  * Paginated global places table with **automatic potential-duplicate detection and one-click merge inside *Data health***, bulk deletion, and an administrative **Audit Log** tracking critical actions.
   * Strict taxonomy management: dedicated Categories and Tags sections, bulk delete, and «🧹 Delete empty» with pre-confirmation modals.
   * Cascade deletion integrity: removing a place or user atomically purges all comments, notes, visits, and relational dependencies without leaving orphaned records.
 

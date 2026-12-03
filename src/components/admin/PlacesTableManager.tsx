@@ -17,6 +17,7 @@ import { TrashPlacesPanel } from "./TrashPlacesPanel";
 import { DataHealthPanel } from "./DataHealthPanel";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
+import { findDuplicateGroupsInSpace } from "@/lib/place-identity";
 import { parseCityCountry, findCountry } from "@/lib/location";
 import { normalizeSearchText } from "@/lib/search";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -51,10 +52,13 @@ export function PlacesTableManager({
   useEffect(() => {
     setPlacesList(initialPlaces);
   }, [initialPlaces]);
+  const duplicateMap = useMemo(() => findDuplicateGroupsInSpace(placesList), [placesList]);
   const healthIssuesCount = useMemo(
     () =>
       placesList.filter(
         (p) =>
+          duplicateMap.has(p.id) ||
+          Boolean(p.isClosed) ||
           Boolean(p.googleMapsUrl && !isValidGoogleMapsUrl(p.googleMapsUrl)) ||
           p.latitude == null ||
           p.longitude == null ||
@@ -62,7 +66,7 @@ export function PlacesTableManager({
           p.occasions.length === 0 ||
           !p.city?.trim()
       ).length,
-    [placesList]
+    [placesList, duplicateMap]
   );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkCopyModal, setShowBulkCopyModal] = useState(false);
@@ -479,7 +483,15 @@ export function PlacesTableManager({
 
       {activeView === "health" ? (
         <div className="gm-tab-in">
-          <DataHealthPanel places={placesList} occasionsList={occasionsList} />
+          <DataHealthPanel
+            places={placesList}
+            occasionsList={occasionsList}
+            onRequestMerge={(duplicatePlace, suggestedPrimaryId) => {
+              setMergeSource(duplicatePlace);
+              setMergeTargetId(suggestedPrimaryId || "");
+              setMergeSearch("");
+            }}
+          />
         </div>
       ) : activeView === "trash" ? (
         <div className="gm-tab-in">
@@ -1162,9 +1174,44 @@ export function PlacesTableManager({
         onPageChange={setCurrentPage}
         onPageSizeChange={setPageSize}
         itemLabel={t("pagination.places")}
+        storageKey="places"
       />
 
-      {/* Modal de fusión administrativa de duplicados */}
+      {/* Modal de edición administrativa del establecimiento */}
+      {editingPlace && (
+        <EditPlaceModal
+          place={editingPlace}
+          occasionsList={occasionsList}
+          availableTags={Array.from(new Set(placesList.flatMap((p) => p.tags || [])))}
+          isOpen={true}
+          onClose={() => setEditingPlace(null)}
+          canReassignAuthor={true}
+        />
+      )}
+
+      {/* Modal de copia masiva a otro espacio */}
+      <BulkCopyPlacesModal
+        isOpen={showBulkCopyModal}
+        placeIds={Array.from(selectedIds)}
+        onClose={() => setShowBulkCopyModal(false)}
+        onCompleted={(res) => {
+          setLastCopyBatch(res);
+          setSelectedIds(new Set());
+          toast(
+            t("bulk_copy.result_banner", {
+              copied: res.copiedCount,
+              replaced: res.replacedCount,
+              skipped: res.skippedCount,
+              target: res.targetLabel,
+            }),
+            { kind: "success" }
+          );
+        }}
+      />
+      </div>
+      )}
+
+      {/* Modal de fusión administrativa de duplicados (disponible desde Sitios activos y Salud de datos) */}
       {mergeSource && (
         <div className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm gm-backdrop-in">
           <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-left max-h-[94dvh] sm:max-h-[90dvh] flex flex-col gm-modal-in">
@@ -1178,6 +1225,20 @@ export function PlacesTableManager({
                   {t("admin_places.merge_modal_subtitle")}{" "}
                   <strong className="text-red-600 dark:text-red-400">{mergeSource.name}</strong>
                   {mergeSource.city ? ` (${mergeSource.city})` : ""}
+                </p>
+                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                  {[
+                    mergeSource.address,
+                    mergeSource.createdByUsername
+                      ? `@${mergeSource.createdByUsername}`
+                      : mergeSource.createdByName,
+                    new Date(mergeSource.createdAt).toLocaleDateString(
+                      locale === "en" ? "en-GB" : "es-ES",
+                      { day: "2-digit", month: "short", year: "numeric" }
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(" • ")}
                 </p>
               </div>
               <button
@@ -1228,6 +1289,14 @@ export function PlacesTableManager({
                             {cand.city || "—"}
                             {cand.address ? ` • ${cand.address}` : ""}
                           </div>
+                          <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                            {cand.createdByUsername ? `@${cand.createdByUsername}` : cand.createdByName}
+                            {" • "}
+                            {new Date(cand.createdAt).toLocaleDateString(
+                              locale === "en" ? "en-GB" : "es-ES",
+                              { day: "2-digit", month: "short", year: "numeric" }
+                            )}
+                          </div>
                         </div>
                         {selected && <span className="text-amber-500 font-black">✓</span>}
                       </button>
@@ -1256,39 +1325,6 @@ export function PlacesTableManager({
             </div>
           </div>
         </div>
-      )}
-      {/* Modal de edición administrativa del establecimiento */}
-      {editingPlace && (
-        <EditPlaceModal
-          place={editingPlace}
-          occasionsList={occasionsList}
-          availableTags={Array.from(new Set(placesList.flatMap((p) => p.tags || [])))}
-          isOpen={true}
-          onClose={() => setEditingPlace(null)}
-          canReassignAuthor={true}
-        />
-      )}
-
-      {/* Modal de copia masiva a otro espacio */}
-      <BulkCopyPlacesModal
-        isOpen={showBulkCopyModal}
-        placeIds={Array.from(selectedIds)}
-        onClose={() => setShowBulkCopyModal(false)}
-        onCompleted={(res) => {
-          setLastCopyBatch(res);
-          setSelectedIds(new Set());
-          toast(
-            t("bulk_copy.result_banner", {
-              copied: res.copiedCount,
-              replaced: res.replacedCount,
-              skipped: res.skippedCount,
-              target: res.targetLabel,
-            }),
-            { kind: "success" }
-          );
-        }}
-      />
-      </div>
       )}
     </div>
   );
