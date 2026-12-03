@@ -91,6 +91,7 @@ export function MobileBottomNav({ onExploreClick }: MobileBottomNavProps) {
         {/* 4. Menú */}
         <button
           type="button"
+          data-mobile-menu-trigger="true"
           onClick={() => {
             if (typeof window !== "undefined") {
               window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_MENU));

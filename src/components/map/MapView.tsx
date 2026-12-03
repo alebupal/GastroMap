@@ -89,24 +89,24 @@ function getPlacePopupHtml(
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 6px;">
           <span style="width: 24px; height: 24px; border-radius: 8px; background: #ffdbce; color: #370e00; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.06);">${initials}</span>
-          <strong style="font-size: 13px; color: #131b2e; font-weight: 700; line-height: 1.2;">${place.name}</strong>
+          <strong style="font-size: 13px; color: var(--foreground); font-weight: 700; line-height: 1.2;">${place.name}</strong>
         </div>
         <span style="font-size: 10px; font-weight: 700; color: ${priceStyle.color}; background: ${priceStyle.bg}; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;">${priceLabel}</span>
       </div>
       ${
         place.city || place.address
-          ? `<p style="margin: 4px 0 0 0; font-size: 11px; color: #5a4138;">📍 ${place.city ? place.city : ""}${
+          ? `<p style="margin: 4px 0 0 0; font-size: 11px; opacity: 0.78;">📍 ${place.city ? place.city : ""}${
               place.city && place.address ? " • " : ""
             }${place.address || ""}</p>`
           : ""
       }
       ${
         place.notes
-          ? `<p style="margin: 6px 0 0 0; font-size: 11px; color: #475569; font-style: italic; background: #f8fafc; padding: 4px 6px; border-radius: 6px;">«${linkifyHtml(place.notes)}»</p>`
+          ? `<p style="margin: 6px 0 0 0; font-size: 11px; opacity: 0.85; font-style: italic; background: rgba(148,163,184,0.14); padding: 4px 6px; border-radius: 6px;">«${linkifyHtml(place.notes)}»</p>`
           : ""
       }
-      <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid #eaedff; display: flex; align-items: center; justify-content: space-between; font-size: 10px;">
-        <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="color: #a33900; font-weight: 700; text-decoration: none;">
+      <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.25); display: flex; align-items: center; justify-content: space-between; font-size: 10px;">
+        <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="color: #ea580c; font-weight: 700; text-decoration: none;">
           ${labels.openInMaps}
         </a>
         <span style="background: #ffddb8; color: #684000; font-weight: 700; padding: 2px 6px; border-radius: 9999px;">${statusLabel}</span>
@@ -159,6 +159,7 @@ export default function MapView({
   const [showLegend, setShowLegend] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pickPointMode, setPickPointMode] = useState(false);
+  const [mapUnlocked, setMapUnlocked] = useState(false);
 
   useEffect(() => {
     onSelectPlaceRef.current = onSelectPlace;
@@ -326,10 +327,14 @@ export default function MapView({
         map.dragging.enable();
         map.touchZoom.enable();
         map.scrollWheelZoom.enable();
+      } else if (typeof window !== "undefined" && window.innerWidth < 1024 && !mapUnlocked) {
+        map.dragging.disable();
+        map.touchZoom.disable();
+        map.scrollWheelZoom.disable();
       }
       return () => clearTimeout(timer);
     }
-  }, [isFullscreen]);
+  }, [isFullscreen, mapUnlocked]);
 
   // 1d. Dibujar línea de recorrido cuando se visualiza una ruta / guía ordenada
   useEffect(() => {
@@ -558,6 +563,9 @@ export default function MapView({
             className: "gm-map-tooltip",
           })
           .on("click", () => {
+            if (typeof window !== "undefined" && window.innerWidth < 1024 && onSelectPlaceRef.current) {
+              marker?.closePopup();
+            }
             if (onSelectPlace) onSelectPlace(place.id);
           });
         markersRef.current.set(place.id, marker);
@@ -711,6 +719,9 @@ export default function MapView({
     map.flyTo([lat, lng], 16, { animate: true, duration: 0.6 });
 
     const openSelectedPopup = () => {
+      if (typeof window !== "undefined" && window.innerWidth < 1024 && onSelectPlaceRef.current) {
+        return;
+      }
       const marker = markersRef.current.get(selectedPlaceId);
       marker?.openPopup();
     };
@@ -753,8 +764,6 @@ export default function MapView({
       }
     };
   }, [hoveredPlaceId, selectedPlaceId]);
-
-  const [mapUnlocked, setMapUnlocked] = useState(false);
 
   function handleFitAllPlaces() {
     const map = mapInstanceRef.current;
@@ -803,9 +812,9 @@ export default function MapView({
 
       {/* Banner activo cuando el usuario está fijando un punto en el mapa */}
       {pickPointMode && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-indigo-600 text-white shadow-lg text-xs font-bold flex items-center gap-2 whitespace-nowrap">
-          <span className="material-symbols-outlined text-sm leading-none">gps_fixed</span>
-          <span>{t("map.pick_point_active")}</span>
+        <div className="absolute top-14 lg:top-3 left-1/2 -translate-x-1/2 z-40 px-3.5 py-1.5 rounded-full bg-indigo-600 text-white shadow-lg text-xs font-bold flex items-center gap-2 max-w-[calc(100%-1.5rem)]">
+          <span className="material-symbols-outlined text-sm leading-none shrink-0">gps_fixed</span>
+          <span className="truncate">{t("map.pick_point_active")}</span>
           <button
             type="button"
             onClick={() => setPickPointMode(false)}
@@ -824,9 +833,9 @@ export default function MapView({
           onClick={handleFitAllPlaces}
           title={t("map.fit_all")}
           aria-label={t("map.fit_all")}
-          className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
+          className="w-9 h-9 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[17px] leading-none">fit_screen</span>
+          <span className="material-symbols-outlined text-[18px] leading-none">fit_screen</span>
         </button>
 
         {(userLocation || customPoint) && (
@@ -835,9 +844,9 @@ export default function MapView({
             onClick={handleCenterUser}
             title={t("map.center_me")}
             aria-label={t("map.center_me")}
-            className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
+            className="w-9 h-9 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[17px] leading-none">my_location</span>
+            <span className="material-symbols-outlined text-[18px] leading-none">my_location</span>
           </button>
         )}
 
@@ -854,7 +863,7 @@ export default function MapView({
             }}
             title={customPoint ? t("map.pick_point_clear") : t("map.pick_point_btn")}
             aria-label={customPoint ? t("map.pick_point_clear") : t("map.pick_point_btn")}
-            className={`h-8 px-2 rounded-xl border shadow-md flex items-center gap-1 text-[11px] font-bold transition cursor-pointer ${
+            className={`h-9 px-2.5 rounded-xl border shadow-md flex items-center gap-1 text-[11px] font-bold transition cursor-pointer ${
               customPoint || pickPointMode
                 ? "bg-indigo-600 border-indigo-600 text-white"
                 : "bg-white/95 dark:bg-slate-900/95 hover:bg-indigo-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
@@ -877,7 +886,7 @@ export default function MapView({
             }}
             title={t("map.layers_title")}
             aria-label={t("map.layers_title")}
-            className={`w-8 h-8 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
+            className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
               tileStyle === "satellite" ||
               showLayerMenu ||
               (tileStyle === "dark") !== (theme === "dark")
@@ -885,7 +894,7 @@ export default function MapView({
                 : "bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
             }`}
           >
-            <span className="material-symbols-outlined text-[17px] leading-none">layers</span>
+            <span className="material-symbols-outlined text-[18px] leading-none">layers</span>
           </button>
 
           {showLayerMenu && (
@@ -936,13 +945,13 @@ export default function MapView({
             }}
             title={t("map.legend_title")}
             aria-label={t("map.legend_title")}
-            className={`w-8 h-8 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
+            className={`w-9 h-9 rounded-xl border shadow-md flex items-center justify-center transition cursor-pointer ${
               showLegend
                 ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900"
                 : "bg-white/95 dark:bg-slate-900/95 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/80 dark:border-slate-700"
             }`}
           >
-            <span className="material-symbols-outlined text-[17px] leading-none">help</span>
+            <span className="material-symbols-outlined text-[18px] leading-none">help</span>
           </button>
 
           {showLegend && (
@@ -973,9 +982,9 @@ export default function MapView({
           onClick={() => setIsFullscreen((v) => !v)}
           title={isFullscreen ? t("map.fullscreen_exit") : t("map.fullscreen_enter")}
           aria-label={isFullscreen ? t("map.fullscreen_exit") : t("map.fullscreen_enter")}
-          className="w-8 h-8 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
+          className="w-9 h-9 rounded-xl bg-white/95 dark:bg-slate-900/95 hover:bg-orange-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 shadow-md flex items-center justify-center transition cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[17px] leading-none">
+          <span className="material-symbols-outlined text-[18px] leading-none">
             {isFullscreen ? "fullscreen_exit" : "fullscreen"}
           </span>
         </button>
@@ -1008,7 +1017,7 @@ export default function MapView({
       })()}
       {/* Botón flotante «Buscar en esta zona» / «Quitar filtro de zona» */}
       {onSearchInBounds && (mapMovedByUser || hasBoundsFilter) && !showLegend && !showLayerMenu && (
-        <div className="absolute bottom-[4.5rem] lg:bottom-auto lg:top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 max-w-[calc(100%-1.5rem)]">
+        <div className="absolute bottom-[4.75rem] lg:bottom-auto lg:top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-1.5 max-w-[calc(100%-1.5rem)]">
           {mapMovedByUser && (
             <button
               type="button"

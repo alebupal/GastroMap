@@ -150,7 +150,7 @@ function InlineMarkdown({
       nodes.push(
         <code
           key={`code-${keyIdx++}`}
-          className="px-1.5 py-0.5 rounded-md bg-[#f2f3ff] dark:bg-slate-800 text-orange-700 dark:text-orange-300 font-mono text-[11px] font-semibold"
+          className="px-1.5 py-0.5 rounded-md bg-[#f2f3ff] dark:bg-slate-800 text-orange-700 dark:text-orange-300 font-mono text-[11px] font-semibold break-words"
         >
           {match[9]}
         </code>
@@ -448,7 +448,7 @@ export default function DocsViewer({
             <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 font-extrabold text-[10px] shrink-0 mt-0.5">
               {num}
             </span>
-            <span className="leading-relaxed">
+            <span className="leading-relaxed min-w-0 flex-1 break-words">
               <InlineMarkdown text={itemText} onSwitchLang={setLang} />
             </span>
           </div>
@@ -478,7 +478,7 @@ export default function DocsViewer({
             <span className="text-emerald-600 dark:text-emerald-400 font-bold shrink-0 text-xs mt-0.5">
               ✓
             </span>
-            <span className="leading-relaxed">
+            <span className="leading-relaxed min-w-0 flex-1 break-words">
               <InlineMarkdown text={itemText} onSwitchLang={setLang} />
             </span>
           </div>
@@ -555,15 +555,15 @@ export default function DocsViewer({
 
   return (
     <>
-      <div className="max-w-[1720px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-4 flex-1 flex flex-col gap-5">
+      <div className="max-w-[1720px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-4 flex-1 flex flex-col gap-5">
         {/* Cabecera pública solo si no se muestra el UserHeader global */}
         {!hasGlobalHeader && (
-          <header className="w-full flex items-center justify-between py-2 border-b border-slate-200/60 dark:border-slate-800/80 gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <header className="w-full flex items-center justify-between py-2 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <Link href="/" className="flex items-center group shrink-0">
                 <GastroMapLogo
-                  iconClassName="w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform"
-                  textClassName="text-lg sm:text-xl"
+                  iconClassName="w-7 h-7 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform"
+                  textClassName="text-base sm:text-xl"
                 />
               </Link>
               <Link
@@ -576,7 +576,7 @@ export default function DocsViewer({
               </Link>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <ThemeToggle />
               {langSwitcher}
             </div>
@@ -604,7 +604,7 @@ export default function DocsViewer({
               {hasGlobalHeader && (
                 <Link
                   href="/"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition"
+                  className="hidden sm:inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition"
                 >
                   <span className="material-symbols-outlined text-sm leading-none">arrow_back</span>
                   <span>{t("docs.back_to_explorer")}</span>
@@ -719,7 +719,7 @@ export default function DocsViewer({
       </div>
 
       {/* Pie de página minimalista coherente con toda la web */}
-      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 mt-8">
+      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] lg:pb-5 mt-8">
         <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <GastroMapIcon className="w-5 h-5 shrink-0 shadow-xs rounded-[28%]" />

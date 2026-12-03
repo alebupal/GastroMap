@@ -182,8 +182,8 @@ export function AdminGroupsManager() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1 sm:w-64">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <div className="relative flex-1 min-w-0 sm:w-64">
               <span className="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
                 search
               </span>
@@ -207,27 +207,29 @@ export function AdminGroupsManager() {
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setShowCreateForm((prev) => !prev)}
-              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white transition cursor-pointer shrink-0 shadow-xs"
-            >
-              <span className="material-symbols-outlined text-sm leading-none">
-                {showCreateForm ? "close" : "add"}
-              </span>
-              <span>{showCreateForm ? t("common.cancel") : t("groups.create")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={loadGroups}
-              disabled={loading}
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-full text-xs font-bold bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer shrink-0"
-            >
-              <span className={`material-symbols-outlined text-sm leading-none ${loading ? "animate-spin" : ""}`}>
-                refresh
-              </span>
-              <span className="hidden sm:inline">{t("admin_stats.refresh")}</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowCreateForm((prev) => !prev)}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1 px-3.5 py-2 rounded-full text-xs font-bold bg-orange-600 hover:bg-orange-700 text-white transition cursor-pointer shrink-0 shadow-xs"
+              >
+                <span className="material-symbols-outlined text-sm leading-none">
+                  {showCreateForm ? "close" : "add"}
+                </span>
+                <span>{showCreateForm ? t("common.cancel") : t("groups.create")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={loadGroups}
+                disabled={loading}
+                className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full text-xs font-bold bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer shrink-0"
+              >
+                <span className={`material-symbols-outlined text-sm leading-none ${loading ? "animate-spin" : ""}`}>
+                  refresh
+                </span>
+                <span className="hidden sm:inline">{t("admin_stats.refresh")}</span>
+              </button>
+            </div>
           </div>
         </div>
 

@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.3] - 2026-12-03
+
+### 📱 Mobile Experience, Dynamic Status Bar & Visual Fixes
+- **Theme-synced mobile status bar (`theme-color` & `color-scheme`)**:
+  - Dynamic updates to `<meta name="theme-color">` (`#faf8ff` in light mode and `#0b1120` in dark mode), `color-scheme`, and root `html` background before first paint (`layout.tsx`), on manual theme toggle, and on OS theme changes (`ThemeProvider.tsx`), alongside aligning `manifest.json` to `#0b1120`.
+- **Explorer & cards on mobile and desktop (`PlacesExplorer`, `PlaceCard`, `ScrollToTop`, `page.tsx`)**:
+  - Fixed clipping on the desktop collapse-map button and excessive bottom whitespace.
+  - Restored `ScrollToTop` listening to both `window` and the internal list scroll container, positioned cleanly above the mobile bottom navigation bar.
+  - On mobile: true **2-column `Grid`** layout clearly distinct from `List`, **page-size selector** (`5 / 10 / 20 / 50 / All`), **exploration progress bar**, horizontal **saved filters** strip, and portaled card menus (`Directions`, `Share`, `⋮`) with safe bottom clearance and internal scrolling without accidental dismissal.
+- **Touch ergonomics, map & mobile navigation**:
+  - Prevented iOS auto-zoom (`font-size: 16px` on form controls below `640px`) and unwanted virtual keyboard popups on searchable selects on touch devices.
+  - Fixed `MobileBottomNav` **Menu** trigger behavior (preserving scroll position and preventing false outside-click closes) and restricted the header mobile search icon to `/`.
+  - Styled Leaflet popups for dark mode, suppressed floating map popups on mobile when the bottom card is shown (avoiding double overlays), and restored mobile map drag/touch lock after exiting fullscreen.
+  - Added `safe-area-inset-bottom` spacing, `sticky` mobile headers (`overflow-x-clip`), and responsive layouts/drawers across forms (`/new`, `EditPlaceModal`), modals (`PlaceCommentsThread`, `RandomPickerModal`, `GroupPollsModal`, `GroupActivityModal`, `StatsModal`), public guides (`/guide/[slug]`), `/docs`, `/admin`, and `/group-admin`.
+
 ## [0.4.2] - 2026-12-03
 
 ### ✨ Visual Polish, View Modes & Map

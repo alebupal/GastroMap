@@ -37,16 +37,17 @@ function computeFixedPopoverPosition(
 ): FixedPopoverPosition {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
   const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+  const bottomMargin = vw < 1024 ? 82 : 8;
   const left = Math.max(8, Math.min(rect.right - menuWidth, vw - menuWidth - 8));
   const spaceAbove = rect.top - 8;
-  const spaceBelow = vh - rect.bottom - 8;
+  const spaceBelow = vh - rect.bottom - bottomMargin;
   const openAbove = preferAbove
     ? spaceAbove >= estimatedHeight || spaceAbove > spaceBelow
     : spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
 
   if (openAbove) {
     return {
-      bottom: Math.max(8, vh - rect.top + 6),
+      bottom: Math.max(bottomMargin, vh - rect.top + 6),
       left,
     };
   }
@@ -227,6 +228,9 @@ function PlaceCardComponent({
   const actionsBtnRef = useRef<HTMLButtonElement | null>(null);
   const navigateBtnRef = useRef<HTMLButtonElement | null>(null);
   const shareBtnRef = useRef<HTMLButtonElement | null>(null);
+  const actionsMenuRef = useRef<HTMLDivElement | null>(null);
+  const navigateMenuRef = useRef<HTMLDivElement | null>(null);
+  const shareMenuRef = useRef<HTMLDivElement | null>(null);
   const [actionsMenuPos, setActionsMenuPos] = useState<FixedPopoverPosition | null>(null);
   const [navigateMenuPos, setNavigateMenuPos] = useState<FixedPopoverPosition | null>(null);
   const [shareMenuPos, setShareMenuPos] = useState<FixedPopoverPosition | null>(null);
@@ -238,15 +242,27 @@ function PlaceCardComponent({
       setShowNavigateMenu(false);
       setShowShareMenu(false);
     };
+    const onScroll = (e: Event) => {
+      const target = e.target as Node | null;
+      if (
+        target &&
+        (actionsMenuRef.current?.contains(target) ||
+          navigateMenuRef.current?.contains(target) ||
+          shareMenuRef.current?.contains(target))
+      ) {
+        return;
+      }
+      closeAll();
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeAll();
     };
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("scroll", closeAll, { capture: true, passive: true });
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("resize", closeAll);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("scroll", closeAll, { capture: true });
+      window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", closeAll);
     };
   }, [showActionsMenu, showNavigateMenu, showShareMenu]);
@@ -452,7 +468,9 @@ function PlaceCardComponent({
       onMouseLeave={() => onHoverPlaceId?.(null)}
       className={`w-full ${gridMode ? "h-full" : ""} ${
         isGridCompact
-          ? "px-2.5 py-1.5 gap-1 rounded-xl"
+          ? "px-2 py-1.5 sm:px-2.5 gap-1 rounded-xl"
+          : gridMode
+          ? "px-2.5 py-2 sm:px-3 gap-1.5 rounded-xl"
           : isDense
           ? "px-3 py-2 gap-1.5 rounded-xl"
           : "p-4 gap-3 rounded-2xl"
@@ -479,12 +497,14 @@ function PlaceCardComponent({
             <div
               title={primaryOccasion?.name}
               className={`${
+                gridMode ? "hidden sm:flex" : "flex"
+              } ${
                 isGridCompact
                   ? "w-6 h-6 rounded-md text-[11px]"
                   : isDense
                   ? "w-7 h-7 rounded-lg text-xs"
                   : "w-9 h-9 rounded-xl text-sm"
-              } ${avatarPalette} font-bold flex items-center justify-center shrink-0 shadow-xs border`}
+              } ${avatarPalette} font-bold items-center justify-center shrink-0 shadow-xs border`}
             >
               {primaryOccasion?.icon ? (
                 <OccasionIcon
@@ -505,8 +525,10 @@ function PlaceCardComponent({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <h3
                   className={`font-bold ${
-                    isGridCompact
-                      ? "text-[13px] leading-tight truncate"
+                    gridMode
+                      ? isGridCompact
+                        ? "text-[12.5px] sm:text-[13px] leading-tight line-clamp-2 sm:truncate"
+                        : "text-[13px] sm:text-sm leading-tight line-clamp-2 sm:truncate"
                       : isDense
                       ? "text-sm leading-tight truncate"
                       : "text-[15px] sm:text-base leading-snug break-words"
@@ -518,6 +540,15 @@ function PlaceCardComponent({
                 >
                   {place.name}
                 </h3>
+                {gridMode && (
+                  <span
+                    className={`inline-flex sm:hidden rounded-full font-bold shadow-xs px-1.5 py-0 text-[9.5px] shrink-0 ${
+                      PRICE_RANGE_STYLES[place.priceRange] || PRICE_RANGE_STYLES["???"]
+                    }`}
+                  >
+                    {PRICE_RANGE_LABELS[place.priceRange] || place.priceRange}
+                  </span>
+                )}
                 {closed && (
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 text-[10px] font-extrabold uppercase tracking-wider shrink-0">
                     ⚠️ {t("cards.closed_perm_badge")}
@@ -556,7 +587,7 @@ function PlaceCardComponent({
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span
-              className={`rounded-full font-bold shadow-xs ${
+              className={`${gridMode ? "hidden sm:inline-flex" : ""} rounded-full font-bold shadow-xs ${
                 PRICE_RANGE_STYLES[place.priceRange] || PRICE_RANGE_STYLES["???"]
               } ${
                 isGridCompact
@@ -571,7 +602,7 @@ function PlaceCardComponent({
             <button
               type="button"
               onClick={handleToggleFavorite}
-              className="text-slate-400 hover:text-red-500 p-0.5 transition cursor-pointer hover:scale-110"
+              className="text-slate-400 hover:text-red-500 p-1.5 -m-1 transition cursor-pointer hover:scale-110"
               title={favorite ? t("places.remove_favorite") : t("places.add_favorite")}
               aria-label={favorite ? t("places.remove_favorite") : t("places.add_favorite")}
             >
@@ -604,7 +635,7 @@ function PlaceCardComponent({
                 aria-label={t("common.actions")}
                 aria-expanded={showActionsMenu}
                 title={t("common.actions")}
-                className={`p-1 rounded-full transition cursor-pointer active:scale-95 ${
+                className={`p-1.5 -m-0.5 rounded-full transition cursor-pointer active:scale-95 ${
                   showActionsMenu
                     ? "bg-[#f2f3ff] dark:bg-slate-800 text-orange-600 dark:text-orange-400"
                     : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -621,6 +652,7 @@ function PlaceCardComponent({
                     onClick={() => setShowActionsMenu(false)}
                   />
                   <div
+                    ref={actionsMenuRef}
                     style={{
                       top: actionsMenuPos.top,
                       bottom: actionsMenuPos.bottom,
@@ -637,7 +669,7 @@ function PlaceCardComponent({
                         setShowActionsMenu(false);
                         setShowAddToListModal(true);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                     >
                       <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">bookmark_add</span>
                       <span className="whitespace-nowrap truncate">{t("lists.save_to_list_action")}</span>
@@ -648,7 +680,7 @@ function PlaceCardComponent({
                         setShowActionsMenu(false);
                         setShowCalendarModal(true);
                       }}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                     >
                       <span className="material-symbols-outlined text-base leading-none text-indigo-600 dark:text-indigo-400 shrink-0">calendar_add_on</span>
                       <span className="whitespace-nowrap truncate">{t("calendar.add_btn")}</span>
@@ -660,7 +692,7 @@ function PlaceCardComponent({
                           setShowActionsMenu(false);
                           setShowCopyModal(true);
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                       >
                         <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">library_add</span>
                         <span className="whitespace-nowrap truncate">{t("spaces.copy_to_space_menu")}</span>
@@ -671,6 +703,26 @@ function PlaceCardComponent({
                     <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                       {t("cards.menu_group_explore")}
                     </div>
+                    {(onToggleCompareId || onToggleCompare) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowActionsMenu(false);
+                          if (onToggleCompareId) onToggleCompareId(place.id);
+                          else onToggleCompare?.();
+                        }}
+                        className={`sm:hidden w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
+                          isCompared
+                            ? "text-orange-600 dark:text-orange-400 bg-orange-50/70 dark:bg-orange-950/40"
+                            : "text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-base leading-none shrink-0">compare_arrows</span>
+                        <span className="whitespace-nowrap truncate">
+                          {isCompared ? t("places.remove_compare") : t("places.add_compare")}
+                        </span>
+                      </button>
+                    )}
                     {hasCoords && onFindNearby && (
                       <button
                         type="button"
@@ -682,7 +734,7 @@ function PlaceCardComponent({
                             longitude: Number(place.longitude),
                           });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer text-left"
                       >
                         <span className="material-symbols-outlined text-base leading-none shrink-0">radar</span>
                         <span className="whitespace-nowrap truncate">{t("cards.find_nearby")}</span>
@@ -693,7 +745,7 @@ function PlaceCardComponent({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setShowActionsMenu(false)}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                     >
                       <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">travel_explore</span>
                       <span className="whitespace-nowrap truncate">{t("cards.search_google")}</span>
@@ -713,7 +765,7 @@ function PlaceCardComponent({
                                 setShowActionsMenu(false);
                                 setShowEditModal(true);
                               }}
-                              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                              className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                             >
                               <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">edit</span>
                               <span className="whitespace-nowrap truncate">{t("common.edit")}</span>
@@ -724,7 +776,7 @@ function PlaceCardComponent({
                                 setShowActionsMenu(false);
                                 handleToggleClosed();
                               }}
-                              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
+                              className={`w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
                                 closed
                                   ? "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
                                   : "text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
@@ -747,7 +799,7 @@ function PlaceCardComponent({
                               handleDelete();
                             }}
                             disabled={deleting}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer disabled:opacity-40 text-left"
+                            className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition cursor-pointer disabled:opacity-40 text-left"
                           >
                             <span className="material-symbols-outlined text-base leading-none shrink-0">delete</span>
                             <span className="whitespace-nowrap truncate">{t("common.delete")}</span>
@@ -941,7 +993,7 @@ function PlaceCardComponent({
                   }
                 });
               }}
-              className="p-0.5 rounded text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
+              className="p-1.5 -m-1 rounded text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-slate-800 transition cursor-pointer shrink-0"
               title={t("cards.copy_address")}
               aria-label={t("cards.copy_address")}
             >
@@ -1150,9 +1202,9 @@ function PlaceCardComponent({
       <div
         className={`${
           isGridCompact
-            ? "mt-auto pt-1 flex items-center justify-between gap-1.5"
+            ? "mt-auto pt-1 flex flex-wrap items-center justify-between gap-1.5 gap-y-1"
             : isDense
-            ? `${gridMode ? "mt-auto " : ""}pt-1.5 flex items-center justify-between gap-2`
+            ? `${gridMode ? "mt-auto flex-wrap gap-y-1 " : ""}pt-1.5 flex items-center justify-between gap-2`
             : "pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2"
         } border-t border-slate-100 dark:border-slate-800/60 text-[11px] text-slate-500 dark:text-slate-400`}
       >
@@ -1360,12 +1412,12 @@ function PlaceCardComponent({
               title={isCompared ? t("places.remove_compare") : t("places.compare_side_by_side")}
               className={`transition cursor-pointer whitespace-nowrap ${
                 isDense
-                  ? `inline-flex items-center justify-center p-1 rounded-lg ${
+                  ? `${gridMode ? "hidden sm:inline-flex" : "inline-flex"} items-center justify-center p-1 rounded-lg ${
                       isCompared
                         ? "bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400"
                         : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
                     }`
-                  : `flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 rounded-xl py-1.5 sm:py-0.5 px-0.5 sm:px-1 ${
+                  : `hidden sm:flex flex-row items-center justify-center gap-1 rounded-xl py-0.5 px-1 ${
                       isCompared
                         ? "sm:px-2 sm:rounded-full bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 font-bold"
                         : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
@@ -1451,6 +1503,7 @@ function PlaceCardComponent({
                       onClick={() => setShowNavigateMenu(false)}
                     />
                     <div
+                      ref={navigateMenuRef}
                       style={{
                         top: navigateMenuPos.top,
                         bottom: navigateMenuPos.bottom,
@@ -1467,7 +1520,7 @@ function PlaceCardComponent({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => setShowNavigateMenu(false)}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                          className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
                         >
                           <span className="material-symbols-outlined text-base leading-none text-emerald-600 dark:text-emerald-400 shrink-0">open_in_new</span>
                           <span className="whitespace-nowrap truncate">{t("cards.open_google_maps")}</span>
@@ -1480,7 +1533,7 @@ function PlaceCardComponent({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setShowNavigateMenu(false)}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                            className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
                           >
                             <span className="material-symbols-outlined text-base leading-none text-blue-600 shrink-0">explore</span>
                             <span className="whitespace-nowrap truncate">{t("cards.apple_maps")}</span>
@@ -1490,7 +1543,7 @@ function PlaceCardComponent({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setShowNavigateMenu(false)}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                            className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
                           >
                             <span className="material-symbols-outlined text-base leading-none text-sky-500 shrink-0">directions_car</span>
                             <span className="whitespace-nowrap truncate">{t("cards.open_waze")}</span>
@@ -1502,7 +1555,7 @@ function PlaceCardComponent({
                               const ok = await copyText(`${place.latitude}, ${place.longitude}`);
                               if (ok) toast(t("cards.coords_copied_toast"), { kind: "success" });
                             }}
-                            className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                            className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                           >
                             <span className="material-symbols-outlined text-base leading-none text-slate-500 shrink-0">pin_drop</span>
                             <span className="whitespace-nowrap truncate">{t("cards.copy_coords")}</span>
@@ -1574,6 +1627,7 @@ function PlaceCardComponent({
                   onClick={() => setShowShareMenu(false)}
                 />
                 <div
+                  ref={shareMenuRef}
                   style={{
                     top: shareMenuPos.top,
                     bottom: shareMenuPos.bottom,
@@ -1587,7 +1641,7 @@ function PlaceCardComponent({
                   <button
                     type="button"
                     onClick={handleWhatsAppShare}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 transition cursor-pointer text-left"
                   >
                     <span className="material-symbols-outlined text-base leading-none shrink-0">chat</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_whatsapp")}</span>
@@ -1595,7 +1649,7 @@ function PlaceCardComponent({
                   <button
                     type="button"
                     onClick={handleInstagramShare}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/50 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-pink-600 dark:text-pink-400 hover:bg-pink-50 dark:hover:bg-pink-950/50 transition cursor-pointer text-left"
                   >
                     <span className="material-symbols-outlined text-base leading-none shrink-0">photo_camera</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_instagram")}</span>
@@ -1603,7 +1657,7 @@ function PlaceCardComponent({
                   <button
                     type="button"
                     onClick={handleCopyPublicLink}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition cursor-pointer text-left"
                   >
                     <span className="material-symbols-outlined text-base leading-none shrink-0">link</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_public_link")}</span>
@@ -1611,7 +1665,7 @@ function PlaceCardComponent({
                   <button
                     type="button"
                     onClick={handleCopyPlace}
-                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                   >
                     <span className="material-symbols-outlined text-base leading-none text-slate-500 shrink-0">content_copy</span>
                     <span className="whitespace-nowrap truncate">{t("cards.copy_place_tooltip")}</span>
@@ -1620,7 +1674,7 @@ function PlaceCardComponent({
                     <button
                       type="button"
                       onClick={handleNativeShare}
-                      className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
                     >
                       <span className="material-symbols-outlined text-base leading-none text-orange-600 shrink-0">ios_share</span>
                       <span className="whitespace-nowrap truncate">{t("cards.share_native")}</span>

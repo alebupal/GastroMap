@@ -212,7 +212,7 @@ function RichTextarea({
   return (
     <div className="border border-slate-200/80 dark:border-slate-700/80 rounded-2xl bg-[#f8f9ff] dark:bg-slate-950/70 overflow-hidden focus-within:ring-2 focus-within:ring-orange-500/35 focus-within:border-orange-500 transition">
       {/* Barra de herramientas WYSIWYG */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/70 dark:border-slate-800 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-white/80 dark:bg-slate-900/80 border-b border-slate-200/70 dark:border-slate-800 text-xs">
         <div className="flex items-center gap-1 flex-wrap">
           <button
             type="button"
@@ -958,7 +958,7 @@ export function PlaceCommentsThread({
         {/* Zona inferior: formulario desplegable + acciones */}
         <div className="px-4 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:py-3.5 bg-white dark:bg-slate-900 border-t border-slate-200/70 dark:border-slate-800 shrink-0 space-y-3">
           {isComposerOpen ? (
-            <div className="space-y-2.5 animate-in fade-in duration-150">
+            <div className="space-y-2.5 max-h-[60dvh] overflow-y-auto pr-0.5 animate-in fade-in duration-150">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-extrabold text-slate-800 dark:text-slate-100">
                   {t("comments.add_review_title")}

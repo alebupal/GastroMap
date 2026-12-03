@@ -153,7 +153,7 @@ export function GroupActivityModal({
         </div>
 
         {/* Timeline */}
-        <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-2.5">
+        <div className="p-4 sm:p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 overflow-y-auto flex-1 space-y-2.5">
           {loading ? (
             <div className="py-12 text-center text-xs font-semibold text-slate-500">
               {t("common.loading")}

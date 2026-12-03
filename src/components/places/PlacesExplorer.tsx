@@ -90,6 +90,22 @@ function calculateDistanceMeters(
   return Math.round(R * c);
 }
 
+const MOBILE_PIN_PRICE_LABELS: Record<string, string> = {
+  "€": "< 20 €",
+  "€€": "20-30 €",
+  "€€€": "30-40 €",
+  "€€€€": "> 40 €",
+  "???": "???",
+};
+
+const MOBILE_PIN_PRICE_STYLES: Record<string, string> = {
+  "€": "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
+  "€€": "bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300",
+  "€€€": "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
+  "€€€€": "bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300",
+  "???": "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+};
+
 export function PlacesExplorer({
   initialPlaces,
   occasionsList,
@@ -477,6 +493,7 @@ export function PlacesExplorer({
     }
   }
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1655,6 +1672,39 @@ export function PlacesExplorer({
         </form>
       )}
 
+      {/* Tira rápida horizontal en móvil para aplicar o borrar filtros guardados */}
+      {savedFilters.length > 0 && (
+        <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 shrink-0">
+            <span className="material-symbols-outlined text-sm text-orange-600 leading-none">bookmark</span>
+          </span>
+          {savedFilters.map((sf) => (
+            <div
+              key={sf.id}
+              className="inline-flex items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 text-[11px] shadow-2xs shrink-0 overflow-hidden"
+            >
+              <button
+                type="button"
+                onClick={() => handleApplySavedFilter(sf)}
+                className="px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 transition cursor-pointer"
+                title={t("places.apply_filter_tooltip")}
+              >
+                {sf.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDeleteSavedFilter(sf.id)}
+                className="pr-2.5 pl-1 py-1 text-slate-400 hover:text-rose-500 transition cursor-pointer text-[11px]"
+                aria-label={t("places.delete_filter_tooltip")}
+                title={t("places.delete_filter_tooltip")}
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* =========================================================================
           1. HERO ACTION HUB (Desktop): Búsqueda interactiva y botones de acción rápida
          ========================================================================= */}
@@ -2391,8 +2441,8 @@ export function PlacesExplorer({
               ? "lg:col-span-12"
               : `lg:col-span-5 ${layoutMode === "grid" ? "2xl:col-span-6" : "xl:col-span-5"}`
           } lg:order-1 order-2 w-full ${activeMobileView === "map"
-            ? `${customMapPoint ? "mt-2" : "-mt-5"} relative z-[450] rounded-t-[28px] bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0`
-            : "pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
+            ? `${customMapPoint ? "mt-2" : "-mt-5"} relative z-[450] rounded-t-[28px] rounded-b-2xl bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-4 lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0`
+            : "pb-4 lg:pb-0"
             }`}
         >
           {/* Tirador superior y cabecera Stitch del Bottom Sheet en móvil */}
@@ -2434,9 +2484,15 @@ export function PlacesExplorer({
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate">
-                    {t("mobile_nav.recommendations_count", { count: filteredPlaces.length })}
-                  </p>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
+                      {filteredPlaces.length}{" "}
+                      {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
+                    </p>
+                    <span className="px-1.5 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                      {t("places.page_of", { current: currentPage, total: totalPages })}
+                    </span>
+                  </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     <div
@@ -2457,13 +2513,13 @@ export function PlacesExplorer({
                           title={opt.label}
                           aria-label={opt.label}
                           aria-pressed={layoutMode === opt.id}
-                          className={`inline-flex items-center justify-center p-1 rounded-full transition cursor-pointer ${
+                          className={`inline-flex items-center justify-center min-w-[34px] min-h-[34px] p-1.5 rounded-full transition cursor-pointer ${
                             layoutMode === opt.id
                               ? "bg-orange-600 text-white shadow-xs"
                               : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                           }`}
                         >
-                          <span className="material-symbols-outlined text-[14px] leading-none">
+                          <span className="material-symbols-outlined text-[15px] leading-none">
                             {opt.icon}
                           </span>
                         </button>
@@ -2475,24 +2531,29 @@ export function PlacesExplorer({
                       title={t("places.view_compact")}
                       aria-label={t("places.view_compact")}
                       aria-pressed={compactView}
-                      className={`inline-flex items-center justify-center p-1.5 rounded-full border transition cursor-pointer shrink-0 ${
+                      className={`inline-flex items-center justify-center min-w-[34px] min-h-[34px] p-1.5 rounded-full border transition cursor-pointer shrink-0 ${
                         compactView
                           ? "bg-orange-600 border-orange-600 text-white shadow-xs"
                           : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[14px] leading-none">
+                      <span className="material-symbols-outlined text-[15px] leading-none">
                         density_small
                       </span>
                     </button>
-                    <label className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
                       <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
                         sort
                       </span>
                       <select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                        className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[130px] truncate"
+                        className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[125px] truncate"
                         aria-label={t("places.sort_by")}
                       >
                         <option value="recent">{t("places.sort_recent")}</option>
@@ -2504,11 +2565,51 @@ export function PlacesExplorer({
                         <option value="price_desc">{t("places.sort_price_desc")}</option>
                       </select>
                     </label>
+                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                      <select
+                        value={pageSize}
+                        onChange={(e) => handleChangePageSize(Number(e.target.value))}
+                        className="bg-transparent focus:outline-none cursor-pointer font-bold"
+                        aria-label={t("places.page_size")}
+                      >
+                        <option value={5}>5 {t("places.per_page")}</option>
+                        <option value={10}>10 {t("places.per_page")}</option>
+                        <option value={20}>20 {t("places.per_page")}</option>
+                        <option value={50}>50 {t("places.per_page")}</option>
+                        <option value={10000}>{t("places.all")}</option>
+                      </select>
+                    </label>
                     {sortBy === "for_you" && (
                       <HelpTip text={t("help.tip_for_you")} align="right" />
                     )}
                   </div>
                 </div>
+
+                {filteredPlaces.length > 0 && (
+                  <div className="flex items-center gap-2 pt-0.5">
+                    <div
+                      className="h-[3px] flex-1 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 transition-all duration-300"
+                        style={{ width: `${visitedFilteredPct}%` }}
+                      />
+                    </div>
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
+                      <span className="material-symbols-outlined text-[11px] leading-none">
+                        check_circle
+                      </span>
+                      <span>
+                        {t("places.visited_progress", {
+                          visited: visitedFilteredCount,
+                          total: filteredPlaces.length,
+                          pct: visitedFilteredPct,
+                        })}
+                      </span>
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -2724,16 +2825,17 @@ export function PlacesExplorer({
             )
           ) : (
             <div
+              ref={listScrollRef}
               className={`space-y-3 ${
                 hideDesktopMap ? "" : "lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1"
-              } no-scrollbar pb-4 lg:pb-0`}
+              } no-scrollbar pb-2 lg:pb-0`}
             >
               <div
                 className={`${
                   activeMobileView === "map" ? "hidden lg:block" : "block"
-                } lg:sticky lg:top-0 lg:z-20 lg:bg-[#faf8ff]/90 dark:lg:bg-[#0b1120]/90 lg:backdrop-blur-md lg:py-2 lg:-mx-1 lg:px-2 lg:rounded-xl lg:border-b lg:border-slate-200/60 dark:lg:border-slate-800/60`}
+                } lg:sticky lg:top-0 lg:z-20 lg:bg-[#faf8ff]/95 dark:lg:bg-[#0b1120]/95 lg:backdrop-blur-md lg:py-2 lg:px-1.5 lg:rounded-xl lg:border-b lg:border-slate-200/60 dark:lg:border-slate-800/60`}
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium px-1 lg:px-0 flex-wrap sm:flex-nowrap">
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium px-1 lg:px-0 flex-wrap">
                   <div className="flex items-center gap-1.5 min-w-0 shrink-0">
                     <span className="font-extrabold text-orange-600 text-sm whitespace-nowrap">
                       {filteredPlaces.length} {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
@@ -2742,27 +2844,6 @@ export function PlacesExplorer({
                     <span className="px-2 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[11px] font-bold shadow-2xs whitespace-nowrap">
                       {t("places.page_of", { current: currentPage, total: totalPages })}
                     </span>
-                    {filteredPlaces.length > 0 && (
-                      <span
-                        className="hidden xl:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 text-[10.5px] font-bold whitespace-nowrap"
-                        title={t("places.visited_progress", {
-                          visited: visitedFilteredCount,
-                          total: filteredPlaces.length,
-                          pct: visitedFilteredPct,
-                        })}
-                      >
-                        <span className="material-symbols-outlined text-[12px] leading-none">
-                          check_circle
-                        </span>
-                        <span>
-                          {t("places.visited_progress", {
-                            visited: visitedFilteredCount,
-                            total: filteredPlaces.length,
-                            pct: visitedFilteredPct,
-                          })}
-                        </span>
-                      </span>
-                    )}
                     {textSearch && (
                       <span className="hidden 2xl:inline text-slate-400 text-xs truncate max-w-[120px]">
                         • «{textSearch}»
@@ -2770,7 +2851,7 @@ export function PlacesExplorer({
                     )}
                   </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-full">
                   <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                     <CustomSelect
                       value={sortBy}
@@ -2933,14 +3014,28 @@ export function PlacesExplorer({
                 </div>
                 </div>
                 {filteredPlaces.length > 0 && (
-                  <div
-                    className="h-[2px] w-full rounded-full bg-slate-200/70 dark:bg-slate-800 overflow-hidden mt-1.5"
-                    aria-hidden="true"
-                  >
+                  <div className="mt-1.5 flex items-center gap-2 px-1 lg:px-0">
                     <div
-                      className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 transition-all duration-300"
-                      style={{ width: `${visitedFilteredPct}%` }}
-                    />
+                      className="h-[3px] flex-1 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden"
+                      aria-hidden="true"
+                    >
+                      <div
+                        className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 transition-all duration-300"
+                        style={{ width: `${visitedFilteredPct}%` }}
+                      />
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
+                      <span className="material-symbols-outlined text-[12px] leading-none">
+                        check_circle
+                      </span>
+                      <span>
+                        {t("places.visited_progress", {
+                          visited: visitedFilteredCount,
+                          total: filteredPlaces.length,
+                          pct: visitedFilteredPct,
+                        })}
+                      </span>
+                    </span>
                   </div>
                 )}
               </div>
@@ -2987,11 +3082,11 @@ export function PlacesExplorer({
                   layoutMode === "grid"
                     ? hideDesktopMap
                       ? compactView
-                        ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 items-stretch"
-                        : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 items-stretch"
+                        ? "grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1.5 sm:gap-2 items-stretch"
+                        : "grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5 items-stretch"
                       : compactView
-                      ? "grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-3 gap-2 items-stretch"
-                      : "grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-stretch"
+                      ? "grid grid-cols-2 2xl:grid-cols-3 gap-1.5 sm:gap-2 items-stretch"
+                      : "grid grid-cols-2 gap-2 sm:gap-2.5 items-stretch"
                     : compactView
                     ? "space-y-2"
                     : "space-y-3.5"
@@ -3303,8 +3398,13 @@ export function PlacesExplorer({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-black px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                  {selectedPlace.priceRange}
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                    MOBILE_PIN_PRICE_STYLES[selectedPlace.priceRange] ||
+                    MOBILE_PIN_PRICE_STYLES["???"]
+                  }`}
+                >
+                  {MOBILE_PIN_PRICE_LABELS[selectedPlace.priceRange] || selectedPlace.priceRange}
                 </span>
                 {selectedPlace.isFavorite && (
                   <span className="material-symbols-outlined text-sm text-amber-500 leading-none">star</span>
@@ -3326,7 +3426,7 @@ export function PlacesExplorer({
             <button
               type="button"
               onClick={() => setSelectedPlaceId(null)}
-              className="p-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs"
+              className="w-9 h-9 -mr-1.5 -mt-1.5 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm cursor-pointer shrink-0 transition"
               aria-label={t("common.close")}
             >
               ✕
@@ -3384,9 +3484,10 @@ export function PlacesExplorer({
       {/* Barra de navegación inferior fija móvil estilo Stitch */}
       <MobileBottomNav onExploreClick={() => setActiveMobileView("map")} />
 
-      {/* Botón flotante para subir arriba: en móvil solo en vista lista y si no hay tarjeta abierta */}
+      {/* Botón flotante para subir arriba: visible al hacer scroll en ventana o listado, salvo con ficha inferior abierta en móvil */}
       <ScrollToTop
-        className={activeMobileView === "map" || Boolean(selectedPlace) ? "hidden lg:flex" : "flex"}
+        scrollContainerRef={listScrollRef}
+        className={Boolean(selectedPlace) ? "hidden lg:flex" : "flex"}
       />
     </div>
   );

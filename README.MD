@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.4.2-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.3-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -26,7 +26,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Segmented experience filters (Row 1) & Shareable Views**: Personal status tabs (`All`, `⭐ Favorites`, `🕒 Want to go`, `✅ Visited`, `✨ To discover`), live URL query param sync with a **«Share view»** button, active filter chip (`✕`), and `💾 Save` button.
   * **Two-tier segmentation (Row 2) & Dining with friends**: Searchable dropdowns for countries (+195) and cities (accent-insensitive search), explicit price range chips (`< 20 €`, `20-30 €`, `30-40 €`, `> 40 €`), quick **minimum rating filter** (`★ 7+`, `★ 8+`, `★ 9+`), **«Dining with friends»** filter (including places *«New for the whole group»*), **list / guide filter** both in the filter bar and the *Decision Assistant*, featured tags with animated `+ Filters` panel, and actionable empty state with removable active-filter chips.
   * **Stitch-styled place cards & «✨ For you» sorting**: Category-themed avatar, **clickable occasions, `#tags`, and city** for instant filtering, address with pin and **one-tap copy**, **color-scaled price badge** (`< 20 €` to `> 40 €`), state-coded left border (**Visited**, **Pending**, **Closed**, **To discover**), **walking & driving ETAs (`🚶 / 🚗`)** next to distances, **«⚠️ Perm. closed»** status, group social pulse (`🕒`, `✅`, `★`) and group average rating visible in dense modes as well, **«✨ For you» sorting**, **public card links (`/p/[id]`)** without exposing private data, separate *Directions*, *Share*, and sectioned `⋮` menus, plus synchronized card ↔ map hover.
-  * **Modern Pagination, Combinable View Modes (`List` / `Grid` + `Compact`), Wide Catalog & Skeletons**: Combinable view controls inside a sticky bar with an **exploration progress micro-bar**, desktop **Hide map** toggle (expanding the grid up to **4 columns**), page-size selector starting at **5 items per page** with saved local preferences across explorer and admin views, live map count, smooth *skeleton* loading transitions, and default **«Scroll list»** mode on mobile.
+  * **Modern Pagination, Combinable View Modes (`List` / `Grid` + `Compact`), Wide Catalog & Skeletons**: Combinable view controls inside a desktop sticky bar and mobile panel featuring an **exploration progress micro-bar**, true **2-column mobile grid** and up to **4 columns** on desktop with **Hide map**, page-size selector starting at **5 items per page**, accessible **saved filters** on mobile, saved local preferences across explorer and admin views, live map count, smooth *skeleton* loading transitions, and default **«Scroll list»** mode on mobile.
 
 * **🗺️ Interactive Leaflet Map:**
   * Zero-cost OpenStreetMap and Esri Satellite tiles (no API keys or quotas), **automatic Dark map layer** synced with the app's light/dark theme, **hover name tooltips** on map pins, layer switcher, **«🔍 Search this area»**, **«🎯 Pin point»** radius search without GPS, color legend, and **fullscreen** mode.
@@ -54,10 +54,12 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * Custom scalable language dropdown (with built-in search for 6+ languages) across header, profile, and admin panels, plus CLI sync scripts (`npm run i18n:export`, `npm run i18n:import`, `npm run i18n:check`).
 
 * **📱 Mobile Experience (PWA), Full Offline Cache & Dark/Light Mode:**
-  * High-end visual redesign featuring **Plus Jakarta Sans** typography, segmented dual theme switcher, PWA status strip, and place cards with culinary initials avatars.
-  * Native-feeling Stitch mobile UI featuring a pill search bar with `List / Map` toggle, horizontal quick chips, an overlapping **Bottom Sheet** below the map («Featured Places»), **bottom-sheet modals with native swipe-to-close gesture**, a floating **«Add place» FAB**, and a fixed **bottom navigation bar** (`Explore`, `Add`, `Stats`, `Menu`).
+  * High-end visual redesign featuring **Plus Jakarta Sans** typography, segmented dual theme switcher, mobile status bar color automatically synced with light/dark mode, PWA status strip, and place cards with culinary initials avatars.
+  * Native-feeling Stitch mobile UI featuring a pill search bar with `List / Map` toggle, horizontal quick chips, an overlapping **Bottom Sheet** below the map («Featured Places»), **bottom-sheet modals with native swipe-to-close gesture**, scroll-preserving mobile menu, iOS input auto-zoom prevention, and a fixed **bottom navigation bar** (`Explore`, `Add`, `Stats`, `Menu`).
   * Quick action buttons (`🎯 Assistant`, `🎲 Random`, `📦 Import / Export`, `📍 Near me`) 100% justified in an adaptive grid to maximize full screen width.
-  * Discreet floating «Back to Top» button with glassmorphism styling appearing smoothly after scrolling.
+  * Discreet floating «Back to Top» button positioned cleanly above the mobile bottom bar with glassmorphism styling that tracks both window and inner list scrolling.
+  * Installable on iOS and Android home screens as a Progressive Web App with **Service Worker, full offline caching (`/sw.js`), and an offline mutation queue**: star favorites, switch statuses (`Want to go` / `Visited`), and save private notes without connectivity, syncing automatically once back online.
+  * Interactive Light and Dark Mode switcher (☀️ / 🌙) persisted in `localStorage` without FOUC (flash of unstyled content), keeping the mobile browser status bar matched to the active theme.
   * Installable on iOS and Android home screens as a Progressive Web App with **full Service Worker offline caching (`/sw.js`) and an offline write queue**: toggle favorites, update personal statuses (`Want to go` / `Visited`), and save private notes without connectivity, with automatic synchronization once back online.
   * Zero-flicker Dark and Light mode toggle (☀️ / 🌙) with persistent local storage.
 

@@ -294,10 +294,8 @@ export function RandomPickerModal({
           className="pointer-events-none absolute -top-16 -right-16 w-48 h-48 rounded-full bg-orange-200/40 dark:bg-orange-900/20 blur-3xl"
         />
 
-        <div className="relative overflow-y-auto flex-1 p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 space-y-4 sm:space-y-5">
-
-        {/* Cabecera estilo Stitch */}
-        <div className="relative flex items-start justify-between gap-3">
+        {/* Cabecera fija fuera del scroll */}
+        <div className="relative shrink-0 px-4 sm:px-6 pt-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-orange-100/90 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 text-[10px] font-black uppercase tracking-wider">
               <span
@@ -311,7 +309,7 @@ export function RandomPickerModal({
               </span>
               <span>{t("ui.indecision_mode")}</span>
             </span>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-2">
+            <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight mt-2">
               {t("random.title")}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -328,6 +326,8 @@ export function RandomPickerModal({
             <span className="material-symbols-outlined text-lg leading-none">close</span>
           </button>
         </div>
+
+        <div className="relative overflow-y-auto flex-1 p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 space-y-4 sm:space-y-5">
 
         {/* Selector Ruleta vs Torneo 1 vs 1 vs Plan Encadenado */}
         <div className="grid grid-cols-3 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70 gap-1">

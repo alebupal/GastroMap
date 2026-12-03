@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.3] - 2026-12-03
+
+### 📱 Experiencia Móvil, Barra de Estado Dinámica y Correcciones Visuales
+- **Barra de estado móvil sincronizada con el tema (`theme-color` y `color-scheme`)**:
+  - Actualización dinámica de `<meta name="theme-color">` (`#faf8ff` en claro y `#0b1120` en oscuro), `color-scheme` y fondo `html` antes del primer pintado (`layout.tsx`), al alternar tema o al seguir cambios del sistema (`ThemeProvider.tsx`), junto con el ajuste de `manifest.json` a `#0b1120`.
+- **Explorador y tarjetas en móvil y escritorio (`PlacesExplorer`, `PlaceCard`, `ScrollToTop`, `page.tsx`)**:
+  - Corregido el recorte del botón de contraer el mapa en escritorio y el exceso de espaciado inferior.
+  - Restaurado `ScrollToTop` escuchando tanto `window` como el contenedor interno del listado y colocado por encima de la barra inferior en móvil.
+  - En móvil: **cuadrícula real de 2 columnas (`Grid`)** diferenciada claramente de `Lista`, **selector de elementos por página** (`5 / 10 / 20 / 50 / Todos`), **barra de progreso de exploración**, tira horizontal de **filtros guardados** (`lg:hidden`) y menús portales (`Cómo llegar`, `Compartir`, `⋮`) con margen inferior seguro y scroll interno sin cierre accidental.
+- **Usabilidad táctil, mapa y navegación móvil**:
+  - Prevención de auto-zoom en iOS (`font-size: 16px` en controles de formulario por debajo de `640 px`) y supresión de apertura automática del teclado virtual en selectores buscables en pantallas táctiles.
+  - Corregido el botón **Menú** de `MobileBottomNav` (sin pérdida de scroll ni cierres en falso) y lupa de cabecera restringida a `/`.
+  - Popups de Leaflet adaptados al tema oscuro y suprimidos en móvil cuando hay tarjeta inferior (evitando doble superposición), más restauración del bloqueo táctil del mapa al salir de pantalla completa.
+  - Ajustes responsive con `safe-area-inset-bottom`, cabeceras `sticky` (`overflow-x-clip`) y cajones/barras adaptadas en formularios (`/new`, `EditPlaceModal`), modales (`PlaceCommentsThread`, `RandomPickerModal`, `GroupPollsModal`, `GroupActivityModal`, `StatsModal`), guías públicas (`/guide/[slug]`), `/docs`, `/admin` y `/group-admin`.
+
 ## [0.4.2] - 2026-12-03
 
 ### ✨ Experiencia Visual, Modos de Vista y Mapa

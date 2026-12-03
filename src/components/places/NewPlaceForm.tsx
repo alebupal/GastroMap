@@ -557,7 +557,7 @@ export function NewPlaceForm({
                 {crossSpaceMatches.map((m) => (
                   <div
                     key={m.id}
-                    className="p-2.5 rounded-xl bg-white dark:bg-slate-900/80 border border-sky-200/70 dark:border-sky-800/50 flex items-center justify-between gap-2 text-xs"
+                    className="p-2.5 rounded-xl bg-white dark:bg-slate-900/80 border border-sky-200/70 dark:border-sky-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -584,7 +584,7 @@ export function NewPlaceForm({
                           kind: "success",
                         });
                       }}
-                      className="px-3 py-1 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shrink-0 cursor-pointer transition"
+                      className="w-full sm:w-auto px-3 py-1.5 sm:py-1 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shrink-0 cursor-pointer transition text-center"
                     >
                       {t("form.cross_space_import_btn")}
                     </button>
@@ -620,7 +620,7 @@ export function NewPlaceForm({
               {duplicates.map((dup) => (
                 <div
                   key={dup.id}
-                  className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-amber-200/80 dark:border-amber-800/50 flex items-center justify-between gap-2 text-xs"
+                  className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-amber-200/80 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -637,7 +637,7 @@ export function NewPlaceForm({
                   </div>
                   <Link
                     href="/"
-                    className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition"
+                    className="w-full sm:w-auto px-3 py-1.5 sm:py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition text-center"
                   >
                     {t("form.duplicate_view_catalog")}
                   </Link>
@@ -824,7 +824,7 @@ export function NewPlaceForm({
             {blockedDuplicates.map((dup) => (
               <div
                 key={dup.id}
-                className="p-2.5 sm:px-3 rounded-2xl bg-white/95 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2 text-xs"
+                className="p-2.5 sm:px-3 rounded-2xl bg-white/95 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-800/60 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
               >
                 <div className="min-w-0">
                   <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -843,7 +843,7 @@ export function NewPlaceForm({
                   href={`/?q=${encodeURIComponent(dup.name)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition"
+                  className="w-full sm:w-auto px-3 py-1.5 sm:py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition text-center"
                 >
                   {t("form.duplicate_view_catalog")}
                 </Link>

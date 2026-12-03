@@ -93,9 +93,11 @@ export function MultiSearchableSelect({
     }
     document.addEventListener("mousedown", handleClickOutside);
     document.addEventListener("keydown", handleKeyDown);
-    const timer = setTimeout(() => inputRef.current?.focus(), 40);
+    const shouldFocus =
+      typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches;
+    const timer = shouldFocus ? setTimeout(() => inputRef.current?.focus(), 40) : null;
     return () => {
-      clearTimeout(timer);
+      if (timer) clearTimeout(timer);
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };

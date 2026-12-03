@@ -137,7 +137,9 @@ export function SearchableSelect({
     if (isOpen) {
       document.addEventListener("mousedown", handleClickOutside);
       document.addEventListener("keydown", handleKeyDown);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      if (typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches) {
+        setTimeout(() => inputRef.current?.focus(), 50);
+      }
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
