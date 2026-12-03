@@ -94,8 +94,7 @@ export const places = pgTable(
     priceRange: varchar("price_range", { length: 10 }).notNull().default("???"), // '€' | '€€' | '€€€' | '€€€€' | '???'
     notes: text("notes"),
     communityPublished: boolean("community_published").notNull().default(true),
-    website: text("website"),
-    phone: varchar("phone", { length: 50 }),
+    isClosed: boolean("is_closed").notNull().default(false),
     googlePlaceId: varchar("google_place_id", { length: 255 }),
     mapsUrlKey: varchar("maps_url_key", { length: 255 }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -321,6 +320,7 @@ export const placeListItems = pgTable(
       .notNull()
       .references(() => places.id, { onDelete: "cascade" }),
     position: integer("position").notNull().default(0),
+    dayLabel: varchar("day_label", { length: 60 }),
     note: text("note"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -389,6 +389,68 @@ export const placesApiCache = pgTable(
   (table) => [index("places_api_cache_expires_idx").on(table.expiresAt)]
 );
 
+export const groupPolls = pgTable(
+  "group_polls",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => sharingGroups.id, { onDelete: "cascade" }),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: varchar("title", { length: 140 }).notNull(),
+    allowMultiple: boolean("allow_multiple").notNull().default(true),
+    status: varchar("status", { length: 20 }).notNull().default("open"), // 'open' | 'closed'
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("group_polls_group_idx").on(table.groupId),
+    index("group_polls_created_at_idx").on(table.createdAt),
+  ]
+);
+
+export const groupPollOptions = pgTable(
+  "group_poll_options",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    pollId: uuid("poll_id")
+      .notNull()
+      .references(() => groupPolls.id, { onDelete: "cascade" }),
+    placeId: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    position: integer("position").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("group_poll_options_poll_place_idx").on(table.pollId, table.placeId),
+    index("group_poll_options_poll_idx").on(table.pollId),
+  ]
+);
+
+export const groupPollVotes = pgTable(
+  "group_poll_votes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    pollId: uuid("poll_id")
+      .notNull()
+      .references(() => groupPolls.id, { onDelete: "cascade" }),
+    optionId: uuid("option_id")
+      .notNull()
+      .references(() => groupPollOptions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("group_poll_votes_option_user_idx").on(table.optionId, table.userId),
+    index("group_poll_votes_poll_idx").on(table.pollId),
+    index("group_poll_votes_user_idx").on(table.userId),
+  ]
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
@@ -412,3 +474,6 @@ export type SavedFilter = typeof savedFilters.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type PlaceList = typeof placeLists.$inferSelect;
 export type PlaceListItem = typeof placeListItems.$inferSelect;
+export type GroupPoll = typeof groupPolls.$inferSelect;
+export type GroupPollOption = typeof groupPollOptions.$inferSelect;
+export type GroupPollVote = typeof groupPollVotes.$inferSelect;

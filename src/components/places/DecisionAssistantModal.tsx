@@ -73,6 +73,9 @@ interface DecisionAssistantModalProps {
   spaces?: Array<{ id: string; name: string; icon?: string }>;
   selectedSpaceIds?: string[];
   onToggleSpace?: (spaceId: string) => void;
+  showClosedPlaces?: boolean;
+  closedPlacesCount?: number;
+  onToggleShowClosed?: (val: boolean) => void;
   matchingCount?: number;
   onReset: () => void;
 }
@@ -117,6 +120,9 @@ export function DecisionAssistantModal({
   spaces = [],
   selectedSpaceIds = [],
   onToggleSpace,
+  showClosedPlaces = false,
+  closedPlacesCount = 0,
+  onToggleShowClosed,
   matchingCount,
   onReset,
 }: DecisionAssistantModalProps) {
@@ -730,6 +736,29 @@ export function DecisionAssistantModal({
                 })}
               </div>
             </div>
+          )}
+          {/* 9. Locales cerrados permanentemente */}
+          {onToggleShowClosed && (closedPlacesCount > 0 || showClosedPlaces) && (
+            <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800 cursor-pointer select-none">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                  <span>⚠️</span>
+                  <span>
+                    {t("assistant.show_closed_places")}
+                    {closedPlacesCount > 0 ? ` (${closedPlacesCount})` : ""}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {t("assistant.show_closed_places_hint")}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={showClosedPlaces}
+                onChange={(e) => onToggleShowClosed(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 shrink-0"
+              />
+            </label>
           )}
         </div>
 

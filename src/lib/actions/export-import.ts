@@ -19,8 +19,6 @@ export interface ImportPlacePayload {
   longitude?: number | null;
   priceRange?: string;
   googleMapsUrl?: string | null;
-  website?: string | null;
-  phone?: string | null;
   notes?: string | null;
   comments?: string[] | null;
   comment?: string | null;
@@ -143,8 +141,6 @@ export async function importPlacesAction(
           priceRange,
           googleMapsUrl: raw.googleMapsUrl?.trim() || null,
           mapsUrlKey: urlKey,
-          website: raw.website?.trim() || null,
-          phone: raw.phone?.trim()?.slice(0, 50) || null,
           notes: raw.notes?.trim() || null,
           communityPublished: targetGroupId !== null,
           createdById: currentUser.id,

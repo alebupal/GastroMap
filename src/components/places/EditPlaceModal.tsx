@@ -51,6 +51,7 @@ export function EditPlaceModal({
   const [priceRange, setPriceRange] = useState(place.priceRange || "???");
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(place.occasions || []);
   const [notes, setNotes] = useState(place.notes || "");
+  const [isClosed, setIsClosed] = useState(place.isClosed ?? false);
   const [createdById, setCreatedById] = useState(place.createdById);
   const [assignableAuthors, setAssignableAuthors] = useState<AssignableAuthorOption[]>([]);
 
@@ -166,6 +167,7 @@ export function EditPlaceModal({
     formData.set("longitude", lng);
     formData.set("priceRange", priceRange);
     formData.set("notes", notes);
+    formData.set("isClosed", isClosed ? "true" : "false");
     if (canReassignAuthor && createdById) {
       formData.set("createdById", createdById);
     }
@@ -420,6 +422,25 @@ export function EditPlaceModal({
               />
             </div>
           )}
+
+          {/* Estado operativo del establecimiento */}
+          <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 cursor-pointer select-none">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <span>⚠️</span>
+                <span>{t("form.status_perm_closed")}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {t("form.status_perm_closed_hint")}
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={isClosed}
+              onChange={(e) => setIsClosed(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0"
+            />
+          </label>
 
           {/* Espacio actual del sitio (aislado en v2) */}
           <div className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">

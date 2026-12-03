@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-03
+
+### 🗳️ Live Group Polls, Activity Feed, Trip Itineraries & Closed Venues
+- **Live Group Poll «🗳️ Where are we going today?» (`GroupPollsModal`)**:
+  - New collaborative group polls (2 to 8 venues, single or multiple choice) launchable from the explorer (**🗳️ Vote**) or straight from the **Comparator**.
+  - Live-updating vote bars (auto-refresh every 10s), leader trophy (`🏆`), shareable deep-link (`/?poll=<id>`), formatted **WhatsApp** summary, and close/reopen/delete controls for the poll creator or group admins.
+- **«🔔 Group Activity» Feed (`GroupActivityModal`)**:
+  - Timeline accessible from the header bell button and user menu (when viewing groups or *All my places*) showing recent group places, comments, and polls.
+  - Quick filter tabs (*All*, *Places*, *Comments*, *Polls*) with one-tap jump to the referenced venue or poll.
+- **Share Compared Options to WhatsApp (`ComparePlacesModal`)**:
+  - Added **💬 Send to WhatsApp**, **📋 Copy**, and **🗳️ Create poll** actions inside the comparator footer to share candidate venues (price, address, Google Maps link) or turn them directly into a group poll.
+- **«⚠️ Permanently Closed» Status**:
+  - Quick toggle in each place card's `⋮` menu and *Edit place* modal to mark or reopen permanently closed venues.
+  - Permanently closed places are hidden by default from the catalog, map, and *Random Pick*, with an explicit **«Show permanently closed places»** toggle inside *Filters* (`?closed=1`).
+- **«🗓️ Trip Mode / Day-by-Day Itinerary» on Public Guides (`/guide/[slug]`)**:
+  - Inline per-stop editor in *My lists & guides* to assign trip days (*Day 1*, *Day 2*, or custom labels) and short stop notes.
+  - **Day-by-day itinerary / Full list** switcher on public guides grouping stops by day with a dedicated per-day **«Day route»** button in Google Maps whenever a day has 2+ mapped stops.
+- **Streamlined Place Cards (Removed Phone & Website)**:
+  - Removed `phone` and `website` fields across database schema, link parsers, import/export, and forms to keep venue cards focused on location, maps, plans, and reviews.
+
 ## [0.3.1] - 2026-12-03
 
 ### 🗺️ Mobile Map

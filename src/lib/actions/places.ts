@@ -163,8 +163,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
   }
   let priceRange = resolvedDetails.ogPriceRange;
   let description: string | undefined;
-  let website: string | undefined;
-  let phone: string | undefined;
   let googleTypes: string[] | undefined;
   let source: "google_places" | "openstreetmap" | "url" = "url";
   let quotaExceeded = false;
@@ -195,8 +193,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
       if (gp.longitude != null) longitude = gp.longitude;
       if (gp.priceRange) priceRange = gp.priceRange;
       if (gp.description) description = gp.description;
-      if (gp.website) website = gp.website;
-      if (gp.phone) phone = gp.phone;
       googleTypes = [
         ...(gp.primaryType ? [gp.primaryType] : []),
         ...(gp.types || []),
@@ -228,12 +224,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
         if (cleanCuisine) description = `Cocina: ${cleanCuisine}`;
       }
     }
-    if (!website && locationDetails.extratags?.website) {
-      website = locationDetails.extratags.website;
-    }
-    if (!phone && locationDetails.extratags?.phone) {
-      phone = locationDetails.extratags.phone;
-    }
   }
 
   const suggestedOccasions = suggestOccasionsFromMetadata({
@@ -263,8 +253,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
     priceRange,
     description,
     suggestedOccasions,
-    website,
-    phone,
     source,
     categoryHint: resolvedDetails.ogCategoryHint,
     latitude: latitude ?? locationDetails?.latitude,
@@ -322,8 +310,6 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
   const googleMapsUrl = (formData.get("googleMapsUrl") as string)?.trim() || null;
   const priceRange = (formData.get("priceRange") as string) || "???";
   const notes = (formData.get("notes") as string)?.trim() || null;
-  const website = (formData.get("website") as string)?.trim() || null;
-  const phone = (formData.get("phone") as string)?.trim() || null;
 
   const latStr = formData.get("latitude") as string;
   const lngStr = formData.get("longitude") as string;
@@ -396,8 +382,6 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
       priceRange,
       notes,
       communityPublished: targetGroupId !== null,
-      website,
-      phone,
       createdById: finalCreatedById,
     })
     .returning();
@@ -503,8 +487,6 @@ export async function updatePlaceAction(
   const explicitCountry = (formData.get("country") as string)?.trim() || null;
   const country = explicitCountry || parseCityCountry(city, address).country || null;
   const googleMapsUrl = (formData.get("googleMapsUrl") as string)?.trim() || null;
-  const website = (formData.get("website") as string)?.trim() || null;
-  const phone = (formData.get("phone") as string)?.trim() || null;
   const priceRange = (formData.get("priceRange") as string) || "???";
   const notes = (formData.get("notes") as string)?.trim() || null;
 
@@ -559,8 +541,9 @@ export async function updatePlaceAction(
       longitude,
       googleMapsUrl,
       mapsUrlKey: normalizeMapsUrlKey(googleMapsUrl),
-      website,
-      phone,
+      ...(formData.has("isClosed")
+        ? { isClosed: formData.get("isClosed") === "true" }
+        : {}),
       priceRange,
       notes,
       createdById: nextCreatedById,
@@ -676,8 +659,8 @@ export async function copyPlaceToSpaceAction(
       priceRange: source.priceRange,
       notes: source.notes,
       communityPublished: targetGroupId !== null,
-      website: source.website,
-      phone: source.phone,
+      mapsUrlKey: source.mapsUrlKey,
+      isClosed: source.isClosed,
       createdById: currentUser.id,
     })
     .returning();
@@ -1239,8 +1222,7 @@ export async function bulkCopyPlacesAction(
         priceRange: source.priceRange,
         notes: source.notes,
         communityPublished: targetGroupId !== null,
-        website: source.website,
-        phone: source.phone,
+        isClosed: source.isClosed,
         createdById: currentUser.id,
       })
       .returning();
@@ -2121,8 +2103,7 @@ export async function mergePlacesAction(
       latitude: primary.latitude ?? duplicate.latitude,
       longitude: primary.longitude ?? duplicate.longitude,
       googleMapsUrl: primary.googleMapsUrl || duplicate.googleMapsUrl,
-      website: primary.website || duplicate.website,
-      phone: primary.phone || duplicate.phone,
+      isClosed: primary.isClosed || duplicate.isClosed,
       priceRange:
         primary.priceRange === "???" && duplicate.priceRange !== "???"
           ? duplicate.priceRange
@@ -2317,4 +2298,51 @@ export async function getPlaceShareLinkAction(
 
   const token = signPlaceShareToken(place.id);
   return { path: `/p/${place.id}?s=${token}` };
+}
+
+/**
+ * Marca o desmarca un establecimiento como cerrado permanentemente.
+ */
+export async function togglePlaceClosedAction(
+  placeId: string,
+  isClosed: boolean
+): Promise<{ success?: boolean; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para modificar el estado." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(places)
+    .where(and(eq(places.id, placeId), isNull(places.deletedAt)))
+    .limit(1);
+
+  if (!existing) {
+    return { error: "Establecimiento no encontrado." };
+  }
+
+  const perms = await getPlacePermissions(currentUser, existing);
+  if (!perms.canEdit) {
+    return { error: "No tienes permisos para editar este establecimiento." };
+  }
+
+  await db
+    .update(places)
+    .set({
+      isClosed,
+      updatedAt: new Date(),
+    })
+    .where(eq(places.id, placeId));
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: placeId,
+    action: isClosed ? "place_closed" : "place_reopened",
+    metadata: { name: existing.name, isClosed },
+  });
+
+  revalidatePath("/");
+  return { success: true };
 }

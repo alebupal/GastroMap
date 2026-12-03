@@ -5,6 +5,26 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-03
+
+### 🗳️ Votaciones en Vivo, Actividad de Grupo, Itinerarios por Días y Cierres
+- **Votación en vivo «🗳️ ¿Dónde vamos hoy?» (`GroupPollsModal`)**:
+  - Nueva herramienta colaborativa dentro de los grupos para crear encuestas rápidas (2 a 8 locales, voto simple o múltiple) desde el explorador (**🗳️ Votar**) o directamente desde el **Comparador**.
+  - Resultados con actualización automática cada 10 s, insignia de ganador (`🏆`), enlace directo compartible (`/?poll=<id>`) y envío formateado por **WhatsApp**, además de cierre/reapertura y borrado para el autor o administradores del grupo.
+- **Feed de «🔔 Actividad reciente del grupo» (`GroupActivityModal`)**:
+  - Timeline unificado accesible desde el botón de campana en la cabecera y el menú de usuario (cuando hay grupos activos) con los últimos locales añadidos, comentarios y votaciones del grupo o de *Todos mis sitios*.
+  - Pestañas rápidas por tipo (*Todo*, *Locales*, *Comentarios*, *Votaciones*) y salto directo al establecimiento o votación al tocar cualquier entrada.
+- **Enviar opciones a WhatsApp desde el Comparador (`ComparePlacesModal`)**:
+  - Botones directos **💬 Enviar a WhatsApp**, **📋 Copiar** y **🗳️ Crear votación** en el comparador lateral para compartir al instante las opciones finalistas (con precio, dirección y enlace a Maps) o convertirlas en encuesta del grupo.
+- **Estado «⚠️ Cerrado permanentemente»**:
+  - Interruptor rápido en el menú `⋮` de cada tarjeta y en *Editar establecimiento* para marcar o reabrir locales cerrados definitivamente.
+  - Los locales cerrados se ocultan por defecto de las búsquedas, el mapa y *Al azar* para evitar recomendaciones obsoletas, con opción explícita **«Mostrar locales cerrados permanentemente»** en *Filtros* (`?closed=1`).
+- **«🗓️ Modo Viaje / Itinerario por días» en Guías Públicas (`/guide/[slug]`)**:
+  - Editor inline por parada dentro de *Mis listas y guías* para asignar un día (*Día 1*, *Día 2*, o etiqueta libre) y una nota breve por parada.
+  - Conmutador **Itinerario por días / Lista completa** en las guías públicas que agrupa las paradas por jornada y genera un botón independiente **«Ruta del día»** en Google Maps cuando una jornada tiene 2 o más paradas.
+- **Simplificación de fichas (eliminación de teléfono y web)**:
+  - Retirados por completo los campos `phone` y `website` de base de datos, autocompletado, importación/exportación y formularios para mantener fichas más limpias centradas en ubicación, mapas, planes y valoraciones.
+
 ## [0.3.1] - 2026-12-03
 
 ### 🗺️ Mapa Móvil

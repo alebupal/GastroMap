@@ -11,6 +11,7 @@ import {
   togglePlaceInListAction,
   syncListPlacesAction,
   reorderListItemsAction,
+  updateListItemMetaAction,
   type UserPlaceListSummary,
   type ListPlaceItemDetail,
   type ListEditorData,
@@ -61,6 +62,12 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [editDesc, setEditDesc] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Editor rápido de día/nota de itinerario por parada
+  const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
+  const [metaDayDraft, setMetaDayDraft] = useState("");
+  const [metaNoteDraft, setMetaNoteDraft] = useState("");
+  const [savingMeta, setSavingMeta] = useState(false);
+
   // Datos compartidos del editor (candidatos + taxonomía del espacio)
   const [editorDataByList, setEditorDataByList] = useState<Record<string, ListEditorData>>({});
   const [loadingEditorId, setLoadingEditorId] = useState<string | null>(null);
@@ -102,6 +109,34 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     } finally {
       setLoadingEditorId(null);
     }
+  }
+
+  async function handleSaveItemMeta(listId: string, item: ListPlaceItemDetail) {
+    if (savingMeta) return;
+    setSavingMeta(true);
+    const res = await updateListItemMetaAction(listId, item.placeId, {
+      dayLabel: metaDayDraft,
+      note: metaNoteDraft,
+    });
+    setSavingMeta(false);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    setItemsByList((prev) => ({
+      ...prev,
+      [listId]: (prev[listId] || []).map((entry) =>
+        entry.itemId === item.itemId
+          ? {
+              ...entry,
+              dayLabel: res.dayLabel ?? null,
+              note: res.note ?? null,
+            }
+          : entry
+      ),
+    }));
+    setEditingMetaId(null);
+    toast(t("lists.day_note_saved"), { kind: "success" });
   }
 
   useEffect(() => {
@@ -1259,58 +1294,164 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           items.map((item, idx) => (
                             <div
                               key={item.itemId}
-                              className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 flex items-center justify-between gap-2"
+                              className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 space-y-2"
                             >
-                              <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <span className="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[11px] font-black flex items-center justify-center shrink-0">
-                                  {idx + 1}
-                                </span>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                    {item.name}
-                                  </div>
-                                  {item.city && (
-                                    <div className="text-[10px] text-slate-400 truncate">
-                                      {item.city}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <span className="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[11px] font-black flex items-center justify-center shrink-0">
+                                    {idx + 1}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                        {item.name}
+                                      </span>
+                                      {item.dayLabel && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold shrink-0">
+                                          🗓️ {item.dayLabel}
+                                        </span>
+                                      )}
                                     </div>
-                                  )}
+                                    {item.city && (
+                                      <div className="text-[10px] text-slate-400 truncate">
+                                        {item.city}
+                                      </div>
+                                    )}
+                                    {item.note && (
+                                      <div className="text-[11px] text-slate-600 dark:text-slate-300 italic truncate mt-0.5">
+                                        «{item.note}»
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
+
+                                {!l.isAuto && (
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    {l.canManage && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (editingMetaId === item.itemId) {
+                                            setEditingMetaId(null);
+                                          } else {
+                                            setEditingMetaId(item.itemId);
+                                            setMetaDayDraft(item.dayLabel || "");
+                                            setMetaNoteDraft(item.note || "");
+                                          }
+                                        }}
+                                        className={`p-1.5 rounded-lg cursor-pointer ${
+                                          editingMetaId === item.itemId || item.dayLabel || item.note
+                                            ? "text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50"
+                                            : "text-slate-400 hover:text-indigo-600"
+                                        }`}
+                                        title={t("lists.edit_day_note_tooltip")}
+                                      >
+                                        <span className="material-symbols-outlined text-sm leading-none">
+                                          calendar_month
+                                        </span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => handleMoveItem(l.id, idx, -1)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Subir"
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        arrow_upward
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === items.length - 1}
+                                      onClick={() => handleMoveItem(l.id, idx, 1)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Bajar"
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        arrow_downward
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemovePlace(l.id, item.placeId)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                                      title={t("lists.remove_place")}
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        close
+                                      </span>
+                                    </button>
+                                  </div>
+                                )}
                               </div>
 
-                              {!l.isAuto && (
-                                <div className="flex items-center gap-0.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    disabled={idx === 0}
-                                    onClick={() => handleMoveItem(l.id, idx, -1)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
-                                    aria-label="Subir"
-                                  >
-                                    <span className="material-symbols-outlined text-sm leading-none">
-                                      arrow_upward
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={idx === items.length - 1}
-                                    onClick={() => handleMoveItem(l.id, idx, 1)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
-                                    aria-label="Bajar"
-                                  >
-                                    <span className="material-symbols-outlined text-sm leading-none">
-                                      arrow_downward
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemovePlace(l.id, item.placeId)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                                    title={t("lists.remove_place")}
-                                  >
-                                    <span className="material-symbols-outlined text-sm leading-none">
-                                      close
-                                    </span>
-                                  </button>
+                              {editingMetaId === item.itemId && (
+                                <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                                  <div className="flex flex-wrap items-center gap-1">
+                                    {[1, 2, 3, 4].map((dayNum) => {
+                                      const preset = `${t("lists.day_preset_prefix")} ${dayNum}`;
+                                      return (
+                                        <button
+                                          key={dayNum}
+                                          type="button"
+                                          onClick={() => setMetaDayDraft(preset)}
+                                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer ${
+                                            metaDayDraft === preset
+                                              ? "bg-indigo-600 border-indigo-600 text-white"
+                                              : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                                          }`}
+                                        >
+                                          {preset}
+                                        </button>
+                                      );
+                                    })}
+                                    {metaDayDraft && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setMetaDayDraft("")}
+                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold text-rose-600 hover:underline cursor-pointer"
+                                      >
+                                        {t("places.clear_filter")}
+                                      </button>
+                                    )}
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                    <input
+                                      type="text"
+                                      value={metaDayDraft}
+                                      onChange={(e) => setMetaDayDraft(e.target.value)}
+                                      maxLength={60}
+                                      placeholder={t("lists.day_label_placeholder")}
+                                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={metaNoteDraft}
+                                      onChange={(e) => setMetaNoteDraft(e.target.value)}
+                                      maxLength={400}
+                                      placeholder={t("lists.stop_note_placeholder")}
+                                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingMetaId(null)}
+                                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                    >
+                                      {t("common.cancel")}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={savingMeta}
+                                      onClick={() => handleSaveItemMeta(l.id, item)}
+                                      className="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                                    >
+                                      {savingMeta ? t("common.loading") : t("common.save")}
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                             </div>

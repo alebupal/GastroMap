@@ -29,6 +29,9 @@ const StatsModal = dynamic(() =>
 const QuickGuideModal = dynamic(() =>
   import("@/components/ui/QuickGuideModal").then((m) => m.QuickGuideModal)
 );
+const GroupActivityModal = dynamic(() =>
+  import("@/components/groups/GroupActivityModal").then((m) => m.GroupActivityModal)
+);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -55,6 +58,7 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   const [isListsOpen, setIsListsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
   const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
@@ -457,6 +461,21 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
 
         {/* User profile pill & controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Actividad reciente del grupo */}
+          {workspace && workspace.mode !== "personal" && (
+            <button
+              type="button"
+              onClick={() => setIsActivityOpen(true)}
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center transition cursor-pointer active:scale-95"
+              title={t("activity.title")}
+              aria-label={t("activity.title")}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">
+                notifications_active
+              </span>
+            </button>
+          )}
+
           {/* Botón búsqueda rápida estilo Stitch en móvil */}
           <button
             type="button"
@@ -631,6 +650,22 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                       <span>{t("nav.my_groups")}</span>
                     </button>
 
+                    {workspace && workspace.mode !== "personal" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsActivityOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500 group-hover:text-amber-600 transition-colors">
+                          notifications_active
+                        </span>
+                        <span>{t("activity.menu_label")}</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -770,6 +805,31 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
         <QuickGuideModal
           isOpen={isQuickGuideOpen}
           onClose={() => setIsQuickGuideOpen(false)}
+        />
+      )}
+
+      {isActivityOpen && (
+        <GroupActivityModal
+          isOpen={isActivityOpen}
+          onClose={() => setIsActivityOpen(false)}
+          onFocusPlace={(placeId) => {
+            if (typeof window !== "undefined" && window.location.pathname === "/") {
+              window.dispatchEvent(
+                new CustomEvent("gastromap:focus-place", { detail: { placeId } })
+              );
+            } else {
+              router.push(`/?focus=${encodeURIComponent(placeId)}`);
+            }
+          }}
+          onOpenPoll={(pollId) => {
+            if (typeof window !== "undefined" && window.location.pathname === "/") {
+              window.dispatchEvent(
+                new CustomEvent("gastromap:open-poll", { detail: { pollId } })
+              );
+            } else {
+              router.push(`/?poll=${encodeURIComponent(pollId)}`);
+            }
+          }}
         />
       )}
     </>

@@ -47,6 +47,9 @@ const CommandPalette = dynamic(() =>
 const BulkAddToListModal = dynamic(() =>
   import("./BulkAddToListModal").then((m) => m.BulkAddToListModal)
 );
+const GroupPollsModal = dynamic(() =>
+  import("@/components/groups/GroupPollsModal").then((m) => m.GroupPollsModal)
+);
 
 interface PlacesExplorerProps {
   initialPlaces: PlaceWithDetails[];
@@ -116,6 +119,7 @@ export function PlacesExplorer({
   const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [showClosedPlaces, setShowClosedPlaces] = useState<boolean>(false);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [textSearch, setTextSearch] = useState<string>("");
   const deferredTextSearch = useDeferredValue(textSearch);
@@ -156,7 +160,10 @@ export function PlacesExplorer({
     (
       placeId: string,
       patch: Partial<
-        Pick<PlaceWithDetails, "isFavorite" | "personalStatus" | "rating" | "privateNotes">
+        Pick<
+          PlaceWithDetails,
+          "isFavorite" | "personalStatus" | "rating" | "privateNotes" | "isClosed"
+        >
       >
     ) => {
       setPlacesData((prev) =>
@@ -168,6 +175,7 @@ export function PlacesExplorer({
           const nextRating = patch.rating !== undefined ? patch.rating : p.rating;
           const nextPrivateNotes =
             patch.privateNotes !== undefined ? patch.privateNotes : p.privateNotes;
+          const nextClosed = patch.isClosed !== undefined ? patch.isClosed : p.isClosed;
 
           const toggleUid = (arr: string[] | undefined, active: boolean) => {
             const base = arr || [];
@@ -196,6 +204,7 @@ export function PlacesExplorer({
             personalStatus: nextStatus,
             rating: nextRating,
             privateNotes: nextPrivateNotes,
+            isClosed: nextClosed,
             visitedUserIds: nextVisitedIds,
             pendingUserIds: nextPendingIds,
             favoriteUserIds: nextFavoriteIds,
@@ -296,6 +305,9 @@ export function PlacesExplorer({
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isPollsOpen, setIsPollsOpen] = useState(false);
+  const [initialPollId, setInitialPollId] = useState<string | null>(null);
+  const [pollPreselectedIds, setPollPreselectedIds] = useState<string[]>([]);
   const [experienceFilter, setExperienceFilter] = useState<
     "all" | "visited_by_me" | "untried" | "favorite" | "pending"
   >("all");
@@ -449,6 +461,12 @@ export function PlacesExplorer({
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
     if (mine === "1") setOnlyAddedByMe(true);
+    if (params.get("closed") === "1") setShowClosedPlaces(true);
+    const pollParam = params.get("poll");
+    if (pollParam) {
+      setInitialPollId(pollParam);
+      setIsPollsOpen(true);
+    }
     if (focus) setPendingFocusId(focus);
     if (pinLat && pinLng) {
       const latNum = Number(pinLat);
@@ -472,6 +490,27 @@ export function PlacesExplorer({
     urlHydratedRef.current = true;
   }, []);
 
+  useEffect(() => {
+    const onOpenPoll = (e: Event) => {
+      const detail = (e as CustomEvent<{ pollId?: string }>).detail;
+      setPollPreselectedIds([]);
+      setInitialPollId(detail?.pollId || null);
+      setIsPollsOpen(true);
+    };
+    const onFocusPlace = (e: Event) => {
+      const detail = (e as CustomEvent<{ placeId?: string }>).detail;
+      if (detail?.placeId) {
+        setPendingFocusId(detail.placeId);
+      }
+    };
+    window.addEventListener("gastromap:open-poll", onOpenPoll);
+    window.addEventListener("gastromap:focus-place", onFocusPlace);
+    return () => {
+      window.removeEventListener("gastromap:open-poll", onOpenPoll);
+      window.removeEventListener("gastromap:focus-place", onFocusPlace);
+    };
+  }, []);
+
   // Sincronizar filtros activos con la URL para compartir vistas filtradas
   useEffect(() => {
     if (typeof window === "undefined" || !urlHydratedRef.current) return;
@@ -485,6 +524,7 @@ export function PlacesExplorer({
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
     if (onlyAddedByMe) params.set("mine", "1");
+    if (showClosedPlaces) params.set("closed", "1");
     if (customMapPoint) {
       params.set("pinLat", customMapPoint.latitude.toFixed(6));
       params.set("pinLng", customMapPoint.longitude.toFixed(6));
@@ -506,6 +546,7 @@ export function PlacesExplorer({
     selectedTags,
     selectedTowns,
     onlyAddedByMe,
+    showClosedPlaces,
     customMapPoint,
     radiusKm,
   ]);
@@ -690,6 +731,7 @@ export function PlacesExplorer({
     setIncludeMeWithFriends(true);
     setOnlyAddedByMe(false);
     setSelectedSpaceFilterIds([]);
+    setShowClosedPlaces(false);
     setTextSearch("");
     setUserLocation(null);
     setRadiusKm(null);
@@ -811,6 +853,11 @@ export function PlacesExplorer({
     return map;
   }, [placesData]);
 
+  const closedPlacesCount = useMemo(
+    () => placesData.filter((p) => p.isClosed).length,
+    [placesData]
+  );
+
   // Filtrado y cálculo de distancias
   const filteredPlaces = useMemo(() => {
     const refPoint = customMapPoint || userLocation;
@@ -835,6 +882,10 @@ export function PlacesExplorer({
         distanceMeters,
       };
     });
+
+    if (!showClosedPlaces) {
+      result = result.filter((p) => !p.isClosed);
+    }
 
     // 0. Búsqueda por texto libre universal (diferida con useDeferredValue e índice precalculado)
     if (deferredTextSearch.trim().length > 0) {
@@ -1062,6 +1113,7 @@ export function PlacesExplorer({
     minRating,
     selectedFriendIds,
     onlyAddedByMe,
+    showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
     currentUserId,
@@ -1090,6 +1142,7 @@ export function PlacesExplorer({
     minRating,
     selectedFriendIds,
     onlyAddedByMe,
+    showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
     radiusKm,
@@ -1334,6 +1387,12 @@ export function PlacesExplorer({
         onOpenBulkAddToList={() => setIsBulkAddListOpen(true)}
         isSaveFilterOpen={isSaveFilterOpen}
         onToggleSaveFilter={() => setIsSaveFilterOpen((v) => !v)}
+        showPolls={workspaceMode !== "personal"}
+        onOpenPolls={() => {
+          setPollPreselectedIds([]);
+          setInitialPollId(null);
+          setIsPollsOpen(true);
+        }}
       />
 
       {/* Mini formulario móvil para guardar combinación actual de filtros */}
@@ -1417,6 +1476,22 @@ export function PlacesExplorer({
               <span className="material-symbols-outlined text-amber-500 text-base leading-none">casino</span>
               <span className="hidden sm:inline">{t("places.roulette")}</span>
             </button>
+
+            {workspaceMode !== "personal" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPollPreselectedIds([]);
+                  setInitialPollId(null);
+                  setIsPollsOpen(true);
+                }}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition shrink-0 cursor-pointer"
+                title={t("polls.title")}
+              >
+                <span>🗳️</span>
+                <span className="hidden sm:inline">{t("polls.short_button")}</span>
+              </button>
+            )}
 
             {/* Importar / Exportar */}
             <button
@@ -2652,6 +2727,9 @@ export function PlacesExplorer({
               prev.includes(sid) ? prev.filter((id) => id !== sid) : [...prev, sid]
             )
           }
+          showClosedPlaces={showClosedPlaces}
+          closedPlacesCount={closedPlacesCount}
+          onToggleShowClosed={setShowClosedPlaces}
           matchingCount={filteredPlaces.length}
           onReset={resetAllFilters}
         />
@@ -2695,6 +2773,25 @@ export function PlacesExplorer({
             setCompareIds([]);
             setIsCompareOpen(false);
           }}
+          canCreatePoll={workspaceMode !== "personal"}
+          onCreatePoll={(selected) => {
+            const ids = selected.filter((p) => Boolean(p.groupId)).map((p) => p.id);
+            setIsCompareOpen(false);
+            setInitialPollId(null);
+            setPollPreselectedIds(ids);
+            setIsPollsOpen(true);
+          }}
+        />
+      )}
+
+      {isPollsOpen && (
+        <GroupPollsModal
+          isOpen={isPollsOpen}
+          onClose={() => setIsPollsOpen(false)}
+          places={placesData}
+          initialPollId={initialPollId}
+          preselectedPlaceIds={pollPreselectedIds}
+          onSelectPlace={(id) => handleSelectOnMap(id)}
         />
       )}
 

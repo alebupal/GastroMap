@@ -32,6 +32,8 @@ interface MobileFilterBarProps {
   onOpenBulkAddToList: () => void;
   isSaveFilterOpen: boolean;
   onToggleSaveFilter: () => void;
+  showPolls?: boolean;
+  onOpenPolls?: () => void;
 }
 
 export function MobileFilterBar({
@@ -59,6 +61,8 @@ export function MobileFilterBar({
   onOpenBulkAddToList,
   isSaveFilterOpen,
   onToggleSaveFilter,
+  showPolls = false,
+  onOpenPolls,
 }: MobileFilterBarProps) {
   const { t } = useT();
 
@@ -320,6 +324,17 @@ export function MobileFilterBar({
           </span>
           <span>{t("places.roulette")}</span>
         </button>
+
+        {showPolls && onOpenPolls && (
+          <button
+            type="button"
+            onClick={onOpenPolls}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
+          >
+            <span>🗳️</span>
+            <span>{t("polls.short_button")}</span>
+          </button>
+        )}
 
         {filteredPlacesCount > 0 && (
           <button

@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.3.1-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -25,7 +25,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Unified search bar, Quick Guide (`?`) & Command Palette (`Ctrl+K` / `⌘+K`)**: Rounded search input with keyboard-driven `⌘K` quick launcher, **`?` «How it works»** visual guide and contextual tooltips on key features, plus inline quick action pills (`🎯 Assistant`, `🎲 Random`, `📦 Import`, `📍 Near me`, and `➕ Add place`).
   * **Segmented experience filters (Row 1) & Shareable Views**: Personal status tabs (`All`, `⭐ Favorites`, `🕒 Want to go`, `✅ Visited`, `✨ To discover`), live URL query param sync with a **«Share view»** button, active filter chip (`✕`), and `💾 Save` button.
   * **Two-tier segmentation (Row 2) & Dining with friends**: Searchable dropdowns for countries (+195) and cities (accent-insensitive search), explicit price range chips (`< 20 €`, `20-30 €`, `30-40 €`, `> 40 €`), quick **minimum rating filter** (`★ 7+`, `★ 8+`, `★ 9+`), **«Dining with friends»** filter to find places pending or untried for the friends you're meeting, featured tags with animated `+ Filters` panel, and actionable empty state with removable active-filter chips.
-  * **Stitch-styled place cards & «✨ For you» sorting**: Initials avatar, address with pin and **one-tap copy address**, emerald price badge, favorite button, collection buttons (`Want to go`, `Visited`, `My note`), **«✨ For you (Your taste)» sorting** based on your favorites and ratings, **shareable public place card links (`/p/[id]`) with Open Graph previews** without exposing private notes or comments, and author footer with actions.
+  * **Stitch-styled place cards & «✨ For you» sorting**: Initials avatar, address with pin and **one-tap copy address**, emerald price badge, **«⚠️ Perm. closed»** status for closed spots (hidden by default unless explicitly toggled in filters), favorite button, collection buttons (`Want to go`, `Visited`, `My note`), **«✨ For you (Your taste)» sorting** based on your favorites and ratings, **shareable public place card links (`/p/[id]`) with Open Graph previews** without exposing private notes or comments, and author footer with actions.
   * **Modern pagination & synced map**: Circular pill buttons, live map floating count, and default **«Scroll list»** mode on mobile for effortless scrolling without getting trapped inside the map.
 
 * **🗺️ Interactive Leaflet Map:**
@@ -35,15 +35,16 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 * **🌍 Independent Spaces, Friend Groups, Personal Map & Guides:**
   * Self-hosted on your own infrastructure (Docker), with **open public registration** (`/register`) or **invite-only mode** configurable in `/admin > System & Audit`.
   * **100% Isolated Multi-Space Architecture**: Every user gets **🏠 My Personal Map** (strictly private) and can create (empty, with 8 default plans, or cloning taxonomy from another group) or join unlimited **🍻 Friend Groups** via magic links (`/groups/join/[token]`) with optional admin approval. Each group operates like its own independent app with its own places, plans, tags, lists, **per-group admin panel (`/group-admin`)** with **ownership transfer & safe group leave**, author reassignment and **`👻 @usuario_eliminado` ghost account**, bulk copy/move across spaces with duplicate detection and **Undo**, **30-day Trash**, and a **Data health** tab—plus a combined **🌍 All my places** view and searchable header switcher.
-  * **Shareable Lists, Personal Guides & Auto-Updating Smart Lists**: Curate themed collections (trips, tapas routes, special dinners) by **bulk-adding all results from any active filter («To list»), enabling ⚡ auto-updating rule-based lists (city, category, tags, price), or managing multiple places at once in a table view inside *My lists***, reorder stops manually, and toggle a **read-only public link** (`/guide/[slug]`) with an interactive map and Google Maps route that friends can browse without signing up.
+  * **Shareable Lists, Trip Itineraries & Auto-Updating Smart Lists**: Curate themed collections (trips, tapas routes, special dinners) by **bulk-adding all results from any active filter («To list»), assigning trip days (`Day 1`, `Day 2`…) and stop notes, enabling ⚡ auto-updating rule-based lists (city, category, tags, price), or managing multiple places at once in a table view inside *My lists***, reorder stops manually, and toggle a **read-only public link** (`/guide/[slug]`) with an interactive map, **day-by-day itinerary view**, and full or per-day Google Maps routes that friends can browse without signing up.
+  * **Live Group Polls (`🗳️`) & Activity Feed (`🔔`)**: Launch «Where are we going today?» polls inside your shared groups (with direct invite links and formatted WhatsApp summaries) and inspect a chronological timeline of recent group places, comments, and polls right from the header.
   * Private personal notes and collaborative comments on each place, moderated by place authors and group administrators.
 
 * **📊 Personal Statistics, Annual «Wrapped» & Scalable 5-Section Admin Panel (`/admin`):**
   * Personal stats dashboard (`📊 Stats`) with **space filtering**, **exploration progress** (*To discover* / `% visited`), and collapsible **My groups** breakdown, plus an interactive annual **«Wrapped»** summary focused on places tried, favorites saved, catalog contributions, and reviews.
   * **Scalable 5-Section Superadmin Panel (`/admin`)** with Stitch sidebar navigation: **Overview** (KPIs + Top groups), **Groups** (paginated directory linking to `/group-admin`), **Users** (*«Groups & roles»* modal, permissions legend, safe user deletion with reassignment, and platform invites), **Places** (global moderation, bulk copy/move, **Data health**, and **Trash**), and **System & Audit** (API quotas, `v0.1.x`-compatible backups, demo seeder, and audit log).
 
-* **⚖️ Comparator, Saved Filters & Import / Export:**
-  * Side-by-side place comparator (`⚖️`) for up to 3 establishments.
+* **⚖️ Comparator, WhatsApp Share, Saved Filters & Import / Export:**
+  * Side-by-side place comparator (`⚖️`) for up to 3 establishments with 1-tap **Send to WhatsApp**, plain-text copy, and **Create poll** actions.
   * Saved filter presets (`💾`) with persistent label, multi-criteria sorting, centered quick actions, and live searchable taxonomies with progressive «Show more» loading.
   * Export in **native PDF (printable A4), JSON, CSV, GeoJSON, KML, and GPX**; import from **JSON, GeoJSON, Google Takeout (Spanish/English CSV & GeoJSON), KML, GPX, and CSV** with automatic deduplication, preview, and downloadable sample templates.
   * Bulk place backup downloads directly from the admin management table.

@@ -440,8 +440,6 @@ export interface GooglePlacesEnrichment {
   description?: string;
   primaryType?: string;
   types?: string[];
-  website?: string;
-  phone?: string;
 }
 
 function mapGooglePriceLevel(
@@ -539,8 +537,6 @@ export async function fetchGooglePlacesDetails(params: {
       description: place.editorialSummary?.text || undefined,
       primaryType: place.primaryType || undefined,
       types: Array.isArray(place.types) ? place.types : undefined,
-      website: place.websiteUri || undefined,
-      phone: place.nationalPhoneNumber || undefined,
     };
   } catch {
     return null;

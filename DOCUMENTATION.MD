@@ -141,18 +141,22 @@ When launching on a clean database:
 ### 💬 Collaborative Comments, Ratings & Detail Modals
 - **Unified Comments & Private Note**: The comments modal brings together community reviews and your private note (visible only to you) with animated tabs (`All`, `Private`, `Community`), inline editing of your private note, and a mobile-friendly collapsible composer. Administrators can edit or delete any comment for moderation or fixes (tracked in the audit log).
 - **Private Rating (`My rating`, 1 to 10)**: Dedicated quick modal to score any restaurant from 1 to 10.
-- **Quick Actions & `⋮` Menu**: Each card displays clear footer actions (`Comments`, `Compare`, `Map`, `Google Maps` —using the official link or coordinates automatically when missing—, `Share`) plus a `⋮` menu with **Save to list**, **Copy / move to another space…**, **Search on Google**, `Edit`, and `Delete`.
+- **Quick Actions & `⋮` Menu**: Each card displays clear footer actions (`Comments`, `Compare`, `Map`, `Google Maps` —using the official link or coordinates automatically when missing—, `Share`) plus a `⋮` menu with **Save to list**, **Copy / move to another space…**, **Search on Google**, **Mark perm. closed / Reopen**, `Edit`, and `Delete`.
+- **«⚠️ Permanently Closed» Status**: Mark any restaurant as permanently closed from its `⋮` card menu or *Edit place* dialog. Closed places are hidden by default from the catalog, map, and *Random Pick*, and can still be reviewed anytime by checking **«Show permanently closed places»** inside *Filters* (`?closed=1`).
 - **Adding Places (`/new`)**:
   - **Destination Space Banner**: Displays *«Adding to…»* at the top with a quick selector (required when viewing *All my places*).
   - **Detect & Import**: If the venue already exists in another space you can access, offers to import its basic details (name, address, city, coordinates, Maps link) while keeping each group's plans, tags, and comments independent.
   - **Google Maps URL Validation**: Warns if a pasted URL is not a Google Maps link, offering **Remove link** (use coordinates only) or **Keep anyway** (the card still opens Maps via coordinates).
-- **Side-by-Side Comparator (`⚖️`)**: Compare up to 3 places at once.
+- **Side-by-Side Comparator (`⚖️`) & WhatsApp Share**: Compare up to 3 places at once and use **💬 Send to WhatsApp**, **Copy**, or **🗳️ Create poll** right from the comparator footer to share the shortlisted spots or launch a vote immediately.
+- **Live Group Polls (`🗳️ Vote`) & Recent Activity (`🔔`)**:
+  - Inside shared groups or *All my places*, tap **🗳️ Vote** to create live «Where are we going today?» polls (2–8 venues, single or multiple choice), see real-time vote bars (10s auto-refresh), copy a direct poll link (`/?poll=<id>`), or share results on WhatsApp.
+  - Tap the header bell icon (`🔔`) or *Group activity* in the user menu to browse a chronological timeline of recent group places, comments, and polls, jumping directly to any entry.
 - **Personal Stats (`📊 Stats`) & «Wrapped»**: Filter your KPIs, **exploration progress** bar (*To discover* & `% visited`), and annual summary by **All my places**, **Personal Map**, or any **group**, plus a collapsible **My groups** breakdown showing your role, contributions, visits, and comments per group.
 
 ### 🔖 Shareable Lists & Collections (Personal Guides)
 - **Themed Organization, Bulk Table & Auto-Updating Lists**: From the user menu (*My lists & guides*) or via `⋮ > Save to list` on any place card, organize places into themed collections such as *“Tapas tour in Granada”*, *“Tenerife trip”*, or *“Special dinners”*. For trips or large collections, use the **«To list»** button in the explorer to add all filtered places at once (creating a public guide on the fly, optionally as **⚡ Auto-updating** so any future matching place is added automatically), or open **«Manage places (Table)»** and **«Edit filters»** inside any list to batch add/remove venues or tune dynamic rules.
-- **Manual Stop Ordering**: Expand any list in *My lists & guides* to reorder stops (`↑`/`↓`) or remove places without deleting them from the main catalog.
-- **Read-Only Public Link (`/guide/[slug]`)**: Toggle any list to **Public** to generate a shareable link (with one-tap copy or WhatsApp share). Friends can browse the full guide with an interactive map, numbered stops, and a multi-stop **«Route in Google Maps»** button without registering or logging in. Switch the list back to **Private** at any time to immediately revoke public access.
+- **Manual Stop Ordering & Trip Day-by-Day Itinerary**: Expand any manual list in *My lists & guides* to reorder stops (`↑`/`↓`), remove places, or tap the calendar icon (`📅`) on any stop to assign a **Trip day** (*Day 1*, *Day 2*…) and a short stop note.
+- **Read-Only Public Link (`/guide/[slug]`)**: Toggle any list to **Public** to generate a shareable link (with one-tap copy, QR code, or WhatsApp share). When any stop has a day assigned, the guide automatically offers a **Day-by-day itinerary / Full list** switcher grouping stops by day with a dedicated **«Day route»** link in Google Maps alongside the overall route, without requiring signup. Switch the list back to **Private** at any time to immediately revoke public access.
 
 ---
 

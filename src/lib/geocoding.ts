@@ -3,8 +3,6 @@ import { APP_VERSION } from "./version";
 export interface GeocodingExtraTags {
   cuisine?: string;
   amenity?: string;
-  website?: string;
-  phone?: string;
   description?: string;
   openingHours?: string;
 }
@@ -28,18 +26,6 @@ function parseExtraTags(raw: any): GeocodingExtraTags | undefined {
   const parsed: GeocodingExtraTags = {
     cuisine: typeof raw.cuisine === "string" ? raw.cuisine : undefined,
     amenity: typeof raw.amenity === "string" ? raw.amenity : undefined,
-    website:
-      typeof raw.website === "string"
-        ? raw.website
-        : typeof raw["contact:website"] === "string"
-        ? raw["contact:website"]
-        : undefined,
-    phone:
-      typeof raw.phone === "string"
-        ? raw.phone
-        : typeof raw["contact:phone"] === "string"
-        ? raw["contact:phone"]
-        : undefined,
     description:
       typeof raw["description:es"] === "string"
         ? raw["description:es"]

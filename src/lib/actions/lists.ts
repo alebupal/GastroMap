@@ -45,6 +45,7 @@ export interface ListPlaceItemDetail {
   itemId: string;
   placeId: string;
   position: number;
+  dayLabel: string | null;
   note: string | null;
   name: string;
   city: string | null;
@@ -298,6 +299,7 @@ function toListPlaceItemDetails(rows: SpacePlaceWithMeta[]): ListPlaceItemDetail
     itemId: p.id,
     placeId: p.id,
     position: idx,
+    dayLabel: null,
     note: null,
     name: p.name,
     city: p.city,
@@ -340,6 +342,7 @@ async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetai
       itemId: placeListItems.id,
       placeId: places.id,
       position: placeListItems.position,
+      dayLabel: placeListItems.dayLabel,
       note: placeListItems.note,
       name: places.name,
       city: places.city,
@@ -352,7 +355,7 @@ async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetai
     })
     .from(placeListItems)
     .innerJoin(places, eq(placeListItems.placeId, places.id))
-    .where(eq(placeListItems.listId, listId))
+    .where(and(eq(placeListItems.listId, listId), isNull(places.deletedAt)))
     .orderBy(asc(placeListItems.position), asc(placeListItems.createdAt));
 
   if (rows.length === 0) return [];
@@ -1047,4 +1050,50 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
     items,
     occasionMap,
   };
+}
+
+/**
+ * Actualiza el día del itinerario y/o la nota de una parada dentro de una lista manual.
+ */
+export async function updateListItemMetaAction(
+  listId: string,
+  placeId: string,
+  input: { dayLabel?: string | null; note?: string | null }
+): Promise<{ success?: boolean; dayLabel?: string | null; note?: string | null; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para editar el itinerario." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(placeLists)
+    .where(eq(placeLists.id, listId))
+    .limit(1);
+
+  if (!existing || !(await canManageList(currentUser.id, currentUser.role, existing))) {
+    return { error: "No tienes permisos para editar esta lista." };
+  }
+
+  const cleanDay = input.dayLabel?.trim().slice(0, 60) || null;
+  const cleanNote = input.note?.trim().slice(0, 400) || null;
+
+  await db
+    .update(placeListItems)
+    .set({
+      dayLabel: cleanDay,
+      note: cleanNote,
+    })
+    .where(and(eq(placeListItems.listId, listId), eq(placeListItems.placeId, placeId)));
+
+  await db
+    .update(placeLists)
+    .set({ updatedAt: new Date() })
+    .where(eq(placeLists.id, listId));
+
+  revalidatePath("/");
+  if (existing.shareSlug) {
+    revalidatePath(`/guide/${existing.shareSlug}`);
+  }
+  return { success: true, dayLabel: cleanDay, note: cleanNote };
 }

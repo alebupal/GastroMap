@@ -118,8 +118,6 @@ function parseUploadedFile(text: string, filename: string): ImportPlacePayload[]
         longitude: typeof item.longitude === "number" ? item.longitude : null,
         priceRange: typeof item.priceRange === "string" ? item.priceRange : "???",
         googleMapsUrl: item.googleMapsUrl ? String(item.googleMapsUrl) : null,
-        website: item.website ? String(item.website) : null,
-        phone: item.phone ? String(item.phone) : null,
         notes: item.notes ? String(item.notes) : null,
         comments: Array.isArray(item.comments)
           ? item.comments.map(String)
@@ -278,8 +276,6 @@ const SAMPLE_TEMPLATES = {
           longitude: -3.5986,
           priceRange: "€",
           googleMapsUrl: "https://maps.google.com/?q=37.1742,-3.5986",
-          website: "https://eltapeo.ejemplo.es",
-          phone: "+34 958 123 456",
           notes: "Tapa gratis abundante con cada consumición. Especialidad en berenjenas con miel de caña.",
           comments: ["Pedir la tapa de cazón en adobo, brutal."],
           occasions: ["tapear", "casual"],
@@ -294,8 +290,6 @@ const SAMPLE_TEMPLATES = {
           longitude: -3.7038,
           priceRange: "€€",
           googleMapsUrl: "https://maps.google.com/?q=40.4168,-3.7038",
-          website: "https://trattoriaromana.ejemplo.es",
-          phone: "+34 912 345 678",
           notes: "Pasta fresca artesanal. La auténtica carbonara romana con guanciale y pecorino.",
           occasions: ["comer", "cita"],
           tags: ["pasta", "italiano", "carbonara"],

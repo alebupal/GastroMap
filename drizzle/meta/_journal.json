@@ -127,6 +127,13 @@
       "when": 1795867635678,
       "tag": "0017_blushing_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796285797486,
+      "tag": "0018_workable_thaddeus_ross",
+      "breakpoints": true
     }
   ]
 }

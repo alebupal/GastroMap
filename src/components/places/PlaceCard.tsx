@@ -6,6 +6,7 @@ import {
   deletePlaceAction,
   restorePlaceAction,
   getPlaceShareLinkAction,
+  togglePlaceClosedAction,
   type PlaceWithDetails,
 } from "@/lib/actions/places";
 import {
@@ -59,7 +60,9 @@ interface PlaceCardProps {
   onToggleCompareId?: (placeId: string) => void;
   onPersonalUpdate?: (
     placeId: string,
-    patch: Partial<Pick<PlaceWithDetails, "isFavorite" | "personalStatus" | "rating" | "privateNotes">>
+    patch: Partial<
+      Pick<PlaceWithDetails, "isFavorite" | "personalStatus" | "rating" | "privateNotes" | "isClosed">
+    >
   ) => void;
   availableSpaces?: CopyTargetSpaceOption[];
   showSpaceBadge?: boolean;
@@ -96,6 +99,7 @@ function PlaceCardComponent({
   );
   const [rating, setRating] = useState<number | null>(place.rating ?? null);
   const [privateNotes, setPrivateNotes] = useState<string | null>(place.privateNotes ?? null);
+  const [closed, setClosed] = useState(place.isClosed ?? false);
   const [commentsCount, setCommentsCount] = useState(place.commentsCount ?? 0);
   const [showComments, setShowComments] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
@@ -114,12 +118,14 @@ function PlaceCardComponent({
     setPersonalStatus(place.personalStatus ?? null);
     setRating(place.rating ?? null);
     setPrivateNotes(place.privateNotes ?? null);
+    setClosed(place.isClosed ?? false);
     setCommentsCount(place.commentsCount ?? 0);
   }, [
     place.isFavorite,
     place.personalStatus,
     place.rating,
     place.privateNotes,
+    place.isClosed,
     place.commentsCount,
   ]);
 
@@ -219,6 +225,23 @@ function PlaceCardComponent({
     }
   }
 
+  async function handleToggleClosed() {
+    const nextClosed = !closed;
+    setClosed(nextClosed);
+    onPersonalUpdate?.(place.id, { isClosed: nextClosed });
+    const res = await togglePlaceClosedAction(place.id, nextClosed);
+    if (res?.error) {
+      setClosed(!nextClosed);
+      onPersonalUpdate?.(place.id, { isClosed: !nextClosed });
+      toast(res.error, { kind: "error" });
+    } else {
+      toast(
+        nextClosed ? t("cards.marked_closed_toast") : t("cards.marked_open_toast"),
+        { kind: "success" }
+      );
+    }
+  }
+
   async function handleToggleFavorite() {
     const nextFav = !favorite;
     setFavorite(nextFav);
@@ -277,10 +300,16 @@ function PlaceCardComponent({
   return (
     <article
       id={`place-card-${place.id}`}
-      className={`w-full ${compact ? "p-3 gap-2" : "p-4 gap-3"} rounded-2xl border gm-card-hover text-left flex flex-col justify-between bg-white dark:bg-slate-900 shadow-sm hover:shadow-md relative ${
+      className={`w-full ${compact ? "p-3 gap-2" : "p-4 gap-3"} rounded-2xl border gm-card-hover text-left flex flex-col justify-between shadow-sm hover:shadow-md relative ${
+        closed
+          ? "bg-slate-50/90 dark:bg-slate-900/60 opacity-85"
+          : "bg-white dark:bg-slate-900"
+      } ${
         isSelected
           ? "ring-2 ring-orange-500/50 border-orange-500 shadow-md gm-focus-pulse"
-          : "border-slate-200/80 dark:border-slate-800"
+          : closed
+            ? "border-rose-200/80 dark:border-rose-900/50"
+            : "border-slate-200/80 dark:border-slate-800"
       }`}
     >
       <div>
@@ -298,10 +327,19 @@ function PlaceCardComponent({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="font-bold text-slate-900 dark:text-slate-100 text-[15px] sm:text-base leading-snug break-words">
+                <h3 className={`font-bold text-[15px] sm:text-base leading-snug break-words ${
+                  closed
+                    ? "line-through text-slate-500 dark:text-slate-400"
+                    : "text-slate-900 dark:text-slate-100"
+                }`}>
                   {place.name}
                 </h3>
-                {isRecentNew && (
+                {closed && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                    ⚠️ {t("cards.closed_perm_badge")}
+                  </span>
+                )}
+                {isRecentNew && !closed && (
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-[9.5px] font-extrabold uppercase tracking-wider shrink-0">
                     {t("cards.new_badge")}
                   </span>
@@ -398,17 +436,38 @@ function PlaceCardComponent({
                       <span>{t("cards.search_google")}</span>
                     </a>
                     {canEdit && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowActionsMenu(false);
-                          setShowEditModal(true);
-                        }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
-                      >
-                        <span className="material-symbols-outlined text-base leading-none text-orange-600">edit</span>
-                        <span>{t("common.edit")}</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowActionsMenu(false);
+                            setShowEditModal(true);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                        >
+                          <span className="material-symbols-outlined text-base leading-none text-orange-600">edit</span>
+                          <span>{t("common.edit")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowActionsMenu(false);
+                            handleToggleClosed();
+                          }}
+                          className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
+                            closed
+                              ? "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                              : "text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-base leading-none">
+                            {closed ? "storefront" : "store_mall_directory"}
+                          </span>
+                          <span>
+                            {closed ? t("cards.reopen_place") : t("cards.mark_closed_perm")}
+                          </span>
+                        </button>
+                      </>
                     )}
                     {canDelete && (
                       <button
