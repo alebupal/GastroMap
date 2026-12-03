@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-03
+
+### 🔒 Security
+- **Cryptographically secure randomness (CSPRNG, CWE-338)**:
+  - Added [`src/lib/random.ts`](src/lib/random.ts) powered by `crypto.getRandomValues` (compatible with both HTTP/HTTPS browsers and Node.js) with unbiased rejection sampling.
+  - Replaced `Math.random()` with `crypto.getRandomValues` across `.ics` calendar event UID generation (`src/lib/calendar.ts`), roulette and tournament shuffling (`RandomPickerModal`), chained route suggestions (`src/lib/route-order.ts`), and group poll tiebreakers (`GroupPollsModal`), resolving the CodeQL *Insecure randomness* alerts.
+
 ## [0.4.0] - 2026-12-03
 
 ### 🗳️ Live Group Polls, Activity Feed, Trip Itineraries & Closed Venues

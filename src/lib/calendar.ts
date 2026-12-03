@@ -35,6 +35,20 @@ export function formatIcsUtcDate(date: Date): string {
 }
 
 /**
+ * Genera un sufijo hexadecimal aleatorio mediante `crypto.getRandomValues`
+ * para mantener este módulo autocontenido (importado directamente por tests Node ESM).
+ */
+function generateSecureUidSuffix(byteLength = 6): string {
+  const cryptoApi = globalThis.crypto;
+  if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+    throw new Error("Crypto getRandomValues is not available in this environment");
+  }
+  const bytes = new Uint8Array(Math.max(1, Math.floor(byteLength)));
+  cryptoApi.getRandomValues(bytes);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
  * Genera el contenido de un archivo .ics estándar (RFC 5545) compatible con
  * Apple Calendar, Google Calendar y Outlook.
  */
@@ -48,7 +62,7 @@ export function generatePlaceIcsEvent(input: CalendarEventInput): string {
   const now = new Date();
   const uid =
     input.uid ||
-    `gastromap-${start.getTime()}-${Math.random().toString(36).slice(2, 8)}@gastromap.app`;
+    `gastromap-${start.getTime()}-${generateSecureUidSuffix(6)}@gastromap.app`;
 
   const lines: string[] = [
     "BEGIN:VCALENDAR",
