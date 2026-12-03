@@ -27,6 +27,7 @@ import type { Occasion } from "@/db/schema";
 import { PlacesTableManager } from "@/components/admin/PlacesTableManager";
 import { TaxonomyManager } from "@/components/admin/TaxonomyManager";
 import { RoleLegendCard } from "@/components/admin/RoleLegendCard";
+import { PaginationBar } from "@/components/ui/PaginationBar";
 import { ExportImportModal } from "@/components/places/ExportImportModal";
 import { InviteQrModal } from "@/components/ui/InviteQrModal";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -96,6 +97,11 @@ export function GroupAdminDashboard({
   const [anonymizeOnLeave, setAnonymizeOnLeave] = useState(false);
   const [transferringOwnership, setTransferringOwnership] = useState(false);
   const [busyMemberId, setBusyMemberId] = useState<string | null>(null);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [membersPage, setMembersPage] = useState(1);
+  const [membersPageSize, setMembersPageSize] = useState(5);
+  const [invitesPage, setInvitesPage] = useState(1);
+  const [invitesPageSize, setInvitesPageSize] = useState(5);
 
   const [invites, setInvites] = useState<GroupInviteItem[]>(initialInvites);
   const [inviteDays, setInviteDays] = useState<number>(7);
@@ -162,6 +168,30 @@ export function GroupAdminDashboard({
       return a.name.localeCompare(b.name, "es", { sensitivity: "base" }) * dir;
     });
   }, [members, memberSortField, memberSortDir]);
+
+  const filteredMembers = useMemo(() => {
+    const q = memberSearch.trim().toLowerCase();
+    if (!q) return sortedMembers;
+    return sortedMembers.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        (m.username || "").toLowerCase().includes(q)
+    );
+  }, [sortedMembers, memberSearch]);
+
+  const membersTotalPages = Math.max(1, Math.ceil(filteredMembers.length / membersPageSize));
+  const safeMembersPage = Math.min(membersPage, membersTotalPages);
+  const paginatedMembers = filteredMembers.slice(
+    (safeMembersPage - 1) * membersPageSize,
+    safeMembersPage * membersPageSize
+  );
+
+  const invitesTotalPages = Math.max(1, Math.ceil(invites.length / invitesPageSize));
+  const safeInvitesPage = Math.min(invitesPage, invitesTotalPages);
+  const paginatedInvites = invites.slice(
+    (safeInvitesPage - 1) * invitesPageSize,
+    safeInvitesPage * invitesPageSize
+  );
 
   async function handleAddMember(e: React.FormEvent) {
     e.preventDefault();
@@ -725,7 +755,7 @@ export function GroupAdminDashboard({
           {/* ==================== 3. MIEMBROS, ROLES E INVITACIONES ==================== */}
           {activeTab === "members" && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 text-left">
-              <div className="lg:col-span-7 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-4">
+              <div className="lg:col-span-7 min-w-0 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
@@ -746,6 +776,7 @@ export function GroupAdminDashboard({
                           setMemberSortField("name");
                           setMemberSortDir("asc");
                         }
+                        setMembersPage(1);
                       }}
                       className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-lg font-bold cursor-pointer ${
                         memberSortField === "name"
@@ -771,6 +802,7 @@ export function GroupAdminDashboard({
                           setMemberSortField("role");
                           setMemberSortDir("asc");
                         }
+                        setMembersPage(1);
                       }}
                       className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-lg font-bold cursor-pointer ${
                         memberSortField === "role"
@@ -807,8 +839,44 @@ export function GroupAdminDashboard({
                   </button>
                 </form>
 
+                {members.length > 5 && (
+                  <div className="relative">
+                    <span className="material-symbols-outlined text-[16px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
+                      search
+                    </span>
+                    <input
+                      type="text"
+                      value={memberSearch}
+                      onChange={(e) => {
+                        setMemberSearch(e.target.value);
+                        setMembersPage(1);
+                      }}
+                      placeholder={t("group_admin.search_members_placeholder")}
+                      className="w-full pl-9 pr-8 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                    />
+                    {memberSearch && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMemberSearch("");
+                          setMembersPage(1);
+                        }}
+                        aria-label={t("places.clear_filter")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 text-xs cursor-pointer"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 <div className="space-y-2">
-                  {sortedMembers.map((m) => {
+                  {filteredMembers.length === 0 ? (
+                    <p className="text-xs text-slate-400 italic text-center py-4">
+                      {t("group_admin.no_members_match")}
+                    </p>
+                  ) : (
+                    paginatedMembers.map((m) => {
                     const isSuperAdminViewer = currentUser.role === "admin";
                     const canManageRole = isSuperAdminViewer || !m.isOwner;
                     const effectiveSelectRole: "owner" | "admin" | "member" = m.isOwner
@@ -884,8 +952,19 @@ export function GroupAdminDashboard({
                         </div>
                       </div>
                     );
-                  })}
+                  })
+                  )}
                 </div>
+
+                <PaginationBar
+                  currentPage={safeMembersPage}
+                  totalItems={filteredMembers.length}
+                  pageSize={membersPageSize}
+                  onPageChange={setMembersPage}
+                  onPageSizeChange={setMembersPageSize}
+                  itemLabel={t("pagination.members")}
+                  storageKey="group_members"
+                />
 
                 <RoleLegendCard scope="group" />
 
@@ -951,7 +1030,7 @@ export function GroupAdminDashboard({
               </div>
 
               {/* Invitaciones por enlace */}
-              <div className="lg:col-span-5 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-4">
+              <div className="lg:col-span-5 min-w-0 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-4">
                 <div>
                   <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
                     {t("group_admin.invites_title")}
@@ -962,9 +1041,9 @@ export function GroupAdminDashboard({
                 </div>
 
                 <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3 text-xs">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="min-w-0">
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 truncate">
                         {t("group_admin.invite_expiry")}
                       </label>
                       <select
@@ -977,8 +1056,8 @@ export function GroupAdminDashboard({
                         <option value={0}>{t("group_admin.never_expires")}</option>
                       </select>
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                    <div className="min-w-0">
+                      <label className="block text-[11px] font-semibold text-slate-500 mb-1 truncate">
                         {t("group_admin.invite_max_uses")}
                       </label>
                       <input
@@ -996,9 +1075,9 @@ export function GroupAdminDashboard({
                     type="button"
                     onClick={handleCreateInvite}
                     disabled={creatingInvite}
-                    className="w-full py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5"
+                    className="w-full py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5 text-center"
                   >
-                    <span className="material-symbols-outlined text-sm leading-none">add_link</span>
+                    <span className="material-symbols-outlined text-sm leading-none shrink-0">add_link</span>
                     <span>{t("group_admin.generate_invite_btn")}</span>
                   </button>
                 </div>
@@ -1009,7 +1088,7 @@ export function GroupAdminDashboard({
                       {t("group_admin.no_active_invites")}
                     </p>
                   ) : (
-                    invites.map((inv) => (
+                    paginatedInvites.map((inv) => (
                       <div
                         key={inv.id}
                         className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs"
@@ -1070,6 +1149,16 @@ export function GroupAdminDashboard({
                     ))
                   )}
                 </div>
+
+                <PaginationBar
+                  currentPage={safeInvitesPage}
+                  totalItems={invites.length}
+                  pageSize={invitesPageSize}
+                  onPageChange={setInvitesPage}
+                  onPageSizeChange={setInvitesPageSize}
+                  itemLabel={t("pagination.invites")}
+                  storageKey="group_invites"
+                />
               </div>
             </div>
           )}

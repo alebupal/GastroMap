@@ -147,10 +147,21 @@ export interface UserCoordinates {
   radiusKm?: number;
 }
 
+export interface DuplicateConflictInfo {
+  id: string;
+  name: string;
+  city: string | null;
+  address: string | null;
+  priceRange: string;
+  reason: DuplicateMatchReason;
+}
+
 export interface CreatePlaceResult {
   success?: boolean;
   error?: string;
   placeId?: string;
+  duplicateBlocked?: boolean;
+  duplicates?: DuplicateConflictInfo[];
 }
 
 export async function parseUrlAction(rawUrl: string, targetSpace?: string | null) {
@@ -430,6 +441,69 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
   }
 
   const scopeKey = buildScopeKey(targetGroupId, finalCreatedById);
+  const confirmDuplicate = formData.get("confirmDuplicate") === "1";
+  const mapsUrlKey = normalizeMapsUrlKey(googleMapsUrl);
+  const googlePlaceId = (formData.get("googlePlaceId") as string)?.trim() || null;
+
+  if (!confirmDuplicate) {
+    const existingInSpace = await db
+      .select({
+        id: places.id,
+        name: places.name,
+        city: places.city,
+        address: places.address,
+        priceRange: places.priceRange,
+        latitude: places.latitude,
+        longitude: places.longitude,
+        mapsUrlKey: places.mapsUrlKey,
+        googleMapsUrl: places.googleMapsUrl,
+        googlePlaceId: places.googlePlaceId,
+      })
+      .from(places)
+      .where(
+        and(
+          isNull(places.deletedAt),
+          targetGroupId
+            ? eq(places.groupId, targetGroupId)
+            : and(isNull(places.groupId), eq(places.createdById, finalCreatedById))
+        )
+      );
+
+    const matchedDuplicates: DuplicateConflictInfo[] = [];
+    for (const candidate of existingInSpace) {
+      const reason = matchPlaceIdentity(
+        {
+          name,
+          city,
+          address,
+          latitude,
+          longitude,
+          googleMapsUrl,
+          mapsUrlKey,
+          googlePlaceId,
+        },
+        candidate
+      );
+      if (reason) {
+        matchedDuplicates.push({
+          id: candidate.id,
+          name: candidate.name,
+          city: candidate.city,
+          address: candidate.address,
+          priceRange: candidate.priceRange,
+          reason,
+        });
+      }
+    }
+
+    if (matchedDuplicates.length > 0) {
+      return {
+        error: "Ya existe un establecimiento muy similar en este espacio.",
+        duplicateBlocked: true,
+        duplicates: matchedDuplicates.slice(0, 5),
+      };
+    }
+  }
 
   const [newPlace] = await db
     .insert(places)
@@ -442,8 +516,8 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
       latitude,
       longitude,
       googleMapsUrl,
-      mapsUrlKey: normalizeMapsUrlKey(googleMapsUrl),
-      googlePlaceId: (formData.get("googlePlaceId") as string)?.trim() || null,
+      mapsUrlKey,
+      googlePlaceId,
       priceRange,
       notes,
       communityPublished: targetGroupId !== null,
@@ -1025,6 +1099,8 @@ export async function previewCopyPlacesAction(
     .select({
       id: places.id,
       name: places.name,
+      city: places.city,
+      address: places.address,
       latitude: places.latitude,
       longitude: places.longitude,
       mapsUrlKey: places.mapsUrlKey,
@@ -1972,6 +2048,10 @@ function haversineMeters(
  */
 export async function findPotentialDuplicatesAction(params: {
   name?: string;
+  address?: string | null;
+  city?: string | null;
+  googleMapsUrl?: string | null;
+  googlePlaceId?: string | null;
   latitude?: number | null;
   longitude?: number | null;
   targetSpace?: string | null;
@@ -1980,13 +2060,15 @@ export async function findPotentialDuplicatesAction(params: {
   if (!currentUser) return [];
 
   const normalizedName = params.name ? normalizeText(params.name) : "";
+  const cleanUrlKey = normalizeMapsUrlKey(params.googleMapsUrl);
+  const cleanPlaceId = (params.googlePlaceId || "").trim() || null;
   const hasCoords =
     typeof params.latitude === "number" &&
     typeof params.longitude === "number" &&
     !isNaN(params.latitude) &&
     !isNaN(params.longitude);
 
-  if (normalizedName.length < 3 && !hasCoords) {
+  if (normalizedName.length < 3 && !hasCoords && !cleanUrlKey && !cleanPlaceId) {
     return [];
   }
 
@@ -2002,6 +2084,9 @@ export async function findPotentialDuplicatesAction(params: {
       priceRange: places.priceRange,
       latitude: places.latitude,
       longitude: places.longitude,
+      mapsUrlKey: places.mapsUrlKey,
+      googleMapsUrl: places.googleMapsUrl,
+      googlePlaceId: places.googlePlaceId,
     })
     .from(places)
     .where(
@@ -2027,16 +2112,37 @@ export async function findPotentialDuplicatesAction(params: {
       );
     }
 
+    const identityReason = matchPlaceIdentity(
+      {
+        name: params.name || "",
+        address: params.address,
+        city: params.city,
+        latitude: hasCoords ? params.latitude! : null,
+        longitude: hasCoords ? params.longitude! : null,
+        googleMapsUrl: params.googleMapsUrl,
+        mapsUrlKey: cleanUrlKey,
+        googlePlaceId: cleanPlaceId,
+      },
+      p
+    );
+
     const nameMatch =
       normalizedName.length >= 3 &&
       (pNorm === normalizedName ||
         (normalizedName.length >= 4 &&
           (pNorm.includes(normalizedName) || normalizedName.includes(pNorm))));
-    const proximityMatch = distanceMeters !== null && distanceMeters <= 100;
+    const proximityMatch = distanceMeters !== null && distanceMeters <= 150;
 
-    if (nameMatch || proximityMatch) {
+    if (identityReason || nameMatch || proximityMatch) {
       const reasons: string[] = [];
-      if (nameMatch) reasons.push("Nombre similar");
+      if (identityReason === "google_place_id" || identityReason === "maps_url") {
+        reasons.push("Mismo enlace de Maps");
+      } else if (identityReason === "name_and_address") {
+        reasons.push("Mismo nombre y dirección");
+      } else if (identityReason === "name_and_city") {
+        reasons.push("Mismo nombre y ciudad");
+      }
+      if (nameMatch && reasons.length === 0) reasons.push("Nombre similar");
       if (proximityMatch) reasons.push(`A ${distanceMeters} m`);
 
       matches.push({

@@ -5,6 +5,28 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.2] - 2026-12-03
+
+### ✨ Experiencia Visual, Modos de Vista y Mapa
+- **Modos de vista (`Lista` / `Grid` + `Compacta`), catálogo ancho y paginación persistente de 5 elementos**:
+  - Controles combinables en el explorador para elegir **Lista** o **Grid** (hasta **3 columnas** con mapa visible en `2xl` y hasta **4 columnas** al pulsar **Ocultar mapa** en escritorio) dentro de una barra superior fija (*sticky*) con **micro-barra de progreso de exploración**, activación independiente de **Compacta** (**Grid compacto** de alta densidad), y menús separados **Cómo llegar**, **Compartir** y **`⋮`**.
+  - Mejoras visuales e interactivas en tarjetas y mapa: **categorías, etiquetas `#tag` y ciudad clicables** para filtrar al instante (resaltadas cuando están activas), escala cromática progresiva por precio (esmeralda → turquesa → ámbar → violeta), borde lateral según estado (**Visitado**, **Pendiente**, **Cerrado**), avatares por categoría, badges de comentarios y nota media en modos densos, hover sincronizado tarjeta ↔ pin, **tooltips con nombre** en chinchetas, **capa de mapa oscura (`Oscuro`, sin API key)** sincronizada automáticamente con el tema claro/oscuro de la app (respetando Satélite), y pantallas de carga *Skeleton* (`loading.tsx`) en `/`, `/admin` y `/group-admin`.
+  - Añadida la opción de **5 elementos por página** (`5 / pág.`) en la paginación del explorador y en todas las tablas y listados de `/admin` y `/group-admin` (incluyendo **Integrantes del grupo** con buscador rápido, **Enlaces de invitación**, **Salud de datos** y **Papelera**), recordando en `localStorage` tanto el modo de vista elegido como el tamaño de página de cada vista.
+
+### 🛡️ Prevención y Limpieza de Duplicados
+- **Detección reforzada de identidad (`src/lib/place-identity.ts`)**:
+  - Ampliado `matchPlaceIdentity` para detectar coincidencias por nombre normalizado y proximidad ampliada (hasta `150 m` para nombre parcial y `500 m` para nombre exacto, resolviendo desfases habituales entre Google Maps y OpenStreetMap), por **mismo nombre y dirección normalizada** (ignorando prefijos de vía `Calle`, `C/`, `Av.`, `Plaza`, etc., sin confundir sucursales del mismo nombre en calles distintas de una misma ciudad) y por **mismo nombre exacto en la misma ciudad** (ignorando el sufijo de país, hasta `1,5 km`).
+  - Nueva función `findDuplicateGroupsInSpace` para localizar pares sospechosos dentro de un mismo grupo o Mapa Personal.
+- **Bloqueo preventivo en servidor con confirmación explícita (`createPlaceAction` + `NewPlaceForm`)**:
+  - `createPlaceAction` verifica ahora antes de insertar si ya existe un establecimiento coincidente en el espacio destino (`googlePlaceId`, `mapsUrlKey`, nombre+distancia, nombre+dirección o nombre+ciudad) y devuelve un aviso estructurado si no se ha confirmado.
+  - `NewPlaceForm` muestra la tarjeta de bloqueo con enlace al local existente y exige una confirmación explícita mediante **«Guardar de todos modos»** (`confirmDuplicate=1`) para evitar altas duplicadas accidentales.
+- **Filtro «Posibles duplicados» y fusión directa en *Salud de datos***:
+  - Añadido el filtro **🔀 Posibles duplicados** en `DataHealthPanel` (y su cómputo en el contador de *Salud de datos* de `/admin` y `/group-admin`) mostrando con qué locales coincide cada entrada, la marca de **Original (más antiguo)** vs **Probable duplicado** y un botón **«Fusionar»** que abre el modal de fusión con el establecimiento destino preseleccionado.
+
+### ⚡ Caché PWA y Desarrollo
+- **Invalidación automática de caché PWA y desarrollo sin caché obsoleta**:
+  - Versionado dinámico de las cachés del Service Worker (`public/sw.js?v=X.Y.Z` ligado a `package.json`), cabeceras `Cache-Control: no-cache, no-store, must-revalidate` en `/sw.js` y `/manifest.json`, actualización automática al desplegar en producción, y desactivación/autolimpieza del Service Worker en desarrollo local (`next dev`) para no tener que forzar recargas sin caché.
+
 ## [0.4.1] - 2026-12-03
 
 ### 🔒 Seguridad

@@ -96,6 +96,14 @@ html:not(.dark) .leaflet-container {
   background: #f8fafc !important;
 }
 
+.gm-map-dark-tiles .leaflet-container {
+  background: #0f172a !important;
+}
+
+.gm-map-dark-tiles .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(85%);
+}
+
 /* Estilos y visibilidad para marcadores e interactividad de Leaflet */
 .leaflet-marker-icon {
   display: block !important;
@@ -114,6 +122,27 @@ html:not(.dark) .leaflet-container {
 
 .custom-gastromap-cluster:hover > div {
   transform: scale(1.1);
+}
+
+.custom-gastromap-pin.gm-pin-hover > div {
+  transform: scale(1.24) translateY(-3px) !important;
+  filter: drop-shadow(0 6px 14px rgba(234, 88, 12, 0.5)) !important;
+}
+
+.leaflet-tooltip.gm-map-tooltip {
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+  white-space: nowrap;
+}
+
+.leaflet-tooltip.gm-map-tooltip::before {
+  border-top-color: rgba(15, 23, 42, 0.92);
 }
 
 .custom-gastromap-pin svg,

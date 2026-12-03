@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-12-03
+
+### ✨ Visual Polish, View Modes & Map
+- **Combinable view modes (`List` / `Grid` + `Compact`), wide catalog mode & persistent 5-per-page pagination**:
+  - Combinable view controls in the explorer to pick **List** or **Grid** (up to **3 columns** with the map open on `2xl` and up to **4 columns** when **Hide map** is active on desktop) inside a sticky control bar featuring an **exploration progress micro-bar**, independent **Compact** toggle (**Compact Grid**), and dedicated **Directions**, **Share**, and sectioned **`⋮`** card menus.
+  - Card, map & UX polish: **clickable occasions, `#tags`, and cities** on cards to filter on tap (highlighted when active), progressive price-range color badges (emerald → teal → amber → purple), left-border state accents (**Visited**, **Pending**, **Closed**), primary-occasion avatars, comment badges and group average ratings in dense modes, synchronized map-pin highlight & name **tooltips** on pin hover, **Dark map layer (no API key)** automatically synced with the app's light/dark theme (preserving Satellite), and *Skeleton* loading screens (`loading.tsx`) on `/`, `/admin`, and `/group-admin`.
+  - Added **5 items per page** (`5 / page`) across the main explorer and all `/admin` / `/group-admin` tables and lists (including **Group members** with a quick search input, **Invitation links**, **Data health**, and **Trash**), persisting both the chosen view mode and each view's page size in `localStorage`.
+
+### 🛡️ Duplicate Prevention & Cleanup
+- **Stronger place identity matching (`src/lib/place-identity.ts`)**:
+  - Expanded `matchPlaceIdentity` to catch duplicates by normalized name + wider GPS tolerance (up to `150 m` for fuzzy names and `500 m` for exact names, handling Google Maps vs. OpenStreetMap offsets), **same name and normalized street address** (ignoring street prefixes like `Calle`, `Av.`, `Plaza`, without misflagging distinct branches on different streets of the same city), and **exact name in the same city** (ignoring country suffixes, within `1.5 km`).
+  - Added `findDuplicateGroupsInSpace` to identify suspicious pairs inside the same group or Personal Map.
+- **Server-side duplicate guard with explicit confirmation (`createPlaceAction` + `NewPlaceForm`)**:
+  - `createPlaceAction` now checks for matching venues in the destination space before inserting (`googlePlaceId`, `mapsUrlKey`, name+distance, name+address, or name+city) and blocks accidental duplicates unless explicitly confirmed.
+  - `NewPlaceForm` surfaces the matching place(s) with catalog links and requires an explicit **«Save anyway»** confirmation (`confirmDuplicate=1`).
+- **«Potential duplicates» filter & direct merge inside *Data health***:
+  - Added a **🔀 Potential duplicates** filter chip in `DataHealthPanel` (included in `/admin` and `/group-admin` *Data health* counters) listing conflicting venues with **Original (oldest)** vs **Probable duplicate** badges alongside a one-click **«Merge»** action that opens the merge modal with the target preselected.
+
+### ⚡ PWA Cache & Development
+- **Automatic PWA cache busting & clean local development**:
+  - Version-scoped Service Worker caches (`public/sw.js?v=X.Y.Z` tied to `package.json`), `Cache-Control: no-cache, no-store, must-revalidate` headers on `/sw.js` and `/manifest.json`, automatic client refresh when a new production build takes control, and automatic Service Worker unregistration/cache cleanup in local development (`next dev`).
+
 ## [0.4.1] - 2026-12-03
 
 ### 🔒 Security

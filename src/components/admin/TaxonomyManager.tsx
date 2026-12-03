@@ -851,6 +851,7 @@ export function TaxonomyManager({
                 onPageChange={setOccPage}
                 onPageSizeChange={setOccPageSize}
                 itemLabel={t("places.plans_title")}
+                storageKey="occasions"
               />
 
               {/* Formulario para añadir nueva categoría */}
@@ -1108,6 +1109,7 @@ export function TaxonomyManager({
                 onPageChange={setTagPage}
                 onPageSizeChange={setTagPageSize}
                 itemLabel={t("admin_taxonomy.title_tags")}
+                storageKey="tags"
               />
             </div>
           )}

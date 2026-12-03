@@ -9,6 +9,7 @@ import {
 } from "@/lib/actions/places";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
+import { PaginationBar } from "@/components/ui/PaginationBar";
 
 interface TrashPlacesPanelProps {
   groupId?: string | null;
@@ -21,6 +22,8 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
   const [items, setItems] = useState<TrashPlaceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const loadTrash = useCallback(async () => {
     setLoading(true);
@@ -62,6 +65,10 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
     }
   }
 
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
   return (
     <div className="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-3 text-left">
       <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -87,10 +94,15 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
           {t("trash.empty")}
         </div>
       ) : (
-        <div className="space-y-2">
-          {items.map((item) => {
+        <>
+          <div className="space-y-2">
+            {paginatedItems.map((item) => {
             const busy = busyId === item.id;
-            return (
+            const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedItems = items.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  return (
               <div
                 key={item.id}
                 className="p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
@@ -141,7 +153,18 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
               </div>
             );
           })}
-        </div>
+          </div>
+
+          <PaginationBar
+            currentPage={safePage}
+            totalItems={items.length}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            itemLabel={t("pagination.places")}
+            storageKey="trash"
+          />
+        </>
       )}
     </div>
   );
