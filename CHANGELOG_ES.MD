@@ -44,7 +44,7 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - Nuevo botón **«🗺️ Ver en el mapa»** en *Mis listas y guías* (y selector **«Filtrar por lista / guía»** dentro de *Filtros / Asistente*) para filtrar el explorador por cualquier lista —incluso privada— y trazar su línea de ruta (`Polyline`) en Leaflet, también activa en las Guías Públicas (`/guide/[slug]`).
   - Nuevas acciones directas en *Mis listas y guías*: **Duplicar lista**, **Descargar PDF** (disponible también en listas privadas) y **Viaje `.ics`** (`ExportTripCalendarModal` + `generateTripIcsCalendar`, también en guías públicas) para exportar todas las jornadas del viaje en un único calendario.
   - Nueva pestaña **«🌙 Plan completo»** en *🎲 Al azar* (`RandomPickerModal` + `buildChainedPlan`) que encadena 2 o 3 planes cercanos entre sí (ej. *Tapear → Comer → Copas*) con distancias, ruta en Maps y envío por WhatsApp.
-  - Estimación de tiempo a pie / en coche (`~min 🚶/🚗`) junto a la distancia en tarjetas, acción **«Ver sitios cerca de este»** (radio 1 km) en el menú `⋮`, y **Abrir en Waze** + **Copiar coordenadas** en el menú Compartir.
+  - Estimación continua de tiempo tanto a pie como en coche (`~X min 🚶 · ~Y min 🚗`) junto a la distancia en tarjetas, acción **«Ver sitios cerca de este»** (radio 1 km) en el menú `⋮`, **Abrir en Waze** + **Copiar coordenadas** en *Compartir*, y menús desplegables `⋮` y *Compartir* renderizados mediante `createPortal` para evitar recortes entre tarjetas.
 
 ## [0.3.1] - 2026-12-03
 

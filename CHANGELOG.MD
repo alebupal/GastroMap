@@ -43,7 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added **«🗺️ View on map»** in *My lists & guides* (plus a **«Filter by list / guide»** selector inside *Filters / Assistant*) to filter the main explorer by any list—including private ones—and draw the route polyline on Leaflet, also rendered on Public Guides (`/guide/[slug]`).
   - Added direct **Duplicate list**, **Download PDF** (now available for private lists too), and **Trip `.ics`** export (`ExportTripCalendarModal` + `generateTripIcsCalendar`, also on public guides) to export multi-day trips into a single calendar file.
   - New **«🌙 Full evening»** mode inside *🎲 Random Pick* (`RandomPickerModal` + `buildChainedPlan`) that chains 2 or 3 nearby occasions (e.g. *Tapas → Dinner → Drinks*) with leg distances, Maps route link, and WhatsApp share.
-  - Added walking/driving ETA estimates (`~min 🚶/🚗`) next to card distances, **«Find nearby places»** (1 km radius) in the `⋮` menu, and **Open in Waze** + **Copy coordinates** inside the card share menu.
+  - Always-visible walking and driving ETA estimates (`~X min 🚶 · ~Y min 🚗`) next to card distances, **«Find nearby places»** (1 km radius) in the `⋮` menu, **Open in Waze** + **Copy coordinates** inside the card share menu, and `createPortal`-rendered `⋮` and *Share* popovers to prevent clipping across cards.
 
 ## [0.3.1] - 2026-12-03
 
