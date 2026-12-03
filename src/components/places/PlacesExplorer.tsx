@@ -28,6 +28,7 @@ import { MobileFilterBar } from "./MobileFilterBar";
 import { useToast } from "@/components/ui/Toast";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { copyText } from "@/lib/clipboard";
+import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
 
 const RandomPickerModal = dynamic(() =>
   import("./RandomPickerModal").then((m) => m.RandomPickerModal)
@@ -46,6 +47,9 @@ const CommandPalette = dynamic(() =>
 );
 const BulkAddToListModal = dynamic(() =>
   import("./BulkAddToListModal").then((m) => m.BulkAddToListModal)
+);
+const GroupPollsModal = dynamic(() =>
+  import("@/components/groups/GroupPollsModal").then((m) => m.GroupPollsModal)
 );
 
 interface PlacesExplorerProps {
@@ -116,6 +120,7 @@ export function PlacesExplorer({
   const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
+  const [showClosedPlaces, setShowClosedPlaces] = useState<boolean>(false);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [textSearch, setTextSearch] = useState<string>("");
   const deferredTextSearch = useDeferredValue(textSearch);
@@ -130,6 +135,12 @@ export function PlacesExplorer({
     longitude: number;
   } | null>(null);
   const [radiusKm, setRadiusKm] = useState<number | null>(null);
+  const [activeListFilter, setActiveListFilter] = useState<{
+    id: string;
+    name: string;
+    icon: string;
+    placeIds: string[];
+  } | null>(null);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
@@ -156,7 +167,10 @@ export function PlacesExplorer({
     (
       placeId: string,
       patch: Partial<
-        Pick<PlaceWithDetails, "isFavorite" | "personalStatus" | "rating" | "privateNotes">
+        Pick<
+          PlaceWithDetails,
+          "isFavorite" | "personalStatus" | "rating" | "privateNotes" | "isClosed"
+        >
       >
     ) => {
       setPlacesData((prev) =>
@@ -168,6 +182,7 @@ export function PlacesExplorer({
           const nextRating = patch.rating !== undefined ? patch.rating : p.rating;
           const nextPrivateNotes =
             patch.privateNotes !== undefined ? patch.privateNotes : p.privateNotes;
+          const nextClosed = patch.isClosed !== undefined ? patch.isClosed : p.isClosed;
 
           const toggleUid = (arr: string[] | undefined, active: boolean) => {
             const base = arr || [];
@@ -196,6 +211,7 @@ export function PlacesExplorer({
             personalStatus: nextStatus,
             rating: nextRating,
             privateNotes: nextPrivateNotes,
+            isClosed: nextClosed,
             visitedUserIds: nextVisitedIds,
             pendingUserIds: nextPendingIds,
             favoriteUserIds: nextFavoriteIds,
@@ -296,6 +312,28 @@ export function PlacesExplorer({
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [isPollsOpen, setIsPollsOpen] = useState(false);
+  const [initialPollId, setInitialPollId] = useState<string | null>(null);
+  const [pollPreselectedIds, setPollPreselectedIds] = useState<string[]>([]);
+  const [openPollsCount, setOpenPollsCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (workspaceMode === "personal") {
+      setOpenPollsCount(0);
+      return;
+    }
+    let active = true;
+    getGroupPulseBadgeAction()
+      .then((res) => {
+        if (active) setOpenPollsCount(res.openPollsCount);
+      })
+      .catch(() => {
+        // Silencioso
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspaceMode, activeSpaceName]);
   const [experienceFilter, setExperienceFilter] = useState<
     "all" | "visited_by_me" | "untried" | "favorite" | "pending"
   >("all");
@@ -352,6 +390,7 @@ export function PlacesExplorer({
   >("untried_or_pending");
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
+  const [onlyGroupUntried, setOnlyGroupUntried] = useState(false);
   const [compactView, setCompactView] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -449,6 +488,13 @@ export function PlacesExplorer({
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
     if (mine === "1") setOnlyAddedByMe(true);
+    if (params.get("untriedGroup") === "1") setOnlyGroupUntried(true);
+    if (params.get("closed") === "1") setShowClosedPlaces(true);
+    const pollParam = params.get("poll");
+    if (pollParam) {
+      setInitialPollId(pollParam);
+      setIsPollsOpen(true);
+    }
     if (focus) setPendingFocusId(focus);
     if (pinLat && pinLng) {
       const latNum = Number(pinLat);
@@ -472,6 +518,61 @@ export function PlacesExplorer({
     urlHydratedRef.current = true;
   }, []);
 
+  useEffect(() => {
+    const onOpenPoll = (e: Event) => {
+      const detail = (e as CustomEvent<{ pollId?: string }>).detail;
+      setPollPreselectedIds([]);
+      setInitialPollId(detail?.pollId || null);
+      setIsPollsOpen(true);
+    };
+    const onFocusPlace = (e: Event) => {
+      const detail = (e as CustomEvent<{ placeId?: string }>).detail;
+      if (detail?.placeId) {
+        setPendingFocusId(detail.placeId);
+      }
+    };
+    const onFilterList = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        id: string;
+        name: string;
+        icon: string;
+        placeIds: string[];
+      }>).detail;
+      if (detail && Array.isArray(detail.placeIds)) {
+        setActiveListFilter(detail);
+        setCurrentPage(1);
+        toast(t("lists.filtered_on_map_toast", { name: detail.name }), { kind: "success" });
+        try {
+          sessionStorage.removeItem("gastromap_pending_list_filter");
+        } catch {
+          // Silencioso
+        }
+      }
+    };
+    try {
+      const pendingRaw = sessionStorage.getItem("gastromap_pending_list_filter");
+      if (pendingRaw) {
+        const parsed = JSON.parse(pendingRaw);
+        if (parsed && Array.isArray(parsed.placeIds)) {
+          setActiveListFilter(parsed);
+          setCurrentPage(1);
+        }
+        sessionStorage.removeItem("gastromap_pending_list_filter");
+      }
+    } catch {
+      // Silencioso
+    }
+    window.addEventListener("gastromap:open-poll", onOpenPoll);
+    window.addEventListener("gastromap:focus-place", onFocusPlace);
+    window.addEventListener("gastromap:filter-list", onFilterList);
+    return () => {
+      window.removeEventListener("gastromap:open-poll", onOpenPoll);
+      window.removeEventListener("gastromap:focus-place", onFocusPlace);
+      window.removeEventListener("gastromap:filter-list", onFilterList);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Sincronizar filtros activos con la URL para compartir vistas filtradas
   useEffect(() => {
     if (typeof window === "undefined" || !urlHydratedRef.current) return;
@@ -485,6 +586,8 @@ export function PlacesExplorer({
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
     if (onlyAddedByMe) params.set("mine", "1");
+    if (onlyGroupUntried) params.set("untriedGroup", "1");
+    if (showClosedPlaces) params.set("closed", "1");
     if (customMapPoint) {
       params.set("pinLat", customMapPoint.latitude.toFixed(6));
       params.set("pinLng", customMapPoint.longitude.toFixed(6));
@@ -506,6 +609,8 @@ export function PlacesExplorer({
     selectedTags,
     selectedTowns,
     onlyAddedByMe,
+    onlyGroupUntried,
+    showClosedPlaces,
     customMapPoint,
     radiusKm,
   ]);
@@ -689,13 +794,28 @@ export function PlacesExplorer({
     setFriendsFilterMode("untried_or_pending");
     setIncludeMeWithFriends(true);
     setOnlyAddedByMe(false);
+    setOnlyGroupUntried(false);
     setSelectedSpaceFilterIds([]);
+    setShowClosedPlaces(false);
     setTextSearch("");
     setUserLocation(null);
     setRadiusKm(null);
     setMapBoundsFilter(null);
     setCustomMapPoint(null);
+    setActiveListFilter(null);
   }
+
+  const handleFindNearbyPlace = useCallback(
+    (target: { name: string; latitude: number; longitude: number }) => {
+      setCustomMapPoint({ latitude: target.latitude, longitude: target.longitude });
+      setRadiusKm(1);
+      setSortBy("distance");
+      setSelectedPlaceId(null);
+      setCurrentPage(1);
+      toast(t("places.nearby_place_toast", { name: target.name }), { kind: "info" });
+    },
+    [toast, t]
+  );
 
   // Lista única de países y ciudades filtradas con contadores (priorizando columna country real)
   const { allCountries, countryCounts, availableCities, cityCounts } = useMemo(() => {
@@ -811,6 +931,11 @@ export function PlacesExplorer({
     return map;
   }, [placesData]);
 
+  const closedPlacesCount = useMemo(
+    () => placesData.filter((p) => p.isClosed).length,
+    [placesData]
+  );
+
   // Filtrado y cálculo de distancias
   const filteredPlaces = useMemo(() => {
     const refPoint = customMapPoint || userLocation;
@@ -835,6 +960,10 @@ export function PlacesExplorer({
         distanceMeters,
       };
     });
+
+    if (!showClosedPlaces) {
+      result = result.filter((p) => !p.isClosed);
+    }
 
     // 0. Búsqueda por texto libre universal (diferida con useDeferredValue e índice precalculado)
     if (deferredTextSearch.trim().length > 0) {
@@ -884,6 +1013,12 @@ export function PlacesExplorer({
       result = result.filter(
         (p) => p.personalStatus !== "visited" && (!p.rating || p.rating === 0)
       );
+    }
+
+    // 4d. Filtro por lista seleccionada («Ver en el mapa»)
+    if (activeListFilter) {
+      const listIdSet = new Set(activeListFilter.placeIds);
+      result = result.filter((p) => listIdSet.has(p.id));
     }
 
     // 5. Filtro por Radio en Km (GPS o punto fijado en mapa)
@@ -944,6 +1079,9 @@ export function PlacesExplorer({
     // 10. Filtro «Plan con amigos» (pendientes o por descubrir para el grupo elegido)
     if (onlyAddedByMe) {
       result = result.filter((p) => p.createdById === currentUserId);
+    }
+    if (onlyGroupUntried) {
+      result = result.filter((p) => (p.visitedUserIds?.length || 0) === 0);
     }
 
     if (selectedFriendIds.length > 0) {
@@ -1062,6 +1200,8 @@ export function PlacesExplorer({
     minRating,
     selectedFriendIds,
     onlyAddedByMe,
+    onlyGroupUntried,
+    showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
     currentUserId,
@@ -1069,6 +1209,7 @@ export function PlacesExplorer({
     customMapPoint,
     radiusKm,
     mapBoundsFilter,
+    activeListFilter,
     sortBy,
     tasteProfile,
   ]);
@@ -1090,6 +1231,8 @@ export function PlacesExplorer({
     minRating,
     selectedFriendIds,
     onlyAddedByMe,
+    onlyGroupUntried,
+    showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
     radiusKm,
@@ -1230,15 +1373,39 @@ export function PlacesExplorer({
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (onlyAddedByMe ? 1 : 0) +
+    (onlyGroupUntried ? 1 : 0) +
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
+    (activeListFilter ? 1 : 0) +
     (textSearch.trim() ? 1 : 0);
+
+  const activeListRoutePoints = useMemo(() => {
+    if (!activeListFilter) return undefined;
+    const byId = new Map(filteredPlaces.map((p) => [p.id, p]));
+    const pts: Array<[number, number]> = [];
+    for (const pid of activeListFilter.placeIds) {
+      const pl = byId.get(pid);
+      if (pl && pl.latitude != null && pl.longitude != null) {
+        pts.push([Number(pl.latitude), Number(pl.longitude)]);
+      }
+    }
+    return pts.length >= 2 ? pts : undefined;
+  }, [activeListFilter, filteredPlaces]);
 
   const otherCommunityUsers = useMemo(
     () => communityUsers.filter((u) => u.id !== currentUserId),
     [communityUsers, currentUserId]
   );
+
+  // Si hay filtros activos sobre un grupo único con 2..8 locales abiertos, ofrecer enviarlos directo a votación
+  const quickPollCandidateIds = useMemo(() => {
+    if (workspaceMode === "personal" || activeFiltersCount === 0) return [];
+    const eligible = filteredPlaces.filter((p) => Boolean(p.groupId) && !p.isClosed);
+    if (eligible.length < 2 || eligible.length > 8) return [];
+    const groups = new Set(eligible.map((p) => p.groupId));
+    return groups.size === 1 ? eligible.map((p) => p.id) : [];
+  }, [workspaceMode, activeFiltersCount, filteredPlaces]);
 
   const friendSelectOptions = useMemo(
     () =>
@@ -1334,6 +1501,13 @@ export function PlacesExplorer({
         onOpenBulkAddToList={() => setIsBulkAddListOpen(true)}
         isSaveFilterOpen={isSaveFilterOpen}
         onToggleSaveFilter={() => setIsSaveFilterOpen((v) => !v)}
+        showPolls={workspaceMode !== "personal"}
+        openPollsCount={openPollsCount}
+        onOpenPolls={() => {
+          setPollPreselectedIds([]);
+          setInitialPollId(null);
+          setIsPollsOpen(true);
+        }}
       />
 
       {/* Mini formulario móvil para guardar combinación actual de filtros */}
@@ -1417,6 +1591,27 @@ export function PlacesExplorer({
               <span className="material-symbols-outlined text-amber-500 text-base leading-none">casino</span>
               <span className="hidden sm:inline">{t("places.roulette")}</span>
             </button>
+
+            {workspaceMode !== "personal" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPollPreselectedIds([]);
+                  setInitialPollId(null);
+                  setIsPollsOpen(true);
+                }}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition shrink-0 cursor-pointer"
+                title={t("polls.title")}
+              >
+                <span>🗳️</span>
+                <span className="hidden sm:inline">{t("polls.short_button")}</span>
+                {openPollsCount > 0 && (
+                  <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                    {openPollsCount}
+                  </span>
+                )}
+              </button>
+            )}
 
             {/* Importar / Exportar */}
             <button
@@ -1580,6 +1775,21 @@ export function PlacesExplorer({
           </div>
 
           <div className="flex items-center gap-2 text-xs">
+            {quickPollCandidateIds.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInitialPollId(null);
+                  setPollPreselectedIds(quickPollCandidateIds);
+                  setIsPollsOpen(true);
+                }}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shrink-0 cursor-pointer shadow-2xs"
+                title={t("polls.from_filters_btn", { count: quickPollCandidateIds.length })}
+              >
+                <span>🗳️</span>
+                <span>{t("polls.from_filters_btn", { count: quickPollCandidateIds.length })}</span>
+              </button>
+            )}
             {filteredPlaces.length > 0 && (
               <button
                 type="button"
@@ -1928,6 +2138,24 @@ export function PlacesExplorer({
               )}
             </button>
 
+            {activeListFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveListFilter(null);
+                  setCurrentPage(1);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 border border-amber-300/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[11px] font-bold transition cursor-pointer active:scale-95"
+                title={t("places.clear_filter")}
+              >
+                <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
+                  {activeListFilter.icon || "bookmark"}
+                </span>
+                <span className="max-w-[140px] truncate">{activeListFilter.name}</span>
+                <span className="text-amber-700/70 dark:text-amber-300/70">✕</span>
+              </button>
+            )}
+
             {activeFiltersCount > 0 && (
               <button
                 type="button"
@@ -1963,6 +2191,7 @@ export function PlacesExplorer({
                 radiusKm={radiusKm}
                 occasionMap={occasionMap}
                 isFiltered={isFiltered}
+                routePoints={activeListRoutePoints}
                 onSearchInBounds={(b) => {
                   setMapBoundsFilter(b);
                   setCurrentPage(1);
@@ -2054,7 +2283,25 @@ export function PlacesExplorer({
                   <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
                     {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
                   </h2>
-                  {activeFiltersCount > 0 && (
+                  {activeListFilter && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveListFilter(null);
+                        setCurrentPage(1);
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-300/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 transition"
+                      title={t("places.clear_filter")}
+                    >
+                      <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
+                        {activeListFilter.icon || "bookmark"}
+                      </span>
+                      <span className="max-w-[110px] truncate">{activeListFilter.name}</span>
+                      <span className="text-amber-700/70 dark:text-amber-300/70">✕</span>
+                    </button>
+                  )}
+
+            {activeFiltersCount > 0 && (
                     <button
                       type="button"
                       onClick={resetAllFilters}
@@ -2150,6 +2397,22 @@ export function PlacesExplorer({
                     {t("places.active_filters_remove_hint")}
                   </p>
                   <div className="flex flex-wrap items-center justify-center gap-1.5">
+                    {activeListFilter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveListFilter(null);
+                          setCurrentPage(1);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-bold hover:bg-amber-100 transition active:scale-95 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
+                          {activeListFilter.icon || "bookmark"}
+                        </span>
+                        <span>{activeListFilter.name}</span>
+                        <span className="material-symbols-outlined text-xs leading-none">close</span>
+                      </button>
+                    )}
                     {textSearch.trim() && (
                       <button
                         type="button"
@@ -2484,6 +2747,7 @@ export function PlacesExplorer({
                     isCompared={compareIds.includes(place.id)}
                     onToggleCompareId={toggleComparePlace}
                     onPersonalUpdate={handlePersonalUpdate}
+                    onFindNearby={handleFindNearbyPlace}
                     isSelected={selectedPlaceId === place.id}
                     compact={compactView}
                   />
@@ -2592,8 +2856,16 @@ export function PlacesExplorer({
           isOpen={isRandomModalOpen}
           onClose={() => setIsRandomModalOpen(false)}
           places={filteredPlaces}
+          occasionsList={occasionsList}
           onSelectOnMap={(id) => handleSelectOnMap(id)}
           onSelectInList={(id) => handleSelectInList(id)}
+          canSendToPoll={workspaceMode !== "personal"}
+          onSendToPoll={(ids) => {
+            setIsRandomModalOpen(false);
+            setInitialPollId(null);
+            setPollPreselectedIds(ids);
+            setIsPollsOpen(true);
+          }}
         />
       )}
 
@@ -2645,6 +2917,8 @@ export function PlacesExplorer({
           onToggleIncludeMeWithFriends={setIncludeMeWithFriends}
           onlyAddedByMe={onlyAddedByMe}
           onToggleAddedByMe={setOnlyAddedByMe}
+          onlyGroupUntried={onlyGroupUntried}
+          onToggleGroupUntried={workspaceMode !== "personal" ? setOnlyGroupUntried : undefined}
           spaces={workspaceMode === "all" ? availableSpaces : []}
           selectedSpaceIds={selectedSpaceFilterIds}
           onToggleSpace={(sid) =>
@@ -2652,6 +2926,14 @@ export function PlacesExplorer({
               prev.includes(sid) ? prev.filter((id) => id !== sid) : [...prev, sid]
             )
           }
+          showClosedPlaces={showClosedPlaces}
+          closedPlacesCount={closedPlacesCount}
+          onToggleShowClosed={setShowClosedPlaces}
+          activeListFilter={activeListFilter}
+          onSelectListFilter={(list) => {
+            setActiveListFilter(list);
+            setCurrentPage(1);
+          }}
           matchingCount={filteredPlaces.length}
           onReset={resetAllFilters}
         />
@@ -2695,6 +2977,26 @@ export function PlacesExplorer({
             setCompareIds([]);
             setIsCompareOpen(false);
           }}
+          canCreatePoll={workspaceMode !== "personal"}
+          onCreatePoll={(selected) => {
+            const ids = selected.filter((p) => Boolean(p.groupId)).map((p) => p.id);
+            setIsCompareOpen(false);
+            setInitialPollId(null);
+            setPollPreselectedIds(ids);
+            setIsPollsOpen(true);
+          }}
+        />
+      )}
+
+      {isPollsOpen && (
+        <GroupPollsModal
+          isOpen={isPollsOpen}
+          onClose={() => setIsPollsOpen(false)}
+          places={placesData}
+          initialPollId={initialPollId}
+          preselectedPlaceIds={pollPreselectedIds}
+          onSelectPlace={(id) => handleSelectOnMap(id)}
+          onOpenPollsCountChange={setOpenPollsCount}
         />
       )}
 

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getPublicGuideBySlug } from "@/lib/actions/lists";
 import { getCurrentUser } from "@/lib/auth";
+import { getActiveWorkspace } from "@/lib/workspace";
 import { PublicGuideView } from "@/components/places/PublicGuideView";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { getT } from "@/lib/i18n/server";
@@ -75,5 +76,29 @@ export default async function PublicGuidePage({ params }: PageProps) {
     currentUser && (guide.ownerId === currentUser.id || currentUser.role === "admin")
   );
 
-  return <PublicGuideView guide={guide} canEdit={canEdit} />;
+  let availableSpaces: Array<{
+    id: string | null;
+    name: string;
+    icon?: string;
+    isPersonal?: boolean;
+  }> = [];
+  if (currentUser) {
+    const [t, workspace] = await Promise.all([getT(), getActiveWorkspace()]);
+    availableSpaces = [
+      {
+        id: null,
+        name: t("spaces.personal_map"),
+        icon: "🏠",
+        isPersonal: true,
+      },
+      ...(workspace?.myGroups || []).map((g) => ({
+        id: g.id,
+        name: g.name,
+        icon: g.icon,
+        isPersonal: false,
+      })),
+    ];
+  }
+
+  return <PublicGuideView guide={guide} canEdit={canEdit} availableSpaces={availableSpaces} />;
 }

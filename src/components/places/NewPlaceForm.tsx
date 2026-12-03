@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import {
@@ -19,7 +19,12 @@ import type { Occasion } from "@/db/schema";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { formatCityCountry } from "@/lib/location";
-import { isValidGoogleMapsUrl } from "@/lib/maps";
+import {
+  isSupportedMapInput,
+  isAppleMapsUrl,
+  parseRawCoordinates,
+  extractFirstUrl,
+} from "@/lib/maps";
 
 const PRICE_OPTIONS = [
   { id: "???", hint: "Sin estimación" },
@@ -76,8 +81,10 @@ export function NewPlaceForm({
   const [crossSpaceMatches, setCrossSpaceMatches] = useState<CrossSpaceMatch[]>([]);
   const [dismissedCrossSpace, setDismissedCrossSpace] = useState(false);
   const [allowNonMapsUrl, setAllowNonMapsUrl] = useState(false);
+  const [googlePlaceId, setGooglePlaceId] = useState("");
+  const autoResolvedInitialRef = useRef(false);
 
-  const isNonMapsUrl = Boolean(url.trim()) && !isValidGoogleMapsUrl(url);
+  const isNonMapsUrl = Boolean(url.trim()) && !isSupportedMapInput(url);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
   const activeGroupInfo = availableGroups.find((g) => g.id === targetSpace);
 
@@ -180,24 +187,36 @@ export function NewPlaceForm({
   }, [name, lat, lng, url, targetSpace]);
 
   async function handleAutoResolve(rawUrl?: string) {
-    const target = (rawUrl ?? url).trim();
-    if (!target) return;
+    const rawTarget = (rawUrl ?? url).trim();
+    if (!rawTarget) return;
+    const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
+    const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
+    const hasSearchQueryParam = /[?&]q=([^&]+)/i.test(target);
     if (
+      !rawCoords &&
       /^https?:\/\/(www\.)?google\.[a-z.]+\/(search|url)\b/i.test(target) &&
-      !/\/maps\b/i.test(target)
+      !/\/maps\b/i.test(target) &&
+      !hasSearchQueryParam
     ) {
       toast(t("form.google_search_url_warning"), { kind: "info" });
       return;
     }
+    const wasIndirectShare =
+      Boolean(rawCoords) ||
+      isAppleMapsUrl(target) ||
+      /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
     setResolving(true);
     setError(null);
     try {
       const parsed = await parseUrlAction(target, targetSpace);
+      const nextUrl = parsed.canonicalMapsUrl || parsed.resolvedUrl;
       if (parsed.quotaExceeded) {
         toast(t("form.places_api_quota_exceeded"), { kind: "info" });
       }
       if (!parsed.latitude && !parsed.name) {
         toast(t("form.import_nothing"), { kind: "info" });
+      } else if (wasIndirectShare && parsed.canonicalMapsUrl) {
+        toast(t("form.share_google_converted_toast"), { kind: "success" });
       } else {
         toast(t("form.import_ok"), { kind: "success" });
       }
@@ -210,8 +229,11 @@ export function NewPlaceForm({
       if (parsed.longitude) {
         setLng(parsed.longitude.toString());
       }
-      if (parsed.resolvedUrl) {
-        setUrl(parsed.resolvedUrl);
+      if (nextUrl) {
+        setUrl(nextUrl);
+      }
+      if (parsed.googlePlaceId) {
+        setGooglePlaceId(parsed.googlePlaceId);
       }
       if (parsed.priceRange && priceRange === "???") {
         setPriceRange(parsed.priceRange);
@@ -247,6 +269,18 @@ export function NewPlaceForm({
     }
   }
 
+  useEffect(() => {
+    if (autoResolvedInitialRef.current) return;
+    if (!initialUrl || initialLat) return;
+    const clean = extractFirstUrl(initialUrl);
+    if (/^https?:\/\//i.test(clean) && isSupportedMapInput(clean)) {
+      autoResolvedInitialRef.current = true;
+      setUrl(clean);
+      void handleAutoResolve(clean);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function toggleOccasion(id: string) {
     if (selectedOccasions.includes(id)) {
       setSelectedOccasions(selectedOccasions.filter((occ) => occ !== id));
@@ -277,6 +311,7 @@ export function NewPlaceForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 text-left">
+      <input type="hidden" name="googlePlaceId" value={googlePlaceId} />
       {/* Banner de espacio activo de destino */}
       <div
         className={`p-3 sm:px-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs ${
@@ -365,7 +400,8 @@ export function NewPlaceForm({
               link
             </span>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               name="googleMapsUrl"
               value={url}
               onChange={(e) => {
@@ -374,11 +410,21 @@ export function NewPlaceForm({
               }}
               onPaste={(e) => {
                 const pasted = e.clipboardData.getData("text").trim();
-                if (/https?:\/\//i.test(pasted) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(pasted)) {
+                const rawCoords = !/https?:\/\//i.test(pasted) ? parseRawCoordinates(pasted) : null;
+                if (rawCoords) {
                   e.preventDefault();
-                  setUrl(pasted);
+                  const coordText = `${rawCoords.latitude}, ${rawCoords.longitude}`;
+                  setUrl(coordText);
                   setAllowNonMapsUrl(false);
-                  setTimeout(() => handleAutoResolve(pasted), 0);
+                  setTimeout(() => handleAutoResolve(coordText), 0);
+                  return;
+                }
+                const cleanUrl = extractFirstUrl(pasted);
+                if (/^https?:\/\//i.test(cleanUrl) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(cleanUrl)) {
+                  e.preventDefault();
+                  setUrl(cleanUrl);
+                  setAllowNonMapsUrl(false);
+                  setTimeout(() => handleAutoResolve(cleanUrl), 0);
                 }
               }}
               placeholder={t("form.import_placeholder")}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { logoutAction } from "@/lib/actions/auth";
 import { switchActiveSpaceAction } from "@/lib/actions/groups";
+import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
@@ -28,6 +29,9 @@ const StatsModal = dynamic(() =>
 );
 const QuickGuideModal = dynamic(() =>
   import("@/components/ui/QuickGuideModal").then((m) => m.QuickGuideModal)
+);
+const GroupActivityModal = dynamic(() =>
+  import("@/components/groups/GroupActivityModal").then((m) => m.GroupActivityModal)
 );
 
 interface BeforeInstallPromptEvent extends Event {
@@ -55,6 +59,8 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   const [isListsOpen, setIsListsOpen] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
+  const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [hasUnreadActivity, setHasUnreadActivity] = useState(false);
   const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
@@ -69,6 +75,37 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
   } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const spaceMenuRef = useRef<HTMLDivElement>(null);
+
+  // Comprobar si hay actividad reciente sin leer en los grupos
+  useEffect(() => {
+    if (!workspace || workspace.mode === "personal") {
+      setHasUnreadActivity(false);
+      return;
+    }
+    let active = true;
+    getGroupPulseBadgeAction()
+      .then((res) => {
+        if (!active || !res.latestActivityAt) {
+          if (active) setHasUnreadActivity(false);
+          return;
+        }
+        try {
+          const seenAt = localStorage.getItem("gastromap_activity_seen_at");
+          const unread =
+            !seenAt ||
+            new Date(res.latestActivityAt).getTime() > new Date(seenAt).getTime();
+          setHasUnreadActivity(unread);
+        } catch {
+          setHasUnreadActivity(false);
+        }
+      })
+      .catch(() => {
+        // Silencioso
+      });
+    return () => {
+      active = false;
+    };
+  }, [workspace?.mode, workspace?.groupId]);
 
   // Comprobar si hay nueva versión publicada en GitHub (caché de 30 min en servidor)
   useEffect(() => {
@@ -457,6 +494,34 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
 
         {/* User profile pill & controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Actividad reciente del grupo */}
+          {workspace && workspace.mode !== "personal" && (
+            <button
+              type="button"
+              onClick={() => {
+                setHasUnreadActivity(false);
+                if (typeof window !== "undefined") {
+                  try {
+                    localStorage.setItem("gastromap_activity_seen_at", new Date().toISOString());
+                  } catch {
+                    // Silencioso
+                  }
+                }
+                setIsActivityOpen(true);
+              }}
+              className="relative w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/50 text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 border border-slate-200/70 dark:border-slate-700 flex items-center justify-center transition cursor-pointer active:scale-95"
+              title={t("activity.title")}
+              aria-label={t("activity.title")}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">
+                notifications_active
+              </span>
+              {hasUnreadActivity && (
+                <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-orange-600 ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+              )}
+            </button>
+          )}
+
           {/* Botón búsqueda rápida estilo Stitch en móvil */}
           <button
             type="button"
@@ -631,6 +696,33 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                       <span>{t("nav.my_groups")}</span>
                     </button>
 
+                    {workspace && workspace.mode !== "personal" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setHasUnreadActivity(false);
+                          if (typeof window !== "undefined") {
+                            try {
+                              localStorage.setItem("gastromap_activity_seen_at", new Date().toISOString());
+                            } catch {
+                              // Silencioso
+                            }
+                          }
+                          setIsActivityOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500 group-hover:text-amber-600 transition-colors">
+                          notifications_active
+                        </span>
+                        <span className="flex-1">{t("activity.menu_label")}</span>
+                        {hasUnreadActivity && (
+                          <span className="w-2 h-2 rounded-full bg-orange-600 shrink-0" />
+                        )}
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -770,6 +862,31 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
         <QuickGuideModal
           isOpen={isQuickGuideOpen}
           onClose={() => setIsQuickGuideOpen(false)}
+        />
+      )}
+
+      {isActivityOpen && (
+        <GroupActivityModal
+          isOpen={isActivityOpen}
+          onClose={() => setIsActivityOpen(false)}
+          onFocusPlace={(placeId) => {
+            if (typeof window !== "undefined" && window.location.pathname === "/") {
+              window.dispatchEvent(
+                new CustomEvent("gastromap:focus-place", { detail: { placeId } })
+              );
+            } else {
+              router.push(`/?focus=${encodeURIComponent(placeId)}`);
+            }
+          }}
+          onOpenPoll={(pollId) => {
+            if (typeof window !== "undefined" && window.location.pathname === "/") {
+              window.dispatchEvent(
+                new CustomEvent("gastromap:open-poll", { detail: { pollId } })
+              );
+            } else {
+              router.push(`/?poll=${encodeURIComponent(pollId)}`);
+            }
+          }}
         />
       )}
     </>

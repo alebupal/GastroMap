@@ -5,6 +5,52 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-03
+
+### 🗳️ Votaciones en Vivo, Actividad de Grupo, Itinerarios por Días y Cierres
+- **Votación en vivo «🗳️ ¿Dónde vamos hoy?» (`GroupPollsModal`)**:
+  - Nueva herramienta colaborativa dentro de los grupos para crear encuestas rápidas (2 a 8 locales, voto simple o múltiple) desde el explorador (**🗳️ Votar** con contador en vivo de encuestas abiertas), desde **«🗳️ Votar estos N»** cuando filtras 2–8 locales de un grupo, desde **«🎲 Al azar»** o directamente desde el **Comparador**.
+  - Resultados con actualización automática cada 10 s, insignia de ganador (`🏆`), botón **«🎲 Desempatar al azar»** cuando hay empate en cabeza, enlace directo compartible (`/?poll=<id>`) y envío formateado por **WhatsApp**, además de cierre/reapertura y borrado para el autor o administradores del grupo.
+- **Feed de «🔔 Actividad reciente del grupo» (`GroupActivityModal`)**:
+  - Timeline unificado accesible desde el botón de campana en la cabecera (con indicador visual de novedades no leídas) y el menú de usuario cuando hay grupos activos, con los últimos locales añadidos, comentarios y votaciones del grupo o de *Todos mis sitios*.
+  - Pestañas rápidas por tipo (*Todo*, *Locales*, *Comentarios*, *Votaciones*) y salto directo al establecimiento o votación al tocar cualquier entrada.
+- **Pulso del grupo y puntuación rápida en tarjetas (`PlaceCard`)**:
+  - Las tarjetas de grupo muestran de un vistazo cuántos amigos quieren ir (`🕒`), cuántos lo han probado (`✅`) y la media del grupo (`★`) cuando hay 2 o más valoraciones, manteniendo privadas las notas individuales.
+  - Al marcar un sitio como **✅ Ya he ido** sin nota previa, aparece un toast con acceso directo **«Puntuar»** en un toque.
+- **Enviar opciones a WhatsApp desde el Comparador (`ComparePlacesModal`)**:
+  - Botones directos **💬 Enviar a WhatsApp**, **📋 Copiar** y **🗳️ Crear votación** en el comparador lateral para compartir al instante las opciones finalistas (con precio, dirección y enlace a Maps) o convertirlas en encuesta del grupo.
+- **Estado «⚠️ Cerrado permanentemente» + revisión en Salud de Datos**:
+  - Interruptor rápido en el menú `⋮` de cada tarjeta y en *Editar establecimiento* para marcar o reabrir locales cerrados definitivamente.
+  - Los locales cerrados se ocultan por defecto de las búsquedas, el mapa y *Al azar* para evitar recomendaciones obsoletas, con opción explícita **«Mostrar locales cerrados permanentemente»** en *Filtros* (`?closed=1`), además de filtro e interruptor **«Reabrir»** en `/admin` y `/group-admin > Salud de datos`.
+- **«🗓️ Modo Viaje / Itinerario por días» en Guías Públicas (`/guide/[slug]`) y Clonar Guía**:
+  - Editor inline por parada dentro de *Mis listas y guías* para asignar una jornada libre (con autocompletado de los días ya usados en esa guía) y una nota breve por parada.
+  - Conmutador **Itinerario por días / Lista completa** en las guías públicas que agrupa las paradas por jornada, permite **filtrar el mapa y las paradas por día** con píldoras rápidas, genera un **PDF agrupado por días** con las notas de cada parada y ofrece un botón independiente **«Ruta del día»** en Google Maps cuando una jornada tiene 2 o más paradas.
+  - Nuevo botón **«Guardar en mi GastroMap»** en las guías públicas para copiar sus locales a tu Mapa Personal o a cualquiera de tus grupos omitiendo duplicados.
+- **Ordenación por cercanía en listas, checklist de viaje e importación múltiple de enlaces (incl. `share.google`)**:
+  - Botón **«Ordenar por cercanía»** en *Mis listas y guías* (`optimizeStopsByProximity`) que ordena las paradas por proximidad geográfica (globalmente o dentro de cada jornada del itinerario).
+  - **Checklist local del viaje** persistido en `localStorage` dentro de las guías públicas (`/guide/[slug]`) para ir tachando paradas sin necesidad de cuenta.
+  - Resuelto completo de enlaces **`share.google/...`** en `/new` e importación masiva: detecta el nombre del local desde la redirección, lo enriquece con ubicación y genera automáticamente la URL canónica de Google Maps (`buildCanonicalGoogleMapsUrl`), junto con la nueva caja **«Pegar enlaces de Google Maps o share.google»** en *Importar* (hasta 20 enlaces en bloque).
+  - Nuevo filtro **«Nuevo para todo el grupo (nadie ha ido)»** (`?untriedGroup=1`) en *Filtros* y opciones en *🎲 Al azar* para evitar sitios puntuados con nota baja (`< 5`) o elegir solo bien valorados / favoritos (`★ 8+`).
+- **Simplificación de fichas (eliminación de teléfono y web)**:
+  - Retirados por completo los campos `phone` y `website` de base de datos, autocompletado, importación/exportación y formularios para mantener fichas más limpias centradas en ubicación, mapas, planes y valoraciones.
+- **Torneo 1 vs 1, Pasaporte + Ranking, Calendario `.ics`, Apple Maps y Rutas desde Listas**:
+  - Nuevo modo **«🥊 Torneo 1 vs 1»** dentro de *🎲 Al azar* (`RandomPickerModal`) para decidir por eliminatorias rápidas entre hasta 8 candidatos filtrados.
+  - Botón **«📅 Añadir al calendario (.ics)»** en el menú compartir de cada ficha, en el ganador de *🎲 Al azar* y en opciones de votación (`AddToCalendarModal` + `calendar.ts`), generando eventos estándar compatibles con Apple Calendar, Google Calendar y Outlook.
+  - Enlace rápido de **WhatsApp** destacado justo tras crear una votación y soporte cross-espacio al abrir enlaces directos `/?poll=<id>` aunque estés en otro espacio.
+  - Nueva pestaña **«🧭 Pasaporte»** en *Mis estadísticas* (`StatsModal` + `stats.ts`) con países y ciudades conquistadas (`probados / guardados`) y **Ranking amistoso del grupo** (mayor descubridor, más explorador, crítico más exigente, consenso del grupo y tabla comparativa).
+  - Autocompletado e importación masiva compatibles ahora también con enlaces de **Apple Maps (`maps.apple.com`)** y **coordenadas pegadas (`40.4168, -3.7038`)**, convirtiéndolos automáticamente a enlace oficial de Google Maps.
+  - Nuevos botones **«🗺️ Abrir ruta en Maps»** y chips por jornada dentro de *Mis listas y guías* (`ListsModal` + `buildGoogleMapsRouteUrl`).
+- **Filtro por Lista en Mapa con Polyline, Plan Encadenado, ETA, Cercanos, Waze y Viaje `.ics`**:
+  - Nuevo botón **«🗺️ Ver en el mapa»** en *Mis listas y guías* (y selector **«Filtrar por lista / guía»** dentro de *Filtros / Asistente*) para filtrar el explorador por cualquier lista —incluso privada— y trazar su línea de ruta (`Polyline`) en Leaflet, también activa en las Guías Públicas (`/guide/[slug]`).
+  - Nuevas acciones directas en *Mis listas y guías*: **Duplicar lista**, **Descargar PDF** (disponible también en listas privadas) y **Viaje `.ics`** (`ExportTripCalendarModal` + `generateTripIcsCalendar`, también en guías públicas) para exportar todas las jornadas del viaje en un único calendario.
+  - Nueva pestaña **«🌙 Plan completo»** en *🎲 Al azar* (`RandomPickerModal` + `buildChainedPlan`) que encadena 2 o 3 planes cercanos entre sí (ej. *Tapear → Comer → Copas*) con distancias, ruta en Maps y envío por WhatsApp.
+  - Estimación continua de tiempo tanto a pie como en coche (`~X min 🚶 · ~Y min 🚗`) junto a la distancia en tarjetas, acción **«Ver sitios cerca de este»** (radio 1 km) en el menú `⋮`, **Abrir en Waze** + **Copiar coordenadas** en *Compartir*, y menús desplegables `⋮` y *Compartir* renderizados mediante `createPortal` para evitar recortes entre tarjetas.
+
+## [0.3.1] - 2026-12-03
+
+### 🗺️ Mapa Móvil
+- **Popovers de Leyenda y Capas sin solapes (`MapView`)**: Elevado el `z-index` de la barra inferior de herramientas (`z-40`) y ocultado temporalmente el botón **«🔍 Buscar en esta zona»** (`z-20`) mientras está abierto el desplegable de **Leyenda (`?`)** o el selector de **Capas** en móvil.
+
 ## [0.3.0] - 2026-12-02
 
 ### ✨ Pulido Móvil, Guía Rápida y Alta desde el Mapa

@@ -7,6 +7,9 @@ import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { GastroMapIcon } from "@/components/ui/GastroMapLogo";
+import { getMapsHref } from "@/lib/maps";
+import { copyText } from "@/lib/clipboard";
+import { useToast } from "@/components/ui/Toast";
 
 interface ComparePlacesModalProps {
   isOpen: boolean;
@@ -16,6 +19,8 @@ interface ComparePlacesModalProps {
   onRemovePlace: (placeId: string) => void;
   onSelectOnMap: (placeId: string) => void;
   onClearAll?: () => void;
+  canCreatePoll?: boolean;
+  onCreatePoll?: (places: PlaceWithDetails[]) => void;
 }
 
 const PRICE_RANK: Record<string, number> = {
@@ -46,6 +51,18 @@ const AVATAR_STYLES = [
   "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300",
 ];
 
+function buildCompareShareMessage(places: PlaceWithDetails[], heading: string) {
+  const lines: string[] = [`🍽️ *${heading}*`, ""];
+  places.forEach((p, idx) => {
+    lines.push(`${idx + 1}. *${p.name}* (${formatPriceBracket(p.priceRange)})`);
+    const loc = [p.address, p.city].filter(Boolean).join(", ");
+    if (loc) lines.push(`   📍 ${loc}`);
+    const href = getMapsHref(p);
+    if (href) lines.push(`   🗺️ ${href}`);
+  });
+  return lines.join("\n");
+}
+
 export function ComparePlacesModal({
   isOpen,
   onClose,
@@ -54,8 +71,11 @@ export function ComparePlacesModal({
   onRemovePlace,
   onSelectOnMap,
   onClearAll,
+  canCreatePoll = false,
+  onCreatePoll,
 }: ComparePlacesModalProps) {
   const { t } = useT();
+  const { toast } = useToast();
   const sheet = useSwipeToClose(onClose);
 
   useEffect(() => {
@@ -471,20 +491,58 @@ export function ComparePlacesModal({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+          <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-end shrink-0">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 sm:py-2 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition cursor-pointer shrink-0"
+              className="px-3.5 py-2 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition cursor-pointer shrink-0"
             >
               {t("common.close")}
             </button>
+            {places.length >= 2 && (
+              <>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const msg = buildCompareShareMessage(places, t("compare.share_heading"));
+                    const ok = await copyText(msg);
+                    if (ok) toast(t("compare.share_copied"), { kind: "success" });
+                  }}
+                  className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer shrink-0"
+                  title={t("compare.copy_options_tooltip")}
+                >
+                  <span className="material-symbols-outlined text-[15px] leading-none">content_copy</span>
+                  <span className="hidden sm:inline">{t("compare.copy_options")}</span>
+                </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    buildCompareShareMessage(places, t("compare.share_heading"))
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition shrink-0"
+                >
+                  <span>💬</span>
+                  <span>{t("compare.share_whatsapp")}</span>
+                </a>
+              </>
+            )}
+            {canCreatePoll && onCreatePoll && places.length >= 2 && (
+              <button
+                type="button"
+                onClick={() => onCreatePoll(places)}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition cursor-pointer shrink-0"
+              >
+                <span>🗳️</span>
+                <span>{t("compare.create_poll")}</span>
+              </button>
+            )}
             {routeUrl && (
               <a
                 href={routeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 sm:py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm transition"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm transition"
               >
                 <span className="material-symbols-outlined text-base leading-none shrink-0">alt_route</span>
                 <span className="truncate">{t("ui.start_food_route")}</span>

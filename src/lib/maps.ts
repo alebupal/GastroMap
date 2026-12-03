@@ -37,6 +37,102 @@ export function isValidGoogleMapsUrl(rawUrl?: string | null): boolean {
 }
 
 /**
+ * Comprueba si una URL pertenece a Apple Maps (`maps.apple.com` o `maps.apple`).
+ */
+export function isAppleMapsUrl(rawUrl?: string | null): boolean {
+  const clean = (rawUrl || "").trim();
+  if (!clean) return false;
+  const extracted = extractFirstUrl(clean);
+  try {
+    const parsed = new URL(extracted);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    return host === "maps.apple.com" || host === "maps.apple";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Extrae coordenadas crudas (`40.4168, -3.7038` o `40.4168 -3.7038`) cuando el usuario
+ * pega latitud y longitud directamente sin URL.
+ */
+export function parseRawCoordinates(
+  rawInput?: string | null
+): { latitude: number; longitude: number } | null {
+  const clean = (rawInput || "").trim();
+  if (!clean || /https?:\/\//i.test(clean)) return null;
+  const match = clean.match(
+    /(-?\d{1,2}\.\d{2,})\s*[,;\s]\s*(-?\d{1,3}\.\d{2,})/
+  );
+  if (!match) return null;
+  const latitude = parseFloat(match[1]);
+  const longitude = parseFloat(match[2]);
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null;
+  }
+  return { latitude, longitude };
+}
+
+/**
+ * Comprueba si la entrada del campo de enlace es un enlace oficial de Google Maps,
+ * un enlace de Apple Maps o un par de coordenadas crudas (que GastroMap convierte a Maps).
+ */
+export function isSupportedMapInput(rawInput?: string | null): boolean {
+  const clean = (rawInput || "").trim();
+  if (!clean) return true;
+  if (isValidGoogleMapsUrl(clean)) return true;
+  if (isAppleMapsUrl(clean)) return true;
+  return parseRawCoordinates(clean) !== null;
+}
+
+/**
+ * Parsea parámetros propios de Apple Maps (`ll`, `coordinate`, `sll`, `q`, `name`, `address`).
+ */
+export function parseAppleMapsUrl(rawUrl: string): ParsedMapUrl {
+  const cleanUrl = extractFirstUrl(rawUrl);
+  const result: ParsedMapUrl = { originalUrl: cleanUrl };
+  try {
+    const parsed = new URL(cleanUrl);
+    const coordStr =
+      parsed.searchParams.get("coordinate") ||
+      parsed.searchParams.get("ll") ||
+      parsed.searchParams.get("sll");
+    if (coordStr) {
+      const coords = coordStr.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+      if (coords) {
+        const lat = parseFloat(coords[1]);
+        const lng = parseFloat(coords[2]);
+        if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          result.latitude = lat;
+          result.longitude = lng;
+        }
+      }
+    }
+
+    const qName = parsed.searchParams.get("name") || parsed.searchParams.get("q");
+    if (qName && !/^\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+\s*$/.test(qName)) {
+      result.name = qName.trim();
+    }
+
+    const addr = parsed.searchParams.get("address");
+    if (addr && addr.trim()) {
+      result.address = addr.trim();
+    }
+  } catch {
+    // Fallback silencioso
+  }
+  return result;
+}
+
+/**
  * Devuelve el enlace efectivo para abrir el local en Google Maps:
  * prioriza la URL de Maps si es válida y, si no, genera un enlace directo por coordenadas.
  */
@@ -198,6 +294,8 @@ const ALLOWED_GOOGLE_ORIGINS = (() => {
     ["share.google", "https://share.google"],
     ["goo.gl", "https://goo.gl"],
     ["g.co", "https://g.co"],
+    ["maps.apple.com", "https://maps.apple.com"],
+    ["maps.apple", "https://maps.apple"],
   ]);
   const tlds = [
     "com",
@@ -249,11 +347,13 @@ function getSafeGoogleMapsFetchUrl(rawUrl: string): string | null {
   }
 }
 
-async function fetchGoogleMapsWithSafeRedirects(initialUrl: string): Promise<Response | null> {
+async function fetchGoogleMapsWithSafeRedirects(
+  initialUrl: string
+): Promise<{ finalUrl: string; response: Response | null }> {
   let currentUrl = initialUrl;
   for (let hop = 0; hop < 4; hop++) {
     const safeUrl = getSafeGoogleMapsFetchUrl(currentUrl);
-    if (!safeUrl) return null;
+    if (!safeUrl) return { finalUrl: currentUrl, response: null };
     const response = await fetch(safeUrl, {
       method: "GET",
       redirect: "manual",
@@ -267,15 +367,28 @@ async function fetchGoogleMapsWithSafeRedirects(initialUrl: string): Promise<Res
 
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
-      if (!location) return response;
+      if (!location) return { finalUrl: safeUrl, response };
       const nextUrl = new URL(location, safeUrl).toString();
+      try {
+        const nextParsed = new URL(nextUrl);
+        if (
+          /^(www\.)?google\.[a-z.]+$/i.test(nextParsed.hostname) &&
+          /^\/search\b/i.test(nextParsed.pathname)
+        ) {
+          // share.google suele redirigir a /search?q=...&kgmid=... cuya página requiere JS;
+          // devolvemos directamente la URL de destino para extraer ?q= sin perder tiempo ni bloquearnos.
+          return { finalUrl: nextUrl, response: null };
+        }
+      } catch {
+        // Ignorar parseo inválido y continuar validación estándar
+      }
       currentUrl = nextUrl;
       continue;
     }
 
-    return response;
+    return { finalUrl: safeUrl, response };
   }
-  return null;
+  return { finalUrl: currentUrl, response: null };
 }
 
 /**
@@ -288,11 +401,14 @@ export async function resolveGoogleMapsDetails(rawInput: string): Promise<Resolv
   const result: ResolvedGoogleMapsResult = { resolvedUrl: url };
 
   try {
-    if (!isValidGoogleMapsUrl(url) || !getSafeGoogleMapsFetchUrl(url)) {
+    if ((!isValidGoogleMapsUrl(url) && !isAppleMapsUrl(url)) || !getSafeGoogleMapsFetchUrl(url)) {
       return result;
     }
 
-    const response = await fetchGoogleMapsWithSafeRedirects(url);
+    const { finalUrl, response } = await fetchGoogleMapsWithSafeRedirects(url);
+    if (finalUrl && finalUrl !== url) {
+      result.resolvedUrl = finalUrl;
+    }
     if (!response) {
       return result;
     }
@@ -315,9 +431,9 @@ export async function resolveGoogleMapsDetails(rawInput: string): Promise<Resolv
       html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i);
     if (ogTitleMatch) {
       const cleanTitle = decodeHtmlEntities(ogTitleMatch[1])
-        .replace(/\s*[-–—]\s*Google\s*Maps\s*$/i, "")
+        .replace(/\s*[-–—]\s*(Google|Apple)\s*Maps\s*$/i, "")
         .trim();
-      if (cleanTitle && !/^google\s*maps$/i.test(cleanTitle)) {
+      if (cleanTitle && !/^(google|apple)\s*maps$/i.test(cleanTitle)) {
         const parts = cleanTitle.split(/\s*[·•]\s*/);
         if (parts.length >= 2) {
           result.ogName = parts[0].trim();
@@ -362,6 +478,19 @@ export async function resolveGoogleMapsDetails(rawInput: string): Promise<Resolv
       if (centerMatch) {
         result.htmlLat = parseFloat(centerMatch[1]);
         result.htmlLng = parseFloat(centerMatch[2]);
+      }
+    }
+
+    if (result.htmlLat === undefined || result.htmlLng === undefined) {
+      const placeLatMatch = html.match(
+        /<meta[^>]+property=["']place:location:latitude["'][^>]+content=["'](-?\d+\.\d+)["']/i
+      );
+      const placeLngMatch = html.match(
+        /<meta[^>]+property=["']place:location:longitude["'][^>]+content=["'](-?\d+\.\d+)["']/i
+      );
+      if (placeLatMatch && placeLngMatch) {
+        result.htmlLat = parseFloat(placeLatMatch[1]);
+        result.htmlLng = parseFloat(placeLngMatch[1]);
       }
     }
 
@@ -432,6 +561,8 @@ export function parseGoogleMapsUrl(rawUrl: string): ParsedMapUrl {
 }
 
 export interface GooglePlacesEnrichment {
+  googlePlaceId?: string;
+  googleMapsUri?: string;
   name?: string;
   address?: string;
   latitude?: number;
@@ -440,8 +571,6 @@ export interface GooglePlacesEnrichment {
   description?: string;
   primaryType?: string;
   types?: string[];
-  website?: string;
-  phone?: string;
 }
 
 function mapGooglePriceLevel(
@@ -519,7 +648,7 @@ export async function fetchGooglePlacesDetails(params: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
         "X-Goog-FieldMask":
-          "places.id,places.displayName,places.formattedAddress,places.location,places.priceLevel,places.priceRange,places.editorialSummary,places.primaryType,places.primaryTypeDisplayName,places.types",
+          "places.id,places.googleMapsUri,places.displayName,places.formattedAddress,places.location,places.priceLevel,places.priceRange,places.editorialSummary,places.primaryType,places.primaryTypeDisplayName,places.types",
       },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
@@ -531,6 +660,8 @@ export async function fetchGooglePlacesDetails(params: {
     if (!place) return null;
 
     return {
+      googlePlaceId: place.id || undefined,
+      googleMapsUri: place.googleMapsUri || undefined,
       name: place.displayName?.text || undefined,
       address: place.formattedAddress || undefined,
       latitude: typeof place.location?.latitude === "number" ? place.location.latitude : undefined,
@@ -539,8 +670,6 @@ export async function fetchGooglePlacesDetails(params: {
       description: place.editorialSummary?.text || undefined,
       primaryType: place.primaryType || undefined,
       types: Array.isArray(place.types) ? place.types : undefined,
-      website: place.websiteUri || undefined,
-      phone: place.nationalPhoneNumber || undefined,
     };
   } catch {
     return null;
@@ -587,4 +716,71 @@ export function suggestOccasionsFromMetadata(input: {
   }
 
   return Array.from(suggestions);
+}
+
+/**
+ * Construye una URL canónica de Google Maps a partir de enlaces resueltos (incluyendo share.google),
+ * Google Places API (`googleMapsUri` / `googlePlaceId`), nombre+dirección o coordenadas.
+ */
+export function buildCanonicalGoogleMapsUrl(params: {
+  resolvedUrl?: string | null;
+  originalUrl?: string | null;
+  googleMapsUri?: string | null;
+  googlePlaceId?: string | null;
+  name?: string | null;
+  address?: string | null;
+  city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}): string | null {
+  const cleanGoogleUri = (params.googleMapsUri || "").trim();
+  if (cleanGoogleUri && isValidGoogleMapsUrl(cleanGoogleUri)) {
+    return cleanGoogleUri;
+  }
+
+  const candidateResolved = (params.resolvedUrl || "").trim();
+  if (candidateResolved && isValidGoogleMapsUrl(candidateResolved)) {
+    try {
+      const parsed = new URL(candidateResolved);
+      const host = parsed.hostname.toLowerCase();
+      const path = parsed.pathname.toLowerCase();
+      const isIndirectShare =
+        host === "share.google" || (host === "g.co" && path.startsWith("/kgs"));
+      if (!isIndirectShare) {
+        return candidateResolved;
+      }
+    } catch {
+      // Ignorar URL malformada
+    }
+  }
+
+  const cleanName = (params.name || "").trim();
+  const cleanPlaceId = (params.googlePlaceId || "").trim();
+  if (cleanPlaceId && cleanName) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      cleanName
+    )}&query_place_id=${encodeURIComponent(cleanPlaceId)}`;
+  }
+
+  const locationHint = (params.address || params.city || "").trim();
+  if (cleanName) {
+    const fullQuery = [cleanName, locationHint].filter(Boolean).join(", ");
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullQuery)}`;
+  }
+
+  if (
+    typeof params.latitude === "number" &&
+    typeof params.longitude === "number" &&
+    Number.isFinite(params.latitude) &&
+    Number.isFinite(params.longitude)
+  ) {
+    return `https://www.google.com/maps/search/?api=1&query=${params.latitude},${params.longitude}`;
+  }
+
+  const cleanOrig = (params.originalUrl || "").trim();
+  if (cleanOrig && isValidGoogleMapsUrl(cleanOrig)) {
+    return cleanOrig;
+  }
+
+  return null;
 }

@@ -34,6 +34,7 @@ interface MapViewProps {
   onClearBoundsFilter?: () => void;
   customPoint?: { latitude: number; longitude: number } | null;
   onPickPoint?: (point: { latitude: number; longitude: number } | null) => void;
+  routePoints?: Array<[number, number]>;
 }
 
 const SPAIN_CENTER: [number, number] = [40.4168, -3.7038];
@@ -117,6 +118,7 @@ export default function MapView({
   onClearBoundsFilter,
   customPoint = null,
   onPickPoint,
+  routePoints,
 }: MapViewProps) {
   const { t } = useT();
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -127,6 +129,7 @@ export default function MapView({
   const userMarkerRef = useRef<L.Marker | null>(null);
   const customPointMarkerRef = useRef<L.Marker | null>(null);
   const radiusCircleRef = useRef<L.Circle | null>(null);
+  const routePolylineRef = useRef<L.Polyline | null>(null);
   const hasInitializedBoundsRef = useRef(false);
   const lastCenteredIdRef = useRef<string | null>(null);
   const lastBoundsKeyRef = useRef<string>("");
@@ -243,6 +246,10 @@ export default function MapView({
         radiusCircleRef.current.remove();
         radiusCircleRef.current = null;
       }
+      if (routePolylineRef.current) {
+        routePolylineRef.current.remove();
+        routePolylineRef.current = null;
+      }
       tileLayerRef.current = null;
       map.remove();
       mapInstanceRef.current = null;
@@ -287,6 +294,31 @@ export default function MapView({
       return () => clearTimeout(timer);
     }
   }, [isFullscreen]);
+
+  // 1d. Dibujar línea de recorrido cuando se visualiza una ruta / guía ordenada
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (routePolylineRef.current) {
+      routePolylineRef.current.remove();
+      routePolylineRef.current = null;
+    }
+    if (!map || !routePoints || routePoints.length < 2) return;
+
+    const poly = L.polyline(routePoints, {
+      color: "#ea580c",
+      weight: 3.5,
+      opacity: 0.8,
+      dashArray: "7 7",
+    }).addTo(map);
+    routePolylineRef.current = poly;
+
+    return () => {
+      poly.remove();
+      if (routePolylineRef.current === poly) {
+        routePolylineRef.current = null;
+      }
+    };
+  }, [routePoints]);
 
   useEffect(() => {
     if (!isFullscreen) return;
@@ -701,7 +733,7 @@ export default function MapView({
       )}
 
       {/* Barra compacta de herramientas en la esquina inferior izquierda (Encajar, Mi ubicación, Capas, Punto, Leyenda, Fullscreen) */}
-      <div className="absolute bottom-7 lg:bottom-3 left-3 z-30 flex items-center gap-1.5 flex-wrap max-w-[calc(100%-1.5rem)] lg:max-w-[calc(100%-6rem)]">
+      <div className="absolute bottom-7 lg:bottom-3 left-3 z-40 flex items-center gap-1.5 flex-wrap max-w-[calc(100%-1.5rem)] lg:max-w-[calc(100%-6rem)]">
         <button
           type="button"
           onClick={handleFitAllPlaces}
@@ -879,8 +911,8 @@ export default function MapView({
         );
       })()}
       {/* Botón flotante «Buscar en esta zona» / «Quitar filtro de zona» */}
-      {onSearchInBounds && (mapMovedByUser || hasBoundsFilter) && (
-        <div className="absolute bottom-[4.5rem] lg:bottom-auto lg:top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 max-w-[calc(100%-1.5rem)]">
+      {onSearchInBounds && (mapMovedByUser || hasBoundsFilter) && !showLegend && !showLayerMenu && (
+        <div className="absolute bottom-[4.5rem] lg:bottom-auto lg:top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5 max-w-[calc(100%-1.5rem)]">
           {mapMovedByUser && (
             <button
               type="button"

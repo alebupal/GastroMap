@@ -20,6 +20,7 @@ import { getGroupMembership, buildScopeKey } from "@/lib/workspace";
 import { isPublicRegistrationEnabled } from "@/lib/actions/settings";
 import { getGlobalApiUsageSummary } from "@/lib/places-api";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
+import { findCountry, parseCityCountry } from "@/lib/location";
 import { GHOST_USER_EMAIL } from "@/lib/ghost";
 
 export interface CountItem {
@@ -40,6 +41,52 @@ export interface UserWrappedData {
   topCity: string | null;
   topOccasion: { name: string; icon: string; count: number } | null;
   topTag: { name: string; count: number } | null;
+}
+
+export interface PassportCountryItem {
+  name: string;
+  flag: string;
+  total: number;
+  visited: number;
+  pending: number;
+}
+
+export interface PassportCityItem {
+  name: string;
+  country: string;
+  flag: string;
+  total: number;
+  visited: number;
+  pending: number;
+}
+
+export interface GroupLeaderboardMember {
+  userId: string;
+  name: string;
+  username: string | null;
+  placesAdded: number;
+  visitedCount: number;
+  commentsCount: number;
+  avgRating: number | null;
+  ratingsCount: number;
+}
+
+export interface GroupLeaderboardData {
+  groupId: string;
+  groupName: string;
+  groupIcon: string;
+  membersCount: number;
+  topContributor: GroupLeaderboardMember | null;
+  topExplorer: GroupLeaderboardMember | null;
+  toughestCritic: GroupLeaderboardMember | null;
+  highestConsensusPlace: {
+    placeId: string;
+    name: string;
+    city: string | null;
+    avgRating: number;
+    ratingsCount: number;
+  } | null;
+  members: GroupLeaderboardMember[];
 }
 
 export interface UserStatsData {
@@ -66,6 +113,15 @@ export interface UserStatsData {
     commentsCount: number;
     visitedCount: number;
   }>;
+  passport: {
+    totalCountries: number;
+    visitedCountries: number;
+    totalCities: number;
+    visitedCities: number;
+    countries: PassportCountryItem[];
+    cities: PassportCityItem[];
+  };
+  groupLeaderboard: GroupLeaderboardData | null;
   wrapped: UserWrappedData;
 }
 
@@ -243,7 +299,18 @@ export async function getUserStatsAction(
           : and(isNull(places.groupId), eq(places.createdById, user.id), isNull(places.deletedAt));
 
   const scopePlacesRows = scopeWhere
-    ? await db.select({ id: places.id }).from(places).where(scopeWhere)
+    ? await db
+        .select({
+          id: places.id,
+          name: places.name,
+          city: places.city,
+          country: places.country,
+          address: places.address,
+          groupId: places.groupId,
+          createdById: places.createdById,
+        })
+        .from(places)
+        .where(scopeWhere)
     : [];
   const totalAvailablePlaces = scopePlacesRows.length;
 
@@ -382,6 +449,230 @@ export async function getUserStatsAction(
     (i) => i.rating !== null && new Date(i.updatedAt).getFullYear() === targetYear
   ).length;
 
+  // Pasaporte Gastronómico (sobre los sitios visibles en el espacio seleccionado)
+  const myStatusByPlaceId = new Map<string, string | null>();
+  for (const inter of allMyInteractions) {
+    myStatusByPlaceId.set(inter.placeId, inter.personalStatus ?? null);
+  }
+
+  const passportCountryMap = new Map<string, PassportCountryItem>();
+  const passportCityMap = new Map<string, PassportCityItem>();
+
+  for (const sp of scopePlacesRows) {
+    const parsedLoc = parseCityCountry(sp.city, sp.address);
+    const resolvedCountry = (sp.country || parsedLoc.country || "").trim();
+    const resolvedCity = parsedLoc.city.trim();
+    const flag = resolvedCountry ? findCountry(resolvedCountry)?.flag || "🌍" : "🌍";
+    const status = myStatusByPlaceId.get(sp.id) || null;
+    const isVisited = status === "visited";
+    const isPending = status === "pending";
+
+    if (resolvedCountry) {
+      const existingCountry = passportCountryMap.get(resolvedCountry) || {
+        name: resolvedCountry,
+        flag,
+        total: 0,
+        visited: 0,
+        pending: 0,
+      };
+      existingCountry.total += 1;
+      if (isVisited) existingCountry.visited += 1;
+      else if (isPending) existingCountry.pending += 1;
+      passportCountryMap.set(resolvedCountry, existingCountry);
+    }
+
+    if (resolvedCity) {
+      const cityKey = `${resolvedCity}__${resolvedCountry}`;
+      const existingCity = passportCityMap.get(cityKey) || {
+        name: resolvedCity,
+        country: resolvedCountry,
+        flag,
+        total: 0,
+        visited: 0,
+        pending: 0,
+      };
+      existingCity.total += 1;
+      if (isVisited) existingCity.visited += 1;
+      else if (isPending) existingCity.pending += 1;
+      passportCityMap.set(cityKey, existingCity);
+    }
+  }
+
+  const passportCountries = Array.from(passportCountryMap.values()).sort(
+    (a, b) => b.visited - a.visited || b.total - a.total || a.name.localeCompare(b.name, "es")
+  );
+  const passportCities = Array.from(passportCityMap.values()).sort(
+    (a, b) => b.visited - a.visited || b.total - a.total || a.name.localeCompare(b.name, "es")
+  );
+
+  // Ranking amistoso del grupo (activo en spaceFilter o el grupo principal si está en "Todos")
+  let leaderboardGroupId: string | null = null;
+  if (spaceFilter !== "all" && spaceFilter !== "personal" && myGroupIds.includes(spaceFilter)) {
+    leaderboardGroupId = spaceFilter;
+  } else if (spaceFilter === "all" && myMemberGroups.length > 0) {
+    const countsByGroup = new Map<string, number>();
+    for (const sp of scopePlacesRows) {
+      if (sp.groupId) countsByGroup.set(sp.groupId, (countsByGroup.get(sp.groupId) || 0) + 1);
+    }
+    const sortedGroups = [...myMemberGroups].sort(
+      (a, b) => (countsByGroup.get(b.groupId) || 0) - (countsByGroup.get(a.groupId) || 0)
+    );
+    leaderboardGroupId = sortedGroups[0]?.groupId || null;
+  }
+
+  let groupLeaderboard: GroupLeaderboardData | null = null;
+  if (leaderboardGroupId) {
+    const groupInfo = myMemberGroups.find((g) => g.groupId === leaderboardGroupId);
+    const groupPlaces =
+      spaceFilter === "all"
+        ? scopePlacesRows.filter((p) => p.groupId === leaderboardGroupId)
+        : scopePlacesRows.filter((p) => p.groupId === leaderboardGroupId);
+
+    const groupMembersRows = await db
+      .select({
+        userId: users.id,
+        name: users.name,
+        username: users.username,
+      })
+      .from(sharingGroupMembers)
+      .innerJoin(users, eq(sharingGroupMembers.userId, users.id))
+      .where(and(eq(sharingGroupMembers.groupId, leaderboardGroupId), ne(users.email, GHOST_USER_EMAIL)));
+
+    const groupPlaceIds = groupPlaces.map((p) => p.id);
+    const [groupInteractions, groupComments] =
+      groupPlaceIds.length > 0
+        ? await Promise.all([
+            db
+              .select({
+                userId: userPlaces.userId,
+                placeId: userPlaces.placeId,
+                personalStatus: userPlaces.personalStatus,
+                rating: userPlaces.rating,
+              })
+              .from(userPlaces)
+              .where(inArray(userPlaces.placeId, groupPlaceIds)),
+            db
+              .select({
+                userId: placeComments.userId,
+                placeId: placeComments.placeId,
+              })
+              .from(placeComments)
+              .where(inArray(placeComments.placeId, groupPlaceIds)),
+          ])
+        : [[], []];
+
+    const placesAddedByUser = new Map<string, number>();
+    for (const gp of groupPlaces) {
+      if (gp.createdById) {
+        placesAddedByUser.set(gp.createdById, (placesAddedByUser.get(gp.createdById) || 0) + 1);
+      }
+    }
+
+    const commentsByUser = new Map<string, number>();
+    for (const c of groupComments) {
+      commentsByUser.set(c.userId, (commentsByUser.get(c.userId) || 0) + 1);
+    }
+
+    const visitedByUser = new Map<string, number>();
+    const ratingsByUser = new Map<string, number[]>();
+    const ratingsByPlace = new Map<string, number[]>();
+
+    for (const gi of groupInteractions) {
+      if (gi.personalStatus === "visited") {
+        visitedByUser.set(gi.userId, (visitedByUser.get(gi.userId) || 0) + 1);
+      }
+      if (gi.rating !== null && gi.rating !== undefined) {
+        const uList = ratingsByUser.get(gi.userId) || [];
+        uList.push(gi.rating);
+        ratingsByUser.set(gi.userId, uList);
+
+        const pList = ratingsByPlace.get(gi.placeId) || [];
+        pList.push(gi.rating);
+        ratingsByPlace.set(gi.placeId, pList);
+      }
+    }
+
+    const membersStats: GroupLeaderboardMember[] = groupMembersRows
+      .map((m) => {
+        const userRatings = ratingsByUser.get(m.userId) || [];
+        const avgRating =
+          userRatings.length > 0
+            ? Math.round((userRatings.reduce((a, b) => a + b, 0) / userRatings.length) * 10) / 10
+            : null;
+        return {
+          userId: m.userId,
+          name: m.name,
+          username: m.username,
+          placesAdded: placesAddedByUser.get(m.userId) || 0,
+          visitedCount: visitedByUser.get(m.userId) || 0,
+          commentsCount: commentsByUser.get(m.userId) || 0,
+          avgRating,
+          ratingsCount: userRatings.length,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.visitedCount + b.placesAdded - (a.visitedCount + a.placesAdded) ||
+          a.name.localeCompare(b.name, "es")
+      );
+
+    const topContributor =
+      [...membersStats]
+        .filter((m) => m.placesAdded > 0)
+        .sort((a, b) => b.placesAdded - a.placesAdded || b.visitedCount - a.visitedCount)[0] || null;
+    const topExplorer =
+      [...membersStats]
+        .filter((m) => m.visitedCount > 0)
+        .sort((a, b) => b.visitedCount - a.visitedCount || b.placesAdded - a.placesAdded)[0] || null;
+
+    const criticCandidates2 = membersStats.filter((m) => m.ratingsCount >= 2 && m.avgRating !== null);
+    const criticPool =
+      criticCandidates2.length > 0
+        ? criticCandidates2
+        : membersStats.filter((m) => m.ratingsCount >= 1 && m.avgRating !== null);
+    const toughestCritic =
+      [...criticPool].sort(
+        (a, b) => (a.avgRating ?? 10) - (b.avgRating ?? 10) || b.ratingsCount - a.ratingsCount
+      )[0] || null;
+
+    const placeByGroupId = new Map(groupPlaces.map((p) => [p.id, p]));
+    let highestConsensusPlace: GroupLeaderboardData["highestConsensusPlace"] = null;
+    for (const [pid, rList] of ratingsByPlace.entries()) {
+      if (rList.length < 2) continue;
+      const gp = placeByGroupId.get(pid);
+      if (!gp) continue;
+      const avg = Math.round((rList.reduce((a, b) => a + b, 0) / rList.length) * 10) / 10;
+      if (
+        !highestConsensusPlace ||
+        avg > highestConsensusPlace.avgRating ||
+        (avg === highestConsensusPlace.avgRating &&
+          rList.length > highestConsensusPlace.ratingsCount)
+      ) {
+        highestConsensusPlace = {
+          placeId: gp.id,
+          name: gp.name,
+          city: parseCityCountry(gp.city, gp.address).city || gp.city || null,
+          avgRating: avg,
+          ratingsCount: rList.length,
+        };
+      }
+    }
+
+    if (groupInfo) {
+      groupLeaderboard = {
+        groupId: groupInfo.groupId,
+        groupName: groupInfo.name,
+        groupIcon: groupInfo.icon || "🍻",
+        membersCount: membersStats.length,
+        topContributor,
+        topExplorer,
+        toughestCritic,
+        highestConsensusPlace,
+        members: membersStats,
+      };
+    }
+  }
+
   return {
     visitedCount,
     pendingCount,
@@ -398,6 +689,15 @@ export async function getUserStatsAction(
     priceDistribution,
     availableSpaces,
     groupBreakdown,
+    passport: {
+      totalCountries: passportCountries.length,
+      visitedCountries: passportCountries.filter((c) => c.visited > 0).length,
+      totalCities: passportCities.length,
+      visitedCities: passportCities.filter((c) => c.visited > 0).length,
+      countries: passportCountries,
+      cities: passportCities.slice(0, 15),
+    },
+    groupLeaderboard,
     wrapped: {
       year: targetYear,
       availableYears,

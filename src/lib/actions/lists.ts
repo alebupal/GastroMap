@@ -11,6 +11,7 @@ import {
   placeOccasions,
   placeTags,
   occasions,
+  tags,
   users,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -23,6 +24,8 @@ import {
   type ListFilterCriteria,
 } from "@/lib/list-filters";
 import { parseCityCountry, resolveFilterCity } from "@/lib/location";
+import { normalizeMapsUrlKey } from "@/lib/place-identity";
+import { normalizeSearchText } from "@/lib/search";
 
 export interface UserPlaceListSummary {
   id: string;
@@ -45,6 +48,7 @@ export interface ListPlaceItemDetail {
   itemId: string;
   placeId: string;
   position: number;
+  dayLabel: string | null;
   note: string | null;
   name: string;
   city: string | null;
@@ -298,6 +302,7 @@ function toListPlaceItemDetails(rows: SpacePlaceWithMeta[]): ListPlaceItemDetail
     itemId: p.id,
     placeId: p.id,
     position: idx,
+    dayLabel: null,
     note: null,
     name: p.name,
     city: p.city,
@@ -340,6 +345,7 @@ async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetai
       itemId: placeListItems.id,
       placeId: places.id,
       position: placeListItems.position,
+      dayLabel: placeListItems.dayLabel,
       note: placeListItems.note,
       name: places.name,
       city: places.city,
@@ -352,7 +358,7 @@ async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetai
     })
     .from(placeListItems)
     .innerJoin(places, eq(placeListItems.placeId, places.id))
-    .where(eq(placeListItems.listId, listId))
+    .where(and(eq(placeListItems.listId, listId), isNull(places.deletedAt)))
     .orderBy(asc(placeListItems.position), asc(placeListItems.createdAt));
 
   if (rows.length === 0) return [];
@@ -1047,4 +1053,268 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
     items,
     occasionMap,
   };
+}
+
+/**
+ * Actualiza el día del itinerario y/o la nota de una parada dentro de una lista manual.
+ */
+export async function updateListItemMetaAction(
+  listId: string,
+  placeId: string,
+  input: { dayLabel?: string | null; note?: string | null }
+): Promise<{ success?: boolean; dayLabel?: string | null; note?: string | null; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para editar el itinerario." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(placeLists)
+    .where(eq(placeLists.id, listId))
+    .limit(1);
+
+  if (!existing || !(await canManageList(currentUser.id, currentUser.role, existing))) {
+    return { error: "No tienes permisos para editar esta lista." };
+  }
+
+  const cleanDay = input.dayLabel?.trim().slice(0, 60) || null;
+  const cleanNote = input.note?.trim().slice(0, 400) || null;
+
+  await db
+    .update(placeListItems)
+    .set({
+      dayLabel: cleanDay,
+      note: cleanNote,
+    })
+    .where(and(eq(placeListItems.listId, listId), eq(placeListItems.placeId, placeId)));
+
+  await db
+    .update(placeLists)
+    .set({ updatedAt: new Date() })
+    .where(eq(placeLists.id, listId));
+
+  revalidatePath("/");
+  if (existing.shareSlug) {
+    revalidatePath(`/guide/${existing.shareSlug}`);
+  }
+  return { success: true, dayLabel: cleanDay, note: cleanNote };
+}
+
+/**
+ * Copia los locales de una guía pública al Mapa Personal o a un grupo del usuario autenticado,
+ * omitiendo los duplicados ya existentes en el espacio destino.
+ */
+export async function importPublicGuideToSpaceAction(
+  shareSlug: string,
+  targetGroupId: string | null
+): Promise<{ importedCount?: number; skippedCount?: number; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para guardar esta guía." };
+  }
+
+  if (targetGroupId !== null) {
+    const membership = await getGroupMembership(currentUser.id, targetGroupId);
+    if (!membership.isMember && currentUser.role !== "admin") {
+      return { error: "No perteneces al grupo destino seleccionado." };
+    }
+  }
+
+  const guide = await getPublicGuideBySlug(shareSlug);
+  if (!guide || guide.items.length === 0) {
+    return { error: "La guía pública ya no está disponible o no tiene sitios." };
+  }
+
+  const existingRows = await db
+    .select({
+      name: places.name,
+      mapsUrlKey: places.mapsUrlKey,
+      googleMapsUrl: places.googleMapsUrl,
+    })
+    .from(places)
+    .where(
+      targetGroupId === null
+        ? and(
+            isNull(places.groupId),
+            eq(places.createdById, currentUser.id),
+            isNull(places.deletedAt)
+          )
+        : and(eq(places.groupId, targetGroupId), isNull(places.deletedAt))
+    );
+
+  const existingKeys = new Set<string>();
+  const existingNames = new Set<string>();
+  for (const row of existingRows) {
+    const key = row.mapsUrlKey || normalizeMapsUrlKey(row.googleMapsUrl);
+    if (key) existingKeys.add(key);
+    const normName = normalizeSearchText(row.name);
+    if (normName) existingNames.add(normName);
+  }
+
+  const scopeKey = buildScopeKey(targetGroupId, currentUser.id);
+  let importedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of guide.items) {
+    const urlKey = normalizeMapsUrlKey(item.googleMapsUrl);
+    const normName = normalizeSearchText(item.name);
+    if ((urlKey && existingKeys.has(urlKey)) || (normName && existingNames.has(normName))) {
+      skippedCount++;
+      continue;
+    }
+
+    const [created] = await db
+      .insert(places)
+      .values({
+        groupId: targetGroupId,
+        name: item.name,
+        address: item.address,
+        city: item.city,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        googleMapsUrl: item.googleMapsUrl,
+        mapsUrlKey: urlKey,
+        priceRange: item.priceRange || "???",
+        notes: item.notes,
+        communityPublished: targetGroupId !== null,
+        isClosed: false,
+        createdById: currentUser.id,
+      })
+      .returning();
+
+    if (urlKey) existingKeys.add(urlKey);
+    if (normName) existingNames.add(normName);
+
+    const uniqueOccs = Array.from(
+      new Set((item.occasions || []).map((o) => o.trim().toLowerCase()).filter(Boolean))
+    );
+    if (uniqueOccs.length > 0) {
+      await db
+        .insert(occasions)
+        .values(
+          uniqueOccs.map((occId) => ({
+            scopeKey,
+            id: occId,
+            name: guide.occasionMap[occId]?.name || occId,
+            icon: guide.occasionMap[occId]?.icon || "🍽️",
+          }))
+        )
+        .onConflictDoNothing();
+      await db
+        .insert(placeOccasions)
+        .values(uniqueOccs.map((occ) => ({ placeId: created.id, occasion: occ })))
+        .onConflictDoNothing();
+    }
+
+    const uniqueTags = Array.from(
+      new Set((item.tags || []).map((tg) => tg.trim().toLowerCase()).filter(Boolean))
+    );
+    if (uniqueTags.length > 0) {
+      await db
+        .insert(tags)
+        .values(uniqueTags.map((tg) => ({ scopeKey, id: tg, name: tg })))
+        .onConflictDoNothing();
+      await db
+        .insert(placeTags)
+        .values(uniqueTags.map((tg) => ({ placeId: created.id, tag: tg })))
+        .onConflictDoNothing();
+    }
+
+    importedCount++;
+  }
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "list",
+    entityId: guide.id,
+    action: "guide_imported",
+    metadata: {
+      shareSlug,
+      targetGroupId,
+      importedCount,
+      skippedCount,
+    },
+  });
+
+  revalidatePath("/");
+  return { importedCount, skippedCount };
+}
+
+/**
+ * Duplica una lista/itinerario existente (con sus paradas, días y notas si es manual,
+ * o sus reglas de filtro si es autoalimentada). La copia se crea siempre como privada.
+ */
+export async function duplicateListAction(listId: string): Promise<{
+  success?: boolean;
+  listId?: string;
+  error?: string;
+}> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "No autenticado" };
+  }
+
+  const [source] = await db
+    .select()
+    .from(placeLists)
+    .where(eq(placeLists.id, listId))
+    .limit(1);
+
+  if (!source) {
+    return { error: "Lista no encontrada" };
+  }
+
+  const allowed = await canReadList(currentUser.id, currentUser.role, source);
+  if (!allowed) {
+    return { error: "No tienes acceso a esta lista" };
+  }
+
+  let targetGroupId: string | null = null;
+  if (source.groupId) {
+    const membership = await getGroupMembership(currentUser.id, source.groupId);
+    if (membership.isMember || currentUser.role === "admin") {
+      targetGroupId = source.groupId;
+    }
+  }
+
+  const copyName = `${source.name} (copia)`.slice(0, 80);
+
+  const [created] = await db
+    .insert(placeLists)
+    .values({
+      ownerId: currentUser.id,
+      groupId: targetGroupId,
+      name: copyName,
+      description: source.description,
+      icon: source.icon,
+      isPublic: false,
+      shareSlug: null,
+      isAuto: source.isAuto,
+      filterCriteria: source.filterCriteria,
+    })
+    .returning();
+
+  if (!source.isAuto) {
+    const sourceItems = await db
+      .select()
+      .from(placeListItems)
+      .where(eq(placeListItems.listId, source.id))
+      .orderBy(asc(placeListItems.position), asc(placeListItems.createdAt));
+
+    if (sourceItems.length > 0) {
+      await db.insert(placeListItems).values(
+        sourceItems.map((it) => ({
+          listId: created.id,
+          placeId: it.placeId,
+          position: it.position,
+          dayLabel: it.dayLabel,
+          note: it.note,
+        }))
+      );
+    }
+  }
+
+  revalidatePath("/");
+  return { success: true, listId: created.id };
 }

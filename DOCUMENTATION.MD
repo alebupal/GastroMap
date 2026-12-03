@@ -135,24 +135,28 @@ When launching on a clean database:
 - **Smart Pagination**: Place listings feature a configurable page size selector (10, 20, 50, or All) and page buttons for ultra-responsive navigation.
 
 ### 🎲 Decision Assistant & Random Pick
-- **🎲 Random Pick (Random Selector)**: Automatically picks a restaurant among currently filtered results when friends cannot agree, with options to view on the interactive map, open in Google Maps, or jump directly to its place card in the catalog list (`View in list`).
-- **Decision Wizard**: Step-by-step guidance defining budget, mood, country, city, distance radius, and visit state.
+- **🎲 Random Pick (Roulette, 1v1 Bracket & Full Evening)**: Automatically picks a restaurant among currently filtered results in **Roulette** mode, **🥊 1v1 Bracket** elimination rounds (up to 8 filtered candidates), or **🌙 Full evening** mode (chains 2 or 3 nearby spots across consecutive occasions such as *Tapas → Dinner → Drinks* with leg distances, Maps route link, and WhatsApp share), skipping closed places and low-rated spots by default.
+- **Decision Wizard**: Step-by-step guidance defining budget, mood, country, city, distance radius, visit state, **filtering by list / guide**, and a **«New to everyone in group»** filter (`?untriedGroup=1`).
 
 ### 💬 Collaborative Comments, Ratings & Detail Modals
 - **Unified Comments & Private Note**: The comments modal brings together community reviews and your private note (visible only to you) with animated tabs (`All`, `Private`, `Community`), inline editing of your private note, and a mobile-friendly collapsible composer. Administrators can edit or delete any comment for moderation or fixes (tracked in the audit log).
 - **Private Rating (`My rating`, 1 to 10)**: Dedicated quick modal to score any restaurant from 1 to 10.
-- **Quick Actions & `⋮` Menu**: Each card displays clear footer actions (`Comments`, `Compare`, `Map`, `Google Maps` —using the official link or coordinates automatically when missing—, `Share`) plus a `⋮` menu with **Save to list**, **Copy / move to another space…**, **Search on Google**, `Edit`, and `Delete`.
+- **Quick Actions & `⋮` Menu**: Each card displays **walking and driving ETA estimates** whenever distance is active, clear footer actions (`Comments`, `Compare`, `Map`, `Google Maps` —using the official link or coordinates automatically when missing—, `Share` with WhatsApp, public link, **Apple Maps**, **Waze**, **Copy coordinates**, and **Add to `.ics` calendar**) plus a `⋮` menu with **Save to list**, **Copy / move to another space…**, **Search on Google**, **Find nearby places** (1 km radius), **Mark perm. closed / Reopen**, `Edit`, and `Delete`.
+- **«⚠️ Permanently Closed» Status**: Mark any restaurant as permanently closed from its `⋮` card menu or *Edit place* dialog. Closed places are hidden by default from the catalog, map, and *Random Pick*, and can still be reviewed anytime by checking **«Show permanently closed places»** inside *Filters* (`?closed=1`).
 - **Adding Places (`/new`)**:
   - **Destination Space Banner**: Displays *«Adding to…»* at the top with a quick selector (required when viewing *All my places*).
   - **Detect & Import**: If the venue already exists in another space you can access, offers to import its basic details (name, address, city, coordinates, Maps link) while keeping each group's plans, tags, and comments independent.
   - **Google Maps URL Validation**: Warns if a pasted URL is not a Google Maps link, offering **Remove link** (use coordinates only) or **Keep anyway** (the card still opens Maps via coordinates).
-- **Side-by-Side Comparator (`⚖️`)**: Compare up to 3 places at once.
-- **Personal Stats (`📊 Stats`) & «Wrapped»**: Filter your KPIs, **exploration progress** bar (*To discover* & `% visited`), and annual summary by **All my places**, **Personal Map**, or any **group**, plus a collapsible **My groups** breakdown showing your role, contributions, visits, and comments per group.
+- **Side-by-Side Comparator (`⚖️`) & WhatsApp Share**: Compare up to 3 places at once and use **💬 Send to WhatsApp**, **Copy**, or **🗳️ Create poll** right from the comparator footer to share the shortlisted spots or launch a vote immediately.
+- **Live Group Polls (`🗳️ Vote`) & Recent Activity (`🔔`)**:
+  - Inside shared groups or *All my places*, tap **🗳️ Vote** (with live open-poll counter badge) to create live «Where are we going today?» polls (2–8 venues, single or multiple choice), get an immediate **Send to group WhatsApp** prompt right after creation, use **«🎲 Break tie randomly»** when options tie, copy a cross-space direct poll link (`/?poll=<id>`), or export any option to your calendar (`.ics`). You can also start a poll straight from *Filters* (when 2–8 group places match), *Random Pick*, or the *Comparator*.
+  - Tap the header bell icon (`🔔`, with unread badge dot) or *Group activity* in the user menu to browse a chronological timeline of recent group places, comments, and polls, jumping directly to any entry.
+- **Personal Stats (`📊 Stats`), Passport & «Wrapped»**: Filter your KPIs, **exploration progress** bar (*To discover* & `% visited`), the **🧭 Passport** tab (conquered countries/cities + friendly **Group Leaderboard** with awards and member comparison table), and annual summary by **All my places**, **Personal Map**, or any **group**, plus a collapsible **My groups** breakdown.
 
 ### 🔖 Shareable Lists & Collections (Personal Guides)
 - **Themed Organization, Bulk Table & Auto-Updating Lists**: From the user menu (*My lists & guides*) or via `⋮ > Save to list` on any place card, organize places into themed collections such as *“Tapas tour in Granada”*, *“Tenerife trip”*, or *“Special dinners”*. For trips or large collections, use the **«To list»** button in the explorer to add all filtered places at once (creating a public guide on the fly, optionally as **⚡ Auto-updating** so any future matching place is added automatically), or open **«Manage places (Table)»** and **«Edit filters»** inside any list to batch add/remove venues or tune dynamic rules.
-- **Manual Stop Ordering**: Expand any list in *My lists & guides* to reorder stops (`↑`/`↓`) or remove places without deleting them from the main catalog.
-- **Read-Only Public Link (`/guide/[slug]`)**: Toggle any list to **Public** to generate a shareable link (with one-tap copy or WhatsApp share). Friends can browse the full guide with an interactive map, numbered stops, and a multi-stop **«Route in Google Maps»** button without registering or logging in. Switch the list back to **Private** at any time to immediately revoke public access.
+- **Stop Ordering, Map Filter, Direct Exports & Trip Itinerary**: Inside *My lists & guides*, filter the **main map explorer by any list** (with route polyline), **duplicate a list**, **download its PDF** directly (even for private lists), or export the **entire trip as a single `.ics` calendar**, open **«Open route in Maps»** (full or per day), reorder stops (`↑`/`↓`), **sort by proximity**, or tap `📅` on any stop to assign a trip day and note.
+- **Read-Only Public Link (`/guide/[slug]`)**: Toggle any list to **Public** to generate a shareable link (copy, QR, day-grouped PDF, **Trip `.ics`**, or WhatsApp share). Its map draws the **route polyline** connecting visible stops alongside the **local trip checklist**, **Day-by-day itinerary / Full list** switcher, **day filter pills**, and **«Save to my GastroMap»**.
 
 ---
 
@@ -185,7 +189,7 @@ GastroMap organizes places into **100% isolated spaces**, so every group of frie
 - **«Near me» Distance**: Calculates real-time distance using the Haversine formula on client and PostGIS on server.
 - **Dynamic Spatial Clustering**: Clustered bubbles for high-density restaurant areas.
 - **Zero-cost OSM Tiles**: Standard OpenStreetMap tiles out of the box (or custom CartoDB Voyager keys).
-- **Google Maps Link Parser**: Follows shortened redirects (`maps.app.goo.gl`, `g.co/kgs`, `share.google`), extracts true coordinates and pre-fills place data.
+- **Google Maps, Apple Maps & Coordinates Link Parser**: Follows shortened redirects (`maps.app.goo.gl`, `g.co/kgs`, `share.google`), Apple Maps URLs (`maps.apple.com`), or raw pasted coordinates (`40.4168, -3.7038`), extracts true coordinates and venue details, and generates a canonical Google Maps link.
 
 ---
 
@@ -203,6 +207,7 @@ In the **Import / Export** modal (`📦`):
 
 ### 📥 Import Formats
 - Import `.json`, `.geojson`, `.kml`, `.gpx`, and `.csv` files (including **Google Takeout / Google Maps** exports in Spanish or English, automatically stripping UTF-8 BOM and recognizing accented headers such as `Título`, `Nota`, `Comentario`, `URL`, and `Etiquetas`) with automatic space-level deduplication by Google Maps URL or normalized name and interactive preview.
+- **Bulk Link Pasting (`maps.app.goo.gl`, `share.google`, `maps.apple.com` & coordinates)**: Inside *Import*, paste up to 20 links or coordinate pairs at once to resolve their venue names, coordinates, and canonical Google Maps URLs before deduplicated batch import.
 - **Downloadable Complete Sample Templates**: The import tab includes direct 1-click downloads for realistic, fully structured example documents in all 5 accepted formats (`JSON`, `CSV`, `GeoJSON`, `KML`, `GPX`), making it easy to verify the expected format before importing.
 - **Occasions & Tags Auto-creation**: When importing places with categories or occasions, the system automatically registers them in the `occasions` and `tags` tables, ensuring filters and selectors are synchronized.
 - **Automatic Linkification (LinkifiedText)**: Any URLs present in notes or comments are automatically rendered as secure clickable links.

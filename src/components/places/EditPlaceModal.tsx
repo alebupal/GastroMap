@@ -11,7 +11,12 @@ import { TagInput } from "./TagInput";
 import { OccasionPicker } from "./OccasionPicker";
 import { LocationPicker } from "./LocationPicker";
 import { formatCityCountry } from "@/lib/location";
-import { isValidGoogleMapsUrl } from "@/lib/maps";
+import {
+  isSupportedMapInput,
+  isAppleMapsUrl,
+  parseRawCoordinates,
+  extractFirstUrl,
+} from "@/lib/maps";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
 const PRICE_OPTIONS = [
@@ -51,6 +56,7 @@ export function EditPlaceModal({
   const [priceRange, setPriceRange] = useState(place.priceRange || "???");
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(place.occasions || []);
   const [notes, setNotes] = useState(place.notes || "");
+  const [isClosed, setIsClosed] = useState(place.isClosed ?? false);
   const [createdById, setCreatedById] = useState(place.createdById);
   const [assignableAuthors, setAssignableAuthors] = useState<AssignableAuthorOption[]>([]);
 
@@ -65,7 +71,7 @@ export function EditPlaceModal({
   const [error, setError] = useState<string | null>(null);
   const [allowNonMapsUrl, setAllowNonMapsUrl] = useState(false);
 
-  const isNonMapsUrl = Boolean(googleMapsUrl.trim()) && !isValidGoogleMapsUrl(googleMapsUrl);
+  const isNonMapsUrl = Boolean(googleMapsUrl.trim()) && !isSupportedMapInput(googleMapsUrl);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
 
   // Asegurar que las ocasiones de la ficha se muestren aunque la lista externa viniera parcial
@@ -98,28 +104,40 @@ export function EditPlaceModal({
   }
 
   async function handleAutoResolve(rawUrl?: string) {
-    const target = (rawUrl ?? googleMapsUrl).trim();
-    if (!target) return;
+    const rawTarget = (rawUrl ?? googleMapsUrl).trim();
+    if (!rawTarget) return;
+    const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
+    const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
+    const hasSearchQueryParam = /[?&]q=([^&]+)/i.test(target);
     if (
+      !rawCoords &&
       /^https?:\/\/(www\.)?google\.[a-z.]+\/(search|url)\b/i.test(target) &&
-      !/\/maps\b/i.test(target)
+      !/\/maps\b/i.test(target) &&
+      !hasSearchQueryParam
     ) {
       toast(t("form.google_search_url_warning"), { kind: "info" });
       return;
     }
+    const wasIndirectShare =
+      Boolean(rawCoords) ||
+      isAppleMapsUrl(target) ||
+      /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
     setResolving(true);
     setError(null);
     try {
       const parsed = await parseUrlAction(target);
+      const nextUrl = parsed.canonicalMapsUrl || parsed.resolvedUrl;
       if (!parsed.latitude && !parsed.name) {
         toast(t("form.import_nothing"), { kind: "info" });
+      } else if (wasIndirectShare && parsed.canonicalMapsUrl) {
+        toast(t("form.share_google_converted_toast"), { kind: "success" });
       } else {
         toast(t("form.import_ok"), { kind: "success" });
       }
       if (parsed.name && !name.trim()) setName(parsed.name);
       if (parsed.latitude) setLat(String(parsed.latitude));
       if (parsed.longitude) setLng(String(parsed.longitude));
-      if (parsed.resolvedUrl) setGoogleMapsUrl(parsed.resolvedUrl);
+      if (nextUrl) setGoogleMapsUrl(nextUrl);
       if (parsed.priceRange && priceRange === "???") setPriceRange(parsed.priceRange);
       if (parsed.description && !notes.trim()) setNotes(parsed.description);
       if (
@@ -166,6 +184,7 @@ export function EditPlaceModal({
     formData.set("longitude", lng);
     formData.set("priceRange", priceRange);
     formData.set("notes", notes);
+    formData.set("isClosed", isClosed ? "true" : "false");
     if (canReassignAuthor && createdById) {
       formData.set("createdById", createdById);
     }
@@ -271,7 +290,8 @@ export function EditPlaceModal({
             </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
-                type="url"
+                type="text"
+                inputMode="url"
                 value={googleMapsUrl}
                 onChange={(e) => {
                   setGoogleMapsUrl(e.target.value);
@@ -279,14 +299,24 @@ export function EditPlaceModal({
                 }}
                 onPaste={(e) => {
                   const pasted = e.clipboardData.getData("text").trim();
-                  if (/https?:\/\//i.test(pasted) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(pasted)) {
+                  const rawCoords = !/https?:\/\//i.test(pasted) ? parseRawCoordinates(pasted) : null;
+                  if (rawCoords) {
                     e.preventDefault();
-                    setGoogleMapsUrl(pasted);
+                    const coordText = `${rawCoords.latitude}, ${rawCoords.longitude}`;
+                    setGoogleMapsUrl(coordText);
                     setAllowNonMapsUrl(false);
-                    setTimeout(() => handleAutoResolve(pasted), 0);
+                    setTimeout(() => handleAutoResolve(coordText), 0);
+                    return;
+                  }
+                  const cleanUrl = extractFirstUrl(pasted);
+                  if (/^https?:\/\//i.test(cleanUrl) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(cleanUrl)) {
+                    e.preventDefault();
+                    setGoogleMapsUrl(cleanUrl);
+                    setAllowNonMapsUrl(false);
+                    setTimeout(() => handleAutoResolve(cleanUrl), 0);
                   }
                 }}
-                placeholder="https://maps.app.goo.gl/..."
+                placeholder={t("form.import_placeholder")}
                 className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
               />
               <button
@@ -420,6 +450,25 @@ export function EditPlaceModal({
               />
             </div>
           )}
+
+          {/* Estado operativo del establecimiento */}
+          <label className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 cursor-pointer select-none">
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <span>⚠️</span>
+                <span>{t("form.status_perm_closed")}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {t("form.status_perm_closed_hint")}
+              </p>
+            </div>
+            <input
+              type="checkbox"
+              checked={isClosed}
+              onChange={(e) => setIsClosed(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 shrink-0"
+            />
+          </label>
 
           {/* Espacio actual del sitio (aislado en v2) */}
           <div className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2 text-xs">

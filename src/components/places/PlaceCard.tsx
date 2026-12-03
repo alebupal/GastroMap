@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect, memo } from "react";
+import { useState, useEffect, useRef, memo } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import {
   deletePlaceAction,
   restorePlaceAction,
   getPlaceShareLinkAction,
+  togglePlaceClosedAction,
   type PlaceWithDetails,
 } from "@/lib/actions/places";
 import {
@@ -19,6 +21,40 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getGoogleSearchHref, getMapsHref } from "@/lib/maps";
 import { copyText } from "@/lib/clipboard";
+import { getTravelTimeEstimates } from "@/lib/route-order";
+
+interface FixedPopoverPosition {
+  top?: number;
+  bottom?: number;
+  left: number;
+}
+
+function computeFixedPopoverPosition(
+  rect: DOMRect,
+  menuWidth: number,
+  estimatedHeight: number,
+  preferAbove: boolean
+): FixedPopoverPosition {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+  const left = Math.max(8, Math.min(rect.right - menuWidth, vw - menuWidth - 8));
+  const spaceAbove = rect.top - 8;
+  const spaceBelow = vh - rect.bottom - 8;
+  const openAbove = preferAbove
+    ? spaceAbove >= estimatedHeight || spaceAbove > spaceBelow
+    : spaceBelow < estimatedHeight && spaceAbove > spaceBelow;
+
+  if (openAbove) {
+    return {
+      bottom: Math.max(8, vh - rect.top + 6),
+      left,
+    };
+  }
+  return {
+    top: Math.max(8, rect.bottom + 6),
+    left,
+  };
+}
 
 const PlaceCommentsThread = dynamic(() =>
   import("./PlaceCommentsThread").then((m) => m.PlaceCommentsThread)
@@ -34,6 +70,9 @@ const AddToListModal = dynamic(() =>
 );
 const CopyPlaceModal = dynamic(() =>
   import("./CopyPlaceModal").then((m) => m.CopyPlaceModal)
+);
+const AddToCalendarModal = dynamic(() =>
+  import("./AddToCalendarModal").then((m) => m.AddToCalendarModal)
 );
 import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 
@@ -59,13 +98,16 @@ interface PlaceCardProps {
   onToggleCompareId?: (placeId: string) => void;
   onPersonalUpdate?: (
     placeId: string,
-    patch: Partial<Pick<PlaceWithDetails, "isFavorite" | "personalStatus" | "rating" | "privateNotes">>
+    patch: Partial<
+      Pick<PlaceWithDetails, "isFavorite" | "personalStatus" | "rating" | "privateNotes" | "isClosed">
+    >
   ) => void;
   availableSpaces?: CopyTargetSpaceOption[];
   showSpaceBadge?: boolean;
   isSpaceAdmin?: boolean;
   isSelected?: boolean;
   compact?: boolean;
+  onFindNearby?: (place: { name: string; latitude: number; longitude: number }) => void;
 }
 
 function PlaceCardComponent({
@@ -86,6 +128,7 @@ function PlaceCardComponent({
   isSpaceAdmin = false,
   isSelected = false,
   compact = false,
+  onFindNearby,
 }: PlaceCardProps) {
   const { t } = useT();
   const { toast } = useToast();
@@ -96,15 +139,40 @@ function PlaceCardComponent({
   );
   const [rating, setRating] = useState<number | null>(place.rating ?? null);
   const [privateNotes, setPrivateNotes] = useState<string | null>(place.privateNotes ?? null);
+  const [closed, setClosed] = useState(place.isClosed ?? false);
   const [commentsCount, setCommentsCount] = useState(place.commentsCount ?? 0);
   const [showComments, setShowComments] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddToListModal, setShowAddToListModal] = useState(false);
   const [showCopyModal, setShowCopyModal] = useState(false);
+  const [showCalendarModal, setShowCalendarModal] = useState(false);
   const [copiedPlace, setCopiedPlace] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const actionsBtnRef = useRef<HTMLButtonElement | null>(null);
+  const shareBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [actionsMenuPos, setActionsMenuPos] = useState<FixedPopoverPosition | null>(null);
+  const [shareMenuPos, setShareMenuPos] = useState<FixedPopoverPosition | null>(null);
+
+  useEffect(() => {
+    if (!showActionsMenu && !showShareMenu) return;
+    const closeAll = () => {
+      setShowActionsMenu(false);
+      setShowShareMenu(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeAll();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", closeAll, { capture: true, passive: true });
+    window.addEventListener("resize", closeAll);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", closeAll, { capture: true });
+      window.removeEventListener("resize", closeAll);
+    };
+  }, [showActionsMenu, showShareMenu]);
   const [showAllTags, setShowAllTags] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
@@ -114,12 +182,14 @@ function PlaceCardComponent({
     setPersonalStatus(place.personalStatus ?? null);
     setRating(place.rating ?? null);
     setPrivateNotes(place.privateNotes ?? null);
+    setClosed(place.isClosed ?? false);
     setCommentsCount(place.commentsCount ?? 0);
   }, [
     place.isFavorite,
     place.personalStatus,
     place.rating,
     place.privateNotes,
+    place.isClosed,
     place.commentsCount,
   ]);
 
@@ -219,6 +289,23 @@ function PlaceCardComponent({
     }
   }
 
+  async function handleToggleClosed() {
+    const nextClosed = !closed;
+    setClosed(nextClosed);
+    onPersonalUpdate?.(place.id, { isClosed: nextClosed });
+    const res = await togglePlaceClosedAction(place.id, nextClosed);
+    if (res?.error) {
+      setClosed(!nextClosed);
+      onPersonalUpdate?.(place.id, { isClosed: !nextClosed });
+      toast(res.error, { kind: "error" });
+    } else {
+      toast(
+        nextClosed ? t("cards.marked_closed_toast") : t("cards.marked_open_toast"),
+        { kind: "success" }
+      );
+    }
+  }
+
   async function handleToggleFavorite() {
     const nextFav = !favorite;
     setFavorite(nextFav);
@@ -259,6 +346,13 @@ function PlaceCardComponent({
     }
     try {
       await setPersonalStatusAction(place.id, finalStatus);
+      if (finalStatus === "visited" && rating === null) {
+        toast(t("cards.visited_rate_prompt"), {
+          kind: "info",
+          actionLabel: t("cards.rate_now_btn"),
+          onAction: () => setShowNotesModal(true),
+        });
+      }
     } catch {
       await enqueueOfflineMutation({
         type: "set_status",
@@ -277,10 +371,16 @@ function PlaceCardComponent({
   return (
     <article
       id={`place-card-${place.id}`}
-      className={`w-full ${compact ? "p-3 gap-2" : "p-4 gap-3"} rounded-2xl border gm-card-hover text-left flex flex-col justify-between bg-white dark:bg-slate-900 shadow-sm hover:shadow-md relative ${
+      className={`w-full ${compact ? "p-3 gap-2" : "p-4 gap-3"} rounded-2xl border gm-card-hover text-left flex flex-col justify-between shadow-sm hover:shadow-md relative ${
+        closed
+          ? "bg-slate-50/90 dark:bg-slate-900/60 opacity-85"
+          : "bg-white dark:bg-slate-900"
+      } ${
         isSelected
           ? "ring-2 ring-orange-500/50 border-orange-500 shadow-md gm-focus-pulse"
-          : "border-slate-200/80 dark:border-slate-800"
+          : closed
+            ? "border-rose-200/80 dark:border-rose-900/50"
+            : "border-slate-200/80 dark:border-slate-800"
       }`}
     >
       <div>
@@ -298,24 +398,39 @@ function PlaceCardComponent({
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="font-bold text-slate-900 dark:text-slate-100 text-[15px] sm:text-base leading-snug break-words">
+                <h3 className={`font-bold text-[15px] sm:text-base leading-snug break-words ${
+                  closed
+                    ? "line-through text-slate-500 dark:text-slate-400"
+                    : "text-slate-900 dark:text-slate-100"
+                }`}>
                   {place.name}
                 </h3>
-                {isRecentNew && (
+                {closed && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/60 text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                    ⚠️ {t("cards.closed_perm_badge")}
+                  </span>
+                )}
+                {isRecentNew && !closed && (
                   <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-amber-800/60 text-[9.5px] font-extrabold uppercase tracking-wider shrink-0">
                     {t("cards.new_badge")}
                   </span>
                 )}
-                {typeof place.distanceMeters === "number" && (
-                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
-                    <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
-                    <span>
-                      {place.distanceMeters < 1000
-                        ? `${place.distanceMeters} m`
-                        : `${(place.distanceMeters / 1000).toFixed(1)} km`}
+                {typeof place.distanceMeters === "number" && (() => {
+                  const eta = getTravelTimeEstimates(place.distanceMeters);
+                  return (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 text-[10px] font-semibold shrink-0">
+                      <span className="material-symbols-outlined text-[12px] leading-none">near_me</span>
+                      <span>
+                        {place.distanceMeters < 1000
+                          ? `${place.distanceMeters} m`
+                          : `${(place.distanceMeters / 1000).toFixed(1)} km`}
+                      </span>
+                      <span className="opacity-85">
+                        · {t("cards.eta_walk", { time: eta.walkText })} · {t("cards.eta_drive", { time: eta.driveText })}
+                      </span>
                     </span>
-                  </span>
-                )}
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -342,8 +457,20 @@ function PlaceCardComponent({
 
             <div className="relative">
               <button
+                ref={actionsBtnRef}
                 type="button"
-                onClick={() => setShowActionsMenu((prev) => !prev)}
+                onClick={() => {
+                  if (showActionsMenu) {
+                    setShowActionsMenu(false);
+                    return;
+                  }
+                  setShowShareMenu(false);
+                  const rect = actionsBtnRef.current?.getBoundingClientRect();
+                  if (rect) {
+                    setActionsMenuPos(computeFixedPopoverPosition(rect, 208, 280, false));
+                  }
+                  setShowActionsMenu(true);
+                }}
                 aria-label={t("common.actions")}
                 aria-expanded={showActionsMenu}
                 title={t("common.actions")}
@@ -356,13 +483,21 @@ function PlaceCardComponent({
                 <span className="material-symbols-outlined text-lg leading-none">more_vert</span>
               </button>
 
-              {showActionsMenu && (
+              {showActionsMenu && actionsMenuPos && typeof document !== "undefined" &&
+                createPortal(
                 <>
                   <div
-                    className="fixed inset-0 z-40"
+                    className="fixed inset-0 z-[1240]"
                     onClick={() => setShowActionsMenu(false)}
                   />
-                  <div className="absolute right-0 top-full mt-1 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xl z-50 p-1.5 space-y-0.5 gm-popover-in">
+                  <div
+                    style={{
+                      top: actionsMenuPos.top,
+                      bottom: actionsMenuPos.bottom,
+                      left: actionsMenuPos.left,
+                    }}
+                    className="fixed w-52 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 space-y-0.5 gm-popover-in text-left"
+                  >
                     <button
                       type="button"
                       onClick={() => {
@@ -397,18 +532,56 @@ function PlaceCardComponent({
                       <span className="material-symbols-outlined text-base leading-none text-orange-600">travel_explore</span>
                       <span>{t("cards.search_google")}</span>
                     </a>
-                    {canEdit && (
+                    {hasCoords && onFindNearby && (
                       <button
                         type="button"
                         onClick={() => {
                           setShowActionsMenu(false);
-                          setShowEditModal(true);
+                          onFindNearby({
+                            name: place.name,
+                            latitude: Number(place.latitude),
+                            longitude: Number(place.longitude),
+                          });
                         }}
-                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer text-left"
                       >
-                        <span className="material-symbols-outlined text-base leading-none text-orange-600">edit</span>
-                        <span>{t("common.edit")}</span>
+                        <span className="material-symbols-outlined text-base leading-none">radar</span>
+                        <span>{t("cards.find_nearby")}</span>
                       </button>
+                    )}
+                    {canEdit && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowActionsMenu(false);
+                            setShowEditModal(true);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                        >
+                          <span className="material-symbols-outlined text-base leading-none text-orange-600">edit</span>
+                          <span>{t("common.edit")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowActionsMenu(false);
+                            handleToggleClosed();
+                          }}
+                          className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer text-left ${
+                            closed
+                              ? "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
+                              : "text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-base leading-none">
+                            {closed ? "storefront" : "store_mall_directory"}
+                          </span>
+                          <span>
+                            {closed ? t("cards.reopen_place") : t("cards.mark_closed_perm")}
+                          </span>
+                        </button>
+                      </>
                     )}
                     {canDelete && (
                       <button
@@ -425,7 +598,8 @@ function PlaceCardComponent({
                       </button>
                     )}
                   </div>
-                </>
+                </>,
+                document.body
               )}
             </div>
           </div>
@@ -624,10 +798,10 @@ function PlaceCardComponent({
 
       {/* Pie de tarjeta: en móvil barra uniforme de acciones + autor abajo; en desktop 1 fila horizontal */}
       <div className="pt-2 border-t border-slate-100 dark:border-slate-800/60 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between text-[11px] text-slate-500 dark:text-slate-400 gap-2">
-        <div className="flex items-center gap-1.5 shrink-0 pt-1 sm:pt-0 border-t border-slate-100/80 dark:border-slate-800/50 sm:border-t-0">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0 pt-1 sm:pt-0 border-t border-slate-100/80 dark:border-slate-800/50 sm:border-t-0">
           {place.createdByUsername === "usuario_eliminado" ? (
             <>
-              <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] flex items-center justify-center border border-slate-200 dark:border-slate-700">
+              <span className="w-5 h-5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
                 👻
               </span>
               <span className="font-semibold italic text-slate-400 dark:text-slate-500">
@@ -636,7 +810,7 @@ function PlaceCardComponent({
             </>
           ) : (
             <>
-              <span className="w-5 h-5 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-900 dark:text-orange-200 font-bold text-[9px] flex items-center justify-center border border-orange-200/70 dark:border-orange-800/60">
+              <span className="w-5 h-5 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-900 dark:text-orange-200 font-bold text-[9px] flex items-center justify-center border border-orange-200/70 dark:border-orange-800/60 shrink-0">
                 {(place.createdByUsername || place.createdByName || "A").charAt(0).toUpperCase()}
               </span>
               <span className="font-bold text-slate-700 dark:text-slate-300">
@@ -644,6 +818,51 @@ function PlaceCardComponent({
               </span>
             </>
           )}
+          {(() => {
+            if (!place.groupId) return null;
+            const pendingCount = place.pendingUserIds?.length || 0;
+            const visitedCount = place.visitedUserIds?.length || 0;
+            const hasGroupAvg = (place.groupRatingsCount || 0) >= 2 && place.groupRatingAvg != null;
+            if (pendingCount === 0 && visitedCount === 0 && !hasGroupAvg) return null;
+
+            const parts: string[] = [];
+            if (pendingCount > 0) {
+              parts.push(
+                pendingCount === 1
+                  ? t("cards.group_pulse_pending_one")
+                  : t("cards.group_pulse_pending", { count: pendingCount })
+              );
+            }
+            if (visitedCount > 0) {
+              parts.push(
+                visitedCount === 1
+                  ? t("cards.group_pulse_visited_one")
+                  : t("cards.group_pulse_visited", { count: visitedCount })
+              );
+            }
+            if (hasGroupAvg && place.groupRatingAvg != null) {
+              parts.push(`★ ${place.groupRatingAvg.toFixed(1)}`);
+            }
+
+            const tooltipText =
+              hasGroupAvg && place.groupRatingAvg != null
+                ? t("cards.group_pulse_rating", {
+                    avg: place.groupRatingAvg.toFixed(1),
+                    count: place.groupRatingsCount || 0,
+                  })
+                : undefined;
+
+            return (
+              <span
+                className="inline-flex items-center gap-1 text-[10.5px] font-medium text-slate-400 dark:text-slate-500"
+                title={tooltipText}
+              >
+                <span aria-hidden="true">·</span>
+                <span className="material-symbols-outlined text-[13px] leading-none">group</span>
+                <span>{parts.join(" · ")}</span>
+              </span>
+            );
+          })()}
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-1 sm:gap-2 sm:flex-wrap w-full sm:w-auto">
@@ -725,8 +944,20 @@ function PlaceCardComponent({
 
           <div className="relative">
             <button
+              ref={shareBtnRef}
               type="button"
-              onClick={() => setShowShareMenu((prev) => !prev)}
+              onClick={() => {
+                if (showShareMenu) {
+                  setShowShareMenu(false);
+                  return;
+                }
+                setShowActionsMenu(false);
+                const rect = shareBtnRef.current?.getBoundingClientRect();
+                if (rect) {
+                  setShareMenuPos(computeFixedPopoverPosition(rect, 196, 330, true));
+                }
+                setShowShareMenu(true);
+              }}
               aria-label={t("cards.copy_place_tooltip")}
               aria-expanded={showShareMenu}
               title={t("cards.copy_place_tooltip")}
@@ -747,13 +978,21 @@ function PlaceCardComponent({
               <span className="text-[9.5px] sm:text-[11px] leading-tight">{t("cards.copy_place")}</span>
             </button>
 
-            {showShareMenu && (
+            {showShareMenu && shareMenuPos && typeof document !== "undefined" &&
+              createPortal(
               <>
                 <div
-                  className="fixed inset-0 z-40"
+                  className="fixed inset-0 z-[1240]"
                   onClick={() => setShowShareMenu(false)}
                 />
-                <div className="absolute right-0 bottom-full mb-1.5 w-44 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-xl z-50 p-1.5 space-y-0.5 gm-popover-in">
+                <div
+                  style={{
+                    top: shareMenuPos.top,
+                    bottom: shareMenuPos.bottom,
+                    left: shareMenuPos.left,
+                  }}
+                  className="fixed w-48 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 space-y-0.5 gm-popover-in text-left"
+                >
                   <button
                     type="button"
                     onClick={handleWhatsAppShare}
@@ -787,17 +1026,52 @@ function PlaceCardComponent({
                     <span>{t("cards.copy_place_tooltip")}</span>
                   </button>
                   {hasCoords && (
-                    <a
-                      href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setShowShareMenu(false)}
-                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
-                    >
-                      <span className="material-symbols-outlined text-base leading-none text-blue-600">explore</span>
-                      <span>{t("cards.apple_maps")}</span>
-                    </a>
+                    <>
+                      <a
+                        href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowShareMenu(false)}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-blue-600">explore</span>
+                        <span>{t("cards.apple_maps")}</span>
+                      </a>
+                      <a
+                        href={`https://waze.com/ul?ll=${place.latitude},${place.longitude}&navigate=yes`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setShowShareMenu(false)}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-sky-500">directions_car</span>
+                        <span>{t("cards.open_waze")}</span>
+                      </a>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setShowShareMenu(false);
+                          const ok = await copyText(`${place.latitude}, ${place.longitude}`);
+                          if (ok) toast(t("cards.coords_copied_toast"), { kind: "success" });
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-slate-500">pin_drop</span>
+                        <span>{t("cards.copy_coords")}</span>
+                      </button>
+                    </>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      setShowCalendarModal(true);
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none text-indigo-600">calendar_add_on</span>
+                    <span>{t("calendar.add_btn")}</span>
+                  </button>
                   {typeof navigator !== "undefined" && typeof navigator.share === "function" && (
                     <button
                       type="button"
@@ -809,7 +1083,8 @@ function PlaceCardComponent({
                     </button>
                   )}
                 </div>
-              </>
+              </>,
+              document.body
             )}
           </div>
         </div>
@@ -875,6 +1150,22 @@ function PlaceCardComponent({
           availableSpaces={availableSpaces}
           isOpen={showCopyModal}
           onClose={() => setShowCopyModal(false)}
+        />
+      )}
+
+      {showCalendarModal && (
+        <AddToCalendarModal
+          isOpen={showCalendarModal}
+          onClose={() => setShowCalendarModal(false)}
+          place={{
+            name: place.name,
+            city: place.city,
+            address: place.address,
+            googleMapsUrl: place.googleMapsUrl,
+            latitude: place.latitude,
+            longitude: place.longitude,
+            notes: place.notes,
+          }}
         />
       )}
 

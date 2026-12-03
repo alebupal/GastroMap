@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-03
+
+### 🗳️ Live Group Polls, Activity Feed, Trip Itineraries & Closed Venues
+- **Live Group Poll «🗳️ Where are we going today?» (`GroupPollsModal`)**:
+  - New collaborative group polls (2 to 8 venues, single or multiple choice) launchable from the explorer (**🗳️ Vote** with live open-poll counter), from **«🗳️ Vote on these N»** when a filter yields 2–8 group places, from **«🎲 Random Pick»**, or straight from the **Comparator**.
+  - Live-updating vote bars (10s auto-refresh), leader trophy (`🏆`), **«🎲 Break tie randomly»** button on tied leaders, shareable deep-link (`/?poll=<id>`), formatted **WhatsApp** summary, and close/reopen/delete controls for the poll creator or group admins.
+- **«🔔 Group Activity» Feed (`GroupActivityModal`)**:
+  - Timeline accessible from the header bell button (with unread indicator dot) and user menu (when viewing groups or *All my places*) showing recent group places, comments, and polls.
+  - Quick filter tabs (*All*, *Places*, *Comments*, *Polls*) with one-tap jump to the referenced venue or poll.
+- **Group Social Pulse & Quick Rate Prompt on Cards (`PlaceCard`)**:
+  - Group cards show how many friends want to go (`🕒`), visited (`✅`), and the group average rating (`★`) once 2+ members rate the spot while keeping private text notes private.
+  - Marking an unrated place as **✅ Visited** triggers a toast with a 1-tap **«Rate now»** shortcut.
+- **Share Compared Options to WhatsApp (`ComparePlacesModal`)**:
+  - Added **💬 Send to WhatsApp**, **📋 Copy**, and **🗳️ Create poll** actions inside the comparator footer to share candidate venues (price, address, Google Maps link) or turn them directly into a group poll.
+- **«⚠️ Permanently Closed» Status & Data Health Review**:
+  - Quick toggle in each place card's `⋮` menu and *Edit place* modal to mark or reopen permanently closed venues.
+  - Permanently closed places are hidden by default from the catalog, map, and *Random Pick*, with an explicit **«Show permanently closed places»** toggle inside *Filters* (`?closed=1`), plus a **Perm. closed** filter and quick **Reopen** button in `/admin` & `/group-admin > Data health`.
+- **«🗓️ Trip Mode / Day-by-Day Itinerary» on Public Guides (`/guide/[slug]`) & Guide Import**:
+  - Inline per-stop editor in *My lists & guides* to assign free-form trip day labels (with autocomplete for days already used in that guide) and short stop notes.
+  - Added **«Day route»** links in Google Maps for 2+ mapped stops, and **«Save to my GastroMap»** to copy any public guide into your Personal Map or a group while skipping duplicates.
+- **Proximity Route Sorting, Trip Checklist & Bulk Link Import (incl. `share.google`)**:
+  - **«Sort by proximity»** action inside *My lists & guides* (`optimizeStopsByProximity`) reordering stops by Haversine distance globally or within each trip day.
+  - Client-side **Trip checklist** stored in `localStorage` on public guides (`/guide/[slug]`) so anyone can check off visited stops without an account.
+  - Full **`share.google/...`** resolution in `/new` and bulk import: extracts the venue query across redirects, enriches location details, and generates a canonical Google Maps link (`buildCanonicalGoogleMapsUrl`), paired with a new **«Paste Google Maps or share.google links»** bulk resolver inside *Import* (up to 20 links per batch).
+  - Added **«New to everyone in group»** filter (`?untriedGroup=1`) in *Filters* and toggles in *🎲 Random Pick* to avoid low-rated venues (`< 5`) or limit picks to top-rated / favorites (`★ 8+`).
+- **Streamlined Place Cards (Removed Phone & Website)**:
+  - Removed `phone` and `website` fields across database schema, link parsers, import/export, and forms to keep venue cards focused on location, maps, plans, and reviews.
+- **1v1 Tournament, Passport & Leaderboard, `.ics` Calendar, Apple Maps & List Route Buttons**:
+  - New **«🥊 1v1 Bracket»** mode inside *🎲 Random Pick* (`RandomPickerModal`) to decide via quick head-to-head rounds across up to 8 filtered candidates.
+  - **«📅 Add to calendar (.ics)»** modal in each card's share menu, *Random Pick* winner, and group poll options (`AddToCalendarModal` + `calendar.ts`), generating RFC 5545 `.ics` events for Apple Calendar, Google Calendar, and Outlook.
+  - Prominent **WhatsApp** call-to-action right after launching a group poll, plus cross-space resolution when opening `/?poll=<id>` deep-links from any workspace.
+  - New **«🧭 Passport»** tab inside *Personal Stats* (`StatsModal` + `stats.ts`) displaying conquered countries/cities and a **Group Leaderboard** (top discoverer, top explorer, toughest critic, group consensus, and member table).
+  - Autocomplete and bulk link importer now also accept **Apple Maps (`maps.apple.com`)** URLs and **pasted coordinates (`40.4168, -3.7038`)**, resolving and converting them into canonical Google Maps links.
+  - Added **«🗺️ Open route in Maps»** and dynamic per-day route chips inside *My lists & guides* (`ListsModal` + `buildGoogleMapsRouteUrl`).
+- **Map List Filtering with Polyline, Chained Evening Plan, ETA, Nearby Spots, Waze & Trip `.ics`**:
+  - Added **«🗺️ View on map»** in *My lists & guides* (plus a **«Filter by list / guide»** selector inside *Filters / Assistant*) to filter the main explorer by any list—including private ones—and draw the route polyline on Leaflet, also rendered on Public Guides (`/guide/[slug]`).
+  - Added direct **Duplicate list**, **Download PDF** (now available for private lists too), and **Trip `.ics`** export (`ExportTripCalendarModal` + `generateTripIcsCalendar`, also on public guides) to export multi-day trips into a single calendar file.
+  - New **«🌙 Full evening»** mode inside *🎲 Random Pick* (`RandomPickerModal` + `buildChainedPlan`) that chains 2 or 3 nearby occasions (e.g. *Tapas → Dinner → Drinks*) with leg distances, Maps route link, and WhatsApp share.
+  - Always-visible walking and driving ETA estimates (`~X min 🚶 · ~Y min 🚗`) next to card distances, **«Find nearby places»** (1 km radius) in the `⋮` menu, **Open in Waze** + **Copy coordinates** inside the card share menu, and `createPortal`-rendered `⋮` and *Share* popovers to prevent clipping across cards.
+
+## [0.3.1] - 2026-12-03
+
+### 🗺️ Mobile Map
+- **Legend & Layer Popovers Without Overlap (`MapView`)**: Raised the bottom map toolbar to `z-40` and temporarily hid the **«🔍 Search this area»** button (`z-20`) while the **Legend (`?`)** or **Layers** popover is open on mobile.
+
 ## [0.3.0] - 2026-12-02
 
 ### ✨ Mobile Polish, Quick Guide Discovery & Add from Map

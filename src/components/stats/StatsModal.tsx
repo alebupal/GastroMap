@@ -104,7 +104,7 @@ function MiniBarList({
 export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
   const { t } = useT();
   const sheet = useSwipeToClose(onClose);
-  const [activeTab, setActiveTab] = useState<"overview" | "wrapped">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "passport" | "wrapped">("overview");
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [spaceFilter, setSpaceFilter] = useState<string>("all");
   const [stats, setStats] = useState<UserStatsData | null>(null);
@@ -314,19 +314,21 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
 
         {/* Pestañas segmentadas estilo Stitch con píldora deslizante */}
         <div className="px-5 sm:px-6 pb-3 shrink-0">
-          <div className="relative grid grid-cols-2 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+          <div className="relative grid grid-cols-3 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full shadow-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-full shadow-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                 activeTab === "wrapped"
-                  ? "translate-x-full bg-orange-600"
-                  : "translate-x-0 bg-white dark:bg-slate-900"
+                  ? "translate-x-[200%] bg-orange-600"
+                  : activeTab === "passport"
+                    ? "translate-x-full bg-white dark:bg-slate-900"
+                    : "translate-x-0 bg-white dark:bg-slate-900"
               }`}
             />
             <button
               type="button"
               onClick={() => setActiveTab("overview")}
-              className={`relative z-10 py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 min-w-0 ${
+              className={`relative z-10 py-2 px-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 min-w-0 ${
                 activeTab === "overview"
                   ? "text-slate-900 dark:text-slate-100"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
@@ -337,8 +339,20 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab("passport")}
+              className={`relative z-10 py-2 px-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 min-w-0 ${
+                activeTab === "passport"
+                  ? "text-slate-900 dark:text-slate-100"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+              }`}
+            >
+              <span className="material-symbols-outlined text-sm leading-none shrink-0">explore</span>
+              <span className="truncate">{t("stats.passport_tab")}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab("wrapped")}
-              className={`relative z-10 py-2 px-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 min-w-0 ${
+              className={`relative z-10 py-2 px-1.5 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 min-w-0 ${
                 activeTab === "wrapped"
                   ? "text-white"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
@@ -640,6 +654,248 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
                 />
               )}
             </>
+          ) : activeTab === "passport" ? (
+            /* Pestaña Pasaporte Gastronómico y Ranking del Grupo */
+            <div className="space-y-4">
+              {/* Resumen Pasaporte */}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-4 rounded-2xl bg-[#f4f5ff] dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-xs leading-none">public</span>
+                    <span>{t("stats.passport_countries_label")}</span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 mt-1">
+                    {stats.passport.visitedCountries}
+                    <span className="text-sm font-bold text-slate-400">
+                      {" "}
+                      / {stats.passport.totalCountries}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#f4f5ff] dark:bg-slate-800/50 border border-slate-200/60 dark:border-slate-800">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-xs leading-none">location_city</span>
+                    <span>{t("stats.passport_cities_label")}</span>
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 mt-1">
+                    {stats.passport.visitedCities}
+                    <span className="text-sm font-bold text-slate-400">
+                      {" "}
+                      / {stats.passport.totalCities}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sellos de países */}
+              {stats.passport.countries.length > 0 && (
+                <div className="p-4 rounded-2xl bg-[#f4f5ff]/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-2.5">
+                  <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm text-indigo-600 leading-none">verified</span>
+                    <span>{t("stats.passport_stamps_title")}</span>
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {stats.passport.countries.map((c) => {
+                      const pct = c.total > 0 ? Math.round((c.visited / c.total) * 100) : 0;
+                      return (
+                        <div
+                          key={c.name}
+                          className={`p-2.5 rounded-xl border bg-white dark:bg-slate-900/90 space-y-1.5 ${
+                            c.visited > 0
+                              ? "border-emerald-200/80 dark:border-emerald-800/60"
+                              : "border-slate-200/70 dark:border-slate-800 opacity-75"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {c.flag} {c.name}
+                            </span>
+                            <span className="text-[11px] font-black text-emerald-700 dark:text-emerald-400 shrink-0">
+                              {c.visited}/{c.total}
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-emerald-600"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Ciudades del pasaporte */}
+              {stats.passport.cities.length > 0 ? (
+                <div className="p-4 rounded-2xl bg-[#f4f5ff]/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-2.5">
+                  <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">map</span>
+                    <span>{t("stats.passport_cities_title")}</span>
+                  </h4>
+                  <div className="space-y-2">
+                    {stats.passport.cities.map((ct) => {
+                      const pct = ct.total > 0 ? Math.round((ct.visited / ct.total) * 100) : 0;
+                      return (
+                        <div key={`${ct.name}-${ct.country}`} className="space-y-1">
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-bold text-slate-800 dark:text-slate-100 truncate">
+                              {ct.flag} {ct.name}
+                              {ct.country ? (
+                                <span className="font-normal text-slate-400"> · {ct.country}</span>
+                              ) : null}
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                              {ct.visited}/{ct.total} {t("stats.passport_tried_short")}
+                              {ct.pending > 0 ? ` · ${ct.pending} ${t("stats.passport_pending_short")}` : ""}
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                ct.visited > 0 ? "bg-orange-600" : "bg-slate-300 dark:bg-slate-700"
+                              }`}
+                              style={{ width: `${Math.max(ct.visited > 0 ? 10 : 4, pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="p-6 rounded-2xl bg-[#f4f5ff]/70 dark:bg-slate-800/40 text-center text-xs text-slate-500">
+                  {t("stats.passport_empty")}
+                </div>
+              )}
+
+              {/* Ranking amistoso del grupo */}
+              {stats.groupLeaderboard && (
+                <div className="p-4 rounded-2xl bg-[#f4f5ff]/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <span>{stats.groupLeaderboard.groupIcon}</span>
+                      <span>
+                        {t("stats.leaderboard_title")} · {stats.groupLeaderboard.groupName}
+                      </span>
+                    </h4>
+                    <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                      {t("stats.leaderboard_members_count", {
+                        count: stats.groupLeaderboard.membersCount,
+                      })}
+                    </span>
+                  </div>
+
+                  {/* Premios rápidos */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {stats.groupLeaderboard.topContributor && (
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+                        <div className="text-[10px] font-extrabold uppercase text-orange-600">
+                          🥇 {t("stats.leaderboard_discoverer")}
+                        </div>
+                        <div className="text-xs font-black text-slate-900 dark:text-slate-100 truncate mt-0.5">
+                          {stats.groupLeaderboard.topContributor.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {t("stats.leaderboard_places_added", {
+                            count: stats.groupLeaderboard.topContributor.placesAdded,
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {stats.groupLeaderboard.topExplorer && (
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+                        <div className="text-[10px] font-extrabold uppercase text-emerald-700 dark:text-emerald-400">
+                          🧭 {t("stats.leaderboard_explorer")}
+                        </div>
+                        <div className="text-xs font-black text-slate-900 dark:text-slate-100 truncate mt-0.5">
+                          {stats.groupLeaderboard.topExplorer.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {t("stats.leaderboard_places_visited", {
+                            count: stats.groupLeaderboard.topExplorer.visitedCount,
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {stats.groupLeaderboard.toughestCritic && (
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+                        <div className="text-[10px] font-extrabold uppercase text-indigo-600 dark:text-indigo-400">
+                          🧐 {t("stats.leaderboard_critic")}
+                        </div>
+                        <div className="text-xs font-black text-slate-900 dark:text-slate-100 truncate mt-0.5">
+                          {stats.groupLeaderboard.toughestCritic.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500">
+                          {t("stats.leaderboard_critic_avg", {
+                            avg: stats.groupLeaderboard.toughestCritic.avgRating ?? "—",
+                            count: stats.groupLeaderboard.toughestCritic.ratingsCount,
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {stats.groupLeaderboard.highestConsensusPlace && (
+                      <div className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800">
+                        <div className="text-[10px] font-extrabold uppercase text-amber-600 dark:text-amber-400">
+                          🏆 {t("stats.leaderboard_consensus")}
+                        </div>
+                        <div className="text-xs font-black text-slate-900 dark:text-slate-100 truncate mt-0.5">
+                          {stats.groupLeaderboard.highestConsensusPlace.name}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate">
+                          ★ {stats.groupLeaderboard.highestConsensusPlace.avgRating}/10 (
+                          {stats.groupLeaderboard.highestConsensusPlace.ratingsCount} votos)
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Tabla de miembros */}
+                  {stats.groupLeaderboard.members.length > 0 && (
+                    <div className="rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 overflow-x-auto">
+                      <table className="w-full text-left text-[11px]">
+                        <thead className="bg-slate-50 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400">
+                          <tr>
+                            <th className="py-1.5 px-2.5 font-bold">{t("stats.leaderboard_col_member")}</th>
+                            <th className="py-1.5 px-2 font-bold text-right">{t("stats.leaderboard_col_tried")}</th>
+                            <th className="py-1.5 px-2 font-bold text-right">{t("stats.leaderboard_col_added")}</th>
+                            <th className="py-1.5 px-2 font-bold text-right hidden sm:table-cell">{t("stats.leaderboard_col_comments")}</th>
+                            <th className="py-1.5 px-2.5 font-bold text-right">{t("stats.leaderboard_col_avg")}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                          {stats.groupLeaderboard.members.map((m, idx) => (
+                            <tr key={m.userId}>
+                              <td className="py-1.5 px-2.5 font-bold text-slate-800 dark:text-slate-100 truncate max-w-[140px]">
+                                <span className="text-slate-400 mr-1">{idx + 1}.</span>
+                                {m.name}
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-semibold text-emerald-700 dark:text-emerald-400">
+                                {m.visitedCount}
+                              </td>
+                              <td className="py-1.5 px-2 text-right font-semibold text-orange-600 dark:text-orange-400">
+                                {m.placesAdded}
+                              </td>
+                              <td className="py-1.5 px-2 text-right text-slate-500 hidden sm:table-cell">
+                                {m.commentsCount}
+                              </td>
+                              <td className="py-1.5 px-2.5 text-right font-bold text-amber-600 dark:text-amber-400">
+                                {m.avgRating !== null ? `★ ${m.avgRating}` : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           ) : (
             /* Pestaña Wrapped Anual estilo Stitch */
             <div className="space-y-4">

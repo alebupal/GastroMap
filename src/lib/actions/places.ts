@@ -39,8 +39,14 @@ import { KNOWN_OCCASIONS } from "@/data/occasions";
 import {
   resolveGoogleMapsDetails,
   parseGoogleMapsUrl,
+  parseAppleMapsUrl,
+  parseRawCoordinates,
+  isAppleMapsUrl,
   suggestOccasionsFromMetadata,
   looksLikeStreetAddress,
+  buildCanonicalGoogleMapsUrl,
+  isValidGoogleMapsUrl,
+  extractFirstUrl,
 } from "@/lib/maps";
 import { resolvePlacesLookup } from "@/lib/places-api";
 import { getSetting } from "@/lib/actions/settings";
@@ -74,6 +80,8 @@ export interface PlaceWithDetails extends Place {
   visitedUserIds?: string[];
   favoriteUserIds?: string[];
   highRatedUserIds?: string[];
+  groupRatingAvg?: number | null;
+  groupRatingsCount?: number;
 }
 
 export interface CommunityUserSummary {
@@ -146,8 +154,38 @@ export interface CreatePlaceResult {
 }
 
 export async function parseUrlAction(rawUrl: string, targetSpace?: string | null) {
-  const resolvedDetails = await resolveGoogleMapsDetails(rawUrl);
-  const parsed = parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
+  const cleanTrimmed = (rawUrl || "").trim();
+  const hasHttpUrl = /https?:\/\//i.test(cleanTrimmed);
+  const rawCoords = !hasHttpUrl ? parseRawCoordinates(cleanTrimmed) : null;
+  const isAppleLink = isAppleMapsUrl(rawUrl);
+
+  const resolvedDetails = rawCoords
+    ? { resolvedUrl: "" }
+    : await resolveGoogleMapsDetails(rawUrl);
+
+  const parsed = rawCoords
+    ? {
+        originalUrl: "",
+        latitude: rawCoords.latitude,
+        longitude: rawCoords.longitude,
+      }
+    : isAppleLink
+      ? (() => {
+          const origApple = parseAppleMapsUrl(extractFirstUrl(rawUrl));
+          const resolvedApple = parseAppleMapsUrl(resolvedDetails.resolvedUrl);
+          const resolvedGoogle = parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
+          return {
+            originalUrl: origApple.originalUrl,
+            name: resolvedApple.name || resolvedGoogle.name || origApple.name,
+            address: resolvedApple.address || origApple.address,
+            latitude:
+              resolvedApple.latitude ?? resolvedGoogle.latitude ?? origApple.latitude,
+            longitude:
+              resolvedApple.longitude ?? resolvedGoogle.longitude ?? origApple.longitude,
+          };
+        })()
+      : parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
+
   const groupId =
     targetSpace && targetSpace !== "personal"
       ? targetSpace.replace(/^group:/, "")
@@ -156,16 +194,16 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
   let latitude = parsed.latitude ?? resolvedDetails.htmlLat;
   let longitude = parsed.longitude ?? resolvedDetails.htmlLng;
   let name = parsed.name || resolvedDetails.ogName;
-  let address = resolvedDetails.ogAddress;
+  let address = parsed.address || resolvedDetails.ogAddress;
   if (name && looksLikeStreetAddress(name)) {
     if (!address) address = name;
     name = undefined;
   }
   let priceRange = resolvedDetails.ogPriceRange;
   let description: string | undefined;
-  let website: string | undefined;
-  let phone: string | undefined;
   let googleTypes: string[] | undefined;
+  let googlePlaceId: string | undefined;
+  let googleMapsUri: string | undefined;
   let source: "google_places" | "openstreetmap" | "url" = "url";
   let quotaExceeded = false;
 
@@ -183,6 +221,8 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
     const gp = lookup.data;
     if (gp) {
       source = "google_places";
+      if (gp.googlePlaceId) googlePlaceId = gp.googlePlaceId;
+      if (gp.googleMapsUri) googleMapsUri = gp.googleMapsUri;
       const isAddressOnlyType =
         gp.primaryType === "route" ||
         gp.primaryType === "street_address" ||
@@ -195,8 +235,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
       if (gp.longitude != null) longitude = gp.longitude;
       if (gp.priceRange) priceRange = gp.priceRange;
       if (gp.description) description = gp.description;
-      if (gp.website) website = gp.website;
-      if (gp.phone) phone = gp.phone;
       googleTypes = [
         ...(gp.primaryType ? [gp.primaryType] : []),
         ...(gp.types || []),
@@ -228,12 +266,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
         if (cleanCuisine) description = `Cocina: ${cleanCuisine}`;
       }
     }
-    if (!website && locationDetails.extratags?.website) {
-      website = locationDetails.extratags.website;
-    }
-    if (!phone && locationDetails.extratags?.phone) {
-      phone = locationDetails.extratags.phone;
-    }
   }
 
   const suggestedOccasions = suggestOccasionsFromMetadata({
@@ -251,25 +283,46 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
       ? locationDetails.name
       : undefined;
 
+  const finalName = name || safeLocationName;
+  const finalAddress =
+    address ||
+    (locationDetails?.road
+      ? `${locationDetails.road}${locationDetails.postcode ? `, ${locationDetails.postcode}` : ""}`
+      : undefined);
+  const finalLat = latitude ?? locationDetails?.latitude;
+  const finalLng = longitude ?? locationDetails?.longitude;
+
+  const canonicalMapsUrl = buildCanonicalGoogleMapsUrl({
+    resolvedUrl: resolvedDetails.resolvedUrl,
+    originalUrl: parsed.originalUrl,
+    googleMapsUri,
+    googlePlaceId,
+    name: finalName,
+    address: finalAddress,
+    city: locationDetails?.city,
+    latitude: finalLat,
+    longitude: finalLng,
+  });
+
   return {
     ...parsed,
-    name: name || safeLocationName,
+    name: finalName,
     quotaExceeded,
-    address:
-      address ||
-      (locationDetails?.road
-        ? `${locationDetails.road}${locationDetails.postcode ? `, ${locationDetails.postcode}` : ""}`
-        : undefined),
+    address: finalAddress,
     priceRange,
     description,
     suggestedOccasions,
-    website,
-    phone,
     source,
     categoryHint: resolvedDetails.ogCategoryHint,
-    latitude: latitude ?? locationDetails?.latitude,
-    longitude: longitude ?? locationDetails?.longitude,
-    resolvedUrl: resolvedDetails.resolvedUrl,
+    latitude: finalLat,
+    longitude: finalLng,
+    resolvedUrl:
+      canonicalMapsUrl ||
+      (isValidGoogleMapsUrl(resolvedDetails.resolvedUrl)
+        ? resolvedDetails.resolvedUrl
+        : parsed.originalUrl),
+    canonicalMapsUrl,
+    googlePlaceId,
     locationDetails,
   };
 }
@@ -322,8 +375,6 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
   const googleMapsUrl = (formData.get("googleMapsUrl") as string)?.trim() || null;
   const priceRange = (formData.get("priceRange") as string) || "???";
   const notes = (formData.get("notes") as string)?.trim() || null;
-  const website = (formData.get("website") as string)?.trim() || null;
-  const phone = (formData.get("phone") as string)?.trim() || null;
 
   const latStr = formData.get("latitude") as string;
   const lngStr = formData.get("longitude") as string;
@@ -396,8 +447,6 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
       priceRange,
       notes,
       communityPublished: targetGroupId !== null,
-      website,
-      phone,
       createdById: finalCreatedById,
     })
     .returning();
@@ -503,8 +552,6 @@ export async function updatePlaceAction(
   const explicitCountry = (formData.get("country") as string)?.trim() || null;
   const country = explicitCountry || parseCityCountry(city, address).country || null;
   const googleMapsUrl = (formData.get("googleMapsUrl") as string)?.trim() || null;
-  const website = (formData.get("website") as string)?.trim() || null;
-  const phone = (formData.get("phone") as string)?.trim() || null;
   const priceRange = (formData.get("priceRange") as string) || "???";
   const notes = (formData.get("notes") as string)?.trim() || null;
 
@@ -559,8 +606,9 @@ export async function updatePlaceAction(
       longitude,
       googleMapsUrl,
       mapsUrlKey: normalizeMapsUrlKey(googleMapsUrl),
-      website,
-      phone,
+      ...(formData.has("isClosed")
+        ? { isClosed: formData.get("isClosed") === "true" }
+        : {}),
       priceRange,
       notes,
       createdById: nextCreatedById,
@@ -676,8 +724,8 @@ export async function copyPlaceToSpaceAction(
       priceRange: source.priceRange,
       notes: source.notes,
       communityPublished: targetGroupId !== null,
-      website: source.website,
-      phone: source.phone,
+      mapsUrlKey: source.mapsUrlKey,
+      isClosed: source.isClosed,
       createdById: currentUser.id,
     })
     .returning();
@@ -1239,8 +1287,7 @@ export async function bulkCopyPlacesAction(
         priceRange: source.priceRange,
         notes: source.notes,
         communityPublished: targetGroupId !== null,
-        website: source.website,
-        phone: source.phone,
+        isClosed: source.isClosed,
         createdById: currentUser.id,
       })
       .returning();
@@ -1715,6 +1762,8 @@ export async function getAllPlaces(
   const visitedUsersByPlace = new Map<string, string[]>();
   const favoriteUsersByPlace = new Map<string, string[]>();
   const highRatedUsersByPlace = new Map<string, string[]>();
+  const ratingSumByPlace = new Map<string, number>();
+  const ratingCountByPlace = new Map<string, number>();
   const myInteractionByPlace = new Map<
     string,
     {
@@ -1745,6 +1794,10 @@ export async function getAllPlaces(
       const list = highRatedUsersByPlace.get(row.placeId) || [];
       list.push(row.userId);
       highRatedUsersByPlace.set(row.placeId, list);
+    }
+    if (row.rating !== null && row.rating > 0) {
+      ratingSumByPlace.set(row.placeId, (ratingSumByPlace.get(row.placeId) || 0) + row.rating);
+      ratingCountByPlace.set(row.placeId, (ratingCountByPlace.get(row.placeId) || 0) + 1);
     }
     if (row.userId === currentUser.id) {
       myInteractionByPlace.set(row.placeId, {
@@ -1860,6 +1913,13 @@ export async function getAllPlaces(
         visitedUserIds: placeVisitedUserIds,
         favoriteUserIds: placeFavoriteUserIds,
         highRatedUserIds: placeHighRatedUserIds,
+        groupRatingsCount: ratingCountByPlace.get(place.id) || 0,
+        groupRatingAvg:
+          (ratingCountByPlace.get(place.id) || 0) >= 2
+            ? Math.round(
+                ((ratingSumByPlace.get(place.id) || 0) / (ratingCountByPlace.get(place.id) || 1)) * 10
+              ) / 10
+            : null,
       };
     }
   );
@@ -2121,8 +2181,7 @@ export async function mergePlacesAction(
       latitude: primary.latitude ?? duplicate.latitude,
       longitude: primary.longitude ?? duplicate.longitude,
       googleMapsUrl: primary.googleMapsUrl || duplicate.googleMapsUrl,
-      website: primary.website || duplicate.website,
-      phone: primary.phone || duplicate.phone,
+      isClosed: primary.isClosed || duplicate.isClosed,
       priceRange:
         primary.priceRange === "???" && duplicate.priceRange !== "???"
           ? duplicate.priceRange
@@ -2317,4 +2376,51 @@ export async function getPlaceShareLinkAction(
 
   const token = signPlaceShareToken(place.id);
   return { path: `/p/${place.id}?s=${token}` };
+}
+
+/**
+ * Marca o desmarca un establecimiento como cerrado permanentemente.
+ */
+export async function togglePlaceClosedAction(
+  placeId: string,
+  isClosed: boolean
+): Promise<{ success?: boolean; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para modificar el estado." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(places)
+    .where(and(eq(places.id, placeId), isNull(places.deletedAt)))
+    .limit(1);
+
+  if (!existing) {
+    return { error: "Establecimiento no encontrado." };
+  }
+
+  const perms = await getPlacePermissions(currentUser, existing);
+  if (!perms.canEdit) {
+    return { error: "No tienes permisos para editar este establecimiento." };
+  }
+
+  await db
+    .update(places)
+    .set({
+      isClosed,
+      updatedAt: new Date(),
+    })
+    .where(eq(places.id, placeId));
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: placeId,
+    action: isClosed ? "place_closed" : "place_reopened",
+    metadata: { name: existing.name, isClosed },
+  });
+
+  revalidatePath("/");
+  return { success: true };
 }

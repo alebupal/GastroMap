@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   getMyListsAction,
   getListItemsAction,
@@ -8,13 +9,17 @@ import {
   createListAction,
   updateListAction,
   deleteListAction,
+  duplicateListAction,
   togglePlaceInListAction,
   syncListPlacesAction,
   reorderListItemsAction,
+  updateListItemMetaAction,
   type UserPlaceListSummary,
   type ListPlaceItemDetail,
   type ListEditorData,
 } from "@/lib/actions/lists";
+import { generatePlacesPdf } from "@/lib/pdf";
+import { ExportTripCalendarModal } from "@/components/places/ExportTripCalendarModal";
 import {
   hasActiveListFilters,
   matchesListFilterCriteria,
@@ -22,6 +27,7 @@ import {
   type ListFilterCriteria,
 } from "@/lib/list-filters";
 import { resolveFilterCity, parseCityCountry } from "@/lib/location";
+import { optimizeStopsByProximity, buildGoogleMapsRouteUrl } from "@/lib/route-order";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
@@ -39,6 +45,7 @@ const PRICE_OPTIONS = ["€", "€€", "€€€", "€€€€"];
 export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const { t } = useT();
   const { toast } = useToast();
+  const router = useRouter();
   const sheet = useSwipeToClose(onClose);
 
   const [lists, setLists] = useState<UserPlaceListSummary[]>([]);
@@ -61,6 +68,12 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [editDesc, setEditDesc] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
+  // Editor rápido de día/nota de itinerario por parada
+  const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
+  const [metaDayDraft, setMetaDayDraft] = useState("");
+  const [metaNoteDraft, setMetaNoteDraft] = useState("");
+  const [savingMeta, setSavingMeta] = useState(false);
+
   // Datos compartidos del editor (candidatos + taxonomía del espacio)
   const [editorDataByList, setEditorDataByList] = useState<Record<string, ListEditorData>>({});
   const [loadingEditorId, setLoadingEditorId] = useState<string | null>(null);
@@ -79,6 +92,12 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [draftIsAuto, setDraftIsAuto] = useState(false);
   const [draftCriteria, setDraftCriteria] = useState<ListFilterCriteria>({});
   const [savingFilterId, setSavingFilterId] = useState<string | null>(null);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [busyExportListId, setBusyExportListId] = useState<string | null>(null);
+  const [tripCalendarTarget, setTripCalendarTarget] = useState<{
+    name: string;
+    items: ListPlaceItemDetail[];
+  } | null>(null);
 
   async function loadLists() {
     setLoading(true);
@@ -102,6 +121,34 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     } finally {
       setLoadingEditorId(null);
     }
+  }
+
+  async function handleSaveItemMeta(listId: string, item: ListPlaceItemDetail) {
+    if (savingMeta) return;
+    setSavingMeta(true);
+    const res = await updateListItemMetaAction(listId, item.placeId, {
+      dayLabel: metaDayDraft,
+      note: metaNoteDraft,
+    });
+    setSavingMeta(false);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    setItemsByList((prev) => ({
+      ...prev,
+      [listId]: (prev[listId] || []).map((entry) =>
+        entry.itemId === item.itemId
+          ? {
+              ...entry,
+              dayLabel: res.dayLabel ?? null,
+              note: res.note ?? null,
+            }
+          : entry
+      ),
+    }));
+    setEditingMetaId(null);
+    toast(t("lists.day_note_saved"), { kind: "success" });
   }
 
   useEffect(() => {
@@ -409,6 +456,135 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     setItemsByList((prev) => ({ ...prev, [list.id]: freshItems }));
   }
 
+  async function handleOptimizeRoute(listId: string) {
+    const current = itemsByList[listId] || [];
+    if (current.length < 3) return;
+    const reordered = optimizeStopsByProximity(current);
+    setItemsByList((prev) => ({ ...prev, [listId]: reordered }));
+    await reorderListItemsAction(
+      listId,
+      reordered.map((it) => it.placeId)
+    );
+    toast(t("lists.optimize_route_toast"), { kind: "success" });
+  }
+
+  async function ensureItemsLoaded(listId: string): Promise<ListPlaceItemDetail[]> {
+    if (itemsByList[listId]) return itemsByList[listId];
+    const loaded = await getListItemsAction(listId);
+    setItemsByList((prev) => ({ ...prev, [listId]: loaded }));
+    return loaded;
+  }
+
+  async function handleDuplicateList(list: UserPlaceListSummary) {
+    if (duplicatingId) return;
+    setDuplicatingId(list.id);
+    try {
+      const res = await duplicateListAction(list.id);
+      if (res.error) {
+        toast(res.error, { kind: "error" });
+        return;
+      }
+      toast(t("lists.duplicated_toast"), { kind: "success" });
+      await loadLists();
+    } finally {
+      setDuplicatingId(null);
+    }
+  }
+
+  async function handleFilterOnMap(list: UserPlaceListSummary) {
+    setBusyExportListId(list.id);
+    try {
+      const placeIds =
+        !list.isAuto && list.placeIds.length > 0
+          ? list.placeIds
+          : (await ensureItemsLoaded(list.id)).map((it) => it.placeId);
+      const payload = {
+        id: list.id,
+        name: list.name,
+        icon: list.icon || "bookmark",
+        placeIds,
+      };
+      if (typeof window !== "undefined") {
+        try {
+          sessionStorage.setItem("gastromap_pending_list_filter", JSON.stringify(payload));
+        } catch {
+          // Silencioso
+        }
+        window.dispatchEvent(new CustomEvent("gastromap:filter-list", { detail: payload }));
+        onClose();
+        if (window.location.pathname !== "/") {
+          router.push("/");
+        }
+      }
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
+  async function handleDownloadPdf(list: UserPlaceListSummary) {
+    if (typeof window === "undefined") return;
+    setBusyExportListId(list.id);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      const pdfBytes = generatePlacesPdf(
+        listItems.map((item) => ({
+          name: item.name,
+          city: item.city,
+          address: item.address,
+          latitude: item.latitude,
+          longitude: item.longitude,
+          googleMapsUrl: item.googleMapsUrl,
+          priceRange: item.priceRange,
+          dayLabel: item.dayLabel,
+          stopNote: item.note,
+          notes: item.notes,
+          occasions: item.occasions,
+          tags: item.tags,
+        })),
+        list.name
+      );
+      const copy = new Uint8Array(pdfBytes.byteLength);
+      copy.set(pdfBytes);
+      const blob = new Blob([copy.buffer], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      const slugBase =
+        list.name
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || "lista";
+      a.download = `${slugBase}-gastromap.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast(t("lists.pdf_downloaded_toast"), { kind: "success" });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
+  async function handleOpenTripCalendar(list: UserPlaceListSummary) {
+    setBusyExportListId(list.id);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      setTripCalendarTarget({ name: list.name, items: listItems });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
   return (
     <div
       style={sheet.backdropStyle}
@@ -626,34 +802,80 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           </div>
                         </button>
 
-                        {l.canManage && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingId(l.id);
-                                setEditName(l.name);
-                                setEditDesc(l.description || "");
-                              }}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
-                              title={t("common.edit")}
-                            >
-                              <span className="material-symbols-outlined text-base leading-none">
-                                edit
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(l)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
-                              title={t("common.delete")}
-                            >
-                              <span className="material-symbols-outlined text-base leading-none">
-                                delete
-                              </span>
-                            </button>
-                          </div>
-                        )}
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={duplicatingId === l.id}
+                            onClick={() => handleDuplicateList(l)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer disabled:opacity-40"
+                            title={t("lists.duplicate_btn")}
+                          >
+                            <span className="material-symbols-outlined text-base leading-none">
+                              library_add
+                            </span>
+                          </button>
+                          {l.canManage && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingId(l.id);
+                                  setEditName(l.name);
+                                  setEditDesc(l.description || "");
+                                }}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
+                                title={t("common.edit")}
+                              >
+                                <span className="material-symbols-outlined text-base leading-none">
+                                  edit
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDelete(l)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
+                                title={t("common.delete")}
+                              >
+                                <span className="material-symbols-outlined text-base leading-none">
+                                  delete
+                                </span>
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Acciones rápidas de visualización / exportación de lista */}
+                    {l.placesCount > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                        <button
+                          type="button"
+                          disabled={busyExportListId === l.id}
+                          onClick={() => handleFilterOnMap(l)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:border-orange-400 transition cursor-pointer disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">map</span>
+                          <span>{t("lists.filter_on_map_btn")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyExportListId === l.id}
+                          onClick={() => handleDownloadPdf(l)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:border-rose-400 transition cursor-pointer disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">picture_as_pdf</span>
+                          <span>{t("lists.download_pdf_btn")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyExportListId === l.id}
+                          onClick={() => handleOpenTripCalendar(l)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:border-indigo-400 transition cursor-pointer disabled:opacity-40"
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">date_range</span>
+                          <span>{t("lists.export_trip_ics_btn")}</span>
+                        </button>
                       </div>
                     )}
 
@@ -717,24 +939,86 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                     {/* Paradas y herramientas avanzadas desplegadas */}
                     {isExpanded && (
                       <div className="pt-2 space-y-2.5">
+                        {(() => {
+                          const fullRouteUrl = buildGoogleMapsRouteUrl(items);
+                          if (!fullRouteUrl) return null;
+                          const daySegments: Array<{ dayLabel: string; url: string }> = [];
+                          const seenDays = new Set<string>();
+                          for (const it of items) {
+                            const lbl = (it.dayLabel || "").trim();
+                            if (!lbl || seenDays.has(lbl)) continue;
+                            seenDays.add(lbl);
+                            const dayItems = items.filter(
+                              (entry) => (entry.dayLabel || "").trim() === lbl
+                            );
+                            const dayUrl = buildGoogleMapsRouteUrl(dayItems);
+                            if (dayUrl) {
+                              daySegments.push({ dayLabel: lbl, url: dayUrl });
+                            }
+                          }
+                          return (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <a
+                                href={fullRouteUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/60 hover:bg-orange-100"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  directions
+                                </span>
+                                <span>{t("lists.open_maps_route")}</span>
+                              </a>
+                              {daySegments.map((seg) => (
+                                <a
+                                  key={seg.dayLabel}
+                                  href={seg.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={t("lists.open_day_route_tooltip", {
+                                    day: seg.dayLabel,
+                                  })}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 hover:bg-indigo-100"
+                                >
+                                  <span>🗺️</span>
+                                  <span>{seg.dayLabel}</span>
+                                </a>
+                              ))}
+                            </div>
+                          );
+                        })()}
                         {l.canManage && (
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {!l.isAuto && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleOpenTable(l)}
-                                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                                    isTableOpen
-                                      ? "bg-orange-600 text-white"
-                                      : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400"
-                                  }`}
-                                >
-                                  <span className="material-symbols-outlined text-sm leading-none">
-                                    table_chart
-                                  </span>
-                                  <span>{t("lists.table_manage_btn")}</span>
-                                </button>
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenTable(l)}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                                      isTableOpen
+                                        ? "bg-orange-600 text-white"
+                                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400"
+                                    }`}
+                                  >
+                                    <span className="material-symbols-outlined text-sm leading-none">
+                                      table_chart
+                                    </span>
+                                    <span>{t("lists.table_manage_btn")}</span>
+                                  </button>
+                                  {items.filter((it) => it.latitude != null && it.longitude != null).length >= 3 && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleOptimizeRoute(l.id)}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 hover:bg-emerald-100"
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        route
+                                      </span>
+                                      <span>{t("lists.optimize_route_btn")}</span>
+                                    </button>
+                                  )}
+                                </>
                               )}
 
                               <button
@@ -1259,60 +1543,168 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           items.map((item, idx) => (
                             <div
                               key={item.itemId}
-                              className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 flex items-center justify-between gap-2"
+                              className="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700/80 space-y-2"
                             >
-                              <div className="flex items-center gap-2 min-w-0 flex-1">
-                                <span className="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[11px] font-black flex items-center justify-center shrink-0">
-                                  {idx + 1}
-                                </span>
-                                <div className="min-w-0">
-                                  <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                                    {item.name}
-                                  </div>
-                                  {item.city && (
-                                    <div className="text-[10px] text-slate-400 truncate">
-                                      {item.city}
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <span className="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[11px] font-black flex items-center justify-center shrink-0">
+                                    {idx + 1}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                                        {item.name}
+                                      </span>
+                                      {item.dayLabel && (
+                                        <span className="px-1.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold shrink-0">
+                                          🗓️ {item.dayLabel}
+                                        </span>
+                                      )}
                                     </div>
-                                  )}
+                                    {item.city && (
+                                      <div className="text-[10px] text-slate-400 truncate">
+                                        {item.city}
+                                      </div>
+                                    )}
+                                    {item.note && (
+                                      <div className="text-[11px] text-slate-600 dark:text-slate-300 italic truncate mt-0.5">
+                                        «{item.note}»
+                                      </div>
+                                    )}
+                                  </div>
                                 </div>
+
+                                {!l.isAuto && (
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    {l.canManage && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (editingMetaId === item.itemId) {
+                                            setEditingMetaId(null);
+                                          } else {
+                                            setEditingMetaId(item.itemId);
+                                            setMetaDayDraft(item.dayLabel || "");
+                                            setMetaNoteDraft(item.note || "");
+                                          }
+                                        }}
+                                        className={`p-1.5 rounded-lg cursor-pointer ${
+                                          editingMetaId === item.itemId || item.dayLabel || item.note
+                                            ? "text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50"
+                                            : "text-slate-400 hover:text-indigo-600"
+                                        }`}
+                                        title={t("lists.edit_day_note_tooltip")}
+                                      >
+                                        <span className="material-symbols-outlined text-sm leading-none">
+                                          calendar_month
+                                        </span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => handleMoveItem(l.id, idx, -1)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Subir"
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        arrow_upward
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === items.length - 1}
+                                      onClick={() => handleMoveItem(l.id, idx, 1)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
+                                      aria-label="Bajar"
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        arrow_downward
+                                      </span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRemovePlace(l.id, item.placeId)}
+                                      className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
+                                      title={t("lists.remove_place")}
+                                    >
+                                      <span className="material-symbols-outlined text-sm leading-none">
+                                        close
+                                      </span>
+                                    </button>
+                                  </div>
+                                )}
                               </div>
 
-                              {!l.isAuto && (
-                                <div className="flex items-center gap-0.5 shrink-0">
-                                  <button
-                                    type="button"
-                                    disabled={idx === 0}
-                                    onClick={() => handleMoveItem(l.id, idx, -1)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
-                                    aria-label="Subir"
-                                  >
-                                    <span className="material-symbols-outlined text-sm leading-none">
-                                      arrow_upward
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={idx === items.length - 1}
-                                    onClick={() => handleMoveItem(l.id, idx, 1)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-25 cursor-pointer"
-                                    aria-label="Bajar"
-                                  >
-                                    <span className="material-symbols-outlined text-sm leading-none">
-                                      arrow_downward
-                                    </span>
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemovePlace(l.id, item.placeId)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
-                                    title={t("lists.remove_place")}
-                                  >
-                                    <span className="material-symbols-outlined text-sm leading-none">
-                                      close
-                                    </span>
-                                  </button>
+                              {editingMetaId === item.itemId && (() => {
+                                const usedDays = Array.from(
+                                  new Set(
+                                    items
+                                      .map((it) => it.dayLabel?.trim())
+                                      .filter((d): d is string => Boolean(d))
+                                  )
+                                );
+                                return (
+                                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                      <div className="relative flex items-center">
+                                        <input
+                                          type="text"
+                                          list={`list-days-${l.id}`}
+                                          value={metaDayDraft}
+                                          onChange={(e) => setMetaDayDraft(e.target.value)}
+                                          maxLength={60}
+                                          placeholder={t("lists.day_label_placeholder")}
+                                          className="w-full px-2.5 py-1.5 pr-7 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                        />
+                                        {metaDayDraft && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setMetaDayDraft("")}
+                                            className="absolute right-2 text-[11px] font-bold text-slate-400 hover:text-rose-600 cursor-pointer"
+                                            aria-label={t("places.clear_filter")}
+                                            title={t("places.clear_filter")}
+                                          >
+                                            ✕
+                                          </button>
+                                        )}
+                                        {usedDays.length > 0 && (
+                                          <datalist id={`list-days-${l.id}`}>
+                                            {usedDays.map((d) => (
+                                              <option key={d} value={d} />
+                                            ))}
+                                          </datalist>
+                                        )}
+                                      </div>
+                                    <input
+                                      type="text"
+                                      value={metaNoteDraft}
+                                      onChange={(e) => setMetaNoteDraft(e.target.value)}
+                                      maxLength={400}
+                                      placeholder={t("lists.stop_note_placeholder")}
+                                      className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingMetaId(null)}
+                                      className="px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                                    >
+                                      {t("common.cancel")}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={savingMeta}
+                                      onClick={() => handleSaveItemMeta(l.id, item)}
+                                      className="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-40"
+                                    >
+                                      {savingMeta ? t("common.loading") : t("common.save")}
+                                    </button>
+                                  </div>
                                 </div>
-                              )}
+                                );
+                              })()}
                             </div>
                           ))
                         )}
@@ -1336,6 +1728,15 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           </button>
         </div>
       </div>
+
+      {tripCalendarTarget && (
+        <ExportTripCalendarModal
+          isOpen={Boolean(tripCalendarTarget)}
+          onClose={() => setTripCalendarTarget(null)}
+          tripName={tripCalendarTarget.name}
+          items={tripCalendarTarget.items}
+        />
+      )}
     </div>
   );
 }
