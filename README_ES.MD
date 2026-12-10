@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.4.6-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.7-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -23,7 +23,7 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
 
 * **➕ Alta ultrarrápida de sitios:**
   * Compatible con **Web Share Target API**: Comparte un enlace desde Google Maps o redes sociales y abre la ficha al instante en el móvil.
-  * Banner superior con el espacio destino (*«Se añadirá a…»*), detección automática si el local ya existe en otro de tus espacios para **importar sus datos básicos**, **bloqueo preventivo de duplicados y detección inteligente por nombre base/franquicia** (ofreciendo **agrupar como nueva sede** en el local existente o guardar aparte), resolución automática de enlaces de Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps** y **coordenadas directas** (`lat, lon`) con respaldo en móvil, y opción **Buscar en Google** en cada tarjeta.
+  * Banner superior con el espacio destino (*«Se añadirá a…»*), detección automática si el local ya existe en otro de tus espacios para **importar sus datos básicos**, **bloqueo preventivo de duplicados y detección inteligente por nombre base/franquicia o cercanía (también sobre sedes adicionales)** (ofreciendo en vivo y al guardar **añadir como dirección adicional** en el local existente o guardar aparte), resolución automática de enlaces de Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps** y **coordenadas directas** (`lat, lon`) con respaldo en móvil, y opción **Buscar en Google** en cada tarjeta.
   * Soporte opcional de **Google Places API (New)** con **clave propia cifrada por grupo**, cupos mensuales configurables (`900/mes` global, `50/mes` por grupo), caché global de 30 días y respaldo automático gratuito con OpenStreetMap + Open Graph.
   * Clasificación ágil por 8 planes por defecto (*Desayuno / Brunch, Tapear / Cañas, Comer / Cenar, Informal / Rápido, Café / Merienda, Copas / Cócteles, Cita / Especial, Grupos / Celebración*) personalizables con emojis o iconos **Material Symbols**, y rango de precios (`€` a `€€€€` o `???` para no dejar sitios fuera).
 

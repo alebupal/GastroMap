@@ -166,6 +166,7 @@ export interface DuplicateConflictInfo {
   priceRange: string;
   reason: DuplicateMatchReason;
   locationsCount?: number;
+  distanceMeters?: number | null;
 }
 
 export interface CreatePlaceResult {
@@ -611,77 +612,33 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
   }
 
   if (!confirmDuplicate) {
-    const existingInSpace = await db
-      .select({
-        id: places.id,
-        name: places.name,
-        city: places.city,
-        address: places.address,
-        priceRange: places.priceRange,
-        latitude: places.latitude,
-        longitude: places.longitude,
-        mapsUrlKey: places.mapsUrlKey,
-        googleMapsUrl: places.googleMapsUrl,
-        googlePlaceId: places.googlePlaceId,
-      })
-      .from(places)
-      .where(
-        and(
-          isNull(places.deletedAt),
-          targetGroupId
-            ? eq(places.groupId, targetGroupId)
-            : and(isNull(places.groupId), eq(places.createdById, finalCreatedById))
-        )
-      );
+    const topMatches = await findSpaceCandidateMatches({
+      targetGroupId,
+      ownerUserIdForPersonal: finalCreatedById,
+      name,
+      city,
+      address,
+      latitude,
+      longitude,
+      googleMapsUrl,
+      mapsUrlKey,
+      googlePlaceId,
+    });
 
-    const matchedDuplicates: DuplicateConflictInfo[] = [];
-    for (const candidate of existingInSpace) {
-      const identityReason = matchPlaceIdentity(
-        {
-          name,
-          city,
-          address,
-          latitude,
-          longitude,
-          googleMapsUrl,
-          mapsUrlKey,
-          googlePlaceId,
-        },
-        candidate
-      );
-      const reason: DuplicateMatchReason | null =
-        identityReason || (hasSameNormalizedPlaceName(name, candidate.name) ? "same_name" : null);
-      if (reason) {
-        matchedDuplicates.push({
-          id: candidate.id,
-          name: candidate.name,
-          city: candidate.city,
-          address: candidate.address,
-          priceRange: candidate.priceRange,
-          reason,
-        });
-      }
-    }
-
-    if (matchedDuplicates.length > 0) {
-      const topMatches = matchedDuplicates.slice(0, 5);
-      const matchIds = topMatches.map((m) => m.id);
-      const extraLocRows = await db
-        .select({ placeId: placeLocations.placeId })
-        .from(placeLocations)
-        .where(inArray(placeLocations.placeId, matchIds));
-      const countByPlaceId = new Map<string, number>();
-      for (const r of extraLocRows) {
-        countByPlaceId.set(r.placeId, (countByPlaceId.get(r.placeId) || 0) + 1);
-      }
-      for (const m of topMatches) {
-        m.locationsCount = 1 + (countByPlaceId.get(m.id) || 0);
-      }
-
+    if (topMatches.length > 0) {
       return {
         error: "Ya existe un establecimiento similar o con el mismo nombre en este espacio.",
         duplicateBlocked: true,
-        duplicates: topMatches,
+        duplicates: topMatches.map((m) => ({
+          id: m.id,
+          name: m.name,
+          city: m.city,
+          address: m.address,
+          priceRange: m.priceRange,
+          reason: m.reasonCode,
+          locationsCount: m.locationsCount,
+          distanceMeters: m.distanceMeters,
+        })),
       };
     }
   }
@@ -2236,6 +2193,8 @@ export interface PotentialDuplicate {
   address: string | null;
   priceRange: string;
   distanceMeters: number | null;
+  locationsCount?: number;
+  reasonCode: DuplicateMatchReason;
   reason: string;
 }
 
@@ -2247,6 +2206,218 @@ function normalizeText(value: string): string {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+const MATCH_REASON_LABELS: Record<DuplicateMatchReason, string> = {
+  google_place_id: "Mismo identificador de Maps",
+  maps_url: "Mismo enlace de Maps",
+  name_and_address: "Mismo nombre y dirección",
+  name_and_distance: "Mismo nombre y ubicación cercana",
+  name_and_city: "Mismo nombre y ciudad",
+  same_name: "Mismo nombre o franquicia",
+  nearby: "Ubicación muy cercana (< 120 m)",
+};
+
+interface SpaceCandidateMatch {
+  id: string;
+  name: string;
+  city: string | null;
+  address: string | null;
+  priceRange: string;
+  distanceMeters: number | null;
+  locationsCount: number;
+  reasonCode: DuplicateMatchReason;
+  reason: string;
+  priority: number;
+}
+
+/**
+ * Evalúa coincidencias de identidad, nombre/franquicia o cercanía (< 120 m)
+ * frente a todos los locales activos del espacio y todas sus sedes adicionales (`place_locations`).
+ */
+async function findSpaceCandidateMatches(params: {
+  targetGroupId: string | null;
+  ownerUserIdForPersonal: string;
+  name?: string;
+  address?: string | null;
+  city?: string | null;
+  googleMapsUrl?: string | null;
+  mapsUrlKey?: string | null;
+  googlePlaceId?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+}): Promise<SpaceCandidateMatch[]> {
+  const cleanName = (params.name || "").trim();
+  const normalizedName = cleanName ? normalizeText(cleanName) : "";
+  const cleanUrlKey = params.mapsUrlKey ?? normalizeMapsUrlKey(params.googleMapsUrl);
+  const cleanPlaceId = (params.googlePlaceId || "").trim() || null;
+  const hasCoords =
+    typeof params.latitude === "number" &&
+    typeof params.longitude === "number" &&
+    !isNaN(params.latitude) &&
+    !isNaN(params.longitude);
+
+  if (normalizedName.length < 3 && !hasCoords && !cleanUrlKey && !cleanPlaceId) {
+    return [];
+  }
+
+  const accessible = await db
+    .select({
+      id: places.id,
+      name: places.name,
+      city: places.city,
+      address: places.address,
+      priceRange: places.priceRange,
+      latitude: places.latitude,
+      longitude: places.longitude,
+      mapsUrlKey: places.mapsUrlKey,
+      googleMapsUrl: places.googleMapsUrl,
+      googlePlaceId: places.googlePlaceId,
+    })
+    .from(places)
+    .where(
+      and(
+        isNull(places.deletedAt),
+        params.targetGroupId
+          ? eq(places.groupId, params.targetGroupId)
+          : and(isNull(places.groupId), eq(places.createdById, params.ownerUserIdForPersonal))
+      )
+    );
+
+  if (accessible.length === 0) return [];
+
+  const placeIds = accessible.map((p) => p.id);
+  const extraLocRows = await db
+    .select({
+      placeId: placeLocations.placeId,
+      city: placeLocations.city,
+      address: placeLocations.address,
+      latitude: placeLocations.latitude,
+      longitude: placeLocations.longitude,
+      mapsUrlKey: placeLocations.mapsUrlKey,
+      googleMapsUrl: placeLocations.googleMapsUrl,
+      googlePlaceId: placeLocations.googlePlaceId,
+    })
+    .from(placeLocations)
+    .where(inArray(placeLocations.placeId, placeIds));
+
+  const extraLocsByPlaceId = new Map<string, typeof extraLocRows>();
+  for (const loc of extraLocRows) {
+    const bucket = extraLocsByPlaceId.get(loc.placeId) || [];
+    bucket.push(loc);
+    extraLocsByPlaceId.set(loc.placeId, bucket);
+  }
+
+  const REASON_PRIORITY: Record<DuplicateMatchReason, number> = {
+    google_place_id: 1,
+    maps_url: 2,
+    name_and_address: 3,
+    name_and_distance: 4,
+    name_and_city: 5,
+    same_name: 6,
+    nearby: 7,
+  };
+
+  const matches: SpaceCandidateMatch[] = [];
+
+  for (const p of accessible) {
+    const extraLocs = extraLocsByPlaceId.get(p.id) || [];
+    const endpoints = [
+      p,
+      ...extraLocs.map((loc) => ({
+        id: p.id,
+        name: p.name,
+        city: loc.city,
+        address: loc.address,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        mapsUrlKey: loc.mapsUrlKey,
+        googleMapsUrl: loc.googleMapsUrl,
+        googlePlaceId: loc.googlePlaceId,
+      })),
+    ];
+
+    let bestIdentityReason: DuplicateMatchReason | null = null;
+    let minDistanceMeters: number | null = null;
+
+    for (const endpoint of endpoints) {
+      if (hasCoords && endpoint.latitude != null && endpoint.longitude != null) {
+        const d = haversineMeters(
+          params.latitude!,
+          params.longitude!,
+          endpoint.latitude,
+          endpoint.longitude
+        );
+        if (minDistanceMeters === null || d < minDistanceMeters) {
+          minDistanceMeters = d;
+        }
+      }
+
+      const reason = matchPlaceIdentity(
+        {
+          name: cleanName,
+          address: params.address,
+          city: params.city,
+          latitude: hasCoords ? params.latitude! : null,
+          longitude: hasCoords ? params.longitude! : null,
+          googleMapsUrl: params.googleMapsUrl,
+          mapsUrlKey: cleanUrlKey,
+          googlePlaceId: cleanPlaceId,
+        },
+        endpoint
+      );
+
+      if (
+        reason &&
+        (!bestIdentityReason || REASON_PRIORITY[reason] < REASON_PRIORITY[bestIdentityReason])
+      ) {
+        bestIdentityReason = reason;
+      }
+    }
+
+    const pNorm = normalizeText(p.name);
+    const sameBrandOrSubstring =
+      cleanName.length >= 2 &&
+      (hasSameNormalizedPlaceName(cleanName, p.name) ||
+        (normalizedName.length >= 4 &&
+          (pNorm.includes(normalizedName) || normalizedName.includes(pNorm))));
+    const proximityMatch = minDistanceMeters !== null && minDistanceMeters <= 120;
+
+    const reasonCode: DuplicateMatchReason | null =
+      bestIdentityReason ??
+      (sameBrandOrSubstring ? "same_name" : proximityMatch ? "nearby" : null);
+
+    if (!reasonCode) continue;
+
+    const roundedDist = minDistanceMeters !== null ? Math.round(minDistanceMeters) : null;
+    const summaryParts = [MATCH_REASON_LABELS[reasonCode]];
+    if (roundedDist !== null && reasonCode !== "nearby") {
+      summaryParts.push(`A ${roundedDist} m`);
+    } else if (roundedDist !== null) {
+      summaryParts[0] = `A ${roundedDist} m`;
+    }
+
+    matches.push({
+      id: p.id,
+      name: p.name,
+      city: p.city,
+      address: p.address,
+      priceRange: p.priceRange,
+      distanceMeters: roundedDist,
+      locationsCount: 1 + extraLocs.length,
+      reasonCode,
+      reason: summaryParts.join(" • "),
+      priority: REASON_PRIORITY[reasonCode],
+    });
+  }
+
+  return matches
+    .sort(
+      (a, b) =>
+        a.priority - b.priority ||
+        (a.distanceMeters ?? 999999) - (b.distanceMeters ?? 999999)
+    )
+    .slice(0, 5);
 }
 
 /**
@@ -2266,107 +2437,32 @@ export async function findPotentialDuplicatesAction(params: {
   const currentUser = await getCurrentUser();
   if (!currentUser) return [];
 
-  const normalizedName = params.name ? normalizeText(params.name) : "";
-  const cleanUrlKey = normalizeMapsUrlKey(params.googleMapsUrl);
-  const cleanPlaceId = (params.googlePlaceId || "").trim() || null;
-  const hasCoords =
-    typeof params.latitude === "number" &&
-    typeof params.longitude === "number" &&
-    !isNaN(params.latitude) &&
-    !isNaN(params.longitude);
-
-  if (normalizedName.length < 3 && !hasCoords && !cleanUrlKey && !cleanPlaceId) {
-    return [];
-  }
-
   const target = await resolveTargetGroupIdFromSpace(params.targetSpace, currentUser.id);
   if (target.error) return [];
 
-  const accessible = await db
-    .select({
-      id: places.id,
-      name: places.name,
-      city: places.city,
-      address: places.address,
-      priceRange: places.priceRange,
-      latitude: places.latitude,
-      longitude: places.longitude,
-      mapsUrlKey: places.mapsUrlKey,
-      googleMapsUrl: places.googleMapsUrl,
-      googlePlaceId: places.googlePlaceId,
-    })
-    .from(places)
-    .where(
-      and(
-        isNull(places.deletedAt),
-        target.groupId
-          ? eq(places.groupId, target.groupId)
-          : and(isNull(places.groupId), eq(places.createdById, currentUser.id))
-      )
-    );
+  const matches = await findSpaceCandidateMatches({
+    targetGroupId: target.groupId,
+    ownerUserIdForPersonal: currentUser.id,
+    name: params.name,
+    address: params.address,
+    city: params.city,
+    googleMapsUrl: params.googleMapsUrl,
+    googlePlaceId: params.googlePlaceId,
+    latitude: params.latitude,
+    longitude: params.longitude,
+  });
 
-  const matches: PotentialDuplicate[] = [];
-
-  for (const p of accessible) {
-    const pNorm = normalizeText(p.name);
-    let distanceMeters: number | null = null;
-    if (hasCoords && p.latitude != null && p.longitude != null) {
-      distanceMeters = haversineMeters(
-        params.latitude!,
-        params.longitude!,
-        p.latitude,
-        p.longitude
-      );
-    }
-
-    const identityReason = matchPlaceIdentity(
-      {
-        name: params.name || "",
-        address: params.address,
-        city: params.city,
-        latitude: hasCoords ? params.latitude! : null,
-        longitude: hasCoords ? params.longitude! : null,
-        googleMapsUrl: params.googleMapsUrl,
-        mapsUrlKey: cleanUrlKey,
-        googlePlaceId: cleanPlaceId,
-      },
-      p
-    );
-
-    const nameMatch =
-      normalizedName.length >= 3 &&
-      (pNorm === normalizedName ||
-        (normalizedName.length >= 4 &&
-          (pNorm.includes(normalizedName) || normalizedName.includes(pNorm))));
-    const proximityMatch = distanceMeters !== null && distanceMeters <= 150;
-
-    if (identityReason || nameMatch || proximityMatch) {
-      const reasons: string[] = [];
-      if (identityReason === "google_place_id" || identityReason === "maps_url") {
-        reasons.push("Mismo enlace de Maps");
-      } else if (identityReason === "name_and_address") {
-        reasons.push("Mismo nombre y dirección");
-      } else if (identityReason === "name_and_city") {
-        reasons.push("Mismo nombre y ciudad");
-      }
-      if (nameMatch && reasons.length === 0) reasons.push("Nombre similar");
-      if (proximityMatch) reasons.push(`A ${distanceMeters} m`);
-
-      matches.push({
-        id: p.id,
-        name: p.name,
-        city: p.city,
-        address: p.address,
-        priceRange: p.priceRange,
-        distanceMeters,
-        reason: reasons.join(" • "),
-      });
-    }
-  }
-
-  return matches
-    .sort((a, b) => (a.distanceMeters ?? 999999) - (b.distanceMeters ?? 999999))
-    .slice(0, 5);
+  return matches.map((m) => ({
+    id: m.id,
+    name: m.name,
+    city: m.city,
+    address: m.address,
+    priceRange: m.priceRange,
+    distanceMeters: m.distanceMeters,
+    locationsCount: m.locationsCount,
+    reasonCode: m.reasonCode,
+    reason: m.reason,
+  }));
 }
 
 /**

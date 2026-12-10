@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.7] - 2026-12-10
+
+### 📍 Enhanced Duplicate Detection & Live «Add as Extra Address» in `/new`
+- **Unified space & multi-branch matching (`findSpaceCandidateMatches`)**:
+  - Live detection while typing/pasting in `/new` and server-side confirmation before saving now share a unified matcher across both primary venues (`places`) and existing secondary branches (`place_locations`), covering exact Maps links/place IDs, brand base names (`hasSameNormalizedPlaceName`), fuzzy name overlaps, and close physical proximity (`<= 120 m`).
+- **One-click «Add as extra address» right from live suggestions**:
+  - Every live suggestion in `/new` now shows the existing branch count badge (`📍 N branches`), opens the target venue in a new tab (`/?focus=<id>`), and exposes an **«Add as extra address»** action directly without waiting for final form submission.
+
 ## [0.4.6] - 2026-12-10
 
 ### 🔒 Auto-Resetting Demo Tamper Protection Against Public Superadmin Visitors

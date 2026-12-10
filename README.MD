@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.4.6-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.7-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -25,7 +25,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 
 * **➕ Ultra-Fast Place Ingestion:**
   * Compatible with the **Web Share Target API**: Share a link directly from Google Maps or social networks and open the place card instantly on your phone.
-  * Top banner showing the destination space (*«Adding to…»*), automatic cross-space detection to **import basic venue details**, **preventive duplicate blocking and smart brand/name matching** (offering to **group as a new branch** onto an existing card or save separately), automatic URL resolution for Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps**, and **raw coordinates** (`lat, lon`) with mobile fallback, plus a **Search on Google** shortcut on every card.
+  * Top banner showing the destination space (*«Adding to…»*), automatic cross-space detection to **import basic venue details**, **preventive duplicate blocking and smart brand/name or proximity matching across primary and extra branches** (offering to **add as an extra address** right from live suggestions or on submit, or save separately), automatic URL resolution for Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps**, and **raw coordinates** (`lat, lon`) with mobile fallback, plus a **Search on Google** shortcut on every card.
   * Optional **Google Places API (New)** enrichment with **per-group encrypted API keys**, configurable monthly quotas (`900/mo` global, `50/mo` per group), 30-day shared cache, and free OpenStreetMap + Open Graph fallback.
   * Fast classification across 8 default plans (*Breakfast / Brunch, Tapas / Drinks, Lunch / Dinner, Casual / Quick, Coffee / Dessert, Cocktails / Drinks, Date / Special, Groups / Celebration*) customizable with emojis or **Material Symbols** icons, plus price range (`€` to `€€€€` or `???` so unknown places aren't left out).
 
