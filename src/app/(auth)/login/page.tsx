@@ -35,6 +35,7 @@ export default async function LoginPage({
     getDemoAutoResetConfig(),
   ]);
   const callbackUrl = resolvedParams?.callbackUrl;
+  const isDemoActive = demoConfig.enabled;
   const isPublicSandbox = demoConfig.enabled && demoConfig.scope === "full_instance";
   const sandboxIntervalLabel =
     demoConfig.intervalMinutes % 60 === 0
@@ -143,33 +144,77 @@ export default async function LoginPage({
               </div>
             </div>
 
-            {isPublicSandbox && (
-              <div className="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/50 text-left space-y-1">
+            {isDemoActive && (
+              <div className="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/50 text-left space-y-2">
                 <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-sm leading-none">science</span>
-                  <span>{t("admin_demo.login_sandbox_title")}</span>
+                  <span>
+                    {isPublicSandbox
+                      ? t("admin_demo.login_sandbox_title")
+                      : t("admin_demo.login_demo_title")}
+                  </span>
                 </p>
                 <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-                  {t("admin_demo.login_sandbox_desc", { interval: sandboxIntervalLabel })}
+                  {isPublicSandbox
+                    ? t("admin_demo.login_sandbox_desc", { interval: sandboxIntervalLabel })
+                    : t("admin_demo.login_demo_desc", { interval: sandboxIntervalLabel })}
                 </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
+                  <div className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-200/70 dark:border-amber-800/50">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      {t("admin_demo.login_role_admin")}
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                      admin / admin
+                    </span>
+                  </div>
+                  <div className="px-2.5 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-amber-200/70 dark:border-amber-800/50">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {t("admin_demo.login_role_user")}
+                    </span>
+                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">
+                      demo / demo
+                    </span>
+                  </div>
+                </div>
               </div>
             )}
 
             <LoginForm
               callbackUrl={callbackUrl}
               publicRegistrationEnabled={publicRegistrationEnabled}
+              demoEnabled={isDemoActive}
             />
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>
-              {publicRegistrationEnabled
-                ? t("auth.open_groups_notice")
-                : t("auth.private_invite_notice")}
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold self-center sm:self-auto">
-              v{APP_VERSION}
-            </span>
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-[11px] text-slate-400">
+            <div className="flex items-center justify-between gap-3">
+              <span>
+                {publicRegistrationEnabled
+                  ? t("auth.open_groups_notice")
+                  : t("auth.private_invite_notice")}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-bold shrink-0">
+                v{APP_VERSION}
+              </span>
+            </div>
+
+            <a
+              href={
+                process.env.LANDING_URL ||
+                process.env.NEXT_PUBLIC_LANDING_URL ||
+                "https://gastromap.duckdns.org/"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/70 hover:bg-orange-50 dark:hover:bg-orange-950/35 border border-slate-200/70 dark:border-slate-700/70 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 transition whitespace-nowrap"
+            >
+              <span className="material-symbols-outlined text-sm leading-none">language</span>
+              <span>{t("auth.view_landing")}</span>
+              <span className="material-symbols-outlined text-xs leading-none opacity-75">
+                open_in_new
+              </span>
+            </a>
           </div>
         </div>
       </div>

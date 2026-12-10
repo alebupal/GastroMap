@@ -6,9 +6,24 @@
     <title>GastroMap — Documentación, README y Changelog</title>
     <meta
       name="description"
-      content="Documentación oficial, README y registro de cambios de GastroMap."
+      content="Documentación oficial, README técnico, guía de despliegue en Docker y registro completo de versiones de GastroMap."
     />
+    <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#f8f9ff" />
+    <link rel="canonical" href="https://gastromap.duckdns.org/docs.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GastroMap" />
+    <meta property="og:title" content="GastroMap — Documentación oficial y Changelog" />
+    <meta
+      property="og:description"
+      content="Manual completo de uso, guía Docker Compose y novedades de GastroMap."
+    />
+    <meta property="og:image" content="https://gastromap.duckdns.org/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
+    <link rel="apple-touch-icon" href="favicon.png" />
     <link
       rel="icon"
       type="image/svg+xml"
@@ -40,6 +55,7 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <a href="#main-content" class="skip-link" data-i18n="a11y.skip_main">Saltar al contenido principal</a>
     <!-- Cabecera propia de la landing (sin mezclar navegación interna de la webApp) -->
     <header class="navbar" id="top">
       <div class="container navbar-inner">
@@ -87,6 +103,16 @@
           </button>
 
           <a
+            href="https://demo.gastromap.duckdns.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary btn-sm desktop-only"
+            data-i18n="nav.demo_btn"
+          >
+            Demo en vivo ↗
+          </a>
+
+          <a
             href="https://www.paypal.me/alebupal"
             target="_blank"
             rel="noopener noreferrer"
@@ -100,16 +126,16 @@
             href="https://github.com/alebupal/GastroMap"
             target="_blank"
             rel="noopener noreferrer"
-            class="btn btn-primary btn-sm desktop-only"
+            class="btn btn-secondary btn-sm desktop-only"
             data-i18n="nav.github"
           >
-            Ver en GitHub
+            GitHub
           </a>
         </div>
       </div>
     </header>
 
-    <main class="docs-main">
+    <main id="main-content" class="docs-main">
       <div class="container docs-container">
         <div class="docs-top-card">
           <div>
@@ -186,11 +212,12 @@
           </svg>
           <div>
             <strong>GastroMap</strong>
-            <span class="footer-ver">v0.4.4 · GPL-3.0</span>
+            <span class="footer-ver">v0.4.5 · GPL-3.0</span>
           </div>
         </div>
 
         <div class="footer-links">
+          <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer" data-i18n="footer.demo">Demo en vivo</a>
           <a href="index.html" data-i18n="docs.footer_home">Inicio</a>
           <a href="docs.html?tab=docs&amp;lang=es" data-doc-tab-link="docs" data-i18n="docs.tab_docs">Documentación</a>
           <a href="docs.html?tab=readme&amp;lang=es" data-doc-tab-link="readme" data-i18n="docs.tab_readme">README</a>
@@ -201,6 +228,8 @@
         </div>
       </div>
     </footer>
+
+    <button type="button" id="back-to-top" class="back-to-top" aria-label="Volver arriba" data-i18n-aria="nav.back_top" hidden>↑</button>
 
     <script src="docs.js"></script>
   </body>

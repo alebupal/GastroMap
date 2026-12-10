@@ -13,6 +13,7 @@ import { linkifyHtml } from "@/components/ui/LinkifiedText";
 import { useT } from "@/lib/i18n/client";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import type { PlaceWithDetails } from "@/lib/actions/places";
+import { resolveMapFocusTarget } from "@/lib/map-focus";
 
 function getPersonalBadge(place: PlaceWithDetails): PinPersonalBadge {
   if (place.isFavorite) return "favorite";
@@ -24,6 +25,7 @@ function getPersonalBadge(place: PlaceWithDetails): PinPersonalBadge {
 interface MapViewProps {
   places: PlaceWithDetails[];
   selectedPlaceId?: string | null;
+  focusedMapTarget?: { key: string; nonce: number } | null;
   hoveredPlaceId?: string | null;
   onSelectPlace?: (placeId: string | null) => void;
   userLocation?: { latitude: number; longitude: number } | null;
@@ -123,6 +125,7 @@ function getPlacePopupHtml(
 export default function MapView({
   places,
   selectedPlaceId,
+  focusedMapTarget = null,
   hoveredPlaceId = null,
   onSelectPlace,
   userLocation,
@@ -752,21 +755,15 @@ export default function MapView({
       return;
     }
 
-    // Evitar volver a volar/centrar el mismo ID ya centrado (previene errores en cascada al cambiar favorito o estado)
-    if (lastCenteredIdRef.current === selectedPlaceId) return;
+    const focusSignature = focusedMapTarget
+      ? `${selectedPlaceId}@${focusedMapTarget.key}#${focusedMapTarget.nonce}`
+      : selectedPlaceId;
 
-    const place = places.find((p) => p.id === selectedPlaceId);
-    if (!place || place.latitude == null || place.longitude == null) return;
+    // Evitar volver a volar/centrar el mismo objetivo ya centrado (previene errores en cascada al cambiar favorito o estado)
+    if (lastCenteredIdRef.current === focusSignature) return;
 
-    const lat =
-      typeof place.latitude === "number"
-        ? place.latitude
-        : parseFloat(String(place.latitude));
-    const lng =
-      typeof place.longitude === "number"
-        ? place.longitude
-        : parseFloat(String(place.longitude));
-    if (isNaN(lat) || isNaN(lng)) return;
+    const resolution = resolveMapFocusTarget(places, selectedPlaceId, focusedMapTarget?.key);
+    if (!resolution) return;
 
     // Verificar que el contenedor esté en pantalla y tenga dimensiones mayores a 0 antes de flyTo
     const container = map.getContainer();
@@ -776,14 +773,23 @@ export default function MapView({
     const size = map.getSize();
     if (!size || size.x === 0 || size.y === 0) return;
 
-    lastCenteredIdRef.current = selectedPlaceId;
-    map.flyTo([lat, lng], 16, { animate: true, duration: 0.6 });
+    lastCenteredIdRef.current = focusSignature;
+    if (resolution.mode === "bounds") {
+      map.fitBounds(L.latLngBounds(resolution.points), {
+        padding: [48, 48],
+        maxZoom: 16,
+        animate: true,
+      });
+      return;
+    }
+
+    map.flyTo([resolution.lat, resolution.lng], 16, { animate: true, duration: 0.6 });
 
     const openSelectedPopup = () => {
       if (typeof window !== "undefined" && window.innerWidth < 1024 && onSelectPlaceRef.current) {
         return;
       }
-      const marker = markersRef.current.get(selectedPlaceId);
+      const marker = markersRef.current.get(resolution.markerKey);
       marker?.openPopup();
     };
 
@@ -794,7 +800,7 @@ export default function MapView({
       map.off("moveend", openSelectedPopup);
       clearTimeout(timer);
     };
-  }, [selectedPlaceId, places]);
+  }, [selectedPlaceId, focusedMapTarget, places]);
 
   // 3d. Resaltado ligero al pasar el ratón por una tarjeta (resalta todas las sedes del local)
   useEffect(() => {

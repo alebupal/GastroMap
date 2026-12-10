@@ -138,6 +138,11 @@ export function PlacesExplorer({
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
   const [showClosedPlaces, setShowClosedPlaces] = useState<boolean>(false);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+  const [focusedMapTarget, setFocusedMapTarget] = useState<{
+    key: string;
+    nonce: number;
+  } | null>(null);
+  const focusNonceRef = useRef(0);
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null);
   const handleHoverPlaceId = useCallback((placeId: string | null) => {
     setHoveredPlaceId(placeId);
@@ -1478,8 +1483,13 @@ export function PlacesExplorer({
   }
 
   // Manejar clic en "Ver en mapa" desde una tarjeta (referencia estable para React.memo en PlaceCard)
-  const handleSelectOnMap = useCallback((placeId: string) => {
+  const handleSelectOnMap = useCallback((placeId: string, targetKey?: string) => {
     setSelectedPlaceId(placeId);
+    focusNonceRef.current += 1;
+    setFocusedMapTarget({
+      key: targetKey || placeId,
+      nonce: focusNonceRef.current,
+    });
     setActiveMobileView("map");
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       window.scrollTo({ top: 180, behavior: "smooth" });
@@ -1510,7 +1520,10 @@ export function PlacesExplorer({
   // Manejar selección de un lugar desde una chincheta del mapa
   function handleSelectPlaceFromMap(placeId: string | null) {
     setSelectedPlaceId(placeId);
-    if (!placeId) return;
+    if (!placeId) {
+      setFocusedMapTarget(null);
+      return;
+    }
 
     // 1. Encontrar la página donde está este lugar dentro de los resultados filtrados
     const placeIndex = filteredPlaces.findIndex((p) => p.id === placeId);
@@ -2410,6 +2423,7 @@ export function PlacesExplorer({
               <MapContainerWrapper
                 places={filteredPlaces}
                 selectedPlaceId={selectedPlaceId}
+                focusedMapTarget={focusedMapTarget}
                 hoveredPlaceId={hoveredPlaceId}
                 onSelectPlace={handleSelectPlaceFromMap}
                 userLocation={userLocation}

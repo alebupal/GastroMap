@@ -20,8 +20,14 @@
     es: {
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
+      "nav.demo_btn": "Demo en vivo ↗",
       "nav.donate": "♥ Donar",
-      "nav.github": "Ver en GitHub",
+      "nav.github": "GitHub",
+      "nav.back_top": "Volver arriba",
+      "a11y.skip_main": "Saltar al contenido principal",
+      "page.title": "GastroMap — Documentación, README y Changelog",
+      "page.desc":
+        "Documentación oficial, README técnico, guía de despliegue en Docker y registro completo de versiones de GastroMap.",
       "docs.back_landing": "← Volver a la landing",
       "docs.eyebrow": "Centro de documentación",
       "docs.heading": "Documentación oficial de GastroMap",
@@ -38,13 +44,20 @@
       "docs.copied": "Copiado ✓",
       "docs.empty_toc": "Sin secciones",
       "docs.footer_home": "Inicio",
+      "footer.demo": "Demo en vivo",
       "footer.donate": "Donar ♥",
     },
     en: {
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
+      "nav.demo_btn": "Live demo ↗",
       "nav.donate": "♥ Donate",
-      "nav.github": "View on GitHub",
+      "nav.github": "GitHub",
+      "nav.back_top": "Back to top",
+      "a11y.skip_main": "Skip to main content",
+      "page.title": "GastroMap — Documentation, README and Changelog",
+      "page.desc":
+        "Official user guide, technical README, Docker setup, and release changelog for GastroMap.",
       "docs.back_landing": "← Back to landing",
       "docs.eyebrow": "Documentation center",
       "docs.heading": "GastroMap official documentation",
@@ -61,6 +74,7 @@
       "docs.copied": "Copied ✓",
       "docs.empty_toc": "No sections",
       "docs.footer_home": "Home",
+      "footer.demo": "Live demo",
       "footer.donate": "Donate ♥",
     },
   };
@@ -108,6 +122,14 @@
   function updateStaticUi() {
     var dict = TRANSLATIONS[currentLang];
     document.documentElement.lang = currentLang;
+
+    if (dict["page.title"]) {
+      document.title = dict["page.title"];
+    }
+    var descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta && dict["page.desc"]) {
+      descMeta.setAttribute("content", dict["page.desc"]);
+    }
 
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-i18n");
@@ -521,18 +543,23 @@
     var text = null;
 
     if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-      try {
-        var res = await fetch("/api/docs/" + activeTab + "?lang=" + currentLang, {
-          cache: "no-store",
-        });
-        if (res.ok) {
-          var json = await res.json();
-          if (json && typeof json.content === "string") {
-            text = json.content;
+      var docEndpoints = [
+        "/api/docs/" + activeTab + "?lang=" + currentLang,
+        "https://demo.gastromap.duckdns.org/api/docs/" + activeTab + "?lang=" + currentLang,
+      ];
+      for (var i = 0; i < docEndpoints.length; i += 1) {
+        try {
+          var res = await fetch(docEndpoints[i], { cache: "no-store" });
+          if (res.ok) {
+            var json = await res.json();
+            if (json && typeof json.content === "string") {
+              text = json.content;
+              break;
+            }
           }
+        } catch {
+          /* Probar siguiente endpoint o fallback a GitHub Raw */
         }
-      } catch {
-        /* Probar fallback a GitHub Raw */
       }
     }
 
@@ -615,6 +642,18 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       });
     });
+
+    var backToTopBtn = document.getElementById("back-to-top");
+    if (backToTopBtn) {
+      var toggleBackToTop = function () {
+        backToTopBtn.hidden = window.scrollY < 320;
+      };
+      window.addEventListener("scroll", toggleBackToTop, { passive: true });
+      toggleBackToTop();
+      backToTopBtn.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
 
     void fetchAndRender();
   });

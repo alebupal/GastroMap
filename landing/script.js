@@ -5,6 +5,9 @@
     es: {
       "nav.features": "Características",
       "nav.how": "Cómo funciona",
+      "nav.live_demo": "Demo en vivo",
+      "nav.demo_btn": "Demo en vivo ↗",
+      "nav.github_short": "GitHub",
       "nav.deploy": "Despliegue",
       "nav.docs": "Documentación",
       "nav.faq": "FAQ",
@@ -13,10 +16,11 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.4.4 · Código abierto · GPL-3.0",
+      "hero.badge": "v0.4.5 · Código abierto · GPL-3.0",
       "hero.title": "Nunca más vuelvas a preguntar «¿dónde vamos hoy?»",
       "hero.subtitle":
         "GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.",
+      "hero.cta_demo": "Probar Demo en vivo ↗",
       "hero.cta_deploy": "Desplegar con Docker",
       "hero.cta_github": "Explorar en GitHub ↗",
       "hero.cta_docker": "Docker Hub",
@@ -33,9 +37,14 @@
       "demo.action_fav_off": "☆ Guardar",
       "demo.action_visited": "✓ Visitado",
       "demo.action_pending": "🕒 Quiero ir",
-      "demo.meta_2": "Centro · Tapear / Cañas",
-      "demo.meta_3": "Realejo · Cita / Especial",
-      "demo.meta_4": "Zaidín · Comer / Cenar",
+      "demo.meta_2": "Malasaña · Café / Brunch",
+      "demo.meta_3": "Castellana · Cita / Especial",
+      "demo.meta_4": "Ruzafa · Informal / Grupos",
+      "a11y.skip_main": "Saltar al contenido principal",
+      "nav.back_top": "Volver arriba",
+      "page.title": "GastroMap — Mapa gastronómico privado, colaborativo y autohospedado",
+      "page.desc":
+        "Guarda, organiza y decide con tus amigos o familia dónde comer, tapear o cenar. Mapa Leaflet gratuito sin API key, grupos privados por QR, sedes agrupadas, listas de viaje y PWA offline con Docker.",
       "demo.badge_new": "✨ Nuevo",
       "demo.legend_visited": "Visitado",
       "demo.legend_pending": "Pendiente",
@@ -58,12 +67,12 @@
       "features.f3_title": "Grupos privados y Mapa Personal",
       "features.f3_desc":
         "Espacios completamente aislados con invitaciones por enlace o código QR, notas y valoraciones privadas o compartidas, comentarios y panel de administración por grupo.",
-      "features.f4_title": "Restaurantes con varias sedes",
+      "features.f4_title": "Importación masiva y filtros rápidos",
       "features.f4_desc":
-        "Agrupa locales de una misma cadena o con el mismo nombre en una sola ficha con múltiples direcciones en el mapa, compartiendo notas, comentarios y favoritos.",
+        "Trae tus listas de Google Takeout (CSV/GeoJSON), KML, GPX o pega decenas de enlaces a la vez. Filtra por precio, ciudad, nota mínima o busca al vuelo con ⌘K.",
       "features.f5_title": "Decide en segundos qué hacer hoy",
       "features.f5_desc":
-        "Asistente guiado, ruleta aleatoria, torneo 1 vs 1, votaciones en vivo dentro del grupo, filtro «Plan con amigos» y ordenación inteligente «Para ti».",
+        "Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, votaciones en vivo, filtro «Plan con amigos» y ordenación inteligente «Para ti».",
       "features.f6_title": "Listas, Modo Viaje y Guías públicas",
       "features.f6_desc":
         "Organiza rutas por días con ordenación automática por cercanía, autolistas por reglas, exportación en PDF/GPX/KML/ICS y guías compartibles sin registro.",
@@ -84,6 +93,26 @@
       "how.s3_title": "Filtra, vota y ve",
       "how.s3_desc":
         "Combina cercanía, precio, nota o sitios pendientes para todo el grupo, lanza una votación rápida y abre la ruta en Maps o Waze.",
+      "live_demo.eyebrow": "Demo interactiva online",
+      "live_demo.title": "Prueba GastroMap ahora sin instalar nada",
+      "live_demo.subtitle":
+        "Accede a nuestra instancia de demostración en vivo (demo.gastromap.duckdns.org) con datos precargados. Se reinicia automáticamente de forma periódica para que puedas probar todo con total libertad.",
+      "live_demo.url_label": "URL oficial de la Demo",
+      "live_demo.open_btn": "Abrir Demo ahora ↗",
+      "live_demo.admin_badge": "Superadmin",
+      "live_demo.admin_title": "Cuenta Administradora",
+      "live_demo.admin_desc":
+        "Acceso completo a /admin, gestión de usuarios, grupos, salud de datos, copias de seguridad y auto-reinicio demo.",
+      "live_demo.user_badge": "Usuario estándar",
+      "live_demo.user_title": "Cuenta Normal",
+      "live_demo.user_desc":
+        "Explora el Grupo Demo y tu Mapa Personal, vota planes, crea listas de viaje, valora restaurantes y prueba las sucursales.",
+      "live_demo.user_label": "Usuario",
+      "live_demo.pass_label": "Contraseña",
+      "live_demo.copy": "Copiar",
+      "live_demo.copied": "¡Copiado ✓!",
+      "live_demo.landing_note":
+        "Web oficial del proyecto: gastromap.duckdns.org · Aplicación de pruebas: demo.gastromap.duckdns.org/",
       "deploy.eyebrow": "Despliegue en 1 minuto",
       "deploy.title": "Levántalo en tu servidor con Docker Compose",
       "deploy.subtitle":
@@ -91,7 +120,7 @@
       "deploy.c1": "✓ Migraciones automáticas de base de datos al arrancar.",
       "deploy.c2":
         "✓ Asistente inicial /setup para crear la cuenta administradora y datos demo opcionales.",
-      "deploy.c3": "✓ Copias de seguridad completas descargables y restaurables desde /admin.",
+      "deploy.c3": "✓ Copias de seguridad completas descargables y recuperación CLI desde Docker.",
       "deploy.hub_btn": "Imagen en Docker Hub ↗",
       "deploy.releases_btn": "Ver Releases ↗",
       "deploy.copy": "Copiar YAML",
@@ -124,6 +153,12 @@
       "faq.q4": "¿Puedo importar sitios que ya tengo guardados en Google Maps?",
       "faq.a4":
         "Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar varios enlaces de golpe con vista previa y detección automática de duplicados.",
+      "faq.q5": "¿Cómo se agrupan restaurantes con varias sedes?",
+      "faq.a5":
+        "Al añadir un local coincidente o desde «Salud de datos» puedes agrupar varias sucursales dentro de una misma ficha, compartiendo notas y comentarios y eligiendo exactamente qué sede centrar al pulsar Mapa.",
+      "faq.q6": "¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?",
+      "faq.a6":
+        "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI scripts/reset-admin-password.mjs en Docker.",
       "footer.docs": "Documentación",
       "footer.readme": "README",
       "footer.changelog": "Changelog",
@@ -146,7 +181,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.4.4 · Open Source · GPL-3.0",
+      "hero.badge": "v0.4.5 · Open Source · GPL-3.0",
       "hero.title": "Never ask \"where should we go today?\" again",
       "hero.subtitle":
         "GastroMap is your private self-hosted webApp to save recommended restaurants from Maps or social media, organize them with friends in isolated groups, and decide where to eat in seconds.",
@@ -166,9 +201,14 @@
       "demo.action_fav_off": "☆ Save",
       "demo.action_visited": "✓ Visited",
       "demo.action_pending": "🕒 Want to go",
-      "demo.meta_2": "Downtown · Tapas / Drinks",
-      "demo.meta_3": "Realejo · Date / Special",
-      "demo.meta_4": "Zaidín · Lunch / Dinner",
+      "demo.meta_2": "Malasaña · Café / Brunch",
+      "demo.meta_3": "Castellana · Date / Special",
+      "demo.meta_4": "Ruzafa · Casual / Groups",
+      "a11y.skip_main": "Skip to main content",
+      "nav.back_top": "Back to top",
+      "page.title": "GastroMap — Private, collaborative self-hosted food map",
+      "page.desc":
+        "Save, organize, and decide where to eat with friends or family. Key-free Leaflet maps, QR-invited private groups, multi-branch venues, trip lists, and offline PWA in Docker.",
       "demo.badge_new": "✨ New",
       "demo.legend_visited": "Visited",
       "demo.legend_pending": "Want to go",
@@ -191,12 +231,12 @@
       "features.f3_title": "Private groups & Personal Map",
       "features.f3_desc":
         "Fully isolated workspaces with invite links or QR codes, personal ratings and private notes, collaborative comments, and per-group admin panels.",
-      "features.f4_title": "Multi-branch restaurant grouping",
+      "features.f4_title": "Bulk import & instant filters",
       "features.f4_desc":
-        "Group chain locations or same-name venues into a single card with multiple map pins while sharing notes, comments, tags, and favorites.",
+        "Bring your lists from Google Takeout (CSV/GeoJSON), KML, GPX, or paste dozens of map links at once. Filter by price, city, minimum rating, or jump anywhere with ⌘K.",
       "features.f5_title": "Decide where to eat in seconds",
       "features.f5_desc":
-        "Guided wizard, random roulette, 1v1 tournament, live group polls, \"Plan with friends\" filter, and smart \"For you\" ranking.",
+        "Guided wizard, random roulette, 1v1 tournament, side-by-side compare, live group polls, \"Plan with friends\" filter, and smart \"For you\" ranking.",
       "features.f6_title": "Lists, Trip Mode & Public Guides",
       "features.f6_desc":
         "Organize multi-day itineraries sorted by proximity, rule-based auto-lists, PDF/GPX/KML/ICS exports, and read-only public guide links.",
@@ -223,7 +263,7 @@
         "All you need is Docker and PostgreSQL with PostGIS. Save this snippet as docker-compose.yml, set a strong password, and run:",
       "deploy.c1": "✓ Automatic database migrations on startup.",
       "deploy.c2": "✓ First-run /setup wizard to create the admin account and optional demo data.",
-      "deploy.c3": "✓ Full JSON database backups and restores directly from /admin.",
+      "deploy.c3": "✓ Full JSON database backups and Docker CLI admin password recovery.",
       "deploy.hub_btn": "Image on Docker Hub ↗",
       "deploy.releases_btn": "View Releases ↗",
       "deploy.copy": "Copy YAML",
@@ -256,10 +296,41 @@
       "faq.q4": "Can I import places I already saved in Google Maps?",
       "faq.a4":
         "Yes. You can import Google Takeout (CSV or GeoJSON), KML, GPX, JSON, or paste multiple map links at once with preview and automatic deduplication.",
+      "faq.q5": "How does multi-branch grouping work?",
+      "faq.a5":
+        "When adding a matching place or from Data Health, you can group multiple branches into a single card sharing notes and comments while picking which specific location to focus on the map.",
+      "faq.q6": "How do the auto-resetting demo and Docker admin password recovery work?",
+      "faq.a6":
+        "In /admin you can schedule automatic sandbox resets (every 30 min to 24 h) back to the demo showcase with admin/admin and demo/demo. On private servers, reset any lost admin password directly with scripts/reset-admin-password.mjs.",
+      "footer.demo": "Live demo",
       "footer.docs": "Docs",
       "footer.readme": "README",
       "footer.changelog": "Changelog",
       "footer.donate": "Donate ♥",
+      "nav.live_demo": "Live demo",
+      "nav.demo_btn": "Live demo ↗",
+      "nav.github_short": "GitHub",
+      "hero.cta_demo": "Try Live Demo ↗",
+      "live_demo.eyebrow": "Online interactive demo",
+      "live_demo.title": "Try GastroMap right now with zero setup",
+      "live_demo.subtitle":
+        "Open our live demo instance (demo.gastromap.duckdns.org) with preloaded venues and groups. It resets automatically on a schedule so you can test every feature freely.",
+      "live_demo.url_label": "Official Live Demo URL",
+      "live_demo.open_btn": "Open Live Demo ↗",
+      "live_demo.admin_badge": "Superadmin",
+      "live_demo.admin_title": "Admin Account",
+      "live_demo.admin_desc":
+        "Full access to /admin, user & group management, data health, JSON backups, and demo auto-reset.",
+      "live_demo.user_badge": "Standard user",
+      "live_demo.user_title": "Regular Account",
+      "live_demo.user_desc":
+        "Explore the Demo Group and your Personal Map, vote on plans, create trip lists, rate spots, and test multi-branch venues.",
+      "live_demo.user_label": "Username",
+      "live_demo.pass_label": "Password",
+      "live_demo.copy": "Copy",
+      "live_demo.copied": "Copied ✓!",
+      "live_demo.landing_note":
+        "Official landing: gastromap.duckdns.org · Live sandbox app: demo.gastromap.duckdns.org/",
       "support.eyebrow": "Independent & free open-source project",
       "support.title": "Support GastroMap development",
       "support.desc":
@@ -317,6 +388,14 @@
     currentLang = lang === "en" ? "en" : "es";
     var dict = TRANSLATIONS[currentLang];
     document.documentElement.lang = currentLang;
+
+    if (dict["page.title"]) {
+      document.title = dict["page.title"];
+    }
+    var descMeta = document.querySelector('meta[name="description"]');
+    if (descMeta && dict["page.desc"]) {
+      descMeta.setAttribute("content", dict["page.desc"]);
+    }
 
     var nodes = document.querySelectorAll("[data-i18n]");
     nodes.forEach(function (el) {
@@ -393,7 +472,11 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    /* Inicializar tema y listeners de cabecera */
+    /* Inicializar tema, idioma por query (?lang=en) y listeners de cabecera */
+    var urlLang = new URLSearchParams(window.location.search).get("lang");
+    if (urlLang === "en" || urlLang === "es") {
+      applyLanguage(urlLang);
+    }
     var initialTheme =
       document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
     applyTheme(initialTheme);
@@ -511,10 +594,27 @@
           }, 2000);
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(showCopied).catch(function () {});
+          navigator.clipboard.writeText(text).then(showCopied).catch(function () { });
         }
       });
     }
+
+    /* Botones rápidos de copiado (credenciales demo) */
+    document.querySelectorAll("[data-copy-text]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var value = btn.getAttribute("data-copy-text");
+        if (!value || !navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard
+          .writeText(value)
+          .then(function () {
+            btn.textContent = TRANSLATIONS[currentLang]["live_demo.copied"];
+            setTimeout(function () {
+              btn.textContent = TRANSLATIONS[currentLang]["live_demo.copy"];
+            }, 1800);
+          })
+          .catch(function () { });
+      });
+    });
 
     /* Acordeón FAQ */
     document.querySelectorAll(".faq-trigger").forEach(function (trigger) {
@@ -526,6 +626,19 @@
         if (panel) panel.hidden = expanded;
       });
     });
+
+    /* Botón flotante Volver arriba */
+    var backToTopBtn = document.getElementById("back-to-top");
+    if (backToTopBtn) {
+      var toggleBackToTop = function () {
+        backToTopBtn.hidden = window.scrollY < 360;
+      };
+      window.addEventListener("scroll", toggleBackToTop, { passive: true });
+      toggleBackToTop();
+      backToTopBtn.addEventListener("click", function () {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
 
     /* Animación al hacer scroll */
     var revealEls = document.querySelectorAll(".reveal");

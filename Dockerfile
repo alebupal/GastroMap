@@ -36,6 +36,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/drizzle ./drizzle
 COPY --from=builder --chown=nextjs:nodejs /app/landing ./landing
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/reset-admin-password.mjs ./scripts/reset-admin-password.mjs
 COPY --from=builder --chown=nextjs:nodejs /app/README.MD /app/README_ES.MD /app/CHANGELOG.MD /app/CHANGELOG_ES.MD /app/DOCUMENTACION.MD /app/DOCUMENTATION.MD ./
 
 USER nextjs

@@ -5,6 +5,45 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.5] - 2026-12-10
+
+### 🌟 New «Explore Public Lists» Section (`/explore`), «Up» Votes & Group Import
+- **Community directory at `/explore`**:
+  - Dedicated discovery view listing all published guides across the instance with keyword search (title, description, city, or venue) and an **«Itineraries only»** toggle.
+- **Community «Up» votes (`place_list_votes` — migration `0021_place_list_votes.sql`)**:
+  - Signed-in users can toggle **Up** votes both from `/explore` cards and directly in public guide headers (`/guide/[slug]`) with instant optimistic UI updates and full JSON backup/restore support.
+- **Smart sorting & timeframe filters**:
+  - Switch between **🔥 Trending** (recency-weighted score balancing recent votes and list freshness), **🕒 Recent**, and **🏆 Top voted**, combined with timeframe filters (**Today**, **This week**, **This month**, **This year**, **All time**).
+- **One-click «Import to my group» or individual place import**:
+  - Import any public list directly into your Personal Map or any shared group—adding missing venues cleanly without duplicates while also creating an editable private copy of the list/itinerary.
+  - Added an **«Add to my map»** action directly inside **each restaurant card** on public guides (`/guide/[slug]`), letting signed-in users pick whether to import that single spot (including extra branches and duplicate checks) into their Personal Map or a chosen group.
+- **Admin feature toggle & Comprehensive Multi-group Demo showcase**:
+  - Configurable from `/admin > System & Audit > General & Access` (*Public «Explore Lists» Section*, disabled by default for small instances and automatically enabled when generating Demo data).
+  - Expanded demo showcase featuring **4 distinct friend groups** (`Grupo Demo Gastro`, `Ruta Gastronómica España`, `Viajeros Foodie & Brunch`, and `Mesa Especial & Vinos`), **41 group venues + Personal Maps + 1 recoverable Trash item**, **7 public guides across different authors and spaces** (including a Personal Map guide and a 100% Madrid-based *Ruta Fin de Semana en Madrid*) with staggered Up votes, active invite tokens, **1 pending join request**, and **both open and closed polls**.
+
+### 🔒 Security & Dependencies
+- Updated transitive development dependencies via `overrides` in `package.json` and `package-lock.json`: bumped `cross-spawn` (`7.0.6` -> `7.1.2`) and `minimatch` under `@typescript-eslint/typescript-estree` (`11.0.9` -> `11.0.12`), resolving all 3 open Dependabot alerts (`npm audit`: `0 vulnerabilities`).
+
+### 🛠️ Docker Superadmin Recovery & Demo Login Upgrades
+- **Docker CLI Superadmin password reset (`scripts/reset-admin-password.mjs`)**:
+  - Added a standalone script packaged in the Docker runner stage (`docker compose exec app node scripts/reset-admin-password.mjs`) and mapped to `npm run admin:reset-password` to list admin accounts, set a custom or `--generate`d Argon2id password, re-activate disabled admins, and revoke prior sessions.
+- **Ready-to-use `admin / admin` & `demo / demo` accounts whenever Demo Mode is enabled**:
+  - Enabling demo mode ensures both a Superadmin (`admin / admin`) and a standard user account (`demo / demo`) exist in `Grupo Demo Gastro`, now seeding a **comprehensive showcase pack** highlighting every GastroMap feature: **27 group venues** (4 multi-branch establishments across `place_locations`, 1 same-name pair ready to test in *Data health*, and 1 permanently closed spot), **Personal Maps** for both `admin` and `demo`, a **multi-day Trip Itinerary & public guide** (`/guide/demo-ruta-madrid`), a **rule-based Autolist**, and a **live open group poll**.
+  - Full-instance resets (**Entire instance / public sandbox**) also wipe custom `occasions` and `tags`, returning the whole app exclusively to the clean showcase dataset.
+  - `/login` now displays both credentials plus 1-click autofill buttons whenever Demo Mode is enabled (for both `demo_only` and `full_instance` modes).
+
+### 🌐 Landing SEO, Live Demo Credentials & Dual-Domain Optimization
+- **Live Demo showcase & copyable credentials in `landing/`**:
+  - Highlighted `https://demo.gastromap.duckdns.org/` across navbar, hero, and a dedicated live-demo section with copyable cards for both Superadmin (`admin/admin`) and Regular user (`demo/demo`), plus direct links to `https://gastromap.duckdns.org/` added to every footer inside the web app.
+- **Comprehensive SEO**:
+  - Added `canonical`, `hreflang`, `robots`, `keywords`, Open Graph/Twitter cards backed by PNG social preview `landing/og-image.png` (`1200×630`) + `landing/og-image.svg`, real `landing/favicon.png` (`192×192`), JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`), `landing/robots.txt`, `landing/sitemap.xml`, `skip-link`, back-to-top button, and dynamic ES/EN `<title>` / meta updates.
+  - Added `noindex, nofollow` metadata in `layout.tsx`, host-aware `src/app/robots.ts`, and `X-Robots-Tag` headers on non-landing hosts so `demo.gastromap.duckdns.org` never competes with the main landing in search results.
+- **Dual-domain routing (`gastromap.duckdns.org` & `demo.gastromap.duckdns.org`)**:
+  - Added CORS support on `/api/docs/[type]`, proxy-friendly `allowedOrigins` for Server Actions in `next.config.ts`, `metadataBase` in `layout.tsx`, binary PNG + host-aware URL rewriting on `/landing/[asset]`, and `.env.example` variables.
+
+### 📍 Branch Picker When Locating Multi-Location Venues on the Map
+- Clicking **Map** on any card with multiple grouped addresses now opens a popover to center a specific branch (`<placeId>` or `<placeId>::loc::<locId>`) or **«View all locations»** (`<placeId>::all`) to fit all branches cleanly in Leaflet (`src/lib/map-focus.ts`), alongside per-branch locate buttons inside the card's expanded branch list.
+
 ## [0.4.4] - 2026-12-10
 
 ### 🏪 Multi-Address / Branch Venues & Smart Grouping

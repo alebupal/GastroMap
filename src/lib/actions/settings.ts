@@ -46,6 +46,15 @@ export async function isPublicRegistrationEnabled(): Promise<boolean> {
   return val !== "false";
 }
 
+/**
+ * Indica si la sección Explorar listas públicas (/explore) está habilitada.
+ * Permanece desactivada por defecto hasta que el administrador la active (pensada para instancias con varios usuarios).
+ */
+export async function isExploreListsEnabled(): Promise<boolean> {
+  const val = await getSetting("explore_lists_enabled");
+  return val === "true";
+}
+
 export async function saveSettingAction(key: string, value: string) {
   const currentUser = await getCurrentUser();
   if (!currentUser || currentUser.role !== "admin") {
@@ -78,6 +87,7 @@ export async function saveSettingAction(key: string, value: string) {
   });
 
   revalidatePath("/");
+  revalidatePath("/explore");
   return { success: true };
 }
 
@@ -185,6 +195,7 @@ export async function resetApplicationAction() {
   });
 
   revalidatePath("/");
+  revalidatePath("/explore");
   return { success: true };
 }
 

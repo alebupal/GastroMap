@@ -4,11 +4,21 @@ import path from "path";
 
 export const dynamic = "force-dynamic";
 
-type LandingFilename = "index.html" | "docs.html" | "styles.css" | "script.js" | "docs.js";
+type LandingFilename =
+  | "index.html"
+  | "docs.html"
+  | "styles.css"
+  | "script.js"
+  | "docs.js"
+  | "og-image.svg"
+  | "og-image.png"
+  | "favicon.png"
+  | "robots.txt"
+  | "sitemap.xml";
 
 const ALLOWED_ASSETS: Record<
   string,
-  { filename: LandingFilename; contentType: string; isHtml?: boolean }
+  { filename: LandingFilename; contentType: string; isHtml?: boolean; isBinary?: boolean }
 > = {
   "index.html": {
     filename: "index.html",
@@ -32,6 +42,28 @@ const ALLOWED_ASSETS: Record<
     filename: "docs.js",
     contentType: "application/javascript; charset=utf-8",
   },
+  "og-image.svg": {
+    filename: "og-image.svg",
+    contentType: "image/svg+xml; charset=utf-8",
+  },
+  "og-image.png": {
+    filename: "og-image.png",
+    contentType: "image/png",
+    isBinary: true,
+  },
+  "favicon.png": {
+    filename: "favicon.png",
+    contentType: "image/png",
+    isBinary: true,
+  },
+  "robots.txt": {
+    filename: "robots.txt",
+    contentType: "text/plain; charset=utf-8",
+  },
+  "sitemap.xml": {
+    filename: "sitemap.xml",
+    contentType: "application/xml; charset=utf-8",
+  },
 };
 
 function resolveLandingFile(filename: LandingFilename): string | null {
@@ -51,7 +83,7 @@ function resolveLandingFile(filename: LandingFilename): string | null {
 }
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   context: { params: Promise<{ asset: string }> }
 ) {
   const { asset } = await context.params;
@@ -68,21 +100,62 @@ export async function GET(
     return NextResponse.json({ error: "Landing asset not found" }, { status: 404 });
   }
 
+  const forwardedHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
+    .split(":")[0]
+    .trim()
+    .toLowerCase();
+  const landingUrl =
+    process.env.LANDING_URL ||
+    process.env.NEXT_PUBLIC_LANDING_URL ||
+    "https://gastromap.duckdns.org";
+  let landingHostname = "gastromap.duckdns.org";
+  try {
+    landingHostname = new URL(landingUrl).hostname.toLowerCase();
+  } catch {
+    /* Mantener dominio por defecto */
+  }
+  const isLandingHost =
+    forwardedHost === landingHostname || forwardedHost === `www.${landingHostname}`;
+
+  const responseHeaders: Record<string, string> = {
+    "Content-Type": entry.contentType,
+    "Cache-Control": entry.isBinary ? "public, max-age=86400" : "no-cache",
+  };
+  if (!isLandingHost) {
+    responseHeaders["X-Robots-Tag"] = "noindex, nofollow";
+  }
+
+  if (entry.isBinary) {
+    const buffer = fs.readFileSync(/*turbopackIgnore: true*/ filePath);
+    return new NextResponse(buffer, {
+      status: 200,
+      headers: responseHeaders,
+    });
+  }
+
   let content = fs.readFileSync(/*turbopackIgnore: true*/ filePath, "utf-8");
   if (entry.isHtml) {
-    content = content
-      .replaceAll('href="styles.css"', 'href="/landing/styles.css"')
-      .replaceAll('src="script.js"', 'src="/landing/script.js"')
-      .replaceAll('src="docs.js"', 'src="/landing/docs.js"')
-      .replaceAll('href="index.html"', 'href="/landing"')
-      .replaceAll('href="docs.html', 'href="/landing/docs.html');
+    if (isLandingHost) {
+      content = content.replaceAll('href="index.html"', 'href="/"');
+    } else {
+      content = content
+        .replaceAll('href="styles.css"', 'href="/landing/styles.css"')
+        .replaceAll('src="script.js"', 'src="/landing/script.js"')
+        .replaceAll('src="docs.js"', 'src="/landing/docs.js"')
+        .replaceAll('href="favicon.png"', 'href="/landing/favicon.png"')
+        .replaceAll('href="og-image.png"', 'href="/landing/og-image.png"')
+        .replaceAll('href="og-image.svg"', 'href="/landing/og-image.svg"')
+        .replaceAll('href="index.html"', 'href="/landing"')
+        .replaceAll('href="docs.html', 'href="/landing/docs.html');
+    }
   }
 
   return new NextResponse(content, {
     status: 200,
-    headers: {
-      "Content-Type": entry.contentType,
-      "Cache-Control": "no-cache",
-    },
+    headers: responseHeaders,
   });
 }

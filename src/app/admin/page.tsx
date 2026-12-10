@@ -3,7 +3,7 @@ import { countUsers, getCurrentUser } from "@/lib/auth";
 import { getAllPlaces, getDismissedPlaceMatchesForPlaces } from "@/lib/actions/places";
 import { getAllGroupsAdminAction } from "@/lib/actions/groups";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
-import { getSetting, isPublicRegistrationEnabled } from "@/lib/actions/settings";
+import { getSetting, isExploreListsEnabled, isPublicRegistrationEnabled } from "@/lib/actions/settings";
 import { ensureDemoAutoResetIfDue, getDemoAutoResetConfig } from "@/lib/demo-auto-reset";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
@@ -39,14 +39,21 @@ export default async function AdminPage({
   const resolvedParams = searchParams ? await searchParams : undefined;
   const initialTab = resolvedParams?.tab;
 
-  const [places, allGroups, googlePlacesApiKey, publicRegistrationEnabled, demoAutoResetConfig] =
-    await Promise.all([
-      getAllPlaces(undefined, { forceAllForSuperAdmin: true }),
-      getAllGroupsAdminAction(),
-      getSetting("google_places_api_key"),
-      isPublicRegistrationEnabled(),
-      getDemoAutoResetConfig(),
-    ]);
+  const [
+    places,
+    allGroups,
+    googlePlacesApiKey,
+    publicRegistrationEnabled,
+    exploreListsEnabled,
+    demoAutoResetConfig,
+  ] = await Promise.all([
+    getAllPlaces(undefined, { forceAllForSuperAdmin: true }),
+    getAllGroupsAdminAction(),
+    getSetting("google_places_api_key"),
+    isPublicRegistrationEnabled(),
+    isExploreListsEnabled(),
+    getDemoAutoResetConfig(),
+  ]);
 
   const dismissedMatches = await getDismissedPlaceMatchesForPlaces(places.map((p) => p.id));
 
@@ -91,6 +98,7 @@ export default async function AdminPage({
       initialDismissedMatches={dismissedMatches}
       googlePlacesApiKey={googlePlacesApiKey}
       publicRegistrationEnabled={publicRegistrationEnabled}
+      exploreListsEnabled={exploreListsEnabled}
       initialDemoAutoResetConfig={demoAutoResetConfig}
       currentUser={currentUser}
       initialTab={initialTab}

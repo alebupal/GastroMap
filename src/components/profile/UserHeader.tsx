@@ -49,9 +49,14 @@ interface UserHeaderProps {
     locale?: string | null;
   };
   workspace?: ActiveWorkspace | null;
+  exploreListsEnabled?: boolean;
 }
 
-export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
+export function UserHeader({
+  currentUser,
+  workspace,
+  exploreListsEnabled = false,
+}: UserHeaderProps) {
   const { t } = useT();
   const router = useRouter();
   const pathname = usePathname();
@@ -576,6 +581,24 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
             <LanguageSelector />
           </div>
 
+          {/* Enlace Explorar listas públicas (solo si está activado en /admin) */}
+          {exploreListsEnabled && (
+            <Link
+              href="/explore"
+              className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition shadow-xs ${
+                pathname === "/explore"
+                  ? "bg-orange-600 text-white border-orange-600"
+                  : "bg-[#f2f3ff] dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-orange-950/40 text-slate-700 dark:text-slate-200 hover:text-orange-700 dark:hover:text-orange-300 border-slate-200/80 dark:border-slate-700"
+              }`}
+              title={t("explore.nav_title")}
+            >
+              <span className="material-symbols-outlined text-sm leading-none">
+                travel_explore
+              </span>
+              <span>{t("explore.nav_label")}</span>
+            </Link>
+          )}
+
           {/* Botón Panel Admin */}
           {currentUser.role === "admin" && (
             <Link
@@ -691,6 +714,19 @@ export function UserHeader({ currentUser, workspace }: UserHeaderProps) {
                       </span>
                       <span>{t("lists.menu_label")}</span>
                     </button>
+
+                    {exploreListsEnabled && (
+                      <Link
+                        href="/explore"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                          travel_explore
+                        </span>
+                        <span>{t("explore.menu_label")}</span>
+                      </Link>
+                    )}
 
                     <button
                       type="button"

@@ -118,7 +118,7 @@ interface PlaceCardProps {
   occasionsList?: Array<{ id: string; name: string; icon: string }>;
   availableTags?: string[];
   onSelectOnMap?: () => void;
-  onSelectPlaceId?: (placeId: string) => void;
+  onSelectPlaceId?: (placeId: string, targetKey?: string) => void;
   onHoverPlaceId?: (placeId: string | null) => void;
   onFilterOccasion?: (occId: string) => void;
   onFilterTag?: (tag: string) => void;
@@ -218,6 +218,10 @@ function PlaceCardComponent({
     place.googleMapsUrl,
     place.extraLocations,
   ]);
+  const mappableLocations = useMemo(
+    () => allLocations.filter((loc) => loc.latitude != null && loc.longitude != null),
+    [allLocations]
+  );
   const [showBranches, setShowBranches] = useState(false);
   const [selectedBranchIdx, setSelectedBranchIdx] = useState(0);
   const safeBranchIdx = selectedBranchIdx < allLocations.length ? selectedBranchIdx : 0;
@@ -293,6 +297,23 @@ function PlaceCardComponent({
                 )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
+                {loc.latitude != null && loc.longitude != null && onSelectPlaceId && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const key = loc.isPrimary ? place.id : `${place.id}::loc::${loc.id}`;
+                      onSelectPlaceId(place.id, key);
+                    }}
+                    title={t("places.view_map")}
+                    aria-label={t("places.view_map")}
+                    className="p-1 rounded text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[13px] leading-none block">
+                      explore
+                    </span>
+                  </button>
+                )}
                 {textToCopy && (
                   <button
                     type="button"
@@ -346,22 +367,27 @@ function PlaceCardComponent({
   const [copiedPlace, setCopiedPlace] = useState(false);
   const [showShareMenu, setShowShareMenu] = useState(false);
   const [showNavigateMenu, setShowNavigateMenu] = useState(false);
+  const [showMapBranchMenu, setShowMapBranchMenu] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const actionsBtnRef = useRef<HTMLButtonElement | null>(null);
   const navigateBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mapBtnRef = useRef<HTMLButtonElement | null>(null);
   const shareBtnRef = useRef<HTMLButtonElement | null>(null);
   const actionsMenuRef = useRef<HTMLDivElement | null>(null);
   const navigateMenuRef = useRef<HTMLDivElement | null>(null);
+  const mapBranchMenuRef = useRef<HTMLDivElement | null>(null);
   const shareMenuRef = useRef<HTMLDivElement | null>(null);
   const [actionsMenuPos, setActionsMenuPos] = useState<FixedPopoverPosition | null>(null);
   const [navigateMenuPos, setNavigateMenuPos] = useState<FixedPopoverPosition | null>(null);
+  const [mapBranchMenuPos, setMapBranchMenuPos] = useState<FixedPopoverPosition | null>(null);
   const [shareMenuPos, setShareMenuPos] = useState<FixedPopoverPosition | null>(null);
 
   useEffect(() => {
-    if (!showActionsMenu && !showNavigateMenu && !showShareMenu) return;
+    if (!showActionsMenu && !showNavigateMenu && !showMapBranchMenu && !showShareMenu) return;
     const closeAll = () => {
       setShowActionsMenu(false);
       setShowNavigateMenu(false);
+      setShowMapBranchMenu(false);
       setShowShareMenu(false);
     };
     const onScroll = (e: Event) => {
@@ -370,6 +396,7 @@ function PlaceCardComponent({
         target &&
         (actionsMenuRef.current?.contains(target) ||
           navigateMenuRef.current?.contains(target) ||
+          mapBranchMenuRef.current?.contains(target) ||
           shareMenuRef.current?.contains(target))
       ) {
         return;
@@ -387,7 +414,7 @@ function PlaceCardComponent({
       window.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", closeAll);
     };
-  }, [showActionsMenu, showNavigateMenu, showShareMenu]);
+  }, [showActionsMenu, showNavigateMenu, showMapBranchMenu, showShareMenu]);
   const [showAllTags, setShowAllTags] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
@@ -747,6 +774,7 @@ function PlaceCardComponent({
                     return;
                   }
                   setShowNavigateMenu(false);
+                  setShowMapBranchMenu(false);
                   setShowShareMenu(false);
                   const rect = actionsBtnRef.current?.getBoundingClientRect();
                   if (rect) {
@@ -1565,23 +1593,138 @@ function PlaceCardComponent({
             </button>
           )}
 
-          {hasCoords && (onSelectPlaceId || onSelectOnMap) && (
-            <button
-              onClick={() => (onSelectPlaceId ? onSelectPlaceId(place.id) : onSelectOnMap?.())}
-              type="button"
-              aria-label={t("places.view_map")}
-              className={`group text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 font-bold cursor-pointer whitespace-nowrap transition ${
-                isDense
-                  ? "inline-flex items-center justify-center p-1 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-950/40"
-                  : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:bg-orange-50 dark:hover:bg-orange-950/40 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
-              }`}
-              title={t("places.view_map")}
-            >
-              <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none no-underline">explore</span>
-              <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight group-hover:underline underline-offset-2"}>
-                {t("places.view_map")}
-              </span>
-            </button>
+          {(hasCoords || mappableLocations.length > 0) && (onSelectPlaceId || onSelectOnMap) && (
+            <div className="relative">
+              <button
+                ref={mapBtnRef}
+                onClick={() => {
+                  if (mappableLocations.length > 1 && onSelectPlaceId) {
+                    if (showMapBranchMenu) {
+                      setShowMapBranchMenu(false);
+                      return;
+                    }
+                    setShowActionsMenu(false);
+                    setShowNavigateMenu(false);
+                    setShowShareMenu(false);
+                    const rect = mapBtnRef.current?.getBoundingClientRect();
+                    if (rect) {
+                      const estimatedHeight = Math.min(320, 96 + mappableLocations.length * 46);
+                      setMapBranchMenuPos(
+                        computeFixedPopoverPosition(rect, 272, estimatedHeight, true)
+                      );
+                    }
+                    setShowMapBranchMenu(true);
+                    return;
+                  }
+
+                  if (onSelectPlaceId) {
+                    const onlyBranch = mappableLocations[0];
+                    const targetKey =
+                      onlyBranch && !onlyBranch.isPrimary
+                        ? `${place.id}::loc::${onlyBranch.id}`
+                        : place.id;
+                    onSelectPlaceId(place.id, targetKey);
+                  } else {
+                    onSelectOnMap?.();
+                  }
+                }}
+                type="button"
+                aria-label={t("places.view_map")}
+                aria-expanded={mappableLocations.length > 1 ? showMapBranchMenu : undefined}
+                className={`group text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 font-bold cursor-pointer whitespace-nowrap transition ${
+                  isDense
+                    ? "inline-flex items-center justify-center p-1 rounded-lg hover:bg-orange-50 dark:hover:bg-orange-950/40"
+                    : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:bg-orange-50 dark:hover:bg-orange-950/40 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
+                }`}
+                title={t("places.view_map")}
+              >
+                <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none no-underline">explore</span>
+                <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight group-hover:underline underline-offset-2"}>
+                  {t("places.view_map")}
+                </span>
+              </button>
+
+              {showMapBranchMenu &&
+                mapBranchMenuPos &&
+                mappableLocations.length > 1 &&
+                onSelectPlaceId &&
+                typeof document !== "undefined" &&
+                createPortal(
+                  <>
+                    <div
+                      className="fixed inset-0 z-[9998]"
+                      onClick={() => setShowMapBranchMenu(false)}
+                    />
+                    <div
+                      ref={mapBranchMenuRef}
+                      style={{
+                        position: "fixed",
+                        top: mapBranchMenuPos.top,
+                        bottom: mapBranchMenuPos.bottom,
+                        left: mapBranchMenuPos.left,
+                      }}
+                      className="w-[272px] max-h-[320px] overflow-y-auto z-[9999] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 space-y-0.5"
+                    >
+                      <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between gap-2">
+                        <span>{t("cards.map_pick_branch_title")}</span>
+                        <span className="px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 font-extrabold">
+                          {mappableLocations.length}
+                        </span>
+                      </div>
+
+                      {mappableLocations.map((loc, idx) => {
+                        const targetKey = loc.isPrimary
+                          ? place.id
+                          : `${place.id}::loc::${loc.id}`;
+                        const branchLabel =
+                          [loc.city, loc.address].filter(Boolean).join(" • ") ||
+                          `${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}`;
+                        return (
+                          <button
+                            key={loc.id}
+                            type="button"
+                            onClick={() => {
+                              setShowMapBranchMenu(false);
+                              onSelectPlaceId(place.id, targetKey);
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-left text-slate-700 dark:text-slate-200 hover:bg-orange-50/80 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <span className="w-4 h-4 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">
+                              {idx + 1}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate font-medium">
+                              {branchLabel}
+                            </span>
+                            {loc.isPrimary && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[9px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                                {t("cards.branch_primary")}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+
+                      <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMapBranchMenu(false);
+                          onSelectPlaceId(place.id, `${place.id}::all`);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-bold text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/40 transition cursor-pointer text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none shrink-0">
+                          zoom_out_map
+                        </span>
+                        <span className="truncate">
+                          {t("cards.map_all_branches", { count: mappableLocations.length })}
+                        </span>
+                      </button>
+                    </div>
+                  </>,
+                  document.body
+                )}
+            </div>
           )}
 
           {(() => {
@@ -1600,6 +1743,7 @@ function PlaceCardComponent({
                       return;
                     }
                     setShowActionsMenu(false);
+                    setShowMapBranchMenu(false);
                     setShowShareMenu(false);
                     const rect = navigateBtnRef.current?.getBoundingClientRect();
                     if (rect) {
@@ -1737,6 +1881,7 @@ function PlaceCardComponent({
                 }
                 setShowActionsMenu(false);
                 setShowNavigateMenu(false);
+                setShowMapBranchMenu(false);
                 const rect = shareBtnRef.current?.getBoundingClientRect();
                 if (rect) {
                   setShareMenuPos(computeFixedPopoverPosition(rect, 224, 210, true));

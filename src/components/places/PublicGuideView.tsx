@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  importPublicGuidePlaceToSpaceAction,
   importPublicGuideToSpaceAction,
   type PublicGuideData,
 } from "@/lib/actions/lists";
+import { togglePublicListUpvoteAction } from "@/lib/actions/explore";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
@@ -39,23 +41,33 @@ interface GuideTargetSpaceOption {
 interface PublicGuideViewProps {
   guide: PublicGuideData;
   canEdit?: boolean;
+  canVote?: boolean;
   availableSpaces?: GuideTargetSpaceOption[];
 }
 
 export function PublicGuideView({
   guide,
   canEdit = false,
+  canVote = false,
   availableSpaces = [],
 }: PublicGuideViewProps) {
   const { t } = useT();
   const { toast } = useToast();
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
-  const [showSaveModal, setShowSaveModal] = useState(false);
+  const [saveModalTarget, setSaveModalTarget] = useState<
+    | { mode: "guide" }
+    | { mode: "place"; placeId: string; placeName: string; city: string | null }
+    | null
+  >(null);
+  const [importedPlaceIds, setImportedPlaceIds] = useState<string[]>([]);
   const [showTripCalendarModal, setShowTripCalendarModal] = useState(false);
   const [savingToSpaceId, setSavingToSpaceId] = useState<string | null>(null);
   const [selectedDayFilter, setSelectedDayFilter] = useState<string | null>(null);
   const [checkedPlaceIds, setCheckedPlaceIds] = useState<string[]>([]);
+  const [upvotesCount, setUpvotesCount] = useState(guide.upvotesCount ?? 0);
+  const [userHasVoted, setUserHasVoted] = useState(Boolean(guide.userHasVoted));
+  const [voting, setVoting] = useState(false);
 
   const checklistStorageKey = `gastromap_guide_checked_${guide.shareSlug}`;
 
@@ -221,14 +233,25 @@ export function PublicGuideView({
   async function handleImportGuide(targetGroupId: string | null) {
     if (savingToSpaceId !== null) return;
     setSavingToSpaceId(targetGroupId ?? "__personal__");
-    const res = await importPublicGuideToSpaceAction(guide.shareSlug, targetGroupId);
+    const res = await importPublicGuideToSpaceAction(guide.shareSlug, targetGroupId, {
+      createListCopy: true,
+    });
     setSavingToSpaceId(null);
     if (res.error) {
       toast(res.error, { kind: "error" });
       return;
     }
-    setShowSaveModal(false);
-    if ((res.importedCount || 0) === 0) {
+    setSaveModalTarget(null);
+    if (res.createdListName) {
+      toast(
+        t("explore.import_success_with_list", {
+          list: res.createdListName,
+          imported: String(res.importedCount || 0),
+          skipped: String(res.skippedCount || 0),
+        }),
+        { kind: "success" }
+      );
+    } else if ((res.importedCount || 0) === 0) {
       toast(t("lists.save_guide_all_skipped_toast"), { kind: "info" });
     } else {
       toast(
@@ -238,6 +261,59 @@ export function PublicGuideView({
         }),
         { kind: "success" }
       );
+    }
+  }
+
+  async function handleImportSinglePlace(placeId: string, targetGroupId: string | null) {
+    if (savingToSpaceId !== null) return;
+    setSavingToSpaceId(targetGroupId ?? "__personal__");
+    const res = await importPublicGuidePlaceToSpaceAction(guide.shareSlug, placeId, targetGroupId);
+    setSavingToSpaceId(null);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    const chosenSpace = availableSpaces.find((sp) => sp.id === targetGroupId);
+    const spaceLabel = chosenSpace?.name || t("header.personal_map");
+    setImportedPlaceIds((prev) => (prev.includes(placeId) ? prev : [...prev, placeId]));
+    setSaveModalTarget(null);
+    if (res.skippedDuplicate) {
+      toast(
+        t("lists.add_place_duplicate_toast", {
+          place: res.placeName || "",
+          space: spaceLabel,
+        }),
+        { kind: "info" }
+      );
+    } else {
+      toast(
+        t("lists.add_place_imported_toast", {
+          place: res.placeName || "",
+          space: spaceLabel,
+        }),
+        { kind: "success" }
+      );
+    }
+  }
+
+  async function handleToggleUpvote() {
+    if (!canVote || voting) return;
+    const prevVoted = userHasVoted;
+    const prevCount = upvotesCount;
+    setVoting(true);
+    setUserHasVoted(!prevVoted);
+    setUpvotesCount(Math.max(0, prevCount + (prevVoted ? -1 : 1)));
+    const res = await togglePublicListUpvoteAction(guide.id);
+    setVoting(false);
+    if (res.error) {
+      setUserHasVoted(prevVoted);
+      setUpvotesCount(prevCount);
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    if (typeof res.voted === "boolean" && typeof res.upvotesCount === "number") {
+      setUserHasVoted(res.voted);
+      setUpvotesCount(res.upvotesCount);
     }
   }
 
@@ -363,6 +439,34 @@ export function PublicGuideView({
 
             {/* Acciones rápidas de la guía */}
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {canVote ? (
+                <button
+                  type="button"
+                  disabled={voting}
+                  onClick={handleToggleUpvote}
+                  aria-pressed={userHasVoted}
+                  className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+                    userHasVoted
+                      ? "bg-orange-600 text-white border-orange-600 shadow-xs"
+                      : "bg-[#f8f9ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-400"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-base leading-none">
+                    arrow_drop_up
+                  </span>
+                  <span>Up · {upvotesCount}</span>
+                </button>
+              ) : (
+                <Link
+                  href={`/login?callbackUrl=${encodeURIComponent(`/guide/${guide.shareSlug}`)}`}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#f8f9ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
+                >
+                  <span className="material-symbols-outlined text-base leading-none">
+                    arrow_drop_up
+                  </span>
+                  <span>Up · {upvotesCount}</span>
+                </Link>
+              )}
               {googleRouteUrl && (
                 <a
                   href={googleRouteUrl}
@@ -422,7 +526,7 @@ export function PublicGuideView({
               {availableSpaces.length > 0 && guide.items.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setShowSaveModal(true)}
+                  onClick={() => setSaveModalTarget({ mode: "guide" })}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold transition cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base leading-none">library_add</span>
@@ -675,7 +779,36 @@ export function PublicGuideView({
                         </p>
                       )}
 
-                      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
+                      <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-end gap-2">
+                        {availableSpaces.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSaveModalTarget({
+                                mode: "place",
+                                placeId: item.placeId,
+                                placeName: item.name,
+                                city: item.city,
+                              })
+                            }
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
+                              importedPlaceIds.includes(item.placeId)
+                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100"
+                                : "bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-800/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60"
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-sm leading-none">
+                              {importedPlaceIds.includes(item.placeId)
+                                ? "check_circle"
+                                : "add_location_alt"}
+                            </span>
+                            <span>
+                              {importedPlaceIds.includes(item.placeId)
+                                ? t("lists.add_place_added_again")
+                                : t("lists.add_place_to_my_map")}
+                            </span>
+                          </button>
+                        )}
                         {hasCoords && (
                           <button
                             type="button"
@@ -762,27 +895,31 @@ export function PublicGuideView({
           title={guide.name}
         />
       )}
-      {showSaveModal && (
+      {saveModalTarget && (
         <div
           className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm text-left"
           onClick={(e) => {
-            if (e.target === e.currentTarget) setShowSaveModal(false);
+            if (e.target === e.currentTarget) setSaveModalTarget(null);
           }}
         >
           <div className="w-full max-w-md max-h-[90dvh] flex flex-col overflow-hidden bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100">
-                  {t("lists.save_guide_modal_title")}
+                  {saveModalTarget.mode === "place"
+                    ? t("lists.add_place_modal_title", { place: saveModalTarget.placeName })
+                    : t("lists.save_guide_modal_title")}
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {t("lists.save_guide_modal_subtitle", { count: guide.items.length })}
+                  {saveModalTarget.mode === "place"
+                    ? t("lists.add_place_modal_subtitle")
+                    : t("lists.save_guide_modal_subtitle", { count: guide.items.length })}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowSaveModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer"
+                onClick={() => setSaveModalTarget(null)}
+                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
                 aria-label={t("common.close")}
               >
                 <span className="material-symbols-outlined text-base leading-none">close</span>
@@ -798,17 +935,34 @@ export function PublicGuideView({
                     key={key}
                     type="button"
                     disabled={savingToSpaceId !== null}
-                    onClick={() => handleImportGuide(sp.id)}
+                    onClick={() => {
+                      if (saveModalTarget.mode === "place") {
+                        handleImportSinglePlace(saveModalTarget.placeId, sp.id);
+                      } else {
+                        handleImportGuide(sp.id);
+                      }
+                    }}
                     className="w-full flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-800/50 hover:border-indigo-400 text-left transition cursor-pointer disabled:opacity-50"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="text-lg shrink-0">{sp.icon || "🍻"}</span>
-                      <span className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
-                        {sp.name}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="block text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                          {sp.name}
+                        </span>
+                        <span className="inline-block text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+                          {sp.isPersonal || sp.id === null
+                            ? t("lists.target_space_personal_hint")
+                            : t("lists.target_space_group_hint")}
+                        </span>
+                      </div>
                     </div>
                     <span className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
-                      {busy ? t("common.loading") : t("lists.save_guide_confirm")}
+                      {busy
+                        ? t("common.loading")
+                        : saveModalTarget.mode === "place"
+                          ? t("lists.add_place_confirm")
+                          : t("lists.save_guide_confirm")}
                     </span>
                   </button>
                 );

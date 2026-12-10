@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.4.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.5-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -10,6 +10,14 @@
 **GastroMap** is a private, self-hosted web application to save, organize, discover, and decide where to eat, have tapas, or grab drinks with friends, partner, or family.
 
 Built with a **mobile-first** approach and installable as a **PWA**, it lets you add places in seconds (even by sharing directly from Google Maps, Instagram, or TikTok) and solves the everyday question of *“Where should we go today?”* with guided distance, occasion, and budget filters, or by rolling a dice.
+
+### 🌐 Project Website & Live Demo
+
+* **Official Website (Landing & Docs):** https://gastromap.duckdns.org/
+* **Live Interactive Demo:** https://demo.gastromap.duckdns.org/ *(periodically auto-resets back to the full showcase dataset)*
+* **Demo login accounts:**
+  * **Superadmin:** username `admin` · password `admin` *(full access to `/admin`, user management, Data Health, and demo auto-reset)*
+  * **Standard user:** username `demo` · password `demo` *(explore groups & Personal Map, vote in live polls, trip itineraries, and multi-branch spots)*
 
 ---
 
@@ -35,7 +43,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 * **🌍 Independent Spaces, Friend Groups, Personal Map & Guides:**
   * Self-hosted on your own infrastructure (Docker), with **open public registration** (`/register`) or **invite-only mode** configurable in `/admin > System & Audit`.
   * **100% Isolated Multi-Space Architecture**: Every user gets **🏠 My Personal Map** (strictly private) and can create (empty, with 8 default plans, or cloning taxonomy from another group) or join unlimited **🍻 Friend Groups** via magic links (`/groups/join/[token]`) with optional admin approval. Each group operates like its own independent app with its own places, plans, tags, lists, **per-group admin panel (`/group-admin`)** with **ownership transfer & safe group leave**, author reassignment and **`👻 @usuario_eliminado` ghost account**, bulk copy/move across spaces with duplicate detection and **Undo**, **30-day Trash**, and a **Data health** tab—plus a combined **🌍 All my places** view and searchable header switcher.
-  * **Shareable Lists, Trip Itineraries & Auto-Updating Smart Lists**: Curate themed collections (trips, tapas routes, special dinners) by **bulk-adding all results from any active filter («To list»), duplicating existing lists, filtering the explorer map by any list (with route polyline), exporting direct PDFs or full multi-day trip `.ics` calendars, auto-sorting stops by proximity (`Sort by proximity`), opening full or per-day Google Maps routes straight from *My lists*, assigning trip days (`Day 1`, `Day 2`…) and stop notes, or enabling ⚡ auto-updating rule-based lists**, and toggle a **read-only public link** (`/guide/[slug]`) with an interactive map, route polyline, **local trip checklist**, **day-by-day itinerary view**, and PDF/trip `.ics` exports without sign-up.
+  * **Shareable Lists, Public Exploration (`/explore`), Trip Itineraries & Auto-Updating Smart Lists**: Curate themed collections (trips, tapas routes, special dinners) by **bulk-adding all results from any active filter («To list»), duplicating existing lists, filtering the explorer map by any list (with route polyline), exporting direct PDFs or full multi-day trip `.ics` calendars, auto-sorting stops by proximity (`Sort by proximity`), opening full or per-day Google Maps routes straight from *My lists*, assigning trip days (`Day 1`, `Day 2`…) and stop notes, or enabling ⚡ auto-updating rule-based lists**, and toggle a **read-only public link** (`/guide/[slug]`) with an interactive map, route polyline, **local trip checklist**, **day-by-day itinerary view**, **▲ Up** votes, and PDF/trip `.ics` exports without sign-up. When enabled by an administrator in `/admin > System & Audit`, users can browse shared guides in **`/explore`** sorted by **🔥 Trending**, **🕒 Recent**, or **🏆 Top voted** across **Today / Week / Month / Year / All time**, give **▲ Up** votes, and **import any full list or individual venue** straight into their group or Personal Map.
   * **Live Group Polls (`🗳️`), Calendar (`.ics`) & Activity Feed (`🔔`)**: Launch «Where are we going today?» polls inside your shared groups (with cross-space deep links and quick WhatsApp sharing), export **`.ics` events for Apple/Google Calendar** from cards, polls, or *🎲 Random Pick* (featuring **1v1 Bracket** and **Full Evening Chained Plan** modes), discover nearby spots around any venue (**Find nearby places**) with walking/driving **ETA estimates**, open destinations in **Waze**, and follow group activity from the header.
   * Private personal notes and collaborative comments on each place, moderated by place authors and group administrators.
 
@@ -125,6 +133,14 @@ Start the stack with:
 ```bash
 docker compose up -d
 ```
+
+### 🌐 Custom Domains & Docker Admin Password Recovery
+- **Split Landing & App domains (optional)**: Set `NEXT_PUBLIC_LANDING_URL=https://gastromap.duckdns.org`, `NEXT_PUBLIC_APP_URL=https://demo.gastromap.duckdns.org`, and `SERVER_ACTION_ALLOWED_ORIGINS` to serve the showcase landing (`landing/`) at the root domain and the web app (`/login`) cleanly behind a reverse proxy.
+- **Reset Superadmin password from Docker CLI**: If you ever lose admin access, reset any superadmin password and invalidate active sessions straight from the container:
+  ```bash
+  docker compose exec app node scripts/reset-admin-password.mjs --list
+  docker compose exec app node scripts/reset-admin-password.mjs --password "YourNewSecurePassword"
+  ```
 
 ---
 

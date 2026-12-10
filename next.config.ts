@@ -1,10 +1,39 @@
 import type { NextConfig } from "next";
 
+const configuredOrigins = (
+  process.env.SERVER_ACTION_ALLOWED_ORIGINS ||
+  "demo.gastromap.duckdns.org,gastromap.duckdns.org"
+)
+  .split(",")
+  .map((item) => item.trim())
+  .filter(Boolean);
+
+for (const rawUrl of [
+  process.env.NEXT_PUBLIC_APP_URL,
+  process.env.NEXT_PUBLIC_LANDING_URL,
+  process.env.APP_URL,
+]) {
+  if (!rawUrl) continue;
+  try {
+    const parsedHost = new URL(rawUrl).host;
+    if (parsedHost && !configuredOrigins.includes(parsedHost)) {
+      configuredOrigins.push(parsedHost);
+    }
+  } catch {
+    /* Ignorar URLs de entorno malformadas */
+  }
+}
+
 const nextConfig: NextConfig = {
   output: "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
   turbopack: {},
+  experimental: {
+    serverActions: {
+      allowedOrigins: configuredOrigins,
+    },
+  },
   outputFileTracingIncludes: {
     "/api/docs/[type]": [
       "./README.MD",

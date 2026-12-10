@@ -61,6 +61,7 @@ interface AdminDashboardProps {
   initialDismissedMatches?: DismissedPlaceMatch[];
   googlePlacesApiKey?: string | null;
   publicRegistrationEnabled?: boolean;
+  exploreListsEnabled?: boolean;
   initialDemoAutoResetConfig?: DemoAutoResetConfig;
   currentUser: {
     id: string;
@@ -80,6 +81,7 @@ export function AdminDashboard({
   initialDismissedMatches = [],
   googlePlacesApiKey,
   publicRegistrationEnabled = true,
+  exploreListsEnabled = false,
   initialDemoAutoResetConfig,
   currentUser,
   initialTab,
@@ -397,6 +399,7 @@ export function AdminDashboard({
                   <SettingsManager
                     initialGooglePlacesApiKey={googlePlacesApiKey}
                     initialPublicRegistrationEnabled={publicRegistrationEnabled}
+                    initialExploreListsEnabled={exploreListsEnabled}
                     totalPlacesCount={allPlaces.length}
                   />
                 )}
@@ -429,6 +432,14 @@ export function AdminDashboard({
               </span>
             </div>
             <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
+              <a
+                href={process.env.NEXT_PUBLIC_LANDING_URL || "https://gastromap.duckdns.org/"}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-orange-600 transition"
+              >
+                {t("nav.official_website")}
+              </a>
               <Link href="/docs" className="hover:text-orange-600 transition">{t("nav.documentation")}</Link>
               <a
                 href="https://github.com/alebupal/GastroMap"

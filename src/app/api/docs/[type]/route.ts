@@ -4,6 +4,51 @@ import path from "path";
 
 export const dynamic = "force-dynamic";
 
+function resolveCorsOrigin(request: NextRequest): string {
+  const origin = request.headers.get("origin");
+  const allowedOrigins = new Set<string>([
+    "https://gastromap.duckdns.org",
+    "https://www.gastromap.duckdns.org",
+    "https://demo.gastromap.duckdns.org",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+  ]);
+  for (const envUrl of [
+    process.env.LANDING_URL,
+    process.env.NEXT_PUBLIC_LANDING_URL,
+    process.env.APP_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+  ]) {
+    if (!envUrl) continue;
+    try {
+      allowedOrigins.add(new URL(envUrl).origin);
+    } catch {
+      /* Ignorar URLs de entorno inválidas */
+    }
+  }
+  if (origin && allowedOrigins.has(origin)) {
+    return origin;
+  }
+  return "https://gastromap.duckdns.org";
+}
+
+function buildDocsHeaders(request: NextRequest, cacheControl: string) {
+  return {
+    "Cache-Control": cacheControl,
+    "Access-Control-Allow-Origin": resolveCorsOrigin(request),
+    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    Vary: "Origin",
+  };
+}
+
+export async function OPTIONS(request: NextRequest) {
+  return new NextResponse(null, {
+    status: 204,
+    headers: buildDocsHeaders(request, "public, max-age=3600"),
+  });
+}
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ type: string }> }
@@ -41,18 +86,18 @@ export async function GET(
       const content = fs.readFileSync(/*turbopackIgnore: true*/ filePath, "utf-8");
       return NextResponse.json(
         { filename, content },
-        { headers: { "Cache-Control": "no-store" } }
+        { headers: buildDocsHeaders(request, "no-store") }
       );
     }
 
     return NextResponse.json(
       { error: `Archivo local ${filename} no encontrado` },
-      { status: 404 }
+      { status: 404, headers: buildDocsHeaders(request, "no-store") }
     );
   } catch {
     return NextResponse.json(
       { error: "Error al leer la documentación" },
-      { status: 500 }
+      { status: 500, headers: buildDocsHeaders(request, "no-store") }
     );
   }
 }
