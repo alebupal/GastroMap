@@ -11,7 +11,9 @@ import {
   getDemoAutoResetConfig,
   saveDemoAutoResetSettings,
   seedDemoCore,
+  setDemoAutoResetLockPin,
   syncDemoAutoResetScheduler,
+  verifyDemoAutoResetLock,
   type DemoAutoResetConfig,
   type DemoAutoResetScope,
 } from "@/lib/demo-auto-reset";
@@ -43,12 +45,17 @@ export async function seedDemoPlacesAction() {
   return { success: true, count, insertedCount };
 }
 
-export async function deleteDemoPlacesAction() {
+export async function deleteDemoPlacesAction(lockPin?: string | null) {
   const currentUser = await getCurrentUser();
   if (!currentUser || currentUser.role !== "admin") {
     return {
       error: "No autorizado. Solo los administradores pueden eliminar los datos de demostración.",
     };
+  }
+
+  const lockCheck = await verifyDemoAutoResetLock(lockPin);
+  if (!lockCheck.ok) {
+    return { error: lockCheck.error };
   }
 
   const count = await deleteDemoCore(currentUser.id);
@@ -69,11 +76,26 @@ export async function configureDemoAutoResetAction(payload: {
   intervalMinutes: number;
   scope: DemoAutoResetScope;
   resetNow?: boolean;
+  lockPin?: string | null;
+  newLockPin?: string | null;
+  removeLockPin?: boolean;
 }): Promise<{ success?: boolean; config?: DemoAutoResetConfig; error?: string }> {
   const currentUser = await getCurrentUser();
   if (!currentUser || currentUser.role !== "admin") {
     return {
       error: "No autorizado. Solo los administradores pueden configurar la demo automática.",
+    };
+  }
+
+  const lockCheck = await verifyDemoAutoResetLock(payload.lockPin);
+  if (!lockCheck.ok) {
+    return { error: lockCheck.error };
+  }
+
+  const cleanNewPin = payload.newLockPin?.trim() ?? "";
+  if (payload.enabled && cleanNewPin.length > 0 && cleanNewPin.length < 4) {
+    return {
+      error: "El PIN / clave maestra de bloqueo debe tener al menos 4 caracteres.",
     };
   }
 
@@ -88,6 +110,7 @@ export async function configureDemoAutoResetAction(payload: {
       scope,
       nextResetAt: null,
     });
+    await setDemoAutoResetLockPin(null);
     syncDemoAutoResetScheduler();
 
     await logAudit({
@@ -114,6 +137,12 @@ export async function configureDemoAutoResetAction(payload: {
     scope,
     nextResetAt,
   });
+
+  if (payload.removeLockPin) {
+    await setDemoAutoResetLockPin(null);
+  } else if (cleanNewPin.length >= 4) {
+    await setDemoAutoResetLockPin(cleanNewPin);
+  }
 
   const shouldRunNow =
     payload.resetNow === true || !previousConfig.enabled;

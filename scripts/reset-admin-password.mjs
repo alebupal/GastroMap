@@ -26,6 +26,7 @@ Opciones:
   -g, --generate               Genera automáticamente una contraseña segura aleatoria
   -l, --list                   Lista las cuentas Superadmin registradas
       --any-role               Permite restablecer la cuenta indicada aunque no tenga rol admin
+      --unlock-demo            Elimina el bloqueo por PIN de la demo auto-reiniciable en BD
   -h, --help                   Muestra esta ayuda
 
 Variables de entorno:
@@ -46,6 +47,7 @@ function parseArgs(argv) {
     generate: false,
     list: false,
     anyRole: false,
+    unlockDemo: false,
     help: false,
   };
 
@@ -55,6 +57,8 @@ function parseArgs(argv) {
       opts.help = true;
     } else if (arg === "-l" || arg === "--list") {
       opts.list = true;
+    } else if (arg === "--unlock-demo") {
+      opts.unlockDemo = true;
     } else if (arg === "-g" || arg === "--generate") {
       opts.generate = true;
     } else if (arg === "--any-role") {
@@ -185,6 +189,19 @@ async function main() {
   });
 
   try {
+    if (opts.unlockDemo) {
+      await sql`
+        DELETE FROM app_settings
+        WHERE key = 'demo_auto_reset_lock_hash'
+      `;
+      console.log(
+        "🔓 Bloqueo por PIN de demo auto-reiniciable eliminado (app_settings). Si usas DEMO_AUTO_RESET_LOCKED=true en .env, retíralo también del entorno."
+      );
+      if (!opts.password && !opts.generate && !opts.user && !opts.list) {
+        return;
+      }
+    }
+
     if (opts.list) {
       const admins = await sql`
         SELECT id, username, email, name, status, created_at

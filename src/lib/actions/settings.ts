@@ -61,6 +61,14 @@ export async function saveSettingAction(key: string, value: string) {
     return { error: "Solo los administradores pueden modificar la configuración." };
   }
 
+  const cleanKey = key.trim();
+  if (cleanKey.startsWith("demo_auto_reset_")) {
+    return {
+      error:
+        "Los ajustes de autodestrucción demo solo pueden modificarse desde Administración > Datos Demo.",
+    };
+  }
+
   const cleanValue = value.trim();
 
   await db
@@ -161,6 +169,16 @@ export async function resetApplicationAction() {
   const currentUser = await getCurrentUser();
   if (!currentUser || currentUser.role !== "admin") {
     return { error: "Solo los administradores pueden resetear la aplicación." };
+  }
+
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  const demoConfig = await getDemoAutoResetConfig();
+  if (demoConfig.locked) {
+    return {
+      error: demoConfig.envLocked
+        ? "La instancia tiene la demo bloqueada por variables de entorno (.env / Docker); no se puede resetear desde la web."
+        : "La instancia tiene la demo bloqueada con PIN; desbloquéala en Datos Demo antes de resetear la aplicación.",
+    };
   }
 
   // 1. Limpieza de tablas dependientes de establecimientos
