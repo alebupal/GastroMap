@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.4.5-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.6-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -49,7 +49,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 
 * **📊 Personal Statistics, Passport, Annual «Wrapped» & Scalable 5-Section Admin Panel (`/admin`):**
   * Personal stats dashboard (`📊 Stats`) with **space filtering**, **exploration progress** (*To discover* / `% visited`), collapsible **My groups** breakdown, **Passport & Group Leaderboard** tab (conquered countries/cities and friendly group awards), plus an interactive annual **«Wrapped»** summary focused on places tried, favorites saved, catalog contributions, and reviews.
-  * **Scalable 5-Section Superadmin Panel (`/admin`)** with Stitch sidebar navigation: **Overview** (KPIs + Top groups), **Groups** (paginated directory linking to `/group-admin`), **Users** (*«Groups & roles»* modal, permissions legend, safe user deletion with reassignment, and platform invites), **Places** (global moderation, bulk copy/move, **Data health** with multi-venue branch grouping/merging plus persistent **Dismiss / Restore**, and **Trash**), and **System & Audit** (API quotas, full JSON backups, **generic demo seeder + scheduled auto-resetting demo**, and audit log).
+  * **Scalable 5-Section Superadmin Panel (`/admin`)** with Stitch sidebar navigation: **Overview** (KPIs + Top groups), **Groups** (paginated directory linking to `/group-admin`), **Users** (*«Groups & roles»* modal, permissions legend, safe user deletion with reassignment, and platform invites), **Places** (global moderation, bulk copy/move, **Data health** with multi-venue branch grouping/merging plus persistent **Dismiss / Restore**, and **Trash**), and **System & Audit** (API quotas, full JSON backups, **multi-group demo seeder + PIN/`.env`-locked auto-resetting demo**, and audit log).
 
 * **⚖️ Comparator, WhatsApp Share, Saved Filters & Import / Export:**
   * Side-by-side place comparator (`⚖️`) for up to 3 establishments with 1-tap **Send to WhatsApp**, plain-text copy, and **Create poll** actions.
@@ -140,7 +140,9 @@ docker compose up -d
   ```bash
   docker compose exec app node scripts/reset-admin-password.mjs --list
   docker compose exec app node scripts/reset-admin-password.mjs --password "YourNewSecurePassword"
+  docker compose exec app node scripts/reset-admin-password.mjs --unlock-demo
   ```
+- **Tamper-proof Public Demo in Docker**: To prevent visitors logged in as `admin / admin` from turning off demo auto-reset or wiping/overwriting settings, set `DEMO_AUTO_RESET_ENABLED=true`, `DEMO_AUTO_RESET_LOCKED=true`, `DEMO_AUTO_RESET_INTERVAL_MINUTES=60`, and `DEMO_AUTO_RESET_SCOPE=full_instance` (or configure a Master lock PIN inside `/admin > Demo Data`).
 
 ---
 

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.6] - 2026-12-10
+
+### 🔒 Auto-Resetting Demo Tamper Protection Against Public Superadmin Visitors
+- **Immutable Server Environment Lock (`.env` / Docker)**:
+  - Added optional environment variables `DEMO_AUTO_RESET_ENABLED=true`, `DEMO_AUTO_RESET_LOCKED=true`, `DEMO_AUTO_RESET_INTERVAL_MINUTES=60`, and `DEMO_AUTO_RESET_SCOPE=full_instance` so host operators can enforce auto-reset without allowing visitors logged in as `admin / admin` to disable or alter it from `/admin`. With `DEMO_AUTO_RESET_ENABLED=true`, fresh instances self-seed and schedule the reset loop automatically.
+- **Optional Master PIN / Passphrase Lock from `/admin > Demo Data`**:
+  - When configuring auto-reset from the UI, administrators can optionally set a **Master lock PIN** (stored as an **Argon2id** hash under `demo_auto_reset_lock_hash`, never exposed to the client or exported in JSON backups).
+- **End-to-End Server Enforcement When Locked**:
+  - Prevents disabling or editing auto-reset settings (`configureDemoAutoResetAction`), deleting demo data (`deleteDemoPlacesAction`), wiping the app (`resetApplicationAction`), tampering with `demo_auto_reset_*` keys via `saveSettingAction`, or overwriting the database via backup restore (`POST /api/admin/backup`) while keeping **«Reset demo now»** available.
+- **Docker CLI Emergency Unlock**:
+  - Added `--unlock-demo` to `scripts/reset-admin-password.mjs` (`docker compose exec app node scripts/reset-admin-password.mjs --unlock-demo`) to clear a forgotten UI PIN lock from the server console.
+
 ## [0.4.5] - 2026-12-10
 
 ### 🌟 New «Explore Public Lists» Section (`/explore`), «Up» Votes & Group Import

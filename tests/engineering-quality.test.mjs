@@ -99,19 +99,33 @@ test("Demo genérica: seed.ts crea admin/admin sin referencias personales a aleb
   assert.ok(seed.includes('hashPassword("admin")'));
 });
 
-test("Demo auto-reiniciable: scheduler con lock anti-concurrencia, acciones admin y aviso restringido en /login", () => {
+test("Demo auto-reiniciable: scheduler con lock anti-concurrencia, bloqueo por env/PIN y protección de rutas críticas", () => {
   const seed = fs.readFileSync(path.join(root, "src/lib/actions/seed.ts"), "utf8");
   const engine = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
   const seederUi = fs.readFileSync(path.join(root, "src/components/admin/DemoPlacesSeeder.tsx"), "utf8");
   const loginPage = fs.readFileSync(path.join(root, "src/app/(auth)/login/page.tsx"), "utf8");
+  const settings = fs.readFileSync(path.join(root, "src/lib/actions/settings.ts"), "utf8");
+  const backup = fs.readFileSync(path.join(root, "src/app/api/admin/backup/route.ts"), "utf8");
+  const resetCli = fs.readFileSync(path.join(root, "scripts/reset-admin-password.mjs"), "utf8");
 
   assert.ok(seed.includes("export async function configureDemoAutoResetAction"));
   assert.ok(seed.includes("export async function runDemoResetNowAction"));
+  assert.ok(seed.includes("verifyDemoAutoResetLock"));
   assert.ok(engine.includes("export async function ensureDemoAutoResetIfDue"));
+  assert.ok(engine.includes("DEMO_AUTO_RESET_LOCKED"));
+  assert.ok(engine.includes("DEMO_AUTO_RESET_ENABLED"));
+  assert.ok(engine.includes("demo_auto_reset_lock_hash"));
   assert.ok(engine.includes("inFlightPromise"));
   assert.ok(seederUi.includes("configureDemoAutoResetAction"));
   assert.ok(seederUi.includes("runDemoResetNowAction"));
+  assert.ok(seederUi.includes("autoConfig.envLocked"));
+  assert.ok(seederUi.includes("autoConfig.hasPinLock"));
   assert.ok(loginPage.includes('demoConfig.scope === "full_instance"'));
+  assert.ok(settings.includes('startsWith("demo_auto_reset_")'));
+  assert.ok(settings.includes("demoConfig.locked"));
+  assert.ok(backup.includes("demo_auto_reset_lock_hash"));
+  assert.ok(backup.includes("demoConfig.locked"));
+  assert.ok(resetCli.includes("--unlock-demo"));
 });
 
 test("Invitaciones a plataforma: inicializan Mapa Personal, limpian sesión previa y permiten enlaces libres", () => {

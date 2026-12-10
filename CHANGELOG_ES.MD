@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.6] - 2026-12-10
+
+### 🔒 Protección de Demo Auto-reiniciable contra Modificación por Superadmins de Prueba
+- **Bloqueo inmutable por variables de entorno (`.env` / Docker)**:
+  - Nuevas variables opcionales `DEMO_AUTO_RESET_ENABLED=true`, `DEMO_AUTO_RESET_LOCKED=true`, `DEMO_AUTO_RESET_INTERVAL_MINUTES=60` y `DEMO_AUTO_RESET_SCOPE=full_instance` para forzar y bloquear el auto-reinicio desde servidor sin que nadie que inicie sesión como `admin / admin` pueda desactivarlo o cambiar la frecuencia/alcance desde `/admin`. Al habilitar `DEMO_AUTO_RESET_ENABLED=true` en una base limpia, la demo se inicializa y programa sola automáticamente.
+- **Protección con PIN / Clave Maestra desde la UI (`/admin > Datos Demo`)**:
+  - Al activar o configurar la demo auto-reiniciable desde la web se puede definir opcionalmente un **PIN / clave maestra de bloqueo** (cifrado con **Argon2id** en `app_settings` bajo `demo_auto_reset_lock_hash`, nunca expuesto al cliente ni en backups JSON).
+- **Blindaje integral de rutas críticas cuando el bloqueo está activo**:
+  - Se impide en servidor desactivar o reconfigurar la demo (`configureDemoAutoResetAction`), borrar la demo (`deleteDemoPlacesAction`), resetear toda la app (`resetApplicationAction`), manipular claves `demo_auto_reset_*` vía `saveSettingAction` o sobrescribir la base de datos mediante restauración de backups (`POST /api/admin/backup`), manteniendo disponible **«Reiniciar demo ahora»**.
+- **Desbloqueo de emergencia en Docker CLI**:
+  - Añadida la opción `--unlock-demo` a `scripts/reset-admin-password.mjs` (`docker compose exec app node scripts/reset-admin-password.mjs --unlock-demo`) para retirar un bloqueo por PIN desde consola si el propietario lo olvida.
+
 ## [0.4.5] - 2026-12-10
 
 ### 🌟 Nueva Sección «Explorar Listas Públicas» (`/explore`), Votos «Up» e Importación

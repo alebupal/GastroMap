@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { normalizeMapsUrlKey } from "@/lib/place-identity";
 import { versionService } from "@/services/versionService";
+import { getDemoAutoResetConfig } from "@/lib/demo-auto-reset";
 import { importPlacesAction, type ImportPlacePayload } from "@/lib/actions/export-import";
 
 export const dynamic = "force-dynamic";
@@ -48,8 +49,12 @@ export async function GET() {
     const name = getTableName(value);
     if (EXCLUDED.has(name)) continue;
     const rows = await db.select().from(value);
-    tables[name] = rows;
-    counts[name] = rows.length;
+    const filteredRows =
+      name === "app_settings"
+        ? rows.filter((r) => (r as { key?: string }).key !== "demo_auto_reset_lock_hash")
+        : rows;
+    tables[name] = filteredRows;
+    counts[name] = filteredRows.length;
   }
 
   await logAudit({
@@ -145,6 +150,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: "El archivo JSON no contiene tablas de base de datos reconocidas." },
       { status: 400 }
+    );
+  }
+
+  const demoConfig = await getDemoAutoResetConfig();
+  if (demoConfig.locked) {
+    return NextResponse.json(
+      {
+        error: demoConfig.envLocked
+          ? "La demo está bloqueada por variables de entorno (.env / Docker); la restauración completa está deshabilitada."
+          : "La demo auto-reiniciable está bloqueada con PIN; desbloquéala antes de restaurar una copia completa.",
+      },
+      { status: 403 }
     );
   }
 

@@ -28,7 +28,7 @@ import {
   groupPollOptions,
   groupPollVotes,
 } from "@/db/schema";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, verifyPassword } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { parseCityCountry } from "@/lib/location";
 import { buildScopeKey, ensureDefaultOccasionsForScope } from "@/lib/workspace";
@@ -41,6 +41,9 @@ export interface DemoAutoResetConfig {
   scope: DemoAutoResetScope;
   lastResetAt: string | null;
   nextResetAt: string | null;
+  envLocked: boolean;
+  hasPinLock: boolean;
+  locked: boolean;
 }
 
 export interface DemoAdminDescriptor {
@@ -1464,6 +1467,7 @@ const SETTING_INTERVAL = "demo_auto_reset_interval_minutes";
 const SETTING_SCOPE = "demo_auto_reset_scope";
 const SETTING_LAST_AT = "demo_auto_reset_last_at";
 const SETTING_NEXT_AT = "demo_auto_reset_next_at";
+const SETTING_LOCK_PIN_HASH = "demo_auto_reset_lock_hash";
 
 const DEMO_AUTO_SETTING_KEYS = [
   SETTING_ENABLED,
@@ -1471,7 +1475,33 @@ const DEMO_AUTO_SETTING_KEYS = [
   SETTING_SCOPE,
   SETTING_LAST_AT,
   SETTING_NEXT_AT,
+  SETTING_LOCK_PIN_HASH,
 ] as const;
+
+export function getEnvDemoAutoResetOverride(): {
+  envEnabled: boolean;
+  envLocked: boolean;
+  envIntervalMinutes: number | null;
+  envScope: DemoAutoResetScope | null;
+} {
+  const rawEnabled = process.env.DEMO_AUTO_RESET_ENABLED?.trim().toLowerCase();
+  const rawLocked = process.env.DEMO_AUTO_RESET_LOCKED?.trim().toLowerCase();
+  const envEnabled = rawEnabled === "true" || rawEnabled === "1";
+  const envLocked = envEnabled || rawLocked === "true" || rawLocked === "1";
+
+  const rawInterval = process.env.DEMO_AUTO_RESET_INTERVAL_MINUTES?.trim();
+  const parsedInterval = rawInterval ? Number(rawInterval) : NaN;
+  const envIntervalMinutes =
+    Number.isFinite(parsedInterval) && parsedInterval > 0
+      ? clampDemoResetInterval(parsedInterval)
+      : null;
+
+  const rawScope = process.env.DEMO_AUTO_RESET_SCOPE?.trim().toLowerCase();
+  const envScope: DemoAutoResetScope | null =
+    rawScope === "full_instance" || rawScope === "demo_only" ? rawScope : null;
+
+  return { envEnabled, envLocked, envIntervalMinutes, envScope };
+}
 
 interface SchedulerState {
   inFlightPromise: Promise<void> | null;
@@ -1520,6 +1550,7 @@ async function upsertAppSetting(key: string, value: string | null) {
  * Lee la configuración actual de la demo auto-reiniciable desde `app_settings`.
  */
 export async function getDemoAutoResetConfig(): Promise<DemoAutoResetConfig> {
+  const env = getEnvDemoAutoResetOverride();
   try {
     const rows = await db
       .select({ key: appSettings.key, value: appSettings.value })
@@ -1527,14 +1558,15 @@ export async function getDemoAutoResetConfig(): Promise<DemoAutoResetConfig> {
       .where(inArray(appSettings.key, [...DEMO_AUTO_SETTING_KEYS]));
 
     const map = new Map(rows.map((r) => [r.key, r.value]));
-    const enabled = map.get(SETTING_ENABLED) === "true";
+    const enabled = env.envEnabled ? true : map.get(SETTING_ENABLED) === "true";
     const parsedInterval = Number(map.get(SETTING_INTERVAL) || "60");
-    const intervalMinutes = clampDemoResetInterval(parsedInterval);
+    const intervalMinutes = env.envIntervalMinutes ?? clampDemoResetInterval(parsedInterval);
     const rawScope = map.get(SETTING_SCOPE);
     const scope: DemoAutoResetScope =
-      rawScope === "full_instance" ? "full_instance" : "demo_only";
+      env.envScope ?? (rawScope === "full_instance" ? "full_instance" : "demo_only");
     const lastResetAt = map.get(SETTING_LAST_AT) || null;
     const nextResetAt = map.get(SETTING_NEXT_AT) || null;
+    const hasPinLock = Boolean(map.get(SETTING_LOCK_PIN_HASH));
 
     return {
       enabled,
@@ -1542,16 +1574,71 @@ export async function getDemoAutoResetConfig(): Promise<DemoAutoResetConfig> {
       scope,
       lastResetAt,
       nextResetAt,
+      envLocked: env.envLocked,
+      hasPinLock,
+      locked: env.envLocked || hasPinLock,
     };
   } catch {
     return {
-      enabled: false,
-      intervalMinutes: 60,
-      scope: "demo_only",
+      enabled: env.envEnabled,
+      intervalMinutes: env.envIntervalMinutes ?? 60,
+      scope: env.envScope ?? "demo_only",
       lastResetAt: null,
       nextResetAt: null,
+      envLocked: env.envLocked,
+      hasPinLock: false,
+      locked: env.envLocked,
     };
   }
+}
+
+export async function verifyDemoAutoResetLock(pin?: string | null): Promise<{
+  ok: boolean;
+  error?: string;
+}> {
+  const env = getEnvDemoAutoResetOverride();
+  if (env.envLocked) {
+    return {
+      ok: false,
+      error:
+        "La configuración de demo automática está bloqueada mediante variables de entorno del servidor (.env / Docker) y no se puede desactivar desde la web.",
+    };
+  }
+
+  const [row] = await db
+    .select({ value: appSettings.value })
+    .from(appSettings)
+    .where(eq(appSettings.key, SETTING_LOCK_PIN_HASH))
+    .limit(1);
+
+  if (!row?.value) {
+    return { ok: true };
+  }
+
+  const candidate = pin?.trim() ?? "";
+  if (!candidate) {
+    return {
+      ok: false,
+      error: "Introduce el PIN o clave maestra de bloqueo para modificar o desactivar la demo.",
+    };
+  }
+
+  const valid = await verifyPassword(row.value, candidate);
+  if (!valid) {
+    return { ok: false, error: "El PIN o clave maestra de bloqueo es incorrecto." };
+  }
+
+  return { ok: true };
+}
+
+export async function setDemoAutoResetLockPin(pin: string | null): Promise<void> {
+  const clean = pin?.trim() ?? "";
+  if (!clean) {
+    await db.delete(appSettings).where(eq(appSettings.key, SETTING_LOCK_PIN_HASH));
+    return;
+  }
+  const hashed = await hashPassword(clean);
+  await upsertAppSetting(SETTING_LOCK_PIN_HASH, hashed);
 }
 
 export async function saveDemoAutoResetSettings(config: {
@@ -3004,7 +3091,24 @@ export function invalidateDemoAutoResetCache(): void {
 
 async function runDueCheckLocked(): Promise<void> {
   const config = await getDemoAutoResetConfig();
-  if (!config.enabled || !config.nextResetAt) return;
+  if (!config.enabled) return;
+
+  const env = getEnvDemoAutoResetOverride();
+  if (!config.nextResetAt) {
+    if (!env.envEnabled) return;
+    if (!config.lastResetAt) {
+      await executeDemoResetInternal(config.scope, {
+        trigger: "auto",
+        intervalMinutes: config.intervalMinutes,
+        setNextFromEnabled: true,
+      });
+      return;
+    }
+    const nextAt = new Date(Date.now() + config.intervalMinutes * 60_000).toISOString();
+    await upsertAppSetting(SETTING_NEXT_AT, nextAt);
+    return;
+  }
+
   const nextAtMs = Date.parse(config.nextResetAt);
   if (!Number.isFinite(nextAtMs) || Date.now() < nextAtMs) return;
 

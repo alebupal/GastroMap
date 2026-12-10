@@ -24,6 +24,9 @@ const DEFAULT_AUTO_CONFIG: DemoAutoResetConfig = {
   scope: "demo_only",
   lastResetAt: null,
   nextResetAt: null,
+  envLocked: false,
+  hasPinLock: false,
+  locked: false,
 };
 
 const INTERVAL_PRESETS: Array<{ minutes: number; key: string }> = [
@@ -55,6 +58,8 @@ export function DemoPlacesSeeder({
     initialAutoResetConfig?.scope ?? "demo_only"
   );
   const [autoLoading, setAutoLoading] = useState(false);
+  const [newLockPin, setNewLockPin] = useState("");
+  const [currentPinInput, setCurrentPinInput] = useState("");
 
   useEffect(() => {
     if (initialAutoResetConfig) {
@@ -99,6 +104,14 @@ export function DemoPlacesSeeder({
   }
 
   async function handleDeleteDemo() {
+    if (autoConfig.envLocked) {
+      toast(t("admin_demo.lock_env_blocked_toast"), { kind: "error" });
+      return;
+    }
+    if (autoConfig.hasPinLock && !currentPinInput.trim()) {
+      toast(t("admin_demo.lock_pin_required_toast"), { kind: "error" });
+      return;
+    }
     if (!confirm(t("admin_demo.delete_confirm"))) {
       return;
     }
@@ -106,11 +119,12 @@ export function DemoPlacesSeeder({
     setLoading(true);
     setMessage(null);
 
-    const res = await deleteDemoPlacesAction();
+    const res = await deleteDemoPlacesAction(currentPinInput || null);
     setLoading(false);
 
     if (res.error) {
       setMessage(`❌ ${res.error}`);
+      toast(res.error, { kind: "error" });
     } else {
       setMessage(t("admin_demo.delete_success", { count: res.count ?? 0 }));
       setTimeout(() => {
@@ -120,6 +134,16 @@ export function DemoPlacesSeeder({
   }
 
   async function handleEnableAutoDemo() {
+    if (autoConfig.envLocked) {
+      toast(t("admin_demo.lock_env_blocked_toast"), { kind: "error" });
+      return;
+    }
+    const cleanNewPin = newLockPin.trim();
+    if (cleanNewPin.length > 0 && cleanNewPin.length < 4) {
+      toast(t("admin_demo.lock_pin_min_toast"), { kind: "error" });
+      return;
+    }
+
     const confirmKey =
       scope === "full_instance"
         ? "admin_demo.auto_confirm_enable_full"
@@ -134,6 +158,8 @@ export function DemoPlacesSeeder({
       intervalMinutes,
       scope,
       resetNow: true,
+      lockPin: currentPinInput || null,
+      newLockPin: cleanNewPin || null,
     });
     setAutoLoading(false);
 
@@ -142,6 +168,8 @@ export function DemoPlacesSeeder({
       return;
     }
     if (res.config) setAutoConfig(res.config);
+    setNewLockPin("");
+    setCurrentPinInput("");
     toast(t("admin_demo.auto_enabled_toast"), { kind: "success" });
     setTimeout(() => {
       window.location.reload();
@@ -149,6 +177,20 @@ export function DemoPlacesSeeder({
   }
 
   async function handleSaveAutoConfig() {
+    if (autoConfig.envLocked) {
+      toast(t("admin_demo.lock_env_blocked_toast"), { kind: "error" });
+      return;
+    }
+    if (autoConfig.hasPinLock && !currentPinInput.trim()) {
+      toast(t("admin_demo.lock_pin_required_toast"), { kind: "error" });
+      return;
+    }
+    const cleanNewPin = newLockPin.trim();
+    if (cleanNewPin.length > 0 && cleanNewPin.length < 4) {
+      toast(t("admin_demo.lock_pin_min_toast"), { kind: "error" });
+      return;
+    }
+
     if (scope === "full_instance" && autoConfig.scope !== "full_instance") {
       if (!confirm(t("admin_demo.auto_confirm_enable_full"))) {
         return;
@@ -161,6 +203,8 @@ export function DemoPlacesSeeder({
       intervalMinutes,
       scope,
       resetNow: false,
+      lockPin: currentPinInput || null,
+      newLockPin: cleanNewPin || null,
     });
     setAutoLoading(false);
 
@@ -169,7 +213,36 @@ export function DemoPlacesSeeder({
       return;
     }
     if (res.config) setAutoConfig(res.config);
+    setNewLockPin("");
+    setCurrentPinInput("");
     toast(t("admin_demo.auto_saved_toast"), { kind: "success" });
+  }
+
+  async function handleRemoveLockPin() {
+    if (autoConfig.envLocked || !autoConfig.hasPinLock) return;
+    if (!currentPinInput.trim()) {
+      toast(t("admin_demo.lock_pin_required_toast"), { kind: "error" });
+      return;
+    }
+
+    setAutoLoading(true);
+    const res = await configureDemoAutoResetAction({
+      enabled: true,
+      intervalMinutes,
+      scope,
+      resetNow: false,
+      lockPin: currentPinInput,
+      removeLockPin: true,
+    });
+    setAutoLoading(false);
+
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    if (res.config) setAutoConfig(res.config);
+    setCurrentPinInput("");
+    toast(t("admin_demo.lock_removed_toast"), { kind: "success" });
   }
 
   async function handleResetDemoNow() {
@@ -193,11 +266,21 @@ export function DemoPlacesSeeder({
   }
 
   async function handleDisableAutoDemo() {
+    if (autoConfig.envLocked) {
+      toast(t("admin_demo.lock_env_blocked_toast"), { kind: "error" });
+      return;
+    }
+    if (autoConfig.hasPinLock && !currentPinInput.trim()) {
+      toast(t("admin_demo.lock_pin_required_toast"), { kind: "error" });
+      return;
+    }
+
     setAutoLoading(true);
     const res = await configureDemoAutoResetAction({
       enabled: false,
       intervalMinutes,
       scope,
+      lockPin: currentPinInput || null,
     });
     setAutoLoading(false);
 
@@ -206,6 +289,7 @@ export function DemoPlacesSeeder({
       return;
     }
     if (res.config) setAutoConfig(res.config);
+    setCurrentPinInput("");
     toast(t("admin_demo.auto_disabled_toast"), { kind: "success" });
   }
 
@@ -272,9 +356,13 @@ export function DemoPlacesSeeder({
           <button
             type="button"
             onClick={handleDeleteDemo}
-            disabled={loading || autoLoading}
+            disabled={loading || autoLoading || autoConfig.envLocked}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-full bg-rose-700 hover:bg-rose-800 text-white transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-sm"
-            title={t("admin_demo.delete_title")}
+            title={
+              autoConfig.envLocked
+                ? t("admin_demo.lock_env_blocked_toast")
+                : t("admin_demo.delete_title")
+            }
           >
             <span className="material-symbols-outlined text-base leading-none">delete</span>
             <span>{t("admin_demo.delete_btn")}</span>
@@ -304,6 +392,18 @@ export function DemoPlacesSeeder({
                     {t("admin_demo.auto_badge_inactive")}
                   </span>
                 )}
+                {autoConfig.envLocked && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 text-[10px] font-bold">
+                    <span className="material-symbols-outlined text-xs leading-none">lock</span>
+                    {t("admin_demo.lock_env_badge")}
+                  </span>
+                )}
+                {!autoConfig.envLocked && autoConfig.hasPinLock && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                    <span className="material-symbols-outlined text-xs leading-none">key</span>
+                    {t("admin_demo.lock_pin_badge")}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
                 {t("admin_demo.auto_desc")}
@@ -325,7 +425,7 @@ export function DemoPlacesSeeder({
                   key={preset.minutes}
                   type="button"
                   onClick={() => setIntervalMinutes(preset.minutes)}
-                  disabled={autoLoading}
+                  disabled={autoLoading || autoConfig.envLocked}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50 ${
                     selected
                       ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs"
@@ -348,7 +448,7 @@ export function DemoPlacesSeeder({
             <button
               type="button"
               onClick={() => setScope("demo_only")}
-              disabled={autoLoading}
+              disabled={autoLoading || autoConfig.envLocked}
               className={`p-3.5 rounded-2xl border text-left transition cursor-pointer disabled:opacity-50 ${
                 scope === "demo_only"
                   ? "bg-emerald-50/70 dark:bg-emerald-950/35 border-emerald-500 ring-1 ring-emerald-500/40"
@@ -369,7 +469,7 @@ export function DemoPlacesSeeder({
             <button
               type="button"
               onClick={() => setScope("full_instance")}
-              disabled={autoLoading}
+              disabled={autoLoading || autoConfig.envLocked}
               className={`p-3.5 rounded-2xl border text-left transition cursor-pointer disabled:opacity-50 ${
                 scope === "full_instance"
                   ? "bg-amber-50/80 dark:bg-amber-950/35 border-amber-500 ring-1 ring-amber-500/40"
@@ -388,6 +488,82 @@ export function DemoPlacesSeeder({
             </button>
           </div>
         </div>
+
+        {/* Protección frente a modificaciones desde la UI */}
+        {autoConfig.envLocked ? (
+          <div className="p-3.5 rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 flex items-start gap-3">
+            <span className="material-symbols-outlined text-lg text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5">
+              shield_lock
+            </span>
+            <div className="space-y-1 text-xs">
+              <p className="font-extrabold text-indigo-950 dark:text-indigo-100">
+                {t("admin_demo.lock_env_title")}
+              </p>
+              <p className="text-[11px] text-indigo-900/80 dark:text-indigo-200/80 leading-relaxed">
+                {t("admin_demo.lock_env_desc")}
+              </p>
+            </div>
+          </div>
+        ) : autoConfig.hasPinLock ? (
+          <div className="p-3.5 rounded-2xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/25 space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-lg text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+                lock
+              </span>
+              <div>
+                <p className="text-xs font-extrabold text-amber-950 dark:text-amber-100">
+                  {t("admin_demo.lock_pin_active_title")}
+                </p>
+                <p className="text-[11px] text-amber-900/80 dark:text-amber-200/80 leading-snug mt-0.5">
+                  {t("admin_demo.lock_pin_active_desc")}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="password"
+                value={currentPinInput}
+                onChange={(e) => setCurrentPinInput(e.target.value)}
+                autoComplete="off"
+                placeholder={t("admin_demo.lock_pin_verify_placeholder")}
+                className="flex-1 px-3 py-2 rounded-xl border border-amber-300/80 dark:border-amber-800/70 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              />
+              <button
+                type="button"
+                onClick={handleRemoveLockPin}
+                disabled={autoLoading || loading}
+                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 hover:bg-amber-100/60 dark:hover:bg-amber-950/50 text-amber-800 dark:text-amber-200 text-xs font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
+              >
+                <span className="material-symbols-outlined text-sm leading-none">lock_open</span>
+                <span>{t("admin_demo.lock_remove_btn")}</span>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-800/40 space-y-2">
+            <div className="flex items-start gap-2.5">
+              <span className="material-symbols-outlined text-lg text-slate-500 dark:text-slate-400 shrink-0 mt-0.5">
+                enhanced_encryption
+              </span>
+              <div>
+                <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                  {t("admin_demo.lock_pin_setup_title")}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-snug mt-0.5">
+                  {t("admin_demo.lock_pin_setup_desc")}
+                </p>
+              </div>
+            </div>
+            <input
+              type="password"
+              value={newLockPin}
+              onChange={(e) => setNewLockPin(e.target.value)}
+              autoComplete="new-password"
+              placeholder={t("admin_demo.lock_pin_new_placeholder")}
+              className="w-full sm:max-w-sm px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+            />
+          </div>
+        )}
 
         {/* Estado temporal + acciones */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -413,7 +589,7 @@ export function DemoPlacesSeeder({
               <button
                 type="button"
                 onClick={handleEnableAutoDemo}
-                disabled={autoLoading || loading}
+                disabled={autoLoading || loading || autoConfig.envLocked}
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold rounded-full bg-orange-600 hover:bg-orange-700 text-white transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-sm"
               >
                 <span className="material-symbols-outlined text-base leading-none">play_arrow</span>
@@ -421,15 +597,17 @@ export function DemoPlacesSeeder({
               </button>
             ) : (
               <>
-                <button
-                  type="button"
-                  onClick={handleSaveAutoConfig}
-                  disabled={autoLoading || loading}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
-                >
-                  <span className="material-symbols-outlined text-sm leading-none">save</span>
-                  <span>{t("admin_demo.auto_save_btn")}</span>
-                </button>
+                {!autoConfig.envLocked && (
+                  <button
+                    type="button"
+                    onClick={handleSaveAutoConfig}
+                    disabled={autoLoading || loading}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">save</span>
+                    <span>{t("admin_demo.auto_save_btn")}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleResetDemoNow}
@@ -439,15 +617,17 @@ export function DemoPlacesSeeder({
                   <span className="material-symbols-outlined text-sm leading-none">restart_alt</span>
                   <span>{t("admin_demo.auto_reset_now_btn")}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDisableAutoDemo}
-                  disabled={autoLoading || loading}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
-                >
-                  <span className="material-symbols-outlined text-sm leading-none">pause</span>
-                  <span>{t("admin_demo.auto_disable_btn")}</span>
-                </button>
+                {!autoConfig.envLocked && (
+                  <button
+                    type="button"
+                    onClick={handleDisableAutoDemo}
+                    disabled={autoLoading || loading}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">pause</span>
+                    <span>{t("admin_demo.auto_disable_btn")}</span>
+                  </button>
+                )}
               </>
             )}
           </div>

@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.4.5-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.6-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -47,7 +47,7 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
 
 * **📊 Estadísticas Personales, Pasaporte, «Wrapped» Anual y Panel Admin Escalable (`/admin`):**
   * Panel de estadísticas personales (`📊 Stats`) con **filtro por espacio**, barra de **progreso de exploración** (*Por descubrir* / `% visitado`), desglose colapsable **Mis grupos**, pestaña **Pasaporte y Ranking del grupo** (países/ciudades conquistadas y premios amistosos del grupo), más resumen anual interactivo **«Wrapped»** por año enfocado en sitios probados, favoritos guardados, aportaciones y reseñas.
-  * **Panel de Superadministración en 5 secciones (`/admin`)** con navegación lateral estilo Stitch: **Resumen** (KPIs + Top grupos), **Grupos** (directorio paginado con acceso a `/group-admin`), **Usuarios** (modal *«Grupos y roles»*, leyenda de permisos, baja segura con reasignación e invitaciones de plataforma), **Sitios** (moderación global, copia/movimiento masivo, **Salud de datos** con agrupación/fusión múltiple de varias sedes y opción persistente **Omitir / Restaurar**, y **Papelera**) y **Sistema y Auditoría** (cupos de API, backups integrales, **generador demo genérico + demo con reinicio automático programable** y auditoría).
+  * **Panel de Superadministración en 5 secciones (`/admin`)** con navegación lateral estilo Stitch: **Resumen** (KPIs + Top grupos), **Grupos** (directorio paginado con acceso a `/group-admin`), **Usuarios** (modal *«Grupos y roles»*, leyenda de permisos, baja segura con reasignación e invitaciones de plataforma), **Sitios** (moderación global, copia/movimiento masivo, **Salud de datos** con agrupación/fusión múltiple de varias sedes y opción persistente **Omitir / Restaurar**, y **Papelera**) y **Sistema y Auditoría** (cupos de API, backups integrales, **generador demo multigrupo + demo con reinicio automático programable protegida por PIN o `.env`** y auditoría).
 
 * **⚖️ Comparador, WhatsApp, Filtros Guardados e Importación / Exportación:**
   * Comparador de establecimientos lado a lado (`⚖️`) para hasta 3 sitios con botones directos para **enviar opciones a WhatsApp**, copiar resumen en texto o **crear una votación** en el grupo.
@@ -138,7 +138,9 @@ docker compose up -d
   ```bash
   docker compose exec app node scripts/reset-admin-password.mjs --list
   docker compose exec app node scripts/reset-admin-password.mjs --password "TuNuevaClaveSegura"
+  docker compose exec app node scripts/reset-admin-password.mjs --unlock-demo
   ```
+- **Demo pública blindada en Docker**: Para evitar que visitantes autenticados como `admin / admin` desactiven la autodestrucción demo o sobrescriban la instancia, añade `DEMO_AUTO_RESET_ENABLED=true`, `DEMO_AUTO_RESET_LOCKED=true`, `DEMO_AUTO_RESET_INTERVAL_MINUTES=60` y `DEMO_AUTO_RESET_SCOPE=full_instance` (o establece un PIN maestro en `/admin > Datos Demo`).
 
 ---
 
