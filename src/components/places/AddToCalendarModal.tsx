@@ -260,7 +260,7 @@ export function AddToCalendarModal({
               value={extraNotes}
               onChange={(e) => setExtraNotes(e.target.value)}
               placeholder={t("calendar.notes_placeholder")}
-              className="w-full px-3.5 py-2 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 resize-none"
+              className="w-full px-3.5 py-2 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 resize-y"
             />
           </div>
 

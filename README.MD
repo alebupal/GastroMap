@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.4.3-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -17,7 +17,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 
 * **➕ Ultra-Fast Place Ingestion:**
   * Compatible with the **Web Share Target API**: Share a link directly from Google Maps or social networks and open the place card instantly on your phone.
-  * Top banner showing the destination space (*«Adding to…»*), automatic cross-space detection to **import basic venue details**, **preventive duplicate blocking in the same space** with explicit *«Save anyway»* confirmation, automatic URL resolution for Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps**, and **raw coordinates** (`lat, lon`) with mobile fallback, plus a **Search on Google** shortcut on every card.
+  * Top banner showing the destination space (*«Adding to…»*), automatic cross-space detection to **import basic venue details**, **preventive duplicate blocking and smart brand/name matching** (offering to **group as a new branch** onto an existing card or save separately), automatic URL resolution for Google Maps (`maps.app.goo.gl`, `google.com/maps`, `share.google`), **Apple Maps**, and **raw coordinates** (`lat, lon`) with mobile fallback, plus a **Search on Google** shortcut on every card.
   * Optional **Google Places API (New)** enrichment with **per-group encrypted API keys**, configurable monthly quotas (`900/mo` global, `50/mo` per group), 30-day shared cache, and free OpenStreetMap + Open Graph fallback.
   * Fast classification across 8 default plans (*Breakfast / Brunch, Tapas / Drinks, Lunch / Dinner, Casual / Quick, Coffee / Dessert, Cocktails / Drinks, Date / Special, Groups / Celebration*) customizable with emojis or **Material Symbols** icons, plus price range (`€` to `€€€€` or `???` so unknown places aren't left out).
 
@@ -25,7 +25,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Unified search bar, Quick Guide (`?`) & Command Palette (`Ctrl+K` / `⌘+K`)**: Rounded search input with keyboard-driven `⌘K` quick launcher, **`?` «How it works»** visual guide and contextual tooltips on key features, plus inline quick action pills (`🎯 Assistant`, `🎲 Random`, `📦 Import`, `📍 Near me`, and `➕ Add place`).
   * **Segmented experience filters (Row 1) & Shareable Views**: Personal status tabs (`All`, `⭐ Favorites`, `🕒 Want to go`, `✅ Visited`, `✨ To discover`), live URL query param sync with a **«Share view»** button, active filter chip (`✕`), and `💾 Save` button.
   * **Two-tier segmentation (Row 2) & Dining with friends**: Searchable dropdowns for countries (+195) and cities (accent-insensitive search), explicit price range chips (`< 20 €`, `20-30 €`, `30-40 €`, `> 40 €`), quick **minimum rating filter** (`★ 7+`, `★ 8+`, `★ 9+`), **«Dining with friends»** filter (including places *«New for the whole group»*), **list / guide filter** both in the filter bar and the *Decision Assistant*, featured tags with animated `+ Filters` panel, and actionable empty state with removable active-filter chips.
-  * **Stitch-styled place cards & «✨ For you» sorting**: Category-themed avatar, **clickable occasions, `#tags`, and city** for instant filtering, address with pin and **one-tap copy**, **color-scaled price badge** (`< 20 €` to `> 40 €`), state-coded left border (**Visited**, **Pending**, **Closed**, **To discover**), **walking & driving ETAs (`🚶 / 🚗`)** next to distances, **«⚠️ Perm. closed»** status, group social pulse (`🕒`, `✅`, `★`) and group average rating visible in dense modes as well, **«✨ For you» sorting**, **public card links (`/p/[id]`)** without exposing private data, separate *Directions*, *Share*, and sectioned `⋮` menus, plus synchronized card ↔ map hover.
+  * **Stitch-styled place cards, Multi-Branch Venues & «✨ For you» sorting**: Category-themed avatar, **grouped branches** in a single card with expandable address list (`📍 N branches`), branch selector inside *Directions*, and branch management in *Edit*, **clickable occasions, `#tags`, and city** for instant filtering, address with pin and **one-tap copy**, **color-scaled price badge** (`< 20 €` to `> 40 €`), state-coded left border (**Visited**, **Pending**, **Closed**, **To discover**), **walking & driving ETAs (`🚶 / 🚗`)** next to distances, **«⚠️ Perm. closed»** status, group social pulse (`🕒`, `✅`, `★`) and group average rating visible in dense modes as well, **«✨ For you» sorting**, **public card links (`/p/[id]`)** without exposing private data, separate *Directions*, *Share*, and sectioned `⋮` menus, plus synchronized card ↔ map hover.
   * **Modern Pagination, Combinable View Modes (`List` / `Grid` + `Compact`), Wide Catalog & Skeletons**: Combinable view controls inside a desktop sticky bar and mobile panel featuring an **exploration progress micro-bar**, true **2-column mobile grid** and up to **4 columns** on desktop with **Hide map**, page-size selector starting at **5 items per page**, accessible **saved filters** on mobile, saved local preferences across explorer and admin views, live map count, smooth *skeleton* loading transitions, and default **«Scroll list»** mode on mobile.
 
 * **🗺️ Interactive Leaflet Map:**
@@ -41,7 +41,7 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 
 * **📊 Personal Statistics, Passport, Annual «Wrapped» & Scalable 5-Section Admin Panel (`/admin`):**
   * Personal stats dashboard (`📊 Stats`) with **space filtering**, **exploration progress** (*To discover* / `% visited`), collapsible **My groups** breakdown, **Passport & Group Leaderboard** tab (conquered countries/cities and friendly group awards), plus an interactive annual **«Wrapped»** summary focused on places tried, favorites saved, catalog contributions, and reviews.
-  * **Scalable 5-Section Superadmin Panel (`/admin`)** with Stitch sidebar navigation: **Overview** (KPIs + Top groups), **Groups** (paginated directory linking to `/group-admin`), **Users** (*«Groups & roles»* modal, permissions legend, safe user deletion with reassignment, and platform invites), **Places** (global moderation, bulk copy/move, **Data health**, and **Trash**), and **System & Audit** (API quotas, `v0.1.x`-compatible backups, demo seeder, and audit log).
+  * **Scalable 5-Section Superadmin Panel (`/admin`)** with Stitch sidebar navigation: **Overview** (KPIs + Top groups), **Groups** (paginated directory linking to `/group-admin`), **Users** (*«Groups & roles»* modal, permissions legend, safe user deletion with reassignment, and platform invites), **Places** (global moderation, bulk copy/move, **Data health** with multi-venue branch grouping/merging plus persistent **Dismiss / Restore**, and **Trash**), and **System & Audit** (API quotas, full JSON backups, **generic demo seeder + scheduled auto-resetting demo**, and audit log).
 
 * **⚖️ Comparator, WhatsApp Share, Saved Filters & Import / Export:**
   * Side-by-side place comparator (`⚖️`) for up to 3 establishments with 1-tap **Send to WhatsApp**, plain-text copy, and **Create poll** actions.
@@ -60,17 +60,15 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * Discreet floating «Back to Top» button positioned cleanly above the mobile bottom bar with glassmorphism styling that tracks both window and inner list scrolling.
   * Installable on iOS and Android home screens as a Progressive Web App with **Service Worker, full offline caching (`/sw.js`), and an offline mutation queue**: star favorites, switch statuses (`Want to go` / `Visited`), and save private notes without connectivity, syncing automatically once back online.
   * Interactive Light and Dark Mode switcher (☀️ / 🌙) persisted in `localStorage` without FOUC (flash of unstyled content), keeping the mobile browser status bar matched to the active theme.
-  * Installable on iOS and Android home screens as a Progressive Web App with **full Service Worker offline caching (`/sw.js`) and an offline write queue**: toggle favorites, update personal statuses (`Want to go` / `Visited`), and save private notes without connectivity, with automatic synchronization once back online.
-  * Zero-flicker Dark and Light mode toggle (☀️ / 🌙) with persistent local storage.
 
 * **🛡️ Security, Auditing & Backups:**
   * In-memory rate limiting against brute force attacks on authentication and tokens.
   * Strict security headers (CSP, X-Frame-Options, HSTS).
   * One-click full JSON database backup and restore from the admin dashboard (preserving the active admin session) with audit trail.
 
-* **📚 In-App Documentation & Changelog (`/docs`):**
-  * Official repository documentation and version changelog viewer directly within the app.
-  * Real-time bilingual switcher (Spanish 🇪🇸 / English 🇬🇧) reading local files with GitHub Raw fallback.
+* **📚 In-App Documentation (`/docs`) & Public Landing Page (`/landing`):**
+  * Official documentation and changelog viewer directly within the app, served straight from the local files packaged in the instance in Spanish 🇪🇸 / English 🇬🇧.
+  * **Static Landing Page at `/landing`**: Responsive showcase page with an interactive mini-explorer, Docker Compose deployment guide, and its own standalone documentation viewer (`/landing/docs.html`) for Docs, README, and Changelog.
   * **Automatic update alerts**: Checks GitHub Releases in the background and displays an interactive header pill whenever a newer version is published, plus a manual check button in `/admin > Settings`.
 
 * **🛠️ Admin Dashboard & Database Integrity:**

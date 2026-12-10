@@ -21,7 +21,7 @@ import {
   type GroupInviteItem,
   type GroupJoinRequestItem,
 } from "@/lib/actions/groups";
-import type { PlaceWithDetails } from "@/lib/actions/places";
+import type { DismissedPlaceMatch, PlaceWithDetails } from "@/lib/actions/places";
 import type { GroupStatsData } from "@/lib/actions/stats";
 import type { Occasion } from "@/db/schema";
 import { PlacesTableManager } from "@/components/admin/PlacesTableManager";
@@ -50,6 +50,7 @@ interface GroupAdminDashboardProps {
   group: SharingGroupWithMembers;
   adminGroups: Array<{ id: string; name: string; icon: string }>;
   places: PlaceWithDetails[];
+  initialDismissedMatches?: DismissedPlaceMatch[];
   initialOccasions: Array<Occasion & { placesCount: number }>;
   initialTags: Array<{ id: string; name: string; placesCount: number }>;
   stats: GroupStatsData | null;
@@ -68,6 +69,7 @@ export function GroupAdminDashboard({
   group,
   adminGroups,
   places,
+  initialDismissedMatches = [],
   initialOccasions,
   initialTags,
   stats,
@@ -751,6 +753,7 @@ export function GroupAdminDashboard({
             <PlacesTableManager
               key={group.id}
               places={places}
+              initialDismissedMatches={initialDismissedMatches}
               occasionsList={initialOccasions}
               showSpaceColumn={false}
               groupId={group.id}
@@ -1247,7 +1250,7 @@ export function GroupAdminDashboard({
                     value={groupDescription}
                     onChange={(e) => setGroupDescription(e.target.value)}
                     placeholder={t("group_admin.group_desc_placeholder")}
-                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none"
+                    className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-y"
                   />
                 </div>
 

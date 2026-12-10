@@ -1,30 +1,84 @@
 "use client";
 
-import { useState } from "react";
-import { seedDemoPlacesAction, deleteDemoPlacesAction } from "@/lib/actions/seed";
+import { useState, useEffect } from "react";
+import {
+  seedDemoPlacesAction,
+  deleteDemoPlacesAction,
+  configureDemoAutoResetAction,
+  runDemoResetNowAction,
+} from "@/lib/actions/seed";
+import type { DemoAutoResetConfig, DemoAutoResetScope } from "@/lib/demo-auto-reset";
 import { useT } from "@/lib/i18n/client";
+import { useToast } from "@/components/ui/Toast";
 
 interface DemoPlacesSeederProps {
   totalPlacesCount?: number;
   totalOccasionsCount?: number;
   totalTagsCount?: number;
+  initialAutoResetConfig?: DemoAutoResetConfig;
 }
+
+const DEFAULT_AUTO_CONFIG: DemoAutoResetConfig = {
+  enabled: false,
+  intervalMinutes: 60,
+  scope: "demo_only",
+  lastResetAt: null,
+  nextResetAt: null,
+};
+
+const INTERVAL_PRESETS: Array<{ minutes: number; key: string }> = [
+  { minutes: 30, key: "admin_demo.auto_interval_30m" },
+  { minutes: 60, key: "admin_demo.auto_interval_1h" },
+  { minutes: 180, key: "admin_demo.auto_interval_3h" },
+  { minutes: 360, key: "admin_demo.auto_interval_6h" },
+  { minutes: 1440, key: "admin_demo.auto_interval_24h" },
+];
 
 export function DemoPlacesSeeder({
   totalPlacesCount = 0,
   totalOccasionsCount = 0,
   totalTagsCount = 0,
+  initialAutoResetConfig,
 }: DemoPlacesSeederProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
+  const [autoConfig, setAutoConfig] = useState<DemoAutoResetConfig>(
+    initialAutoResetConfig ?? DEFAULT_AUTO_CONFIG
+  );
+  const [intervalMinutes, setIntervalMinutes] = useState<number>(
+    initialAutoResetConfig?.intervalMinutes ?? 60
+  );
+  const [scope, setScope] = useState<DemoAutoResetScope>(
+    initialAutoResetConfig?.scope ?? "demo_only"
+  );
+  const [autoLoading, setAutoLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialAutoResetConfig) {
+      setAutoConfig(initialAutoResetConfig);
+      setIntervalMinutes(initialAutoResetConfig.intervalMinutes);
+      setScope(initialAutoResetConfig.scope);
+    }
+  }, [initialAutoResetConfig]);
+
+  const formatDateTime = (iso: string | null) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString(locale === "en" ? "en-GB" : "es-ES", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
   async function handleSeed() {
-    if (
-      !confirm(
-        "¿Cargar 50 sitios de demostración mundiales y usuarios colaboradores?\n\nSe incorporarán restaurantes icónicos de España (Granada, Madrid, Barcelona, San Sebastián, Sevilla, Barbate...) y del mundo (Roma, Nápoles, París, Tokio, Bangkok, Buenos Aires, Ciudad de México, Lima...), junto con usuarios ficticios de la comunidad, opiniones y comentarios colaborativos."
-      )
-    ) {
+    if (!confirm(t("admin_demo.confirm_seed"))) {
       return;
     }
 
@@ -63,6 +117,96 @@ export function DemoPlacesSeeder({
         window.location.reload();
       }, 1200);
     }
+  }
+
+  async function handleEnableAutoDemo() {
+    const confirmKey =
+      scope === "full_instance"
+        ? "admin_demo.auto_confirm_enable_full"
+        : "admin_demo.auto_confirm_enable_demo";
+    if (!confirm(t(confirmKey))) {
+      return;
+    }
+
+    setAutoLoading(true);
+    const res = await configureDemoAutoResetAction({
+      enabled: true,
+      intervalMinutes,
+      scope,
+      resetNow: true,
+    });
+    setAutoLoading(false);
+
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    if (res.config) setAutoConfig(res.config);
+    toast(t("admin_demo.auto_enabled_toast"), { kind: "success" });
+    setTimeout(() => {
+      window.location.reload();
+    }, 1200);
+  }
+
+  async function handleSaveAutoConfig() {
+    if (scope === "full_instance" && autoConfig.scope !== "full_instance") {
+      if (!confirm(t("admin_demo.auto_confirm_enable_full"))) {
+        return;
+      }
+    }
+
+    setAutoLoading(true);
+    const res = await configureDemoAutoResetAction({
+      enabled: true,
+      intervalMinutes,
+      scope,
+      resetNow: false,
+    });
+    setAutoLoading(false);
+
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    if (res.config) setAutoConfig(res.config);
+    toast(t("admin_demo.auto_saved_toast"), { kind: "success" });
+  }
+
+  async function handleResetDemoNow() {
+    if (!confirm(t("admin_demo.auto_confirm_reset_now"))) {
+      return;
+    }
+
+    setAutoLoading(true);
+    const res = await runDemoResetNowAction();
+    setAutoLoading(false);
+
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    if (res.config) setAutoConfig(res.config);
+    toast(t("admin_demo.auto_reset_now_toast"), { kind: "success" });
+    setTimeout(() => {
+      window.location.reload();
+    }, 1200);
+  }
+
+  async function handleDisableAutoDemo() {
+    setAutoLoading(true);
+    const res = await configureDemoAutoResetAction({
+      enabled: false,
+      intervalMinutes,
+      scope,
+    });
+    setAutoLoading(false);
+
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    if (res.config) setAutoConfig(res.config);
+    toast(t("admin_demo.auto_disabled_toast"), { kind: "success" });
   }
 
   return (
@@ -118,7 +262,7 @@ export function DemoPlacesSeeder({
           <button
             type="button"
             onClick={handleSeed}
-            disabled={loading}
+            disabled={loading || autoLoading}
             className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold rounded-full bg-emerald-700 hover:bg-emerald-800 text-white transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-sm"
           >
             <span className="material-symbols-outlined text-base leading-none">download</span>
@@ -128,13 +272,185 @@ export function DemoPlacesSeeder({
           <button
             type="button"
             onClick={handleDeleteDemo}
-            disabled={loading}
+            disabled={loading || autoLoading}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold rounded-full bg-rose-700 hover:bg-rose-800 text-white transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-sm"
             title={t("admin_demo.delete_title")}
           >
             <span className="material-symbols-outlined text-base leading-none">delete</span>
             <span>{t("admin_demo.delete_btn")}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Demo con reinicio automático (Sandbox programado) */}
+      <div className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+          <div className="flex items-start gap-3.5">
+            <div className="w-11 h-11 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/70 dark:border-orange-900/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined text-2xl">autorenew</span>
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  {t("admin_demo.auto_title")}
+                </h3>
+                {autoConfig.enabled ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    {t("admin_demo.auto_badge_active")}
+                  </span>
+                ) : (
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 text-[10px] font-bold">
+                    {t("admin_demo.auto_badge_inactive")}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
+                {t("admin_demo.auto_desc")}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Selector de frecuencia */}
+        <div className="space-y-2">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t("admin_demo.auto_interval_label")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {INTERVAL_PRESETS.map((preset) => {
+              const selected = intervalMinutes === preset.minutes;
+              return (
+                <button
+                  key={preset.minutes}
+                  type="button"
+                  onClick={() => setIntervalMinutes(preset.minutes)}
+                  disabled={autoLoading}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer disabled:opacity-50 ${
+                    selected
+                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs"
+                      : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700"
+                  }`}
+                >
+                  {t(preset.key)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Selector de alcance */}
+        <div className="space-y-2">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            {t("admin_demo.auto_scope_label")}
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setScope("demo_only")}
+              disabled={autoLoading}
+              className={`p-3.5 rounded-2xl border text-left transition cursor-pointer disabled:opacity-50 ${
+                scope === "demo_only"
+                  ? "bg-emerald-50/70 dark:bg-emerald-950/35 border-emerald-500 ring-1 ring-emerald-500/40"
+                  : "bg-[#f8f9ff] dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                <span className="material-symbols-outlined text-base text-emerald-600 leading-none">
+                  shield
+                </span>
+                <span>{t("admin_demo.auto_scope_demo_title")}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+                {t("admin_demo.auto_scope_demo_desc")}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setScope("full_instance")}
+              disabled={autoLoading}
+              className={`p-3.5 rounded-2xl border text-left transition cursor-pointer disabled:opacity-50 ${
+                scope === "full_instance"
+                  ? "bg-amber-50/80 dark:bg-amber-950/35 border-amber-500 ring-1 ring-amber-500/40"
+                  : "bg-[#f8f9ff] dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
+              }`}
+            >
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900 dark:text-slate-100">
+                <span className="material-symbols-outlined text-base text-amber-600 leading-none">
+                  warning
+                </span>
+                <span>{t("admin_demo.auto_scope_full_title")}</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+                {t("admin_demo.auto_scope_full_desc")}
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* Estado temporal + acciones */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+            <span>
+              <strong className="text-slate-700 dark:text-slate-200">
+                {t("admin_demo.auto_last_reset")}:
+              </strong>{" "}
+              {formatDateTime(autoConfig.lastResetAt)}
+            </span>
+            {autoConfig.enabled && (
+              <span>
+                <strong className="text-orange-600 dark:text-orange-400">
+                  {t("admin_demo.auto_next_reset")}:
+                </strong>{" "}
+                {formatDateTime(autoConfig.nextResetAt)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {!autoConfig.enabled ? (
+              <button
+                type="button"
+                onClick={handleEnableAutoDemo}
+                disabled={autoLoading || loading}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-bold rounded-full bg-orange-600 hover:bg-orange-700 text-white transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-sm"
+              >
+                <span className="material-symbols-outlined text-base leading-none">play_arrow</span>
+                <span>{t("admin_demo.auto_enable_btn")}</span>
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleSaveAutoConfig}
+                  disabled={autoLoading || loading}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">save</span>
+                  <span>{t("admin_demo.auto_save_btn")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetDemoNow}
+                  disabled={autoLoading || loading}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full bg-orange-600 hover:bg-orange-700 text-white transition cursor-pointer disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">restart_alt</span>
+                  <span>{t("admin_demo.auto_reset_now_btn")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDisableAutoDemo}
+                  disabled={autoLoading || loading}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-50"
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">pause</span>
+                  <span>{t("admin_demo.auto_disable_btn")}</span>
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -147,10 +463,10 @@ export function DemoPlacesSeeder({
                 Paquete Pre-configurado
               </span>
               <h4 className="text-base font-extrabold text-slate-900 dark:text-slate-100 mt-0.5">
-                Pack España &amp; Mundo Gastro
+                {t("admin_demo.pack_title")}
               </h4>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Restaurantes icónicos con coordenadas verificadas, etiquetas temáticas, ocasiones, usuarios de prueba y reseñas colaborativas.
+                {t("admin_demo.pack_desc")}
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold shrink-0">

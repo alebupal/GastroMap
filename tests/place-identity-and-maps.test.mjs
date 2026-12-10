@@ -268,3 +268,254 @@ test("Prevención de duplicados en servidor y Salud de datos: flujo presente", (
   assert.ok(healthSrc.includes('"duplicates"'));
   assert.ok(healthSrc.includes("onRequestMerge"));
 });
+
+test("Agrupación de sucursales por mismo nombre: detección, deduplicación de sedes y esquema", async () => {
+  const {
+    findSameNameCandidatesInSpace,
+    hasSameNormalizedPlaceName,
+    isLocationAlreadyPresent,
+  } = await import("../src/lib/place-identity.ts");
+
+  // 1) Mismo nombre normalizado incluso con prefijo o nombre base de sucursal
+  assert.equal(hasSameNormalizedPlaceName("La Tagliatella", "Restaurante La Tagliatella"), true);
+  assert.equal(hasSameNormalizedPlaceName("Casa Paco", "Casa Pepe"), false);
+
+  // Casos reales de sucursales con zona/separador
+  assert.equal(
+    hasSameNormalizedPlaceName(
+      "Mostaza Green Burger (Granada - Centro)",
+      "Mostaza Green Burger (Granada - La Zubia)"
+    ),
+    true
+  );
+  assert.equal(
+    hasSameNormalizedPlaceName(
+      "Mostaza Green Burger (Granada - Centro)",
+      "Mostaza Green Burger (Granada - Zona Norte)"
+    ),
+    true
+  );
+  assert.equal(
+    hasSameNormalizedPlaceName(
+      "Los Manueles | Reyes Católicos",
+      "Los Manueles Monjas del Carmen"
+    ),
+    true
+  );
+  assert.equal(
+    hasSameNormalizedPlaceName(
+      "Los Manueles Monjas del Carmen",
+      "Los Manueles Catedral | Restaurante en el Centro"
+    ),
+    true
+  );
+  assert.equal(hasSameNormalizedPlaceName("Bar Aliatar", "Bar Aliatar Caleta"), true);
+  assert.equal(hasSameNormalizedPlaceName("KFC", "KFC Nevada"), true);
+  assert.equal(hasSameNormalizedPlaceName("Burger King Centro", "Burger King Nevada"), true);
+
+  // Casos negativos para evitar falsos positivos genéricos
+  assert.equal(hasSameNormalizedPlaceName("El Rincón de María", "El Rincón de Pepe"), false);
+  assert.equal(hasSameNormalizedPlaceName("Asador Castilla", "Asador Extremadura"), false);
+  assert.equal(hasSameNormalizedPlaceName("Bar San Miguel", "Bar San Francisco"), false);
+  assert.equal(hasSameNormalizedPlaceName("Sushi Bar Tokyo", "Sushi Bar Kyoto"), false);
+  assert.equal(hasSameNormalizedPlaceName("Casa Juan", "Casa Juan Carlos"), false);
+
+  // 2) findSameNameCandidatesInSpace detecta sucursales en distintas calles o ciudades
+  const sameName = findSameNameCandidatesInSpace([
+    {
+      id: "s1",
+      groupId: "g1",
+      createdById: "u1",
+      name: "La Tagliatella",
+      city: "Madrid",
+      address: "Calle de Alcalá, 120",
+      latitude: 40.425,
+      longitude: -3.675,
+    },
+    {
+      id: "s2",
+      groupId: "g1",
+      createdById: "u2",
+      name: "La Tagliatella",
+      city: "Madrid",
+      address: "Paseo de la Castellana, 250",
+      latitude: 40.478,
+      longitude: -3.686,
+    },
+    {
+      id: "s3",
+      groupId: "g2",
+      createdById: "u1",
+      name: "La Tagliatella",
+      city: "Barcelona",
+      address: "Diagonal, 400",
+      latitude: 41.396,
+      longitude: 2.159,
+    },
+  ]);
+  assert.equal(sameName.get("s1")?.length, 1);
+  assert.equal(sameName.get("s1")?.[0].place.id, "s2");
+  assert.equal(sameName.get("s1")?.[0].reason, "same_name");
+  assert.equal(sameName.has("s3"), false);
+
+  // 3) isLocationAlreadyPresent evita registrar la misma sucursal dos veces
+  const existingLocs = [
+    {
+      address: "Calle de Alcalá, 120",
+      city: "Madrid",
+      latitude: 40.425,
+      longitude: -3.675,
+    },
+  ];
+  assert.equal(
+    isLocationAlreadyPresent(existingLocs, {
+      address: "Calle Alcalá 120",
+      city: "Madrid, España",
+      latitude: 40.4251,
+      longitude: -3.675,
+    }),
+    true
+  );
+  assert.equal(
+    isLocationAlreadyPresent(existingLocs, {
+      address: "Paseo de la Castellana, 250",
+      city: "Madrid",
+      latitude: 40.478,
+      longitude: -3.686,
+    }),
+    false
+  );
+
+  // 4) Comprobación de esquema, migración, backup y acciones de agrupación
+  const schemaSrc = fs.readFileSync(new URL("../src/db/schema.ts", import.meta.url), "utf8");
+  const migrationSrc = fs.readFileSync(
+    new URL("../drizzle/0019_place_locations.sql", import.meta.url),
+    "utf8"
+  );
+  const backupSrc = fs.readFileSync(
+    new URL("../src/app/api/admin/backup/route.ts", import.meta.url),
+    "utf8"
+  );
+  const actionsSrc = fs.readFileSync(
+    new URL("../src/lib/actions/places.ts", import.meta.url),
+    "utf8"
+  );
+
+  assert.ok(schemaSrc.includes('pgTable(\n  "place_locations"'));
+  assert.ok(migrationSrc.includes('CREATE TABLE IF NOT EXISTS "place_locations"'));
+  assert.ok(backupSrc.includes('"place_locations"'));
+  assert.ok(actionsSrc.includes("keepAddressAsBranch"));
+  assert.ok(actionsSrc.includes('formData.get("groupIntoPlaceId")'));
+});
+
+test("Descarte de coincidencias en Salud de datos: claves canónicas, filtrado y esquema", async () => {
+  const {
+    canonicalPairIds,
+    buildDismissalPairKey,
+    findSameNameCandidatesInSpace,
+    findDuplicateGroupsInSpace,
+  } = await import("../src/lib/place-identity.ts");
+
+  // 1) canonicalPairIds y buildDismissalPairKey independientes del orden
+  assert.deepEqual(canonicalPairIds("b-id", "a-id"), ["a-id", "b-id"]);
+  assert.equal(
+    buildDismissalPairKey("b-id", "a-id", "same_name"),
+    buildDismissalPairKey("a-id", "b-id", "same_name")
+  );
+  assert.notEqual(
+    buildDismissalPairKey("a-id", "b-id", "same_name"),
+    buildDismissalPairKey("a-id", "b-id", "duplicate")
+  );
+
+  // 2) findSameNameCandidatesInSpace y findDuplicateGroupsInSpace excluyen los pares omitidos
+  const sameNameDismissed = new Set([buildDismissalPairKey("s2", "s1", "same_name")]);
+  const filteredSameName = findSameNameCandidatesInSpace(
+    [
+      {
+        id: "s1",
+        groupId: "g1",
+        createdById: "u1",
+        name: "Mesón Alegría",
+        city: "Granada",
+        address: "Calle Moras, 4",
+        latitude: 37.175,
+        longitude: -3.599,
+      },
+      {
+        id: "s2",
+        groupId: "g1",
+        createdById: "u2",
+        name: "Mesón la Alegría",
+        city: "Valderrubio",
+        address: "Calle San Francisco, 2",
+        latitude: 37.234,
+        longitude: -3.823,
+      },
+    ],
+    sameNameDismissed
+  );
+  assert.equal(filteredSameName.size, 0);
+
+  const duplicateDismissed = new Set([buildDismissalPairKey("p2", "p1", "duplicate")]);
+  const filteredDuplicates = findDuplicateGroupsInSpace(
+    [
+      {
+        id: "p1",
+        groupId: "g1",
+        createdById: "u1",
+        name: "Restaurante La Bolera",
+        city: "Colomera",
+        address: "Av. Virgen de la Cabeza, 2A",
+        latitude: 37.372,
+        longitude: -3.714,
+      },
+      {
+        id: "p2",
+        groupId: "g1",
+        createdById: "u2",
+        name: "Restaurante La Bolera",
+        city: "Colomera",
+        address: "Av. Virgen de la Cabeza, 2A",
+        latitude: 37.372,
+        longitude: -3.714,
+      },
+    ],
+    duplicateDismissed
+  );
+  assert.equal(filteredDuplicates.size, 0);
+
+  // 3) Comprobación de tabla en esquema, migración y orden de backup
+  const schemaSrc = fs.readFileSync(new URL("../src/db/schema.ts", import.meta.url), "utf8");
+  const migrationSrc = fs.readFileSync(
+    new URL("../drizzle/0020_place_match_dismissals.sql", import.meta.url),
+    "utf8"
+  );
+  const backupSrc = fs.readFileSync(
+    new URL("../src/app/api/admin/backup/route.ts", import.meta.url),
+    "utf8"
+  );
+  assert.ok(schemaSrc.includes('pgTable(\n  "place_match_dismissals"'));
+  assert.ok(schemaSrc.includes("placeMatchDismissals"));
+  assert.ok(migrationSrc.includes('CREATE TABLE IF NOT EXISTS "place_match_dismissals"'));
+  assert.ok(backupSrc.includes('"place_match_dismissals"'));
+
+  const actionsSrc = fs.readFileSync(
+    new URL("../src/lib/actions/places.ts", import.meta.url),
+    "utf8"
+  );
+  const managerSrc = fs.readFileSync(
+    new URL("../src/components/admin/PlacesTableManager.tsx", import.meta.url),
+    "utf8"
+  );
+  const healthSrc = fs.readFileSync(
+    new URL("../src/components/admin/DataHealthPanel.tsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.ok(actionsSrc.includes("export async function mergeMultiplePlacesAction"));
+  assert.ok(actionsSrc.includes("finalName"));
+  assert.ok(actionsSrc.includes("places_batch_grouped"));
+  assert.ok(managerSrc.includes("mergeMultiplePlacesAction"));
+  assert.ok(managerSrc.includes("make_primary_btn"));
+  assert.ok(healthSrc.includes("sameNameMatches.map((m) => m.place.id)"));
+});

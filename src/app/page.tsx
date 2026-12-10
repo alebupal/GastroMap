@@ -11,6 +11,7 @@ import type { CopyTargetSpaceOption } from "@/components/places/CopyPlaceModal";
 import { GastroMapIcon } from "@/components/ui/GastroMapLogo";
 import { APP_VERSION } from "@/lib/version";
 import { getT } from "@/lib/i18n/server";
+import { ensureDemoAutoResetIfDue } from "@/lib/demo-auto-reset";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ export default async function Home() {
   if (userCount === 0) {
     redirect("/setup");
   }
+
+  await ensureDemoAutoResetIfDue();
 
   const currentUser = await getCurrentUser();
   if (!currentUser) {

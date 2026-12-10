@@ -5,6 +5,38 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.4] - 2026-12-10
+
+### 🏪 Restaurantes con Múltiples Direcciones / Sedes y Agrupación Inteligente
+- **Agrupación de sucursales en una sola ficha (`place_locations`)**:
+  - Posibilidad de unir restaurantes de una misma marca o con el mismo nombre dentro de una única tarjeta que comparte notas públicas, comentarios, valoraciones privadas, estados (`Quiero ir` / `Ya he ido`), favoritos, planes, etiquetas, listas y votaciones.
+  - Al añadir un nuevo local (`/new`), si se detecta otro establecimiento con el mismo nombre o nombre base de franquicia en el espacio destino, pregunta directamente si deseas **«Agrupar aquí»** como nueva sede o **«Guardar como local independiente»**.
+  - Detección ampliada por nombre base y prefijo de marca (`extractBrandBaseName` y `hasSameNormalizedPlaceName`): reconoce sufijos entre paréntesis, separadores de sucursal y barrios/zonas (p. ej. `Mostaza Green Burger (Granada - Centro)` / `(Granada - La Zubia)`, `Los Manueles | Reyes Católicos` / `Los Manueles Monjas del Carmen`, `Bar Aliatar` / `Bar Aliatar Caleta`), evitando falsos positivos genéricos.
+  - **Salud de datos mejorada (`DataHealthPanel` & `PlacesTableManager`)**:
+    - Nuevo filtro **🏪 Mismo nombre**, agrupación/fusión **múltiple de varias fichas en un solo paso** (preseleccionando todo el clúster desde *Salud de datos*, desde cada fila o desde la selección por lote en *Sitios activos*) con elección de ficha principal y nombre final editable.
+    - Nuevo botón persistente **Omitir** en *Salud de datos* (`place_match_dismissals`) y panel **Omitidos (N)** con **Restaurar** para descartar falsos positivos de forma compartida entre administradores.
+  - **Experiencia en Tarjetas, Edición, Mapa, Filtros y Fichas Públicas**:
+    - Indicador desplegable de sedes (`📍 N sedes`) en tarjetas con enlace directo a Maps y copia por dirección, más selector de sucursal dentro del menú **Cómo llegar**.
+    - Panel **Direcciones / Sedes** en `EditPlaceModal` para añadir, eliminar o marcar una sucursal como sede principal.
+    - Pines individuales en Leaflet para la sede principal y cada sucursal adicional (`extraLocations`) con resaltado conjunto al pasar el ratón por la tarjeta, cómputo en facetas de país/ciudad/localidad, buscador, distancia mínima y vista pública `/p/[id]`, además de respaldo completo en backups JSON (`place_locations` y `place_match_dismissals`).
+
+### 🧪 Demo Genérica y Demo con Reinicio Automático
+- **Pack Demo Genérico y cuenta estándar `admin / admin`**:
+  - Renovados los datos de demostración con 24 locales genéricos (España y ciudades internacionales), 5 usuarios de prueba (`*_demo`), filtros guardados y cuenta administradora genérica `admin / admin`, eliminando cualquier referencia personal en la semilla.
+- **Demo con reinicio automático (`/admin` → *Sistema y Auditoría* → *Demo*)**:
+  - Nueva tarjeta para programar reinicios automáticos periódicos (`30 min`, `1 h`, `3 h`, `6 h`, `24 h`) con botón de reinicio inmediato, dos alcances seleccionables (**Solo entorno demo** conservando tus datos propios, o **Toda la instancia / sandbox público**), programador en servidor con bloqueo anti-concurrencia y aviso informativo con credenciales `admin / admin` en `/login` visible únicamente cuando el modo sandbox completo está activo.
+
+### 🌐 Landing Estática (`/landing`) y Visor Propio de Documentación
+- **Nueva landing en `landing/` servida en `/landing`**:
+  - Landing page autónoma HTML5 + CSS3 + JS vanilla (incluida en Docker y build standalone) con soporte bilingüe (`ES` / `EN`), modo claro/oscuro, mini-explorador interactivo sincronizado con mapa vectorial y botón *🎲 ¿Dónde vamos hoy?*, bloque de despliegue Docker Compose copiable, FAQ interactivo y visibilidad destacada para **Donar** en barra superior, menú móvil y bloque final de apoyo.
+  - **Visor de documentación independiente en `/landing/docs.html`**: permite consultar **Documentación (Docs)**, **README** y **Changelog** dentro de la propia estética y navegación de la landing (`← Volver a la landing`) sin mezclar enlaces del explorador de la app.
+
+### 🔧 Correcciones y Mejoras de Experiencia
+- **Códigos QR de invitación a grupo**: corregido el enmascarado de los bits de formato BCH/ISO (incluyendo versiones largas ≥ 7) para garantizar la lectura fiable en cámaras móviles (`src/lib/qr.ts`).
+- **Invitaciones de plataforma (`/invite/[token]`)**: reparado el flujo de registro e inicio limpio de sesión (inicialización automática del Mapa Personal con planes por defecto, limpieza de sesión/suplantación previa y enlaces de invitación libres reutilizables).
+- **Documentación integrada (`/docs`) desde disco**: lectura exclusiva de los ficheros `.MD` locales empaquetados en el contenedor (sin fallback externo a GitHub) y soporte directo del parámetro `?lang=es|en`.
+- **Ayuda y ergonomía**: corregido el banner «Estás viendo el grupo compartido» dentro de *¿Cómo funciona?* en móvil, y habilitado el redimensionamiento vertical con el ratón (`resize-y`) en los campos de texto de *Breve descripción* y modales de notas.
+
 ## [0.4.3] - 2026-12-03
 
 ### 📱 Experiencia Móvil, Barra de Estado Dinámica y Correcciones Visuales

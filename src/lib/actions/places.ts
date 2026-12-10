@@ -3,10 +3,13 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { eq, desc, and, or, isNull, isNotNull, sql, inArray, lt } from "drizzle-orm";
+import { eq, asc, desc, and, or, isNull, isNotNull, sql, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
+import { runMigrations } from "@/db/migrate";
 import {
   places,
+  placeLocations,
+  placeMatchDismissals,
   placeOccasions,
   occasions as occasionsTable,
   placeTags,
@@ -15,16 +18,23 @@ import {
   userPlaces,
   placeComments,
   placeListItems,
+  groupPollOptions,
   sharingGroups,
   sharingGroupMembers,
   auditLogs,
   type Place,
+  type PlaceLocation,
 } from "@/db/schema";
 import {
   normalizeMapsUrlKey,
   matchPlaceIdentity,
+  hasSameNormalizedPlaceName,
+  isLocationAlreadyPresent,
+  haversineMeters,
   buildCopyName,
+  canonicalPairIds,
   type DuplicateMatchReason,
+  type PlaceMatchDismissalKind,
 } from "@/lib/place-identity";
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
@@ -82,6 +92,7 @@ export interface PlaceWithDetails extends Place {
   highRatedUserIds?: string[];
   groupRatingAvg?: number | null;
   groupRatingsCount?: number;
+  extraLocations?: PlaceLocation[];
 }
 
 export interface CommunityUserSummary {
@@ -154,6 +165,7 @@ export interface DuplicateConflictInfo {
   address: string | null;
   priceRange: string;
   reason: DuplicateMatchReason;
+  locationsCount?: number;
 }
 
 export interface CreatePlaceResult {
@@ -442,8 +454,161 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
 
   const scopeKey = buildScopeKey(targetGroupId, finalCreatedById);
   const confirmDuplicate = formData.get("confirmDuplicate") === "1";
+  const groupIntoPlaceId = (formData.get("groupIntoPlaceId") as string)?.trim() || "";
   const mapsUrlKey = normalizeMapsUrlKey(googleMapsUrl);
   const googlePlaceId = (formData.get("googlePlaceId") as string)?.trim() || null;
+
+  if (groupIntoPlaceId) {
+    const [targetPlace] = await db
+      .select()
+      .from(places)
+      .where(and(eq(places.id, groupIntoPlaceId), isNull(places.deletedAt)))
+      .limit(1);
+
+    if (
+      !targetPlace ||
+      targetPlace.groupId !== targetGroupId ||
+      (!targetGroupId && targetPlace.createdById !== finalCreatedById)
+    ) {
+      return { error: "El establecimiento destino seleccionado no es válido en este espacio." };
+    }
+
+    const existingExtraLocs = await db
+      .select()
+      .from(placeLocations)
+      .where(eq(placeLocations.placeId, targetPlace.id));
+
+    const alreadyHasLoc = isLocationAlreadyPresent([targetPlace, ...existingExtraLocs], {
+      address,
+      city,
+      latitude,
+      longitude,
+      googleMapsUrl,
+      mapsUrlKey,
+      googlePlaceId,
+    });
+
+    if (!alreadyHasLoc) {
+      await db.insert(placeLocations).values({
+        placeId: targetPlace.id,
+        label: city || null,
+        address,
+        city,
+        country,
+        latitude,
+        longitude,
+        googleMapsUrl,
+        mapsUrlKey,
+        googlePlaceId,
+      });
+    }
+
+    if (occasionsSelected.length > 0) {
+      const existingOccs = await db
+        .select({ occasion: placeOccasions.occasion })
+        .from(placeOccasions)
+        .where(eq(placeOccasions.placeId, targetPlace.id));
+      const existingOccSet = new Set(existingOccs.map((o) => o.occasion));
+      const missingOccs = occasionsSelected
+        .map((occId) => occId.trim().toLowerCase())
+        .filter((occId) => occId && !existingOccSet.has(occId));
+
+      if (missingOccs.length > 0) {
+        await db
+          .insert(occasionsTable)
+          .values(
+            missingOccs.map((cleanOcc) => {
+              const known = KNOWN_OCCASIONS[cleanOcc];
+              return {
+                scopeKey,
+                id: cleanOcc,
+                name: known
+                  ? known.name
+                  : cleanOcc.charAt(0).toUpperCase() + cleanOcc.slice(1).replace(/[-_]/g, " "),
+                icon: known ? known.icon : "🍽️",
+              };
+            })
+          )
+          .onConflictDoNothing();
+
+        await db.insert(placeOccasions).values(
+          Array.from(new Set(missingOccs)).map((occ) => ({
+            placeId: targetPlace.id,
+            occasion: occ,
+          }))
+        );
+      }
+    }
+
+    const formTagsForGroup = (formData.getAll("tags") as string[])
+      .flatMap((t) => t.split(","))
+      .map((t) => t.trim().toLowerCase())
+      .filter((t) => t.length > 0);
+    if (formTagsForGroup.length > 0) {
+      const existingTagRows = await db
+        .select({ tag: placeTags.tag })
+        .from(placeTags)
+        .where(eq(placeTags.placeId, targetPlace.id));
+      const existingTagSet = new Set(existingTagRows.map((r) => r.tag));
+      const missingTags = Array.from(new Set(formTagsForGroup)).filter(
+        (t) => !existingTagSet.has(t)
+      );
+      if (missingTags.length > 0) {
+        await db
+          .insert(tags)
+          .values(missingTags.map((t) => ({ scopeKey, id: t, name: t })))
+          .onConflictDoNothing();
+        await db.insert(placeTags).values(
+          missingTags.map((t) => ({
+            placeId: targetPlace.id,
+            tag: t,
+          }))
+        );
+      }
+    }
+
+    const nextNotes =
+      notes && (!targetPlace.notes || !targetPlace.notes.includes(notes))
+        ? targetPlace.notes
+          ? `${targetPlace.notes}\n---\n${notes}`
+          : notes
+        : targetPlace.notes;
+    const nextPriceRange =
+      targetPlace.priceRange === "???" && priceRange !== "???"
+        ? priceRange
+        : targetPlace.priceRange;
+
+    if (nextNotes !== targetPlace.notes || nextPriceRange !== targetPlace.priceRange) {
+      await db
+        .update(places)
+        .set({
+          notes: nextNotes,
+          priceRange: nextPriceRange,
+          updatedAt: new Date(),
+        })
+        .where(eq(places.id, targetPlace.id));
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set(ACTIVE_SPACE_COOKIE, targetGroupId ? `group:${targetGroupId}` : "personal", {
+      path: "/",
+      maxAge: 31536000,
+      sameSite: "lax",
+    });
+
+    await logAudit({
+      actorUserId: currentUser.id,
+      entityType: "place",
+      entityId: targetPlace.id,
+      action: "place_location_added",
+      metadata: { name: targetPlace.name, city, address, groupId: targetGroupId },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/admin");
+    revalidatePath("/group-admin");
+    redirect(`/?focus=${encodeURIComponent(targetPlace.id)}`);
+  }
 
   if (!confirmDuplicate) {
     const existingInSpace = await db
@@ -471,7 +636,7 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
 
     const matchedDuplicates: DuplicateConflictInfo[] = [];
     for (const candidate of existingInSpace) {
-      const reason = matchPlaceIdentity(
+      const identityReason = matchPlaceIdentity(
         {
           name,
           city,
@@ -484,6 +649,8 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
         },
         candidate
       );
+      const reason: DuplicateMatchReason | null =
+        identityReason || (hasSameNormalizedPlaceName(name, candidate.name) ? "same_name" : null);
       if (reason) {
         matchedDuplicates.push({
           id: candidate.id,
@@ -497,10 +664,24 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
     }
 
     if (matchedDuplicates.length > 0) {
+      const topMatches = matchedDuplicates.slice(0, 5);
+      const matchIds = topMatches.map((m) => m.id);
+      const extraLocRows = await db
+        .select({ placeId: placeLocations.placeId })
+        .from(placeLocations)
+        .where(inArray(placeLocations.placeId, matchIds));
+      const countByPlaceId = new Map<string, number>();
+      for (const r of extraLocRows) {
+        countByPlaceId.set(r.placeId, (countByPlaceId.get(r.placeId) || 0) + 1);
+      }
+      for (const m of topMatches) {
+        m.locationsCount = 1 + (countByPlaceId.get(m.id) || 0);
+      }
+
       return {
-        error: "Ya existe un establecimiento muy similar en este espacio.",
+        error: "Ya existe un establecimiento similar o con el mismo nombre en este espacio.",
         duplicateBlocked: true,
-        duplicates: matchedDuplicates.slice(0, 5),
+        duplicates: topMatches,
       };
     }
   }
@@ -1754,12 +1935,23 @@ export async function getAllPlaces(
   if (hasCoords && userCoords.radiusKm && userCoords.radiusKm > 0) {
     const radiusMeters = userCoords.radiusKm * 1000;
     whereConditions.push(
-      isNotNull(places.latitude),
-      isNotNull(places.longitude),
-      sql`ST_DWithin(
-        ST_MakePoint(${places.longitude}, ${places.latitude})::geography,
-        ST_MakePoint(${userCoords.longitude}, ${userCoords.latitude})::geography,
-        ${radiusMeters}
+      sql`(
+        (${places.latitude} IS NOT NULL AND ${places.longitude} IS NOT NULL AND ST_DWithin(
+          ST_MakePoint(${places.longitude}, ${places.latitude})::geography,
+          ST_MakePoint(${userCoords.longitude}, ${userCoords.latitude})::geography,
+          ${radiusMeters}
+        ))
+        OR EXISTS (
+          SELECT 1 FROM place_locations pl
+          WHERE pl.place_id = ${places.id}
+            AND pl.latitude IS NOT NULL
+            AND pl.longitude IS NOT NULL
+            AND ST_DWithin(
+              ST_MakePoint(pl.longitude, pl.latitude)::geography,
+              ST_MakePoint(${userCoords.longitude}, ${userCoords.latitude})::geography,
+              ${radiusMeters}
+            )
+        )
       )`
     );
   }
@@ -1789,13 +1981,14 @@ export async function getAllPlaces(
     return [];
   }
 
-  // Cargar en bloque (sin N+1) las 4 relaciones con inArray(..., placeIds)
+  // Cargar en bloque (sin N+1) las 5 relaciones con inArray(..., placeIds)
   const placeIds = rows.map((r) => r.place.id);
   const [
     allUserPlaceRows,
     allOccasionRows,
     allTagRows,
     allCommentRows,
+    allLocationRows,
   ] = await Promise.all([
     db
       .select({
@@ -1832,6 +2025,11 @@ export async function getAllPlaces(
       .from(placeComments)
       .leftJoin(users, eq(placeComments.userId, users.id))
       .where(inArray(placeComments.placeId, placeIds)),
+    db
+      .select()
+      .from(placeLocations)
+      .where(inArray(placeLocations.placeId, placeIds))
+      .orderBy(asc(placeLocations.createdAt)),
   ]);
 
   const pendingUsersByPlace = new Map<string, string[]>();
@@ -1913,13 +2111,43 @@ export async function getAllPlaces(
     commentsByPlace.set(row.placeId, list);
   }
 
+  const locationsByPlace = new Map<string, PlaceLocation[]>();
+  for (const row of allLocationRows) {
+    const list = locationsByPlace.get(row.placeId) || [];
+    list.push(row);
+    locationsByPlace.set(row.placeId, list);
+  }
+
   // Ensamblado síncrono en memoria O(N)
   const placesWithDetails: PlaceWithDetails[] = rows.map(
     ({ place, createdByName, createdByUsername, groupName, groupIcon, distanceMeters }) => {
       const occs = occasionsByPlace.get(place.id) || [];
       const placeTagList = tagsByPlace.get(place.id) || [];
       const comments = commentsByPlace.get(place.id) || [];
+      const extraLocations = locationsByPlace.get(place.id) || [];
       const myInteraction = myInteractionByPlace.get(place.id);
+
+      let minDistanceMeters: number | null =
+        distanceMeters !== null && distanceMeters !== undefined
+          ? Math.round(Number(distanceMeters))
+          : null;
+      if (hasCoords && extraLocations.length > 0) {
+        for (const loc of extraLocations) {
+          if (loc.latitude != null && loc.longitude != null) {
+            const locDist = Math.round(
+              haversineMeters(
+                userCoords.latitude,
+                userCoords.longitude,
+                loc.latitude,
+                loc.longitude
+              )
+            );
+            if (minDistanceMeters === null || locDist < minDistanceMeters) {
+              minDistanceMeters = locDist;
+            }
+          }
+        }
+      }
 
       const isFavorite = myInteraction?.favorite ?? false;
       const personalStatus = myInteraction?.personalStatus ?? null;
@@ -1959,10 +2187,8 @@ export async function getAllPlaces(
           (createdByName ? createdByName.toLowerCase().replace(/\s+/g, "") : null),
         occasions: occs,
         tags: placeTagList,
-        distanceMeters:
-          distanceMeters !== null && distanceMeters !== undefined
-            ? Math.round(Number(distanceMeters))
-            : null,
+        extraLocations,
+        distanceMeters: minDistanceMeters,
         isFavorite,
         personalStatus,
         rating,
@@ -2021,25 +2247,6 @@ function normalizeText(value: string): string {
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-}
-
-function haversineMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
-  const R = 6371e3;
-  const φ1 = (lat1 * Math.PI) / 180;
-  const φ2 = (lat2 * Math.PI) / 180;
-  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
-
-  const a =
-    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c);
 }
 
 /**
@@ -2163,47 +2370,30 @@ export async function findPotentialDuplicatesAction(params: {
 }
 
 /**
- * Fusión administrativa de dos establecimientos duplicados dentro del mismo espacio
+ * Fusión o agrupación administrativa de dos establecimientos dentro del mismo espacio
  * (permitido a Admins del grupo, al dueño en su Mapa Personal o al Superadmin).
+ * Con `keepAddressAsBranch: true`, conserva la dirección del segundo sitio como sede adicional.
  */
-export async function mergePlacesAction(
+async function mergeSinglePlaceIntoPrimary(
   primaryPlaceId: string,
-  duplicatePlaceId: string
-): Promise<{ success?: boolean; error?: string }> {
-  const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return { error: "No autorizado." };
-  }
+  duplicate: Place,
+  keepAddressAsBranch: boolean
+): Promise<Place | null> {
+  const duplicatePlaceId = duplicate.id;
+  const [primary] = await db
+    .select()
+    .from(places)
+    .where(eq(places.id, primaryPlaceId))
+    .limit(1);
+  if (!primary) return null;
 
-  if (!primaryPlaceId || !duplicatePlaceId || primaryPlaceId === duplicatePlaceId) {
-    return { error: "Debes seleccionar dos establecimientos distintos." };
-  }
-
-  const [[primary], [duplicate]] = await Promise.all([
-    db.select().from(places).where(eq(places.id, primaryPlaceId)).limit(1),
-    db.select().from(places).where(eq(places.id, duplicatePlaceId)).limit(1),
-  ]);
-
-  if (!primary || !duplicate) {
-    return { error: "Uno de los establecimientos seleccionados no existe." };
-  }
-
-  if (primary.groupId !== duplicate.groupId) {
-    return {
-      error: "Solo se pueden fusionar establecimientos que pertenezcan al mismo espacio o grupo.",
-    };
-  }
-
-  const primaryPerms = await getPlacePermissions(currentUser, primary);
-  if (!primaryPerms.isGroupAdmin && currentUser.role !== "admin") {
-    return { error: "Solo los administradores del espacio pueden fusionar establecimientos." };
-  }
-
+  // 1. Comentarios compartidos -> local principal
   await db
     .update(placeComments)
     .set({ placeId: primaryPlaceId })
     .where(eq(placeComments.placeId, duplicatePlaceId));
 
+  // 2. Estados, favoritos, notas privadas y puntuaciones -> fusionar por usuario
   const [primaryUserRows, dupUserRows] = await Promise.all([
     db.select().from(userPlaces).where(eq(userPlaces.placeId, primaryPlaceId)),
     db.select().from(userPlaces).where(eq(userPlaces.placeId, duplicatePlaceId)),
@@ -2220,12 +2410,19 @@ export async function mergePlacesAction(
         .where(eq(userPlaces.id, dupRow.id));
     } else {
       const mergedFavorite = existing.favorite || dupRow.favorite;
-      const mergedStatus = existing.personalStatus || dupRow.personalStatus;
-      const mergedRating = existing.rating ?? dupRow.rating;
+      const mergedStatus =
+        existing.personalStatus === "visited" || dupRow.personalStatus === "visited"
+          ? "visited"
+          : existing.personalStatus || dupRow.personalStatus;
+      const mergedRating =
+        existing.rating !== null && dupRow.rating !== null
+          ? Math.max(existing.rating, dupRow.rating)
+          : existing.rating ?? dupRow.rating;
       const mergedNotes =
         existing.privateNotes &&
         dupRow.privateNotes &&
-        existing.privateNotes !== dupRow.privateNotes
+        existing.privateNotes !== dupRow.privateNotes &&
+        !existing.privateNotes.includes(dupRow.privateNotes)
           ? `${existing.privateNotes}\n---\n${dupRow.privateNotes}`
           : existing.privateNotes || dupRow.privateNotes;
 
@@ -2244,6 +2441,7 @@ export async function mergePlacesAction(
     }
   }
 
+  // 3. Ocasiones y etiquetas sin duplicar
   const [primaryOccs, dupOccs] = await Promise.all([
     db.select().from(placeOccasions).where(eq(placeOccasions.placeId, primaryPlaceId)),
     db.select().from(placeOccasions).where(eq(placeOccasions.placeId, duplicatePlaceId)),
@@ -2278,7 +2476,102 @@ export async function mergePlacesAction(
     );
   }
 
-  await db
+  // 4. Listas y encuestas -> conservar pertenencia sin violar claves únicas
+  const [primaryListRows, dupListRows, primaryPollRows, dupPollRows] = await Promise.all([
+    db.select().from(placeListItems).where(eq(placeListItems.placeId, primaryPlaceId)),
+    db.select().from(placeListItems).where(eq(placeListItems.placeId, duplicatePlaceId)),
+    db.select().from(groupPollOptions).where(eq(groupPollOptions.placeId, primaryPlaceId)),
+    db.select().from(groupPollOptions).where(eq(groupPollOptions.placeId, duplicatePlaceId)),
+  ]);
+
+  const primaryListIds = new Set(primaryListRows.map((i) => i.listId));
+  for (const item of dupListRows) {
+    if (!primaryListIds.has(item.listId)) {
+      primaryListIds.add(item.listId);
+      await db
+        .update(placeListItems)
+        .set({ placeId: primaryPlaceId })
+        .where(eq(placeListItems.id, item.id));
+    }
+  }
+
+  const primaryPollIds = new Set(primaryPollRows.map((o) => o.pollId));
+  for (const opt of dupPollRows) {
+    if (!primaryPollIds.has(opt.pollId)) {
+      primaryPollIds.add(opt.pollId);
+      await db
+        .update(groupPollOptions)
+        .set({ placeId: primaryPlaceId })
+        .where(eq(groupPollOptions.id, opt.id));
+    }
+  }
+
+  // 5. Direcciones adicionales / sucursales en place_locations
+  const [primaryLocs, dupLocs] = await Promise.all([
+    db.select().from(placeLocations).where(eq(placeLocations.placeId, primaryPlaceId)),
+    db.select().from(placeLocations).where(eq(placeLocations.placeId, duplicatePlaceId)),
+  ]);
+
+  if (keepAddressAsBranch) {
+    const knownLocations = [primary, ...primaryLocs];
+    for (const loc of dupLocs) {
+      if (!isLocationAlreadyPresent(knownLocations, loc)) {
+        knownLocations.push(loc);
+        await db
+          .update(placeLocations)
+          .set({ placeId: primaryPlaceId })
+          .where(eq(placeLocations.id, loc.id));
+      } else {
+        await db.delete(placeLocations).where(eq(placeLocations.id, loc.id));
+      }
+    }
+
+    const dupHasLocationData = Boolean(
+      duplicate.address ||
+        duplicate.city ||
+        (duplicate.latitude != null && duplicate.longitude != null)
+    );
+    if (dupHasLocationData && !isLocationAlreadyPresent(knownLocations, duplicate)) {
+      const branchLabel =
+        duplicate.name.trim() && duplicate.name.trim() !== primary.name.trim()
+          ? duplicate.name.trim().slice(0, 120)
+          : duplicate.city || null;
+      await db.insert(placeLocations).values({
+        placeId: primaryPlaceId,
+        label: branchLabel,
+        address: duplicate.address,
+        city: duplicate.city,
+        country: duplicate.country,
+        latitude: duplicate.latitude,
+        longitude: duplicate.longitude,
+        googleMapsUrl: duplicate.googleMapsUrl,
+        mapsUrlKey: duplicate.mapsUrlKey,
+        googlePlaceId: duplicate.googlePlaceId,
+      });
+    }
+  } else {
+    // Aun en fusión, conservar sedes extra previas que tuviera alguno de los dos si no coinciden
+    const knownLocations = [primary, ...primaryLocs];
+    for (const loc of dupLocs) {
+      if (!isLocationAlreadyPresent(knownLocations, loc)) {
+        knownLocations.push(loc);
+        await db
+          .update(placeLocations)
+          .set({ placeId: primaryPlaceId })
+          .where(eq(placeLocations.id, loc.id));
+      }
+    }
+  }
+
+  const combinedPublicNotes =
+    primary.notes &&
+    duplicate.notes &&
+    primary.notes !== duplicate.notes &&
+    !primary.notes.includes(duplicate.notes)
+      ? `${primary.notes}\n---\n${duplicate.notes}`
+      : primary.notes || duplicate.notes;
+
+  const [updatedPrimary] = await db
     .update(places)
     .set({
       address: primary.address || duplicate.address,
@@ -2287,36 +2580,393 @@ export async function mergePlacesAction(
       latitude: primary.latitude ?? duplicate.latitude,
       longitude: primary.longitude ?? duplicate.longitude,
       googleMapsUrl: primary.googleMapsUrl || duplicate.googleMapsUrl,
-      isClosed: primary.isClosed || duplicate.isClosed,
+      isClosed: keepAddressAsBranch ? primary.isClosed : primary.isClosed || duplicate.isClosed,
       priceRange:
         primary.priceRange === "???" && duplicate.priceRange !== "???"
           ? duplicate.priceRange
           : primary.priceRange,
-      notes: primary.notes || duplicate.notes,
+      notes: combinedPublicNotes,
       updatedAt: new Date(),
     })
-    .where(eq(places.id, primaryPlaceId));
+    .where(eq(places.id, primaryPlaceId))
+    .returning();
 
   await db.delete(placeListItems).where(eq(placeListItems.placeId, duplicatePlaceId));
+  await db.delete(groupPollOptions).where(eq(groupPollOptions.placeId, duplicatePlaceId));
+  await db.delete(placeLocations).where(eq(placeLocations.placeId, duplicatePlaceId));
   await db.delete(placeOccasions).where(eq(placeOccasions.placeId, duplicatePlaceId));
   await db.delete(placeTags).where(eq(placeTags.placeId, duplicatePlaceId));
   await db.delete(places).where(eq(places.id, duplicatePlaceId));
+
+  return updatedPrimary ?? primary;
+}
+
+/**
+ * Fusiona o agrupa dos establecimientos duplicados dentro del mismo espacio en uno principal:
+ * transfiere comentarios, estados personales, valoraciones, notas privadas, ocasiones, etiquetas y listas.
+ * Con `keepAddressAsBranch: true`, conserva la dirección del segundo sitio como sede adicional.
+ */
+export async function mergePlacesAction(
+  primaryPlaceId: string,
+  duplicatePlaceId: string,
+  options?: { keepAddressAsBranch?: boolean }
+): Promise<{ success?: boolean; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "No autorizado." };
+  }
+
+  if (!primaryPlaceId || !duplicatePlaceId || primaryPlaceId === duplicatePlaceId) {
+    return { error: "Debes seleccionar dos establecimientos distintos." };
+  }
+
+  const [[primary], [duplicate]] = await Promise.all([
+    db.select().from(places).where(eq(places.id, primaryPlaceId)).limit(1),
+    db.select().from(places).where(eq(places.id, duplicatePlaceId)).limit(1),
+  ]);
+
+  if (!primary || !duplicate) {
+    return { error: "Uno de los establecimientos seleccionados no existe." };
+  }
+
+  if (primary.groupId !== duplicate.groupId) {
+    return {
+      error: "Solo se pueden agrupar o fusionar establecimientos que pertenezcan al mismo espacio o grupo.",
+    };
+  }
+
+  const primaryPerms = await getPlacePermissions(currentUser, primary);
+  const canManageSpace = primary.groupId
+    ? primaryPerms.isGroupAdmin || currentUser.role === "admin"
+    : primary.createdById === currentUser.id || currentUser.role === "admin";
+  if (!canManageSpace) {
+    return { error: "Solo los administradores del espacio pueden agrupar o fusionar establecimientos." };
+  }
+
+  const keepAddressAsBranch = Boolean(options?.keepAddressAsBranch);
+  await mergeSinglePlaceIntoPrimary(primaryPlaceId, duplicate, keepAddressAsBranch);
 
   await logAudit({
     actorUserId: currentUser.id,
     entityType: "place",
     entityId: primaryPlaceId,
-    action: "place_merged",
+    action: keepAddressAsBranch ? "place_grouped" : "place_merged",
     metadata: {
       primaryName: primary.name,
       mergedDuplicateId: duplicatePlaceId,
       mergedDuplicateName: duplicate.name,
+      keepAddressAsBranch,
       groupId: primary.groupId,
     },
   });
 
   revalidatePath("/");
   revalidatePath("/admin");
+  revalidatePath("/group-admin");
+  return { success: true };
+}
+
+/**
+ * Agrupa o fusiona múltiples establecimientos dentro de una sola ficha principal en una
+ * única operación, conservando sus direcciones como sucursales cuando `keepAddressAsBranch` es true.
+ */
+export async function mergeMultiplePlacesAction(
+  primaryPlaceId: string,
+  sourcePlaceIds: string[],
+  options?: { keepAddressAsBranch?: boolean; finalName?: string }
+): Promise<{ success?: boolean; mergedCount?: number; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "No autorizado." };
+  }
+
+  const uniqueSourceIds = Array.from(new Set(sourcePlaceIds)).filter(
+    (id) => Boolean(id) && id !== primaryPlaceId
+  );
+  if (!primaryPlaceId || uniqueSourceIds.length === 0) {
+    return { error: "Debes seleccionar al menos dos establecimientos distintos." };
+  }
+
+  const allIds = [primaryPlaceId, ...uniqueSourceIds];
+  const rows = await db.select().from(places).where(inArray(places.id, allIds));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+
+  const primary = byId.get(primaryPlaceId);
+  if (!primary || primary.deletedAt != null) {
+    return { error: "La ficha principal seleccionada no existe o está en la papelera." };
+  }
+
+  const sourceRows: Place[] = [];
+  for (const sid of uniqueSourceIds) {
+    const src = byId.get(sid);
+    if (!src || src.deletedAt != null) {
+      return { error: "Uno de los establecimientos seleccionados no existe o está en la papelera." };
+    }
+    if (src.groupId !== primary.groupId || (primary.groupId === null && src.createdById !== primary.createdById)) {
+      return {
+        error: "Solo se pueden agrupar o fusionar establecimientos que pertenezcan al mismo espacio o grupo.",
+      };
+    }
+    sourceRows.push(src);
+  }
+
+  const primaryPerms = await getPlacePermissions(currentUser, primary);
+  const canManageSpace = primary.groupId
+    ? primaryPerms.isGroupAdmin || currentUser.role === "admin"
+    : primary.createdById === currentUser.id || currentUser.role === "admin";
+  if (!canManageSpace) {
+    return { error: "Solo los administradores del espacio pueden agrupar o fusionar establecimientos." };
+  }
+
+  const keepAddressAsBranch = options?.keepAddressAsBranch !== false;
+  for (const src of sourceRows) {
+    await mergeSinglePlaceIntoPrimary(primaryPlaceId, src, keepAddressAsBranch);
+  }
+
+  const trimmedFinalName = (options?.finalName || "").trim().slice(0, 150);
+  if (trimmedFinalName && trimmedFinalName !== primary.name) {
+    await db
+      .update(places)
+      .set({ name: trimmedFinalName, updatedAt: new Date() })
+      .where(eq(places.id, primaryPlaceId));
+  }
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: primaryPlaceId,
+    action: keepAddressAsBranch ? "places_batch_grouped" : "places_batch_merged",
+    metadata: {
+      primaryName: primary.name,
+      finalName: trimmedFinalName || primary.name,
+      mergedIds: uniqueSourceIds,
+      mergedNames: sourceRows.map((s) => s.name),
+      mergedCount: uniqueSourceIds.length,
+      keepAddressAsBranch,
+      groupId: primary.groupId,
+    },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/group-admin");
+  return { success: true, mergedCount: uniqueSourceIds.length };
+}
+
+/**
+ * Añade una nueva dirección / sede adicional a un establecimiento existente.
+ */
+export async function addPlaceLocationAction(
+  placeId: string,
+  payload: {
+    label?: string | null;
+    address?: string | null;
+    city?: string | null;
+    country?: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    googleMapsUrl?: string | null;
+    googlePlaceId?: string | null;
+  }
+): Promise<{ success?: boolean; location?: PlaceLocation; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para editar un sitio." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(places)
+    .where(and(eq(places.id, placeId), isNull(places.deletedAt)))
+    .limit(1);
+
+  if (!existing) {
+    return { error: "Establecimiento no encontrado." };
+  }
+
+  const perms = await getPlacePermissions(currentUser, existing);
+  if (!perms.canEdit) {
+    return { error: "No tienes permiso para añadir direcciones a este establecimiento." };
+  }
+
+  if (
+    payload.latitude === null ||
+    isNaN(payload.latitude) ||
+    payload.longitude === null ||
+    isNaN(payload.longitude)
+  ) {
+    return { error: "Las coordenadas de la nueva sede son obligatorias." };
+  }
+
+  const address = payload.address?.trim() || null;
+  const city = payload.city?.trim() || null;
+  const country = payload.country?.trim() || parseCityCountry(city, address).country || null;
+  const googleMapsUrl = payload.googleMapsUrl?.trim() || null;
+  const mapsUrlKey = normalizeMapsUrlKey(googleMapsUrl);
+  const googlePlaceId = payload.googlePlaceId?.trim() || null;
+  const label = payload.label?.trim() || city || null;
+
+  const existingLocs = await db
+    .select()
+    .from(placeLocations)
+    .where(eq(placeLocations.placeId, placeId));
+
+  if (
+    isLocationAlreadyPresent([existing, ...existingLocs], {
+      address,
+      city,
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+      googleMapsUrl,
+      mapsUrlKey,
+      googlePlaceId,
+    })
+  ) {
+    return { error: "Esta dirección o ubicación ya está registrada en este establecimiento." };
+  }
+
+  const [inserted] = await db
+    .insert(placeLocations)
+    .values({
+      placeId,
+      label,
+      address,
+      city,
+      country,
+      latitude: payload.latitude,
+      longitude: payload.longitude,
+      googleMapsUrl,
+      mapsUrlKey,
+      googlePlaceId,
+    })
+    .returning();
+
+  await db
+    .update(places)
+    .set({ updatedAt: new Date() })
+    .where(eq(places.id, placeId));
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: placeId,
+    action: "place_location_added",
+    metadata: { name: existing.name, city, address },
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/group-admin");
+  return { success: true, location: inserted };
+}
+
+/**
+ * Elimina una dirección / sede adicional de un establecimiento.
+ */
+export async function deletePlaceLocationAction(
+  placeId: string,
+  locationId: string
+): Promise<{ success?: boolean; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para editar un sitio." };
+  }
+
+  const [existing] = await db
+    .select()
+    .from(places)
+    .where(and(eq(places.id, placeId), isNull(places.deletedAt)))
+    .limit(1);
+
+  if (!existing) {
+    return { error: "Establecimiento no encontrado." };
+  }
+
+  const perms = await getPlacePermissions(currentUser, existing);
+  if (!perms.canEdit) {
+    return { error: "No tienes permiso para eliminar direcciones de este establecimiento." };
+  }
+
+  await db
+    .delete(placeLocations)
+    .where(and(eq(placeLocations.id, locationId), eq(placeLocations.placeId, placeId)));
+
+  await db
+    .update(places)
+    .set({ updatedAt: new Date() })
+    .where(eq(places.id, placeId));
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/group-admin");
+  return { success: true };
+}
+
+/**
+ * Intercambia una sede secundaria con la sede principal de un establecimiento.
+ */
+export async function promotePlaceLocationAction(
+  placeId: string,
+  locationId: string
+): Promise<{ success?: boolean; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para editar un sitio." };
+  }
+
+  const [[existing], [branch]] = await Promise.all([
+    db.select().from(places).where(and(eq(places.id, placeId), isNull(places.deletedAt))).limit(1),
+    db
+      .select()
+      .from(placeLocations)
+      .where(and(eq(placeLocations.id, locationId), eq(placeLocations.placeId, placeId)))
+      .limit(1),
+  ]);
+
+  if (!existing || !branch) {
+    return { error: "Dirección o establecimiento no encontrado." };
+  }
+
+  const perms = await getPlacePermissions(currentUser, existing);
+  if (!perms.canEdit) {
+    return { error: "No tienes permiso para editar este establecimiento." };
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(placeLocations)
+      .set({
+        label: existing.city || null,
+        address: existing.address,
+        city: existing.city,
+        country: existing.country,
+        latitude: existing.latitude,
+        longitude: existing.longitude,
+        googleMapsUrl: existing.googleMapsUrl,
+        mapsUrlKey: existing.mapsUrlKey,
+        googlePlaceId: existing.googlePlaceId,
+      })
+      .where(eq(placeLocations.id, branch.id));
+
+    await tx
+      .update(places)
+      .set({
+        address: branch.address,
+        city: branch.city,
+        country: branch.country,
+        latitude: branch.latitude,
+        longitude: branch.longitude,
+        googleMapsUrl: branch.googleMapsUrl,
+        mapsUrlKey: branch.mapsUrlKey,
+        googlePlaceId: branch.googlePlaceId,
+        updatedAt: new Date(),
+      })
+      .where(eq(places.id, existing.id));
+  });
+
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/group-admin");
   return { success: true };
 }
 
@@ -2528,5 +3178,225 @@ export async function togglePlaceClosedAction(
   });
 
   revalidatePath("/");
+  return { success: true };
+}
+
+export interface DismissedPlaceMatch {
+  placeAId: string;
+  placeBId: string;
+  kind: PlaceMatchDismissalKind;
+}
+
+/**
+ * Obtiene los pares de coincidencias omitidas en Salud de datos cuyos dos locales
+ * pertenecen al conjunto de sitios consultado.
+ */
+export async function getDismissedPlaceMatchesForPlaces(
+  placeIds: string[]
+): Promise<DismissedPlaceMatch[]> {
+  await runMigrations();
+  if (placeIds.length === 0) return [];
+  try {
+    const rows = await db
+      .select({
+        placeAId: placeMatchDismissals.placeAId,
+        placeBId: placeMatchDismissals.placeBId,
+        kind: placeMatchDismissals.kind,
+      })
+      .from(placeMatchDismissals)
+      .where(
+        and(
+          inArray(placeMatchDismissals.placeAId, placeIds),
+          inArray(placeMatchDismissals.placeBId, placeIds)
+        )
+      );
+
+    return rows.map((r) => ({
+      placeAId: r.placeAId,
+      placeBId: r.placeBId,
+      kind: r.kind === "duplicate" ? "duplicate" : "same_name",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function canAdministerHealthPair(
+  currentUserId: string,
+  isGlobalAdmin: boolean,
+  pA: { id: string; groupId: string | null; createdById: string } | undefined,
+  pB: { id: string; groupId: string | null; createdById: string } | undefined,
+  groupAdminCache: Map<string, boolean>
+): Promise<boolean> {
+  if (!pA || !pB) return false;
+  if (pA.groupId !== pB.groupId) return false;
+  if (pA.groupId === null && pA.createdById !== pB.createdById) return false;
+
+  if (isGlobalAdmin) return true;
+  if (pA.groupId === null) {
+    return pA.createdById === currentUserId;
+  }
+
+  const cached = groupAdminCache.get(pA.groupId);
+  if (cached !== undefined) return cached;
+  const membership = await getGroupMembership(currentUserId, pA.groupId);
+  groupAdminCache.set(pA.groupId, membership.isGroupAdmin);
+  return membership.isGroupAdmin;
+}
+
+/**
+ * Omite de forma persistente uno o varios pares de coincidencias (mismo nombre o duplicado)
+ * para que dejen de aparecer en Salud de datos para los administradores del espacio.
+ */
+export async function dismissPlaceHealthMatchesAction(
+  pairs: Array<{ placeAId: string; placeBId: string; kind: PlaceMatchDismissalKind }>
+): Promise<{ success?: boolean; dismissed?: DismissedPlaceMatch[]; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión" };
+  }
+
+  const validInput = pairs.filter(
+    (p) =>
+      p.placeAId &&
+      p.placeBId &&
+      p.placeAId !== p.placeBId &&
+      (p.kind === "same_name" || p.kind === "duplicate")
+  );
+  if (validInput.length === 0) {
+    return { error: "No hay coincidencias válidas para omitir" };
+  }
+
+  const uniquePlaceIds = Array.from(
+    new Set(validInput.flatMap((p) => [p.placeAId, p.placeBId]))
+  );
+  const placeRows = await db
+    .select({
+      id: places.id,
+      groupId: places.groupId,
+      createdById: places.createdById,
+    })
+    .from(places)
+    .where(inArray(places.id, uniquePlaceIds));
+
+  const placeMap = new Map(placeRows.map((p) => [p.id, p]));
+  const isGlobalAdmin = currentUser.role === "admin";
+  const groupAdminCache = new Map<string, boolean>();
+  const canonicalMap = new Map<string, DismissedPlaceMatch>();
+
+  for (const item of validInput) {
+    const pA = placeMap.get(item.placeAId);
+    const pB = placeMap.get(item.placeBId);
+    const allowed = await canAdministerHealthPair(
+      currentUser.id,
+      isGlobalAdmin,
+      pA,
+      pB,
+      groupAdminCache
+    );
+    if (!allowed) {
+      return { error: "No tienes permisos para omitir esta coincidencia" };
+    }
+    const [a, b] = canonicalPairIds(item.placeAId, item.placeBId);
+    canonicalMap.set(`${a}::${b}::${item.kind}`, {
+      placeAId: a,
+      placeBId: b,
+      kind: item.kind,
+    });
+  }
+
+  const canonicalPairs = Array.from(canonicalMap.values());
+  if (canonicalPairs.length === 0) {
+    return { error: "No hay coincidencias válidas para omitir" };
+  }
+
+  await db
+    .insert(placeMatchDismissals)
+    .values(
+      canonicalPairs.map((pair) => ({
+        placeAId: pair.placeAId,
+        placeBId: pair.placeBId,
+        kind: pair.kind,
+        dismissedById: currentUser.id,
+      }))
+    )
+    .onConflictDoNothing();
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: canonicalPairs[0].placeAId,
+    action: "place_health_match_dismissed",
+    metadata: { count: canonicalPairs.length, pairs: canonicalPairs },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/group-admin");
+  return { success: true, dismissed: canonicalPairs };
+}
+
+/**
+ * Restaura un par previamente omitido en Salud de datos para que vuelva a evaluarse.
+ */
+export async function restorePlaceHealthMatchAction(
+  placeAId: string,
+  placeBId: string,
+  kind: PlaceMatchDismissalKind
+): Promise<{ success?: boolean; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión" };
+  }
+  if (!placeAId || !placeBId || placeAId === placeBId) {
+    return { error: "Par de sitios no válido" };
+  }
+  if (kind !== "same_name" && kind !== "duplicate") {
+    return { error: "Tipo de coincidencia no válido" };
+  }
+
+  const isGlobalAdmin = currentUser.role === "admin";
+  if (!isGlobalAdmin) {
+    const placeRows = await db
+      .select({
+        id: places.id,
+        groupId: places.groupId,
+        createdById: places.createdById,
+      })
+      .from(places)
+      .where(inArray(places.id, [placeAId, placeBId]));
+    const placeMap = new Map(placeRows.map((p) => [p.id, p]));
+    const allowed = await canAdministerHealthPair(
+      currentUser.id,
+      false,
+      placeMap.get(placeAId),
+      placeMap.get(placeBId),
+      new Map<string, boolean>()
+    );
+    if (!allowed) {
+      return { error: "No tienes permisos para restaurar esta coincidencia" };
+    }
+  }
+
+  const [a, b] = canonicalPairIds(placeAId, placeBId);
+  await db
+    .delete(placeMatchDismissals)
+    .where(
+      and(
+        eq(placeMatchDismissals.placeAId, a),
+        eq(placeMatchDismissals.placeBId, b),
+        eq(placeMatchDismissals.kind, kind)
+      )
+    );
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: a,
+    action: "place_health_match_restored",
+    metadata: { placeAId: a, placeBId: b, kind },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/group-admin");
   return { success: true };
 }

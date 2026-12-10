@@ -379,21 +379,22 @@ export function generateQrMatrix(text: string): boolean[][] | null {
       }
     }
     const fBits = formatInfoBits(mask);
+    // Copia 1 (alrededor del finder superior izquierdo): bit 14 -> bit 0
     for (let i = 0; i <= 5; i++) {
-      const b = (fBits >>> i) & 1;
-      candidate[8][i] = b;
-      candidate[size - 1 - i][8] = b;
+      candidate[8][i] = (fBits >>> (14 - i)) & 1;
     }
-    candidate[8][7] = (fBits >>> 6) & 1;
-    candidate[size - 7][8] = (fBits >>> 6) & 1;
+    candidate[8][7] = (fBits >>> 8) & 1;
     candidate[8][8] = (fBits >>> 7) & 1;
-    candidate[8][size - 8] = (fBits >>> 7) & 1;
-    candidate[7][8] = (fBits >>> 8) & 1;
-    candidate[8][size - 7] = (fBits >>> 8) & 1;
-    for (let i = 9; i <= 14; i++) {
-      const b = (fBits >>> i) & 1;
-      candidate[14 - i][8] = b;
-      candidate[8][size - 15 + i] = b;
+    candidate[7][8] = (fBits >>> 6) & 1;
+    for (let i = 0; i <= 5; i++) {
+      candidate[5 - i][8] = (fBits >>> (5 - i)) & 1;
+    }
+    // Copia 2 (inferior izquierda bits 14..8 y superior derecha bits 7..0)
+    for (let i = 0; i <= 6; i++) {
+      candidate[size - 1 - i][8] = (fBits >>> (14 - i)) & 1;
+    }
+    for (let i = 0; i <= 7; i++) {
+      candidate[8][size - 8 + i] = (fBits >>> (7 - i)) & 1;
     }
 
     const score = penaltyScore(candidate);

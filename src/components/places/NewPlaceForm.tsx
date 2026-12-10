@@ -302,7 +302,7 @@ export function NewPlaceForm({
     }
   }
 
-  async function submitPlace(forceDuplicate: boolean) {
+  async function submitPlace(forceDuplicate: boolean, groupIntoPlaceId?: string) {
     if (!formRef.current) return;
     setSubmitting(true);
     setError(null);
@@ -314,7 +314,9 @@ export function NewPlaceForm({
     }
 
     const formData = new FormData(formRef.current);
-    if (forceDuplicate) {
+    if (groupIntoPlaceId) {
+      formData.set("groupIntoPlaceId", groupIntoPlaceId);
+    } else if (forceDuplicate) {
       formData.set("confirmDuplicate", "1");
     }
 
@@ -800,22 +802,32 @@ export function NewPlaceForm({
       {/* 8. Campo oculto del espacio destino (gestionado desde el banner superior) */}
       <input type="hidden" name="targetSpace" value={targetSpace} />
 
-      {/* Confirmación explícita en servidor si se detecta un establecimiento duplicado */}
-      {blockedDuplicates.length > 0 && (
+      {/* Confirmación explícita en servidor si se detecta un establecimiento duplicado o con mismo nombre */}
+      {blockedDuplicates.length > 0 && (() => {
+        const isSameNameOnly = blockedDuplicates.every((d) => d.reason === "same_name");
+        return (
         <div
           ref={duplicateBlockRef}
-          className="rounded-3xl bg-amber-50/95 dark:bg-amber-950/45 border-2 border-amber-300 dark:border-amber-700/80 p-4 sm:p-5 space-y-3 shadow-sm animate-in fade-in duration-150"
+          className={`rounded-3xl border-2 p-4 sm:p-5 space-y-3 shadow-sm animate-in fade-in duration-150 ${
+            isSameNameOnly
+              ? "bg-orange-50/95 dark:bg-orange-950/35 border-orange-300 dark:border-orange-700/80"
+              : "bg-amber-50/95 dark:bg-amber-950/45 border-amber-300 dark:border-amber-700/80"
+          }`}
         >
           <div className="flex items-start gap-2.5">
-            <span className="material-symbols-outlined text-xl text-amber-600 dark:text-amber-400 shrink-0 leading-none mt-0.5">
-              warning
+            <span className="material-symbols-outlined text-xl text-orange-600 dark:text-orange-400 shrink-0 leading-none mt-0.5">
+              {isSameNameOnly ? "add_location_alt" : "warning"}
             </span>
             <div className="space-y-0.5 min-w-0">
               <h3 className="text-xs sm:text-sm font-extrabold text-amber-950 dark:text-amber-100">
-                {t("form.duplicate_blocked_title")}
+                {isSameNameOnly
+                  ? t("form.same_name_title")
+                  : t("form.duplicate_blocked_title")}
               </h3>
               <p className="text-[11px] sm:text-xs text-amber-900/90 dark:text-amber-200/90 leading-snug">
-                {t("form.duplicate_blocked_desc")}
+                {isSameNameOnly
+                  ? t("form.same_name_desc")
+                  : t("form.duplicate_blocked_desc")}
               </p>
             </div>
           </div>
@@ -832,6 +844,11 @@ export function NewPlaceForm({
                     <span className="font-semibold text-emerald-700 dark:text-emerald-400 text-[11px]">
                       ({dup.priceRange})
                     </span>
+                    {dup.locationsCount && dup.locationsCount > 1 && (
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 text-[10px] font-bold">
+                        {t("cards.branches_count", { count: dup.locationsCount })}
+                      </span>
+                    )}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                     {t(`form.duplicate_reason_${dup.reason}`)}
@@ -839,14 +856,25 @@ export function NewPlaceForm({
                     {dup.address ? ` • ${dup.address}` : ""}
                   </div>
                 </div>
-                <Link
-                  href={`/?q=${encodeURIComponent(dup.name)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto px-3 py-1.5 sm:py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition text-center"
-                >
-                  {t("form.duplicate_view_catalog")}
-                </Link>
+                <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => submitPlace(false, dup.id)}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-1.5 sm:py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[13px] leading-none">add_location_alt</span>
+                    <span>{t("form.group_here_btn")}</span>
+                  </button>
+                  <Link
+                    href={`/?focus=${encodeURIComponent(dup.id)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 sm:py-1 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] shrink-0 transition text-center"
+                  >
+                    {t("form.duplicate_view_catalog")}
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
@@ -858,14 +886,19 @@ export function NewPlaceForm({
               onClick={() => submitPlace(true)}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition disabled:opacity-50 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-sm leading-none">merge_type</span>
+              <span className="material-symbols-outlined text-sm leading-none">add_business</span>
               <span>
-                {submitting ? t("form.saving_button") : t("form.duplicate_save_anyway")}
+                {submitting
+                  ? t("form.saving_button")
+                  : isSameNameOnly
+                  ? t("form.save_separate_anyway")
+                  : t("form.duplicate_save_anyway")}
               </span>
             </button>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* Botones finales */}
       <div className="pt-2 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 sm:gap-3">

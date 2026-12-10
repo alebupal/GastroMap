@@ -9,7 +9,7 @@ import {
   getGroupInvitesAction,
   type SharingGroupWithMembers,
 } from "@/lib/actions/groups";
-import { getAllPlaces } from "@/lib/actions/places";
+import { getAllPlaces, getDismissedPlaceMatchesForPlaces } from "@/lib/actions/places";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
 import { getGroupStatsAction } from "@/lib/actions/stats";
 import { GroupAdminDashboard } from "@/components/groups/GroupAdminDashboard";
@@ -131,6 +131,8 @@ export default async function GroupAdminPage({
     getGroupInvitesAction(targetGroup.id),
   ]);
 
+  const dismissedMatches = await getDismissedPlaceMatchesForPlaces(places.map((p) => p.id));
+
   const adminGroupOptions = [
     ...myAdminGroups.map((g) => ({ id: g.id, name: g.name, icon: g.icon || "🍻" })),
     ...(myAdminGroups.some((g) => g.id === targetGroup.id)
@@ -143,6 +145,7 @@ export default async function GroupAdminPage({
       group={{ ...targetGroup, placesCount: places.length }}
       adminGroups={adminGroupOptions}
       places={places}
+      initialDismissedMatches={dismissedMatches}
       initialOccasions={occasionsList}
       initialTags={tagsList}
       stats={stats}

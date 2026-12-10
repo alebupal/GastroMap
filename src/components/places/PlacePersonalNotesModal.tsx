@@ -217,7 +217,7 @@ export function PlacePersonalNotesModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("notes_visits.private_note_placeholder")}
-              className="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-[#f8f9ff] dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 transition resize-none"
+              className="w-full px-3.5 py-2.5 rounded-2xl text-xs bg-[#f8f9ff] dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 transition resize-y"
             />
           </div>
 

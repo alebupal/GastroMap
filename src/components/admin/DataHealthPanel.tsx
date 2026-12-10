@@ -1,9 +1,19 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { togglePlaceClosedAction, type PlaceWithDetails } from "@/lib/actions/places";
+import {
+  togglePlaceClosedAction,
+  type DismissedPlaceMatch,
+  type PlaceWithDetails,
+} from "@/lib/actions/places";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
-import { findDuplicateGroupsInSpace, type DuplicateMatchEntry } from "@/lib/place-identity";
+import {
+  buildDismissalPairKey,
+  canonicalPairIds,
+  findDuplicateGroupsInSpace,
+  findSameNameCandidatesInSpace,
+  type DuplicateMatchEntry,
+} from "@/lib/place-identity";
 import { EditPlaceModal } from "@/components/places/EditPlaceModal";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { useT } from "@/lib/i18n/client";
@@ -12,6 +22,7 @@ import { useToast } from "@/components/ui/Toast";
 type IssueFilter =
   | "all"
   | "duplicates"
+  | "same_name"
   | "invalid_url"
   | "missing_coords"
   | "no_occasion"
@@ -21,12 +32,23 @@ type IssueFilter =
 interface DataHealthPanelProps {
   places: PlaceWithDetails[];
   occasionsList?: Array<{ id: string; name: string; icon: string }>;
-  onRequestMerge?: (duplicatePlace: PlaceWithDetails, suggestedPrimaryId?: string) => void;
+  dismissedMatches?: DismissedPlaceMatch[];
+  onDismissMatches?: (pairs: DismissedPlaceMatch[]) => Promise<void>;
+  onRestoreMatch?: (match: DismissedPlaceMatch) => Promise<void>;
+  onRequestMerge?: (
+    duplicatePlace: PlaceWithDetails,
+    suggestedPrimaryId?: string,
+    defaultMode?: "group" | "merge",
+    suggestedRelatedIds?: string[]
+  ) => void;
 }
 
 export function DataHealthPanel({
   places,
   occasionsList = [],
+  dismissedMatches = [],
+  onDismissMatches,
+  onRestoreMatch,
   onRequestMerge,
 }: DataHealthPanelProps) {
   const { t, locale } = useT();
@@ -35,6 +57,9 @@ export function DataHealthPanel({
   const [editingPlace, setEditingPlace] = useState<PlaceWithDetails | null>(null);
   const [reopenedIds, setReopenedIds] = useState<Set<string>>(new Set());
   const [reopeningId, setReopeningId] = useState<string | null>(null);
+  const [dismissingId, setDismissingId] = useState<string | null>(null);
+  const [restoringKey, setRestoringKey] = useState<string | null>(null);
+  const [showDismissedList, setShowDismissedList] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -45,7 +70,45 @@ export function DataHealthPanel({
       year: "numeric",
     });
 
-  const duplicateMap = useMemo(() => findDuplicateGroupsInSpace(places), [places]);
+  const placeById = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
+
+  const dismissedKeySet = useMemo(
+    () =>
+      new Set(
+        dismissedMatches.map((m) => buildDismissalPairKey(m.placeAId, m.placeBId, m.kind))
+      ),
+    [dismissedMatches]
+  );
+
+  const dismissedVisible = useMemo(() => {
+    const items: Array<{
+      key: string;
+      raw: DismissedPlaceMatch;
+      placeA: PlaceWithDetails;
+      placeB: PlaceWithDetails;
+    }> = [];
+    for (const match of dismissedMatches) {
+      const placeA = placeById.get(match.placeAId);
+      const placeB = placeById.get(match.placeBId);
+      if (!placeA || !placeB) continue;
+      items.push({
+        key: buildDismissalPairKey(match.placeAId, match.placeBId, match.kind),
+        raw: match,
+        placeA,
+        placeB,
+      });
+    }
+    return items;
+  }, [dismissedMatches, placeById]);
+
+  const duplicateMap = useMemo(
+    () => findDuplicateGroupsInSpace(places, dismissedKeySet),
+    [places, dismissedKeySet]
+  );
+  const sameNameMap = useMemo(
+    () => findSameNameCandidatesInSpace(places, dismissedKeySet),
+    [places, dismissedKeySet]
+  );
 
   const issues = useMemo(() => {
     const list: Array<{
@@ -53,6 +116,11 @@ export function DataHealthPanel({
       hasDuplicates: boolean;
       duplicateMatches: DuplicateMatchEntry<PlaceWithDetails>[];
       isDuplicateOriginal: boolean;
+      oldestDuplicateClusterId: string;
+      hasSameName: boolean;
+      sameNameMatches: DuplicateMatchEntry<PlaceWithDetails>[];
+      isSameNameOriginal: boolean;
+      oldestSameNameClusterId: string;
       invalidUrl: boolean;
       missingCoords: boolean;
       noOccasion: boolean;
@@ -73,17 +141,31 @@ export function DataHealthPanel({
         ? [p, ...duplicateMatches.map((m) => m.place)].sort(sortOldestFirst)[0]
         : p;
       const isDuplicateOriginal = !hasDuplicates || oldestInCluster.id === p.id;
+
+      const rawSameName = sameNameMap.get(p.id) || [];
+      const sameNameMatches = [...rawSameName].sort((a, b) => sortOldestFirst(a.place, b.place));
+      const hasSameName = sameNameMatches.length > 0;
+      const oldestSameName = hasSameName
+        ? [p, ...sameNameMatches.map((m) => m.place)].sort(sortOldestFirst)[0]
+        : p;
+      const isSameNameOriginal = !hasSameName || oldestSameName.id === p.id;
+
       const invalidUrl = Boolean(p.googleMapsUrl && !isValidGoogleMapsUrl(p.googleMapsUrl));
       const missingCoords = p.latitude == null || p.longitude == null;
       const noOccasion = !p.occasions || p.occasions.length === 0;
       const noCity = !p.city || !p.city.trim();
       const isClosed = Boolean(p.isClosed) && !reopenedIds.has(p.id);
-      if (hasDuplicates || invalidUrl || missingCoords || noOccasion || noCity || isClosed) {
+      if (hasDuplicates || hasSameName || invalidUrl || missingCoords || noOccasion || noCity || isClosed) {
         list.push({
           place: p,
           hasDuplicates,
           duplicateMatches,
           isDuplicateOriginal,
+          oldestDuplicateClusterId: oldestInCluster.id,
+          hasSameName,
+          sameNameMatches,
+          isSameNameOriginal,
+          oldestSameNameClusterId: oldestSameName.id,
           invalidUrl,
           missingCoords,
           noOccasion,
@@ -93,12 +175,13 @@ export function DataHealthPanel({
       }
     }
     return list;
-  }, [places, duplicateMap, reopenedIds]);
+  }, [places, duplicateMap, sameNameMap, reopenedIds]);
 
   const counts = useMemo(
     () => ({
       all: issues.length,
       duplicates: issues.filter((i) => i.hasDuplicates).length,
+      same_name: issues.filter((i) => i.hasSameName).length,
       invalid_url: issues.filter((i) => i.invalidUrl).length,
       missing_coords: issues.filter((i) => i.missingCoords).length,
       no_occasion: issues.filter((i) => i.noOccasion).length,
@@ -112,6 +195,7 @@ export function DataHealthPanel({
     if (filter === "all") return issues;
     return issues.filter((i) => {
       if (filter === "duplicates") return i.hasDuplicates;
+      if (filter === "same_name") return i.hasSameName;
       if (filter === "invalid_url") return i.invalidUrl;
       if (filter === "missing_coords") return i.missingCoords;
       if (filter === "no_occasion") return i.noOccasion;
@@ -137,6 +221,58 @@ export function DataHealthPanel({
     }
   }
 
+  async function handleDismissRowMatches(
+    placeId: string,
+    sameNameMatches: DuplicateMatchEntry<PlaceWithDetails>[],
+    duplicateMatches: DuplicateMatchEntry<PlaceWithDetails>[]
+  ) {
+    if (!onDismissMatches) return;
+    const pairsMap = new Map<string, DismissedPlaceMatch>();
+    const includeSameName = filter === "same_name" || filter !== "duplicates";
+    const includeDuplicate = filter === "duplicates" || filter !== "same_name";
+
+    if (includeSameName) {
+      for (const m of sameNameMatches) {
+        const [a, b] = canonicalPairIds(placeId, m.place.id);
+        pairsMap.set(buildDismissalPairKey(a, b, "same_name"), {
+          placeAId: a,
+          placeBId: b,
+          kind: "same_name",
+        });
+      }
+    }
+    if (includeDuplicate) {
+      for (const m of duplicateMatches) {
+        const [a, b] = canonicalPairIds(placeId, m.place.id);
+        pairsMap.set(buildDismissalPairKey(a, b, "duplicate"), {
+          placeAId: a,
+          placeBId: b,
+          kind: "duplicate",
+        });
+      }
+    }
+
+    const pairs = Array.from(pairsMap.values());
+    if (pairs.length === 0) return;
+
+    setDismissingId(placeId);
+    try {
+      await onDismissMatches(pairs);
+    } finally {
+      setDismissingId(null);
+    }
+  }
+
+  async function handleRestoreDismissed(item: { key: string; raw: DismissedPlaceMatch }) {
+    if (!onRestoreMatch) return;
+    setRestoringKey(item.key);
+    try {
+      await onRestoreMatch(item.raw);
+    } finally {
+      setRestoringKey(null);
+    }
+  }
+
   const availableTags = useMemo(
     () => Array.from(new Set(places.flatMap((p) => p.tags || []))),
     [places]
@@ -158,7 +294,63 @@ export function DataHealthPanel({
             </p>
           </div>
         </div>
+        {dismissedVisible.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowDismissedList((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-slate-300 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-sm leading-none">visibility_off</span>
+            <span>
+              {t("data_health.dismissed_toggle", { count: dismissedVisible.length })}
+            </span>
+          </button>
+        )}
       </div>
+
+      {showDismissedList && dismissedVisible.length > 0 && (
+        <div className="p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-[#f8f9ff] dark:bg-slate-800/50 space-y-2">
+          <p className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
+            {t("data_health.dismissed_section_title")} ({dismissedVisible.length})
+          </p>
+          <div className="space-y-1.5">
+            {dismissedVisible.map((item) => (
+              <div
+                key={item.key}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700/60 text-xs"
+              >
+                <div className="min-w-0 flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-slate-800 dark:text-slate-100">
+                    {item.placeA.name} ↔ {item.placeB.name}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      item.raw.kind === "same_name"
+                        ? "bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-200"
+                        : "bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200"
+                    }`}
+                  >
+                    {item.raw.kind === "same_name"
+                      ? `🏪 ${t("data_health.issue_same_name")}`
+                      : `🔀 ${t("data_health.issue_duplicates")}`}
+                  </span>
+                </div>
+                {onRestoreMatch && (
+                  <button
+                    type="button"
+                    disabled={restoringKey === item.key}
+                    onClick={() => handleRestoreDismissed(item)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-xs leading-none">undo</span>
+                    <span>{t("data_health.restore_match_btn")}</span>
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Filtros por tipo de incidencia */}
       <div className="flex flex-wrap items-center gap-1.5">
@@ -166,6 +358,7 @@ export function DataHealthPanel({
           [
             { id: "all", label: `${t("places.all")} (${counts.all})` },
             { id: "duplicates", label: `🔀 ${t("data_health.issue_duplicates")} (${counts.duplicates})` },
+            { id: "same_name", label: `🏪 ${t("data_health.issue_same_name")} (${counts.same_name})` },
             { id: "invalid_url", label: `${t("data_health.issue_invalid_url")} (${counts.invalid_url})` },
             { id: "missing_coords", label: `${t("data_health.issue_missing_coords")} (${counts.missing_coords})` },
             { id: "no_occasion", label: `${t("data_health.issue_no_occasion")} (${counts.no_occasion})` },
@@ -204,6 +397,11 @@ export function DataHealthPanel({
               hasDuplicates,
               duplicateMatches,
               isDuplicateOriginal,
+              oldestDuplicateClusterId,
+              hasSameName,
+              sameNameMatches,
+              isSameNameOriginal,
+              oldestSameNameClusterId,
               invalidUrl,
               missingCoords,
               noOccasion,
@@ -213,7 +411,6 @@ export function DataHealthPanel({
               const authorLabel = place.createdByUsername
                 ? `@${place.createdByUsername}`
                 : place.createdByName;
-              const oldestMatch = duplicateMatches[0];
               return (
             <div
               key={place.id}
@@ -257,6 +454,12 @@ export function DataHealthPanel({
                   {hasDuplicates && (
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200">
                       🔀 {t("data_health.issue_duplicates")}
+                    </span>
+                  )}
+                  {hasSameName && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-200">
+                      🏪 {t("data_health.issue_same_name")}
+                      {isSameNameOriginal ? ` (${t("data_health.duplicate_role_original")})` : ""}
                     </span>
                   )}
                   {isClosed && (
@@ -312,17 +515,73 @@ export function DataHealthPanel({
                     })}
                   </div>
                 )}
+                {hasSameName && sameNameMatches.length > 0 && (
+                  <div className="space-y-1 pt-0.5">
+                    {sameNameMatches.map((match) => {
+                      const matchAuthor = match.place.createdByUsername
+                        ? `@${match.place.createdByUsername}`
+                        : match.place.createdByName;
+                      const matchDetails = [
+                        match.place.city,
+                        match.place.address,
+                        `${matchAuthor} (${formatShortDate(match.place.createdAt)})`,
+                      ]
+                        .filter(Boolean)
+                        .join(" • ");
+                      return (
+                        <p
+                          key={match.place.id}
+                          className="text-[11px] text-orange-800 dark:text-orange-300 font-medium leading-snug"
+                        >
+                          {t("data_health.same_name_of", {
+                            names: `${match.place.name} — ${matchDetails}`,
+                          })}
+                        </p>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-center flex-wrap">
+                {hasSameName && onRequestMerge && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRequestMerge(
+                        place,
+                        oldestSameNameClusterId,
+                        "group",
+                        sameNameMatches.map((m) => m.place.id)
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-orange-500 hover:bg-orange-600 text-white transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">add_location_alt</span>
+                    <span>
+                      {t("data_health.group_branches_btn")}
+                      {sameNameMatches.length >= 2 ? ` (${sameNameMatches.length + 1})` : ""}
+                    </span>
+                  </button>
+                )}
                 {hasDuplicates && onRequestMerge && (
                   <button
                     type="button"
-                    onClick={() => onRequestMerge(place, oldestMatch?.place.id)}
+                    onClick={() =>
+                      onRequestMerge(
+                        place,
+                        oldestDuplicateClusterId,
+                        "merge",
+                        duplicateMatches.map((m) => m.place.id)
+                      )
+                    }
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer"
                   >
                     <span className="material-symbols-outlined text-sm leading-none">merge_type</span>
-                    <span>{t("data_health.merge_btn")}</span>
+                    <span>
+                      {t("data_health.merge_btn")}
+                      {duplicateMatches.length >= 2 ? ` (${duplicateMatches.length + 1})` : ""}
+                    </span>
                   </button>
                 )}
                 {isClosed && (
@@ -334,6 +593,22 @@ export function DataHealthPanel({
                   >
                     <span className="material-symbols-outlined text-sm leading-none">storefront</span>
                     <span>{t("data_health.reopen_btn")}</span>
+                  </button>
+                )}
+                {(hasSameName || hasDuplicates) && onDismissMatches && (
+                  <button
+                    type="button"
+                    disabled={dismissingId === place.id}
+                    onClick={() =>
+                      handleDismissRowMatches(place.id, sameNameMatches, duplicateMatches)
+                    }
+                    title={t("data_health.dismiss_title")}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">
+                      visibility_off
+                    </span>
+                    <span>{t("data_health.dismiss_btn")}</span>
                   </button>
                 )}
                 <button

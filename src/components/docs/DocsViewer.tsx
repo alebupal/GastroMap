@@ -9,8 +9,18 @@ import { APP_VERSION } from "@/lib/version";
 
 type DocTab = "docs" | "changelog" | "readme";
 
+const LOCAL_DOC_LINK_MAP: Record<string, { tab: DocTab; lang: "es" | "en" }> = {
+  "readme_es.md": { tab: "readme", lang: "es" },
+  "readme.md": { tab: "readme", lang: "en" },
+  "changelog_es.md": { tab: "changelog", lang: "es" },
+  "changelog.md": { tab: "changelog", lang: "en" },
+  "documentacion.md": { tab: "docs", lang: "es" },
+  "documentation.md": { tab: "docs", lang: "en" },
+};
+
 interface DocsViewerProps {
   initialTab?: DocTab;
+  initialLang?: "es" | "en";
   hasGlobalHeader?: boolean;
 }
 
@@ -38,10 +48,10 @@ function isBadgeOnlyLine(line: string): boolean {
  */
 function InlineMarkdown({
   text,
-  onSwitchLang,
+  onSelectDoc,
 }: {
   text: string;
-  onSwitchLang?: (nextLang: "es" | "en") => void;
+  onSelectDoc?: (tab: DocTab, nextLang: "es" | "en") => void;
 }) {
   const tokenRegex =
     /(\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|\*([^*\n]+)\*|~~([^~]+)~~)/g;
@@ -97,6 +107,8 @@ function InlineMarkdown({
       // Enlace: [label](href)
       const label = match[7];
       const href = match[8].trim();
+      const docKey = href.split("#")[0].replace(/^\.?\//, "").toLowerCase();
+      const localDocTarget = LOCAL_DOC_LINK_MAP[docKey];
       if (href.startsWith("#")) {
         nodes.push(
           <a
@@ -104,26 +116,15 @@ function InlineMarkdown({
             href={href}
             className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
           >
-            <InlineMarkdown text={label} onSwitchLang={onSwitchLang} />
+            <InlineMarkdown text={label} onSelectDoc={onSelectDoc} />
           </a>
         );
-      } else if (/^README_ES\.MD$/i.test(href) && onSwitchLang) {
+      } else if (localDocTarget && onSelectDoc) {
         nodes.push(
           <button
-            key={`lang-es-${keyIdx++}`}
+            key={`local-doc-${keyIdx++}`}
             type="button"
-            onClick={() => onSwitchLang("es")}
-            className="text-orange-600 dark:text-orange-400 hover:underline font-semibold cursor-pointer"
-          >
-            {label}
-          </button>
-        );
-      } else if (/^README\.MD$/i.test(href) && onSwitchLang) {
-        nodes.push(
-          <button
-            key={`lang-en-${keyIdx++}`}
-            type="button"
-            onClick={() => onSwitchLang("en")}
+            onClick={() => onSelectDoc(localDocTarget.tab, localDocTarget.lang)}
             className="text-orange-600 dark:text-orange-400 hover:underline font-semibold cursor-pointer"
           >
             {label}
@@ -141,7 +142,7 @@ function InlineMarkdown({
             rel="noopener noreferrer"
             className="text-orange-600 dark:text-orange-400 hover:underline font-semibold"
           >
-            <InlineMarkdown text={label} onSwitchLang={onSwitchLang} />
+            <InlineMarkdown text={label} onSelectDoc={onSelectDoc} />
           </a>
         );
       }
@@ -159,28 +160,28 @@ function InlineMarkdown({
       // Negrita + cursiva: ***text***
       nodes.push(
         <strong key={`bi-${keyIdx++}`} className="font-bold italic text-slate-900 dark:text-slate-100">
-          <InlineMarkdown text={match[10]} onSwitchLang={onSwitchLang} />
+          <InlineMarkdown text={match[10]} onSelectDoc={onSelectDoc} />
         </strong>
       );
     } else if (match[11] !== undefined) {
       // Negrita: **text**
       nodes.push(
         <strong key={`b-${keyIdx++}`} className="font-bold text-slate-900 dark:text-slate-100">
-          <InlineMarkdown text={match[11]} onSwitchLang={onSwitchLang} />
+          <InlineMarkdown text={match[11]} onSelectDoc={onSelectDoc} />
         </strong>
       );
     } else if (match[12] !== undefined) {
       // Cursiva: *text*
       nodes.push(
         <em key={`i-${keyIdx++}`} className="italic text-slate-700 dark:text-slate-200">
-          <InlineMarkdown text={match[12]} onSwitchLang={onSwitchLang} />
+          <InlineMarkdown text={match[12]} onSelectDoc={onSelectDoc} />
         </em>
       );
     } else if (match[13] !== undefined) {
       // Tachado: ~~text~~
       nodes.push(
         <del key={`s-${keyIdx++}`} className="line-through text-slate-400">
-          <InlineMarkdown text={match[13]} onSwitchLang={onSwitchLang} />
+          <InlineMarkdown text={match[13]} onSelectDoc={onSelectDoc} />
         </del>
       );
     }
@@ -199,11 +200,12 @@ function InlineMarkdown({
 
 export default function DocsViewer({
   initialTab = "docs",
+  initialLang = "es",
   hasGlobalHeader = false,
 }: DocsViewerProps) {
   const { t } = useT();
   const [activeTab, setActiveTab] = useState<DocTab>(initialTab);
-  const [lang, setLang] = useState<"es" | "en">("es");
+  const [lang, setLang] = useState<"es" | "en">(initialLang);
   const [content, setContent] = useState<string>("");
   const [filename, setFilename] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
@@ -232,6 +234,11 @@ export default function DocsViewer({
   useEffect(() => {
     loadDocumentation(activeTab, lang);
   }, [activeTab, lang]);
+
+  const handleSelectDoc = (nextTab: DocTab, nextLang: "es" | "en") => {
+    setActiveTab(nextTab);
+    setLang(nextLang);
+  };
 
   const renderMarkdown = (text: string) => {
     const lines = text.split(/\r?\n/);
@@ -281,7 +288,7 @@ export default function DocsViewer({
         elements.push(
           <div key={`badges-${startIdx}`} className="flex flex-wrap items-center gap-2 my-3">
             {badgeLines.map((bLine, bi) => (
-              <InlineMarkdown key={bi} text={bLine} onSwitchLang={setLang} />
+              <InlineMarkdown key={bi} text={bLine} onSelectDoc={handleSelectDoc} />
             ))}
           </div>
         );
@@ -324,7 +331,7 @@ export default function DocsViewer({
                       key={hi}
                       className="px-3.5 py-2.5 font-extrabold text-slate-800 dark:text-slate-100 border-b border-slate-200/80 dark:border-slate-700"
                     >
-                      <InlineMarkdown text={h} onSwitchLang={setLang} />
+                      <InlineMarkdown text={h} onSelectDoc={handleSelectDoc} />
                     </th>
                   ))}
                 </tr>
@@ -334,7 +341,7 @@ export default function DocsViewer({
                   <tr key={ri} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30">
                     {row.map((cell, ci) => (
                       <td key={ci} className="px-3.5 py-2 text-slate-600 dark:text-slate-300">
-                        <InlineMarkdown text={cell} onSwitchLang={setLang} />
+                        <InlineMarkdown text={cell} onSelectDoc={handleSelectDoc} />
                       </td>
                     ))}
                   </tr>
@@ -355,7 +362,7 @@ export default function DocsViewer({
             id={slugifyHeading(title)}
             className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-2 mb-4 pb-3 border-b border-slate-200/80 dark:border-slate-800 tracking-tight scroll-mt-20"
           >
-            <InlineMarkdown text={title} onSwitchLang={setLang} />
+            <InlineMarkdown text={title} onSelectDoc={handleSelectDoc} />
           </h1>
         );
         i++;
@@ -377,7 +384,7 @@ export default function DocsViewer({
               </span>
             </span>
             <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
-              <InlineMarkdown text={title} onSwitchLang={setLang} />
+              <InlineMarkdown text={title} onSelectDoc={handleSelectDoc} />
             </h2>
           </div>
         );
@@ -395,7 +402,7 @@ export default function DocsViewer({
           >
             <span className="w-1.5 h-1.5 rounded-full bg-orange-600 shrink-0" />
             <span>
-              <InlineMarkdown text={title} onSwitchLang={setLang} />
+              <InlineMarkdown text={title} onSelectDoc={handleSelectDoc} />
             </span>
           </h3>
         );
@@ -411,7 +418,7 @@ export default function DocsViewer({
             id={slugifyHeading(title)}
             className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200 mt-4 mb-1.5 scroll-mt-20"
           >
-            <InlineMarkdown text={title} onSwitchLang={setLang} />
+            <InlineMarkdown text={title} onSelectDoc={handleSelectDoc} />
           </h4>
         );
         i++;
@@ -425,7 +432,7 @@ export default function DocsViewer({
             key={`bq-${i}`}
             className="my-3 pl-4 pr-3 py-2.5 rounded-r-2xl border-l-4 border-orange-500 bg-orange-50/70 dark:bg-orange-950/20 text-xs sm:text-sm text-slate-700 dark:text-slate-300"
           >
-            <InlineMarkdown text={trimmed.replace(/^>\s+/, "")} onSwitchLang={setLang} />
+            <InlineMarkdown text={trimmed.replace(/^>\s+/, "")} onSelectDoc={handleSelectDoc} />
           </blockquote>
         );
         i++;
@@ -449,7 +456,7 @@ export default function DocsViewer({
               {num}
             </span>
             <span className="leading-relaxed min-w-0 flex-1 break-words">
-              <InlineMarkdown text={itemText} onSwitchLang={setLang} />
+              <InlineMarkdown text={itemText} onSelectDoc={handleSelectDoc} />
             </span>
           </div>
         );
@@ -479,7 +486,7 @@ export default function DocsViewer({
               ✓
             </span>
             <span className="leading-relaxed min-w-0 flex-1 break-words">
-              <InlineMarkdown text={itemText} onSwitchLang={setLang} />
+              <InlineMarkdown text={itemText} onSelectDoc={handleSelectDoc} />
             </span>
           </div>
         );
@@ -509,7 +516,7 @@ export default function DocsViewer({
           key={`p-${i}`}
           className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 py-0.5 leading-relaxed"
         >
-          <InlineMarkdown text={line} onSwitchLang={setLang} />
+          <InlineMarkdown text={line} onSelectDoc={handleSelectDoc} />
         </p>
       );
       i++;

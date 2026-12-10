@@ -2,7 +2,16 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { updatePlaceAction, parseUrlAction, type PlaceWithDetails } from "@/lib/actions/places";
+import { useRouter } from "next/navigation";
+import {
+  updatePlaceAction,
+  parseUrlAction,
+  addPlaceLocationAction,
+  deletePlaceLocationAction,
+  promotePlaceLocationAction,
+  type PlaceWithDetails,
+} from "@/lib/actions/places";
+import type { PlaceLocation } from "@/db/schema";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
@@ -46,6 +55,7 @@ export function EditPlaceModal({
 }: EditPlaceModalProps) {
   const { t } = useT();
   const { toast } = useToast();
+  const router = useRouter();
   const sheet = useSwipeToClose(onClose);
   const [name, setName] = useState(place.name);
   const [googleMapsUrl, setGoogleMapsUrl] = useState(place.googleMapsUrl || "");
@@ -59,6 +69,21 @@ export function EditPlaceModal({
   const [isClosed, setIsClosed] = useState(place.isClosed ?? false);
   const [createdById, setCreatedById] = useState(place.createdById);
   const [assignableAuthors, setAssignableAuthors] = useState<AssignableAuthorOption[]>([]);
+  const [extraLocations, setExtraLocations] = useState<PlaceLocation[]>(place.extraLocations || []);
+  const [showAddBranch, setShowAddBranch] = useState(false);
+  const [branchMapsUrl, setBranchMapsUrl] = useState("");
+  const [branchAddress, setBranchAddress] = useState("");
+  const [branchCity, setBranchCity] = useState("");
+  const [branchLat, setBranchLat] = useState("");
+  const [branchLng, setBranchLng] = useState("");
+  const [branchResolving, setBranchResolving] = useState(false);
+  const [branchSaving, setBranchSaving] = useState(false);
+  const [branchBusyId, setBranchBusyId] = useState<string | null>(null);
+  const [branchError, setBranchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setExtraLocations(place.extraLocations || []);
+  }, [place.extraLocations]);
 
   useEffect(() => {
     if (isOpen && canReassignAuthor) {
@@ -168,6 +193,125 @@ export function EditPlaceModal({
     } finally {
       setResolving(false);
     }
+  }
+
+  async function handleAnalyzeBranchUrl() {
+    const rawTarget = branchMapsUrl.trim();
+    if (!rawTarget) return;
+    const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
+    const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
+    setBranchResolving(true);
+    setBranchError(null);
+    try {
+      const parsed = await parseUrlAction(target);
+      if (parsed.canonicalMapsUrl || parsed.resolvedUrl) {
+        setBranchMapsUrl(parsed.canonicalMapsUrl || parsed.resolvedUrl || target);
+      }
+      if (parsed.latitude) setBranchLat(String(parsed.latitude));
+      if (parsed.longitude) setBranchLng(String(parsed.longitude));
+      if (parsed.address) {
+        setBranchAddress(parsed.address);
+      } else if (parsed.locationDetails?.road) {
+        setBranchAddress(
+          `${parsed.locationDetails.road}${
+            parsed.locationDetails.postcode ? `, ${parsed.locationDetails.postcode}` : ""
+          }`
+        );
+      }
+      if (parsed.locationDetails?.city) {
+        setBranchCity(formatCityCountry(parsed.locationDetails.city, parsed.locationDetails.country));
+      }
+    } catch {
+      setBranchError(t("form.maps_parse_error"));
+    } finally {
+      setBranchResolving(false);
+    }
+  }
+
+  async function handleAddBranch() {
+    const parsedLat = branchLat ? parseFloat(branchLat) : NaN;
+    const parsedLng = branchLng ? parseFloat(branchLng) : NaN;
+    if (isNaN(parsedLat) || isNaN(parsedLng)) {
+      setBranchError(t("location.coords_required"));
+      return;
+    }
+    setBranchSaving(true);
+    setBranchError(null);
+    const res = await addPlaceLocationAction(place.id, {
+      address: branchAddress || null,
+      city: branchCity || null,
+      latitude: parsedLat,
+      longitude: parsedLng,
+      googleMapsUrl: branchMapsUrl || null,
+    });
+    setBranchSaving(false);
+    if (res.error) {
+      setBranchError(res.error);
+      return;
+    }
+    if (res.location) {
+      setExtraLocations((prev) => [...prev, res.location!]);
+    }
+    setBranchMapsUrl("");
+    setBranchAddress("");
+    setBranchCity("");
+    setBranchLat("");
+    setBranchLng("");
+    setShowAddBranch(false);
+    toast(t("form.branch_added_toast"), { kind: "success" });
+    router.refresh();
+  }
+
+  async function handlePromoteBranch(loc: PlaceLocation) {
+    setBranchBusyId(loc.id);
+    const res = await promotePlaceLocationAction(place.id, loc.id);
+    setBranchBusyId(null);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    const prevPrimary = {
+      address: address || null,
+      city: city || null,
+      latitude: lat ? parseFloat(lat) : null,
+      longitude: lng ? parseFloat(lng) : null,
+      googleMapsUrl: googleMapsUrl || null,
+    };
+    setAddress(loc.address || "");
+    setCity(loc.city || "");
+    setLat(loc.latitude != null ? String(loc.latitude) : "");
+    setLng(loc.longitude != null ? String(loc.longitude) : "");
+    setGoogleMapsUrl(loc.googleMapsUrl || "");
+    setExtraLocations((prev) =>
+      prev.map((item) =>
+        item.id === loc.id
+          ? {
+              ...item,
+              address: prevPrimary.address,
+              city: prevPrimary.city,
+              label: prevPrimary.city,
+              latitude: prevPrimary.latitude,
+              longitude: prevPrimary.longitude,
+              googleMapsUrl: prevPrimary.googleMapsUrl,
+            }
+          : item
+      )
+    );
+    toast(t("form.branch_promoted_toast"), { kind: "success" });
+    router.refresh();
+  }
+
+  async function handleDeleteBranch(locId: string) {
+    setBranchBusyId(locId);
+    const res = await deletePlaceLocationAction(place.id, locId);
+    setBranchBusyId(null);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    setExtraLocations((prev) => prev.filter((item) => item.id !== locId));
+    toast(t("form.branch_deleted_toast"), { kind: "success" });
+    router.refresh();
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -421,12 +565,151 @@ export function EditPlaceModal({
               {t("form.notes_label")}
             </label>
             <textarea
-              rows={2}
+              rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder={t("form.notes_placeholder")}
-              className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none"
+              className="w-full min-h-[84px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-y"
             />
+          </div>
+
+          {/* Otras direcciones / Sedes agrupadas */}
+          <div className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <div className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-base text-orange-600 leading-none">
+                  storefront
+                </span>
+                <span>
+                  {t("form.extra_branches_title")} ({1 + extraLocations.length})
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddBranch((prev) => !prev);
+                  setBranchError(null);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-100 dark:bg-orange-950/60 hover:bg-orange-200 dark:hover:bg-orange-900/60 text-orange-700 dark:text-orange-300 font-bold text-[11px] transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-xs leading-none">
+                  {showAddBranch ? "close" : "add_location_alt"}
+                </span>
+                <span>{showAddBranch ? t("common.cancel") : t("form.add_branch_btn")}</span>
+              </button>
+            </div>
+
+            {extraLocations.length > 0 && (
+              <div className="space-y-1.5">
+                {extraLocations.map((loc) => (
+                  <div
+                    key={loc.id}
+                    className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        {[loc.city, loc.address].filter(Boolean).join(" • ") ||
+                          `${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}`}
+                      </div>
+                      {loc.latitude != null && loc.longitude != null && (
+                        <div className="text-[10px] text-slate-400 font-mono">
+                          {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={branchBusyId === loc.id}
+                        onClick={() => handlePromoteBranch(loc)}
+                        className="px-2 py-1 rounded-lg bg-[#f2f3ff] dark:bg-slate-800 hover:bg-orange-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[10.5px] transition cursor-pointer disabled:opacity-40"
+                      >
+                        {t("form.make_primary_branch")}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={branchBusyId === loc.id}
+                        onClick={() => handleDeleteBranch(loc.id)}
+                        aria-label={t("common.delete")}
+                        className="p-1 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 transition cursor-pointer disabled:opacity-40"
+                      >
+                        <span className="material-symbols-outlined text-sm leading-none block">
+                          delete
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {showAddBranch && (
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-orange-900/50 space-y-2">
+                {branchError && (
+                  <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    {branchError}
+                  </p>
+                )}
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    value={branchMapsUrl}
+                    onChange={(e) => setBranchMapsUrl(e.target.value)}
+                    placeholder={t("form.import_placeholder")}
+                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  />
+                  <button
+                    type="button"
+                    disabled={branchResolving || !branchMapsUrl.trim()}
+                    onClick={handleAnalyzeBranchUrl}
+                    className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition disabled:opacity-40 cursor-pointer shrink-0"
+                  >
+                    {branchResolving ? t("form.analyzing") : t("form.analyze_button")}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={branchCity}
+                    onChange={(e) => setBranchCity(e.target.value)}
+                    placeholder={t("location.city_placeholder")}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  />
+                  <input
+                    type="text"
+                    value={branchAddress}
+                    onChange={(e) => setBranchAddress(e.target.value)}
+                    placeholder={t("location.address_placeholder")}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                  />
+                  <input
+                    type="text"
+                    value={branchLat}
+                    onChange={(e) => setBranchLat(e.target.value)}
+                    placeholder={t("location.lat_label")}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 font-mono"
+                  />
+                  <input
+                    type="text"
+                    value={branchLng}
+                    onChange={(e) => setBranchLng(e.target.value)}
+                    placeholder={t("location.lng_label")}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 font-mono"
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    disabled={branchSaving}
+                    onClick={handleAddBranch}
+                    className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] transition disabled:opacity-50 cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-sm leading-none">save</span>
+                    <span>{branchSaving ? t("form.saving_button") : t("form.save_branch_btn")}</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Reasignación de autor (solo admins) */}

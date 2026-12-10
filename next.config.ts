@@ -5,6 +5,18 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   turbopack: {},
+  outputFileTracingIncludes: {
+    "/api/docs/[type]": [
+      "./README.MD",
+      "./README_ES.MD",
+      "./CHANGELOG.MD",
+      "./CHANGELOG_ES.MD",
+      "./DOCUMENTACION.MD",
+      "./DOCUMENTATION.MD",
+    ],
+    "/landing": ["./landing/**"],
+    "/landing/[asset]": ["./landing/**"],
+  },
   async headers() {
     return [
       {

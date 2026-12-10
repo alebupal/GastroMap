@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GastroMap — Documentación, README y Changelog</title>
+    <meta
+      name="description"
+      content="Documentación oficial, README y registro de cambios de GastroMap."
+    />
+    <meta name="theme-color" content="#f8f9ff" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='18' fill='%23ea580c'/%3E%3Ccircle cx='32' cy='32' r='22.5' stroke='%23ffffff' stroke-width='2.6' stroke-opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23ffffff' stroke-width='4.2'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23ffffff'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      /* Aplicar tema guardado antes del primer pintado para evitar parpadeos */
+      (function () {
+        try {
+          var saved = localStorage.getItem("gastromap_landing_theme");
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", "#0b1120");
+          }
+        } catch {
+          /* Ignorar si el navegador bloquea localStorage en contexto local */
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- Cabecera propia de la landing (sin mezclar navegación interna de la webApp) -->
+    <header class="navbar" id="top">
+      <div class="container navbar-inner">
+        <div class="docs-brand-group">
+          <a href="index.html" class="brand" aria-label="GastroMap Landing">
+            <svg
+              class="brand-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 64 64"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="64" height="64" rx="18" fill="#ea580c" />
+              <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+              <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+              <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+            </svg>
+            <span class="brand-wordmark">Gastro<span>Map</span></span>
+          </a>
+
+          <a href="index.html" class="btn btn-secondary btn-sm" data-i18n="docs.back_landing">
+            ← Volver a la landing
+          </a>
+        </div>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            id="lang-toggle"
+            class="icon-pill"
+            aria-label="Cambiar idioma"
+            data-i18n-aria="nav.lang_aria"
+          >
+            <span id="lang-label">EN</span>
+          </button>
+
+          <button
+            type="button"
+            id="theme-toggle"
+            class="icon-pill"
+            aria-label="Cambiar tema claro u oscuro"
+            data-i18n-aria="nav.theme_aria"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+
+          <a
+            href="https://www.paypal.me/alebupal"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-donate btn-sm desktop-only"
+            data-i18n="nav.donate"
+          >
+            ♥ Donar
+          </a>
+
+          <a
+            href="https://github.com/alebupal/GastroMap"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary btn-sm desktop-only"
+            data-i18n="nav.github"
+          >
+            Ver en GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="docs-main">
+      <div class="container docs-container">
+        <div class="docs-top-card">
+          <div>
+            <span class="section-eyebrow" data-i18n="docs.eyebrow">Centro de documentación</span>
+            <h1 class="docs-title" data-i18n="docs.heading">Documentación oficial de GastroMap</h1>
+            <p class="docs-subtitle" data-i18n="docs.subheading">
+              Consulta la guía de uso, la ficha general (README) o el registro completo de versiones sin salir de la landing.
+            </p>
+          </div>
+
+          <div class="docs-tabs" role="tablist" aria-label="Documentos disponibles">
+            <button type="button" class="docs-tab active" data-doc-tab="docs" role="tab">
+              <span>📖</span>
+              <span data-i18n="docs.tab_docs">Documentación</span>
+            </button>
+            <button type="button" class="docs-tab" data-doc-tab="readme" role="tab">
+              <span>📄</span>
+              <span data-i18n="docs.tab_readme">README</span>
+            </button>
+            <button type="button" class="docs-tab" data-doc-tab="changelog" role="tab">
+              <span>🧾</span>
+              <span data-i18n="docs.tab_changelog">Changelog</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="docs-layout">
+          <aside class="docs-toc-card" aria-label="Índice del documento">
+            <div class="docs-toc-head">
+              <strong data-i18n="docs.toc_title">Contenido</strong>
+              <span id="docs-filename" class="docs-filename-pill">DOCUMENTACION.MD</span>
+            </div>
+            <nav id="docs-toc" class="docs-toc"></nav>
+          </aside>
+
+          <section class="docs-article-card">
+            <div id="docs-loading" class="docs-status" data-i18n="docs.loading">
+              Cargando documento...
+            </div>
+            <div id="docs-error" class="docs-error" hidden>
+              <p id="docs-error-text"></p>
+              <a
+                id="docs-github-fallback"
+                href="https://github.com/alebupal/GastroMap"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary btn-sm"
+                data-i18n="docs.open_github"
+              >
+                Ver archivo en GitHub ↗
+              </a>
+            </div>
+            <article id="docs-content" class="docs-article"></article>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pie de página propio de la landing -->
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <svg
+            class="brand-icon small"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="64" height="64" rx="18" fill="#ea580c" />
+            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+          </svg>
+          <div>
+            <strong>GastroMap</strong>
+            <span class="footer-ver">v0.4.4 · GPL-3.0</span>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="index.html" data-i18n="docs.footer_home">Inicio</a>
+          <a href="docs.html?tab=docs&amp;lang=es" data-doc-tab-link="docs" data-i18n="docs.tab_docs">Documentación</a>
+          <a href="docs.html?tab=readme&amp;lang=es" data-doc-tab-link="readme" data-i18n="docs.tab_readme">README</a>
+          <a href="docs.html?tab=changelog&amp;lang=es" data-doc-tab-link="changelog" data-i18n="docs.tab_changelog">Changelog</a>
+          <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer">Docker Hub</a>
+          <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" data-i18n="footer.donate">Donar ♥</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="docs.js"></script>
+  </body>
+</html>

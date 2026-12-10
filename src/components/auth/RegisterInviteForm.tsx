@@ -19,11 +19,21 @@ export function RegisterInviteForm({ token, defaultEmail }: RegisterInviteFormPr
     setLoading(true);
     setError(null);
 
-    const formData = new FormData(e.currentTarget);
-    const result = await registerWithInvitationAction(token, formData);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const result = await registerWithInvitationAction(token, formData);
 
-    if (result?.error) {
-      setError(result.error);
+      if (result?.error) {
+        setError(result.error);
+        setLoading(false);
+      } else if (result?.success) {
+        window.location.assign(result.redirectTo || "/");
+      } else {
+        setError(t("common.error"));
+        setLoading(false);
+      }
+    } catch {
+      setError(t("common.error"));
       setLoading(false);
     }
   }

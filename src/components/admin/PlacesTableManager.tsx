@@ -1,11 +1,15 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import {
   bulkDeletePlacesAction,
   deletePlaceAction,
-  mergePlacesAction,
+  dismissPlaceHealthMatchesAction,
+  mergeMultiplePlacesAction,
+  restorePlaceHealthMatchAction,
   undoBulkCopyAction,
+  type DismissedPlaceMatch,
   type PlaceWithDetails,
 } from "@/lib/actions/places";
 import { PaginationBar } from "@/components/ui/PaginationBar";
@@ -17,19 +21,36 @@ import { TrashPlacesPanel } from "./TrashPlacesPanel";
 import { DataHealthPanel } from "./DataHealthPanel";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { isValidGoogleMapsUrl } from "@/lib/maps";
-import { findDuplicateGroupsInSpace } from "@/lib/place-identity";
+import {
+  buildDismissalPairKey,
+  extractBrandBaseName,
+  findDuplicateGroupsInSpace,
+  findSameNameCandidatesInSpace,
+} from "@/lib/place-identity";
 import { parseCityCountry, findCountry } from "@/lib/location";
 import { normalizeSearchText } from "@/lib/search";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 
 interface PlacesTableManagerProps {
   places: PlaceWithDetails[];
+  initialDismissedMatches?: DismissedPlaceMatch[];
   occasionsList?: Array<{ id: string; name: string; icon: string }>;
   showSpaceColumn?: boolean;
   groupId?: string | null;
 }
 
 type PlaceSortField = "name" | "space" | "city" | "price" | "occasions" | "author" | "createdAt";
+
+interface MergeSessionState {
+  spaceGroupId: string | null;
+  spaceOwnerId: string;
+  primaryId: string;
+  absorbedIds: string[];
+  mode: "group" | "merge";
+  finalName: string;
+  finalNameDirty: boolean;
+  search: string;
+}
 
 const PRICE_RANK: Record<string, number> = {
   "€": 1,
@@ -41,23 +62,88 @@ const PRICE_RANK: Record<string, number> = {
 
 export function PlacesTableManager({
   places: initialPlaces,
+  initialDismissedMatches = [],
   occasionsList = [],
   showSpaceColumn = true,
   groupId,
 }: PlacesTableManagerProps) {
   const { t, locale } = useT();
   const { toast } = useToast();
+  const router = useRouter();
   const [activeView, setActiveView] = useState<"active" | "health" | "trash">("active");
   const [placesList, setPlacesList] = useState<PlaceWithDetails[]>(initialPlaces);
   useEffect(() => {
     setPlacesList(initialPlaces);
   }, [initialPlaces]);
-  const duplicateMap = useMemo(() => findDuplicateGroupsInSpace(placesList), [placesList]);
+  const [dismissedMatches, setDismissedMatches] =
+    useState<DismissedPlaceMatch[]>(initialDismissedMatches);
+  useEffect(() => {
+    setDismissedMatches(initialDismissedMatches);
+  }, [initialDismissedMatches]);
+
+  const dismissedKeySet = useMemo(
+    () =>
+      new Set(
+        dismissedMatches.map((m) => buildDismissalPairKey(m.placeAId, m.placeBId, m.kind))
+      ),
+    [dismissedMatches]
+  );
+
+  const duplicateMap = useMemo(
+    () => findDuplicateGroupsInSpace(placesList, dismissedKeySet),
+    [placesList, dismissedKeySet]
+  );
+  const sameNameMap = useMemo(
+    () => findSameNameCandidatesInSpace(placesList, dismissedKeySet),
+    [placesList, dismissedKeySet]
+  );
+
+  async function handleDismissHealthMatches(pairs: DismissedPlaceMatch[]) {
+    const res = await dismissPlaceHealthMatchesAction(pairs);
+    if (res?.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    const added = res.dismissed || pairs;
+    setDismissedMatches((prev) => {
+      const map = new Map<string, DismissedPlaceMatch>();
+      for (const item of prev) {
+        map.set(buildDismissalPairKey(item.placeAId, item.placeBId, item.kind), item);
+      }
+      for (const item of added) {
+        map.set(buildDismissalPairKey(item.placeAId, item.placeBId, item.kind), item);
+      }
+      return Array.from(map.values());
+    });
+    toast(t("data_health.dismissed_toast"), { kind: "success" });
+    router.refresh();
+  }
+
+  async function handleRestoreHealthMatch(match: DismissedPlaceMatch) {
+    const res = await restorePlaceHealthMatchAction(
+      match.placeAId,
+      match.placeBId,
+      match.kind
+    );
+    if (res?.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    const targetKey = buildDismissalPairKey(match.placeAId, match.placeBId, match.kind);
+    setDismissedMatches((prev) =>
+      prev.filter(
+        (m) => buildDismissalPairKey(m.placeAId, m.placeBId, m.kind) !== targetKey
+      )
+    );
+    toast(t("data_health.restored_match_toast"), { kind: "success" });
+    router.refresh();
+  }
   const healthIssuesCount = useMemo(
     () =>
       placesList.filter(
         (p) =>
           duplicateMap.has(p.id) ||
+          sameNameMap.has(p.id) ||
           Boolean(p.isClosed) ||
           Boolean(p.googleMapsUrl && !isValidGoogleMapsUrl(p.googleMapsUrl)) ||
           p.latitude == null ||
@@ -66,7 +152,7 @@ export function PlacesTableManager({
           p.occasions.length === 0 ||
           !p.city?.trim()
       ).length,
-    [placesList, duplicateMap]
+    [placesList, duplicateMap, sameNameMap]
   );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkCopyModal, setShowBulkCopyModal] = useState(false);
@@ -98,9 +184,7 @@ export function PlacesTableManager({
   const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
-  const [mergeSource, setMergeSource] = useState<PlaceWithDetails | null>(null);
-  const [mergeTargetId, setMergeTargetId] = useState<string>("");
-  const [mergeSearch, setMergeSearch] = useState<string>("");
+  const [mergeSession, setMergeSession] = useState<MergeSessionState | null>(null);
   const [editingPlace, setEditingPlace] = useState<PlaceWithDetails | null>(null);
 
   // Lista única de espacios/grupos, países y ciudades filtradas
@@ -392,46 +476,196 @@ export function PlacesTableManager({
     }
   }
 
-  // Fusión administrativa de sitio duplicado en uno principal
+  function suggestFinalName(
+    primary: PlaceWithDetails,
+    mode: "group" | "merge",
+    absorbedCount: number
+  ): string {
+    if (mode === "group" && absorbedCount >= 1) {
+      const base = extractBrandBaseName(primary.name).trim();
+      if (base.length >= 3 && base.length < primary.name.trim().length) {
+        return base;
+      }
+    }
+    return primary.name;
+  }
+
+  function openMergeSession(
+    initialPlacesToCombine: PlaceWithDetails[],
+    preferredPrimaryId?: string,
+    defaultMode?: "group" | "merge"
+  ) {
+    if (initialPlacesToCombine.length === 0) return;
+    const first = initialPlacesToCombine[0];
+    const spaceGroupId = first.groupId;
+    const spaceOwnerId = first.createdById;
+
+    const uniqueMap = new Map<string, PlaceWithDetails>();
+    for (const p of initialPlacesToCombine) {
+      if (
+        p.groupId === spaceGroupId &&
+        (spaceGroupId !== null || p.createdById === spaceOwnerId)
+      ) {
+        uniqueMap.set(p.id, p);
+      }
+    }
+    const uniquePlaces = Array.from(uniqueMap.values());
+    if (uniquePlaces.length === 0) return;
+
+    const sortedOldest = [...uniquePlaces].sort((a, b) => {
+      const diff = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      return diff !== 0 ? diff : a.id.localeCompare(b.id);
+    });
+
+    const primary =
+      (preferredPrimaryId ? uniqueMap.get(preferredPrimaryId) : undefined) || sortedOldest[0];
+    const absorbedIds = sortedOldest.filter((p) => p.id !== primary.id).map((p) => p.id);
+    const effectiveMode: "group" | "merge" =
+      defaultMode || (uniquePlaces.some((p) => sameNameMap.has(p.id)) ? "group" : "merge");
+
+    setMergeSession({
+      spaceGroupId,
+      spaceOwnerId,
+      primaryId: primary.id,
+      absorbedIds,
+      mode: effectiveMode,
+      finalName: suggestFinalName(primary, effectiveMode, absorbedIds.length),
+      finalNameDirty: false,
+      search: "",
+    });
+  }
+
+  function openRowMergeModal(place: PlaceWithDetails) {
+    const sameMatches = sameNameMap.get(place.id) || [];
+    const dupMatches = duplicateMap.get(place.id) || [];
+    const related = [...sameMatches.map((m) => m.place), ...dupMatches.map((m) => m.place)];
+    openMergeSession(
+      [place, ...related],
+      undefined,
+      sameMatches.length > 0 ? "group" : "merge"
+    );
+  }
+
+  function handleToggleMergeCandidate(placeId: string) {
+    setMergeSession((prev) => {
+      if (!prev || placeId === prev.primaryId) return prev;
+      const exists = prev.absorbedIds.includes(placeId);
+      const nextAbsorbed = exists
+        ? prev.absorbedIds.filter((id) => id !== placeId)
+        : [...prev.absorbedIds, placeId];
+      const primary = placesList.find((p) => p.id === prev.primaryId);
+      return {
+        ...prev,
+        absorbedIds: nextAbsorbed,
+        finalName:
+          !prev.finalNameDirty && primary
+            ? suggestFinalName(primary, prev.mode, nextAbsorbed.length)
+            : prev.finalName,
+      };
+    });
+  }
+
+  function handleMakeMergePrimary(placeId: string) {
+    setMergeSession((prev) => {
+      if (!prev || placeId === prev.primaryId) return prev;
+      const nextAbsorbed = Array.from(
+        new Set(prev.absorbedIds.filter((id) => id !== placeId).concat(prev.primaryId))
+      );
+      const nextPrimary = placesList.find((p) => p.id === placeId);
+      return {
+        ...prev,
+        primaryId: placeId,
+        absorbedIds: nextAbsorbed,
+        finalName:
+          !prev.finalNameDirty && nextPrimary
+            ? suggestFinalName(nextPrimary, prev.mode, nextAbsorbed.length)
+            : prev.finalName,
+      };
+    });
+  }
+
+  // Fusión o agrupación administrativa de uno o varios sitios en una ficha principal
   async function handleConfirmMerge() {
-    if (!mergeSource || !mergeTargetId) return;
-    const targetPlace = placesList.find((p) => p.id === mergeTargetId);
-    if (!targetPlace) return;
+    if (!mergeSession || mergeSession.absorbedIds.length === 0) return;
+    const primaryPlace = placesList.find((p) => p.id === mergeSession.primaryId);
+    if (!primaryPlace) return;
+
+    const keepAddressAsBranch = mergeSession.mode === "group";
+    const cleanFinalName = mergeSession.finalName.trim();
+    const effectiveName = cleanFinalName || primaryPlace.name;
 
     setLoading(true);
     setStatusMessage(null);
-    const res = await mergePlacesAction(mergeTargetId, mergeSource.id);
+    const res = await mergeMultiplePlacesAction(
+      mergeSession.primaryId,
+      mergeSession.absorbedIds,
+      {
+        keepAddressAsBranch,
+        finalName: cleanFinalName || undefined,
+      }
+    );
     setLoading(false);
 
     if (res.error) {
       setStatusMessage({ type: "error", text: res.error });
       toast(res.error, { kind: "error" });
     } else {
-      setPlacesList((prev) => prev.filter((p) => p.id !== mergeSource.id));
+      const absorbedSet = new Set(mergeSession.absorbedIds);
+      const totalCombined = mergeSession.absorbedIds.length + 1;
+      setPlacesList((prev) =>
+        prev
+          .filter((p) => !absorbedSet.has(p.id))
+          .map((p) => (p.id === mergeSession.primaryId ? { ...p, name: effectiveName } : p))
+      );
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        next.delete(mergeSource.id);
+        for (const id of mergeSession.absorbedIds) {
+          next.delete(id);
+        }
         return next;
       });
-      const mergeMsg = `«${mergeSource.name}» se ha fusionado correctamente dentro de «${targetPlace.name}».`;
+      const mergeMsg = keepAddressAsBranch
+        ? t("admin_places.group_branches_multi_success", {
+            count: totalCombined,
+            target: effectiveName,
+          })
+        : t("admin_places.merge_multi_success", {
+            count: mergeSession.absorbedIds.length,
+            target: effectiveName,
+          });
       setStatusMessage({
         type: "success",
         text: mergeMsg,
       });
       toast(mergeMsg, { kind: "success" });
-      setMergeSource(null);
-      setMergeTargetId("");
-      setMergeSearch("");
+      setMergeSession(null);
+      router.refresh();
     }
   }
 
-  const mergeCandidates = useMemo(() => {
-    if (!mergeSource) return [];
-    const q = normalizeSearchText(mergeSearch);
-    return placesList
+  const mergeModalData = useMemo(() => {
+    if (!mergeSession) return null;
+    const primaryPlace = placesList.find((p) => p.id === mergeSession.primaryId) || null;
+    const absorbedSet = new Set(mergeSession.absorbedIds);
+    const activeIds = [mergeSession.primaryId, ...mergeSession.absorbedIds];
+    const detectedSameNameIds = new Set<string>();
+    const detectedDupIds = new Set<string>();
+    for (const id of activeIds) {
+      for (const m of sameNameMap.get(id) || []) {
+        detectedSameNameIds.add(m.place.id);
+      }
+      for (const m of duplicateMap.get(id) || []) {
+        detectedDupIds.add(m.place.id);
+      }
+    }
+
+    const q = normalizeSearchText(mergeSession.search);
+    const candidates = placesList
       .filter((p) => {
-        if (p.id === mergeSource.id) return false;
-        if (p.groupId !== mergeSource.groupId) return false;
+        if (p.groupId !== mergeSession.spaceGroupId) return false;
+        if (mergeSession.spaceGroupId === null && p.createdById !== mergeSession.spaceOwnerId) {
+          return false;
+        }
         if (!q) return true;
         return (
           normalizeSearchText(p.name).includes(q) ||
@@ -439,8 +673,42 @@ export function PlacesTableManager({
           (p.address && normalizeSearchText(p.address).includes(q))
         );
       })
-      .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
-  }, [placesList, mergeSource, mergeSearch]);
+      .sort((a, b) => {
+        const rank = (item: PlaceWithDetails) => {
+          if (item.id === mergeSession.primaryId) return 0;
+          if (absorbedSet.has(item.id)) return 1;
+          if (detectedSameNameIds.has(item.id) || detectedDupIds.has(item.id)) return 2;
+          return 3;
+        };
+        const rA = rank(a);
+        const rB = rank(b);
+        if (rA !== rB) return rA - rB;
+        return a.name.localeCompare(b.name, "es", { sensitivity: "base" });
+      });
+
+    return {
+      primaryPlace,
+      absorbedSet,
+      detectedSameNameIds,
+      detectedDupIds,
+      candidates,
+    };
+  }, [mergeSession, placesList, sameNameMap, duplicateMap]);
+
+  const selectedPlacesList = useMemo(
+    () => placesList.filter((p) => selectedIds.has(p.id)),
+    [placesList, selectedIds]
+  );
+
+  const canBulkGroupSelected = useMemo(() => {
+    if (selectedPlacesList.length < 2) return false;
+    const first = selectedPlacesList[0];
+    return selectedPlacesList.every(
+      (p) =>
+        p.groupId === first.groupId &&
+        (first.groupId !== null || p.createdById === first.createdById)
+    );
+  }, [selectedPlacesList]);
 
   const totalPages = Math.max(1, Math.ceil(filteredPlaces.length / pageSize));
   const safePage = Math.min(Math.max(1, currentPage), totalPages);
@@ -486,10 +754,24 @@ export function PlacesTableManager({
           <DataHealthPanel
             places={placesList}
             occasionsList={occasionsList}
-            onRequestMerge={(duplicatePlace, suggestedPrimaryId) => {
-              setMergeSource(duplicatePlace);
-              setMergeTargetId(suggestedPrimaryId || "");
-              setMergeSearch("");
+            dismissedMatches={dismissedMatches}
+            onDismissMatches={handleDismissHealthMatches}
+            onRestoreMatch={handleRestoreHealthMatch}
+            onRequestMerge={(
+              duplicatePlace,
+              suggestedPrimaryId,
+              defaultMode,
+              suggestedRelatedIds
+            ) => {
+              const placeMap = new Map(placesList.map((p) => [p.id, p]));
+              const relatedPlaces = (suggestedRelatedIds || [])
+                .map((id) => placeMap.get(id))
+                .filter((p): p is PlaceWithDetails => Boolean(p));
+              openMergeSession(
+                [duplicatePlace, ...relatedPlaces],
+                suggestedPrimaryId,
+                defaultMode || (sameNameMap.has(duplicatePlace.id) ? "group" : "merge")
+              );
             }}
           />
         </div>
@@ -653,6 +935,20 @@ export function PlacesTableManager({
                 <span className="material-symbols-outlined text-sm leading-none">library_add</span>
                 <span>{t("bulk_copy.btn_copy_to", { count: selectedIds.size })}</span>
               </button>
+
+              {canBulkGroupSelected && (
+                <button
+                  type="button"
+                  onClick={() => openMergeSession(selectedPlacesList, undefined, "group")}
+                  disabled={loading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer disabled:opacity-50 shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">
+                    add_location_alt
+                  </span>
+                  <span>{t("admin_places.bulk_group_btn", { count: selectedIds.size })}</span>
+                </button>
+              )}
 
               <button
                 type="button"
@@ -837,11 +1133,7 @@ export function PlacesTableManager({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setMergeSource(place);
-                        setMergeTargetId("");
-                        setMergeSearch("");
-                      }}
+                      onClick={() => openRowMergeModal(place)}
                       disabled={loading || placesList.length < 2}
                       className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:text-amber-600 text-xs font-semibold cursor-pointer"
                     >
@@ -1040,7 +1332,14 @@ export function PlacesTableManager({
                       </td>
 
                       <td className="p-3 max-w-[220px]">
-                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate">{place.name}</div>
+                        <div className="font-bold text-slate-900 dark:text-slate-100 truncate flex items-center gap-1.5">
+                          <span className="truncate">{place.name}</span>
+                          {(place.extraLocations?.length || 0) > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 text-[10px] font-bold shrink-0">
+                              📍 {1 + (place.extraLocations?.length || 0)}
+                            </span>
+                          )}
+                        </div>
                         {place.address && (
                           <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{place.address}</div>
                         )}
@@ -1133,11 +1432,7 @@ export function PlacesTableManager({
                           </button>
                           <button
                             type="button"
-                            onClick={() => {
-                              setMergeSource(place);
-                              setMergeTargetId("");
-                              setMergeSearch("");
-                            }}
+                            onClick={() => openRowMergeModal(place)}
                             disabled={loading || placesList.length < 2}
                             className="p-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-200 transition cursor-pointer disabled:opacity-40"
                             title={t("admin_places.merge_title")}
@@ -1211,95 +1506,220 @@ export function PlacesTableManager({
       </div>
       )}
 
-      {/* Modal de fusión administrativa de duplicados (disponible desde Sitios activos y Salud de datos) */}
-      {mergeSource && (
+      {/* Modal de agrupación y fusión múltiple (disponible desde Salud de datos, fila o selección en lote) */}
+      {mergeSession && mergeModalData && (
         <div className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm gm-backdrop-in">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-left max-h-[94dvh] sm:max-h-[90dvh] flex flex-col gm-modal-in">
+          <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-3.5 text-left max-h-[94dvh] sm:max-h-[90dvh] flex flex-col gm-modal-in">
             <div className="flex items-start justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h4 className="font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                  <span>🔀</span>
-                  <span>{t("admin_places.merge_modal_title")}</span>
+                  <span>{mergeSession.mode === "group" ? "📍" : "🔀"}</span>
+                  <span>{t("admin_places.group_modal_title")}</span>
                 </h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  {t("admin_places.merge_modal_subtitle")}{" "}
-                  <strong className="text-red-600 dark:text-red-400">{mergeSource.name}</strong>
-                  {mergeSource.city ? ` (${mergeSource.city})` : ""}
+                  {t("admin_places.merge_multi_summary", {
+                    count: mergeSession.absorbedIds.length,
+                    total: mergeSession.absorbedIds.length + 1,
+                  })}
                 </p>
-                <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                  {[
-                    mergeSource.address,
-                    mergeSource.createdByUsername
-                      ? `@${mergeSource.createdByUsername}`
-                      : mergeSource.createdByName,
-                    new Date(mergeSource.createdAt).toLocaleDateString(
-                      locale === "en" ? "en-GB" : "es-ES",
-                      { day: "2-digit", month: "short", year: "numeric" }
-                    ),
-                  ]
-                    .filter(Boolean)
-                    .join(" • ")}
-                </p>
+                {mergeModalData.primaryPlace && (
+                  <p className="text-[11px] text-orange-700 dark:text-orange-300 font-semibold mt-0.5 truncate">
+                    ★ {mergeModalData.primaryPlace.name}
+                    {mergeModalData.primaryPlace.city ? ` (${mergeModalData.primaryPlace.city})` : ""}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => setMergeSource(null)}
-                className="text-slate-400 hover:text-slate-200 text-sm font-bold cursor-pointer"
+                onClick={() => setMergeSession(null)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-bold cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
-            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/40 text-[11px] text-amber-900 dark:text-amber-300">
-              {t("admin_places.merge_modal_desc")}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setMergeSession((prev) => {
+                    if (!prev) return null;
+                    const primary = placesList.find((p) => p.id === prev.primaryId);
+                    return {
+                      ...prev,
+                      mode: "group",
+                      finalName:
+                        !prev.finalNameDirty && primary
+                          ? suggestFinalName(primary, "group", prev.absorbedIds.length)
+                          : prev.finalName,
+                    };
+                  })
+                }
+                className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                  mergeSession.mode === "group"
+                    ? "bg-orange-50 dark:bg-orange-950/50 border-orange-500 text-orange-900 dark:text-orange-100 ring-1 ring-orange-500/40"
+                    : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                <div className="text-xs font-extrabold flex items-center gap-1">
+                  <span className="material-symbols-outlined text-sm leading-none text-orange-600">
+                    add_location_alt
+                  </span>
+                  <span>{t("admin_places.mode_group_title")}</span>
+                </div>
+                <p className="text-[10.5px] opacity-80 mt-0.5 leading-snug">
+                  {t("admin_places.mode_group_desc")}
+                </p>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setMergeSession((prev) => {
+                    if (!prev) return null;
+                    const primary = placesList.find((p) => p.id === prev.primaryId);
+                    return {
+                      ...prev,
+                      mode: "merge",
+                      finalName:
+                        !prev.finalNameDirty && primary
+                          ? suggestFinalName(primary, "merge", prev.absorbedIds.length)
+                          : prev.finalName,
+                    };
+                  })
+                }
+                className={`p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                  mergeSession.mode === "merge"
+                    ? "bg-amber-50 dark:bg-amber-950/50 border-amber-500 text-amber-900 dark:text-amber-100 ring-1 ring-amber-500/40"
+                    : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+                }`}
+              >
+                <div className="text-xs font-extrabold flex items-center gap-1">
+                  <span className="material-symbols-outlined text-sm leading-none text-amber-600">
+                    merge_type
+                  </span>
+                  <span>{t("admin_places.mode_merge_title")}</span>
+                </div>
+                <p className="text-[10.5px] opacity-80 mt-0.5 leading-snug">
+                  {t("admin_places.mode_merge_desc")}
+                </p>
+              </button>
             </div>
 
-            <div className="space-y-2 flex-1 overflow-hidden flex flex-col">
+            <div className="space-y-1">
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                {t("admin_places.merge_modal_target_label")}
+                {t("admin_places.final_name_label")}
               </label>
               <input
                 type="text"
-                value={mergeSearch}
-                onChange={(e) => setMergeSearch(e.target.value)}
+                value={mergeSession.finalName}
+                onChange={(e) =>
+                  setMergeSession((prev) =>
+                    prev ? { ...prev, finalName: e.target.value, finalNameDirty: true } : null
+                  )
+                }
+                placeholder={t("admin_places.final_name_placeholder")}
+                className="w-full px-3 py-2 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
+              />
+            </div>
+
+            <div className="space-y-2 flex-1 overflow-hidden flex flex-col min-h-0">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                {t("admin_places.select_places_label")}
+              </label>
+              <input
+                type="text"
+                value={mergeSession.search}
+                onChange={(e) =>
+                  setMergeSession((prev) => (prev ? { ...prev, search: e.target.value } : null))
+                }
                 placeholder={t("admin_places.merge_modal_search")}
                 className="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
               />
-              <div className="overflow-y-auto max-h-52 space-y-1.5 pr-1">
-                {mergeCandidates.length === 0 ? (
+              <div className="overflow-y-auto max-h-60 space-y-1.5 pr-1">
+                {mergeModalData.candidates.length === 0 ? (
                   <p className="text-xs text-slate-400 text-center py-4">
                     {t("admin_places.merge_modal_no_candidates")}
                   </p>
                 ) : (
-                  mergeCandidates.map((cand) => {
-                    const selected = mergeTargetId === cand.id;
+                  mergeModalData.candidates.map((cand) => {
+                    const isPrimary = cand.id === mergeSession.primaryId;
+                    const isIncluded = mergeModalData.absorbedSet.has(cand.id);
+                    const isDetectedSameName = mergeModalData.detectedSameNameIds.has(cand.id);
+                    const isDetectedDup = mergeModalData.detectedDupIds.has(cand.id);
                     return (
-                      <button
+                      <div
                         key={cand.id}
-                        type="button"
-                        onClick={() => setMergeTargetId(cand.id)}
-                        className={`w-full text-left p-2.5 rounded-xl border text-xs transition cursor-pointer flex items-center justify-between gap-2 ${selected
-                          ? "bg-amber-500/15 border-amber-500 text-amber-900 dark:text-amber-200 font-bold"
-                          : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400"
-                          }`}
+                        className={`w-full p-2.5 rounded-xl border text-xs transition flex items-center justify-between gap-2 ${
+                          isPrimary
+                            ? "bg-orange-50 dark:bg-orange-950/40 border-orange-500 text-orange-950 dark:text-orange-100 ring-1 ring-orange-500/30"
+                            : isIncluded
+                            ? "bg-amber-500/15 border-amber-500 text-amber-950 dark:text-amber-100"
+                            : "bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400"
+                        }`}
                       >
-                        <div className="min-w-0">
-                          <div className="truncate font-bold">{cand.name}</div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                            {cand.city || "—"}
-                            {cand.address ? ` • ${cand.address}` : ""}
+                        <button
+                          type="button"
+                          onClick={() => !isPrimary && handleToggleMergeCandidate(cand.id)}
+                          className={`min-w-0 flex-1 text-left flex items-start gap-2 ${
+                            isPrimary ? "cursor-default" : "cursor-pointer"
+                          }`}
+                        >
+                          <span
+                            className={`mt-0.5 w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-[10px] font-black ${
+                              isPrimary
+                                ? "bg-orange-600 border-orange-600 text-white"
+                                : isIncluded
+                                ? "bg-amber-500 border-amber-500 text-white"
+                                : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                            }`}
+                          >
+                            {isPrimary ? "★" : isIncluded ? "✓" : ""}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="truncate font-bold">{cand.name}</span>
+                              {isPrimary && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-extrabold bg-orange-600 text-white shrink-0">
+                                  {t("admin_places.primary_badge")}
+                                </span>
+                              )}
+                              {!isPrimary && isDetectedSameName && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-200 shrink-0">
+                                  🏪 {t("data_health.issue_same_name")}
+                                </span>
+                              )}
+                              {!isPrimary && isDetectedDup && (
+                                <span className="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 shrink-0">
+                                  🔀 {t("data_health.issue_duplicates")}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              {cand.city || "—"}
+                              {cand.address ? ` • ${cand.address}` : ""}
+                            </div>
+                            <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                              {cand.createdByUsername ? `@${cand.createdByUsername}` : cand.createdByName}
+                              {" • "}
+                              {new Date(cand.createdAt).toLocaleDateString(
+                                locale === "en" ? "en-GB" : "es-ES",
+                                { day: "2-digit", month: "short", year: "numeric" }
+                              )}
+                            </div>
                           </div>
-                          <div className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
-                            {cand.createdByUsername ? `@${cand.createdByUsername}` : cand.createdByName}
-                            {" • "}
-                            {new Date(cand.createdAt).toLocaleDateString(
-                              locale === "en" ? "en-GB" : "es-ES",
-                              { day: "2-digit", month: "short", year: "numeric" }
-                            )}
-                          </div>
-                        </div>
-                        {selected && <span className="text-amber-500 font-black">✓</span>}
-                      </button>
+                        </button>
+                        {!isPrimary && (
+                          <button
+                            type="button"
+                            onClick={() => handleMakeMergePrimary(cand.id)}
+                            title={t("admin_places.make_primary_btn")}
+                            className="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-bold text-slate-600 dark:text-slate-300 hover:border-orange-500 hover:text-orange-600 transition cursor-pointer shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-xs leading-none">star</span>
+                            <span className="hidden sm:inline">{t("admin_places.make_primary_btn")}</span>
+                          </button>
+                        )}
+                      </div>
                     );
                   })
                 )}
@@ -1309,7 +1729,7 @@ export function PlacesTableManager({
             <div className="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
-                onClick={() => setMergeSource(null)}
+                onClick={() => setMergeSession(null)}
                 className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 {t("admin_places.cancel")}
@@ -1317,10 +1737,18 @@ export function PlacesTableManager({
               <button
                 type="button"
                 onClick={handleConfirmMerge}
-                disabled={loading || !mergeTargetId}
+                disabled={loading || mergeSession.absorbedIds.length === 0}
                 className="flex-1 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black transition cursor-pointer disabled:opacity-40"
               >
-                {loading ? t("admin_places.merging") : `🔀 ${t("admin_places.merge_btn")}`}
+                {loading
+                  ? t("admin_places.merging")
+                  : mergeSession.mode === "group"
+                  ? `📍 ${t("admin_places.confirm_group_multi_btn", {
+                      count: mergeSession.absorbedIds.length + 1,
+                    })}`
+                  : `🔀 ${t("admin_places.confirm_merge_multi_btn", {
+                      count: mergeSession.absorbedIds.length + 1,
+                    })}`}
               </button>
             </div>
           </div>

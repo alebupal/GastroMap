@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { APP_VERSION } from "@/lib/version";
 import { getT } from "@/lib/i18n/server";
+import { ensureDemoAutoResetIfDue, getDemoAutoResetConfig } from "@/lib/demo-auto-reset";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +21,25 @@ export default async function LoginPage({
     redirect("/setup");
   }
 
+  await ensureDemoAutoResetIfDue();
+
   const currentUser = await getCurrentUser();
   if (currentUser) {
     redirect("/");
   }
 
-  const [t, publicRegistrationEnabled, resolvedParams] = await Promise.all([
+  const [t, publicRegistrationEnabled, resolvedParams, demoConfig] = await Promise.all([
     getT(),
     isPublicRegistrationEnabled(),
     searchParams ? searchParams : Promise.resolve(undefined),
+    getDemoAutoResetConfig(),
   ]);
   const callbackUrl = resolvedParams?.callbackUrl;
+  const isPublicSandbox = demoConfig.enabled && demoConfig.scope === "full_instance";
+  const sandboxIntervalLabel =
+    demoConfig.intervalMinutes % 60 === 0
+      ? `${demoConfig.intervalMinutes / 60} h`
+      : `${demoConfig.intervalMinutes} min`;
 
   return (
     <div className="min-h-screen bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex items-center justify-center p-4 sm:p-6 relative overflow-hidden transition-colors duration-200">
@@ -133,6 +142,18 @@ export default async function LoginPage({
                 </p>
               </div>
             </div>
+
+            {isPublicSandbox && (
+              <div className="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200/80 dark:border-amber-800/50 text-left space-y-1">
+                <p className="text-xs font-extrabold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-sm leading-none">science</span>
+                  <span>{t("admin_demo.login_sandbox_title")}</span>
+                </p>
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
+                  {t("admin_demo.login_sandbox_desc", { interval: sandboxIntervalLabel })}
+                </p>
+              </div>
+            )}
 
             <LoginForm
               callbackUrl={callbackUrl}
