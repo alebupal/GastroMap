@@ -114,6 +114,55 @@ export const places = pgTable(
   ]
 );
 
+export const placeLocations = pgTable(
+  "place_locations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    placeId: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    label: varchar("label", { length: 120 }),
+    address: text("address"),
+    city: varchar("city", { length: 100 }),
+    country: varchar("country", { length: 100 }),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    googleMapsUrl: text("google_maps_url"),
+    mapsUrlKey: varchar("maps_url_key", { length: 255 }),
+    googlePlaceId: varchar("google_place_id", { length: 255 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("place_locations_place_idx").on(table.placeId),
+    index("place_locations_coords_idx").on(table.latitude, table.longitude),
+  ]
+);
+
+export const placeMatchDismissals = pgTable(
+  "place_match_dismissals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    placeAId: uuid("place_a_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    placeBId: uuid("place_b_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 24 }).notNull(),
+    dismissedById: uuid("dismissed_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("place_match_dismissals_pair_kind_idx").on(
+      table.placeAId,
+      table.placeBId,
+      table.kind
+    ),
+    index("place_match_dismissals_place_a_idx").on(table.placeAId),
+    index("place_match_dismissals_place_b_idx").on(table.placeBId),
+  ]
+);
+
 export const placeOccasions = pgTable(
   "place_occasions",
   {
@@ -463,6 +512,8 @@ export type Occasion = typeof occasions.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
 export type Place = typeof places.$inferSelect;
 export type NewPlace = typeof places.$inferInsert;
+export type PlaceLocation = typeof placeLocations.$inferSelect;
+export type PlaceMatchDismissal = typeof placeMatchDismissals.$inferSelect;
 export type PlaceOccasion = typeof placeOccasions.$inferSelect;
 export type PlaceTag = typeof placeTags.$inferSelect;
 export type AppSetting = typeof appSettings.$inferSelect;

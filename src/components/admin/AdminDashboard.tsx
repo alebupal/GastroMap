@@ -17,8 +17,9 @@ import { GastroMapIcon, GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { APP_VERSION } from "@/lib/version";
 import { useT } from "@/lib/i18n/client";
 import type { Occasion } from "@/db/schema";
-import type { PlaceWithDetails } from "@/lib/actions/places";
+import type { DismissedPlaceMatch, PlaceWithDetails } from "@/lib/actions/places";
 import type { AdminGroupOverviewItem } from "@/lib/actions/groups";
+import type { DemoAutoResetConfig } from "@/lib/demo-auto-reset";
 
 type AdminTab = "stats" | "groups" | "users" | "places" | "system";
 type SystemSubTab = "general" | "demo" | "audit";
@@ -57,8 +58,10 @@ interface AdminDashboardProps {
   initialTags: { id: string; name: string; placesCount: number }[];
   allGroups?: AdminGroupOverviewItem[];
   allPlaces?: PlaceWithDetails[];
+  initialDismissedMatches?: DismissedPlaceMatch[];
   googlePlacesApiKey?: string | null;
   publicRegistrationEnabled?: boolean;
+  initialDemoAutoResetConfig?: DemoAutoResetConfig;
   currentUser: {
     id: string;
     username: string | null;
@@ -74,8 +77,10 @@ export function AdminDashboard({
   initialTags,
   allGroups = [],
   allPlaces = [],
+  initialDismissedMatches = [],
   googlePlacesApiKey,
   publicRegistrationEnabled = true,
+  initialDemoAutoResetConfig,
   currentUser,
   initialTab,
 }: AdminDashboardProps) {
@@ -366,7 +371,11 @@ export function AdminDashboard({
           )}
 
           {activeTab === "places" && (
-            <PlacesTableManager places={allPlaces} occasionsList={initialOccasions} />
+            <PlacesTableManager
+              places={allPlaces}
+              initialDismissedMatches={initialDismissedMatches}
+              occasionsList={initialOccasions}
+            />
           )}
 
           {activeTab === "system" && (
@@ -397,6 +406,7 @@ export function AdminDashboard({
                     totalPlacesCount={allPlaces.length}
                     totalOccasionsCount={initialOccasions.length}
                     totalTagsCount={initialTags.length}
+                    initialAutoResetConfig={initialDemoAutoResetConfig}
                   />
                 )}
 

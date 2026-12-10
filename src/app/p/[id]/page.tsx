@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { occasions, placeOccasions, places, placeTags } from "@/db/schema";
+import { occasions, placeLocations, placeOccasions, places, placeTags } from "@/db/schema";
 import { verifyPlaceShareToken } from "@/lib/share-token";
 import { getMapsHref } from "@/lib/maps";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
@@ -38,10 +38,22 @@ async function getSharedPlacePublicData(placeId: string, token?: string) {
 
   if (!place) return null;
 
-  const [occRows, tagRows, allOccs] = await Promise.all([
+  const [occRows, tagRows, allOccs, extraLocRows] = await Promise.all([
     db.select({ occasion: placeOccasions.occasion }).from(placeOccasions).where(eq(placeOccasions.placeId, place.id)),
     db.select({ tag: placeTags.tag }).from(placeTags).where(eq(placeTags.placeId, place.id)),
     db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
+    db
+      .select({
+        id: placeLocations.id,
+        city: placeLocations.city,
+        address: placeLocations.address,
+        latitude: placeLocations.latitude,
+        longitude: placeLocations.longitude,
+        googleMapsUrl: placeLocations.googleMapsUrl,
+      })
+      .from(placeLocations)
+      .where(eq(placeLocations.placeId, place.id))
+      .orderBy(asc(placeLocations.createdAt)),
   ]);
 
   const occMap = new Map(allOccs.map((o) => [o.id, { name: o.name, icon: o.icon }]));
@@ -50,6 +62,7 @@ async function getSharedPlacePublicData(placeId: string, token?: string) {
     ...place,
     occasions: occRows.map((r) => occMap.get(r.occasion) || { name: r.occasion, icon: "🏷️" }),
     tags: tagRows.map((r) => r.tag),
+    extraLocations: extraLocRows,
   };
 }
 
@@ -142,6 +155,38 @@ export default async function SharedPlacePage({ params, searchParams }: PageProp
                   {[place.city, place.address].filter(Boolean).join(" • ")}
                 </span>
               </p>
+            )}
+            {place.extraLocations && place.extraLocations.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {place.extraLocations.map((loc) => {
+                  const branchMapsHref = getMapsHref(loc);
+                  return (
+                    <li
+                      key={loc.id}
+                      className="text-xs text-slate-600 dark:text-slate-300 flex items-center justify-between gap-2 bg-[#f8f9ff] dark:bg-slate-800/60 px-2.5 py-1.5 rounded-xl border border-slate-200/70 dark:border-slate-700/60"
+                    >
+                      <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                        <span className="material-symbols-outlined text-sm text-orange-600 leading-none shrink-0">
+                          storefront
+                        </span>
+                        <span className="truncate">
+                          {[loc.city, loc.address].filter(Boolean).join(" • ") || "—"}
+                        </span>
+                      </span>
+                      {branchMapsHref && (
+                        <a
+                          href={branchMapsHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline shrink-0"
+                        >
+                          Maps ↗
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </div>
           {place.priceRange && place.priceRange !== "???" && (

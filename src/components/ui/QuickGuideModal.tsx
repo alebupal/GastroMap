@@ -76,7 +76,7 @@ export function QuickGuideModal({ isOpen, onClose }: QuickGuideModalProps) {
               <h3 className="font-extrabold text-base sm:text-lg text-slate-900 dark:text-slate-100 truncate">
                 {t("help.guide_title")}
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 sm:truncate">
                 {t("help.guide_subtitle")}
               </p>
             </div>

@@ -63,7 +63,8 @@ function getPlacePopupHtml(
   place: PlaceWithDetails,
   lat: number,
   lng: number,
-  labels: { visited: string; pending: string; unexplored: string; openInMaps: string }
+  labels: { visited: string; pending: string; unexplored: string; openInMaps: string },
+  branchOverride?: { city?: string | null; address?: string | null }
 ) {
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
   const initials =
@@ -84,6 +85,10 @@ function getPlacePopupHtml(
       ? `🕒 ${labels.pending}`
       : `✨ ${labels.unexplored}`;
 
+  const displayCity = branchOverride?.city !== undefined ? branchOverride.city : place.city;
+  const displayAddress =
+    branchOverride?.address !== undefined ? branchOverride.address : place.address;
+
   return `
     <div style="padding: 10px 12px; min-width: 210px; max-width: 250px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -94,10 +99,10 @@ function getPlacePopupHtml(
         <span style="font-size: 10px; font-weight: 700; color: ${priceStyle.color}; background: ${priceStyle.bg}; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;">${priceLabel}</span>
       </div>
       ${
-        place.city || place.address
-          ? `<p style="margin: 4px 0 0 0; font-size: 11px; opacity: 0.78;">📍 ${place.city ? place.city : ""}${
-              place.city && place.address ? " • " : ""
-            }${place.address || ""}</p>`
+        displayCity || displayAddress
+          ? `<p style="margin: 4px 0 0 0; font-size: 11px; opacity: 0.78;">📍 ${displayCity ? displayCity : ""}${
+              displayCity && displayAddress ? " • " : ""
+            }${displayAddress || ""}</p>`
           : ""
       }
       ${
@@ -449,21 +454,57 @@ export default function MapView({
     clusterMarkersRef.current.forEach((cm) => cm.remove());
     clusterMarkersRef.current = [];
 
-    // Preparar puntos válidos
-    type ValidItem = { place: PlaceWithDetails; lat: number; lng: number };
+    // Preparar puntos válidos (sede principal + sucursales extra)
+    type ValidItem = {
+      key: string;
+      place: PlaceWithDetails;
+      lat: number;
+      lng: number;
+      city?: string | null;
+      address?: string | null;
+      isBranch?: boolean;
+    };
     const validItems: ValidItem[] = [];
     places.forEach((place) => {
-      if (place.latitude == null || place.longitude == null) return;
-      const lat =
-        typeof place.latitude === "number"
-          ? place.latitude
-          : parseFloat(String(place.latitude));
-      const lng =
-        typeof place.longitude === "number"
-          ? place.longitude
-          : parseFloat(String(place.longitude));
-      if (!isNaN(lat) && !isNaN(lng)) {
-        validItems.push({ place, lat, lng });
+      if (place.latitude != null && place.longitude != null) {
+        const lat =
+          typeof place.latitude === "number"
+            ? place.latitude
+            : parseFloat(String(place.latitude));
+        const lng =
+          typeof place.longitude === "number"
+            ? place.longitude
+            : parseFloat(String(place.longitude));
+        if (!isNaN(lat) && !isNaN(lng)) {
+          validItems.push({
+            key: place.id,
+            place,
+            lat,
+            lng,
+            city: place.city,
+            address: place.address,
+          });
+        }
+      }
+      if (place.extraLocations && place.extraLocations.length > 0) {
+        for (const loc of place.extraLocations) {
+          if (loc.latitude == null || loc.longitude == null) continue;
+          const bLat =
+            typeof loc.latitude === "number" ? loc.latitude : parseFloat(String(loc.latitude));
+          const bLng =
+            typeof loc.longitude === "number" ? loc.longitude : parseFloat(String(loc.longitude));
+          if (!isNaN(bLat) && !isNaN(bLng)) {
+            validItems.push({
+              key: `${place.id}::loc::${loc.id}`,
+              place,
+              lat: bLat,
+              lng: bLng,
+              city: loc.city ?? place.city,
+              address: loc.address ?? place.address,
+              isBranch: true,
+            });
+          }
+        }
       }
     });
 
@@ -479,35 +520,36 @@ export default function MapView({
     } else {
       const assigned = new Set<string>();
 
-      // El sitio seleccionado siempre se muestra individualmente (nunca oculto en un clúster)
+      // Todas las sedes del sitio seleccionado se muestran individualmente
       if (selectedPlaceId) {
-        const selectedItem = validItems.find((i) => i.place.id === selectedPlaceId);
-        if (selectedItem) {
-          singleItems.push(selectedItem);
-          assigned.add(selectedItem.place.id);
+        for (const item of validItems) {
+          if (item.place.id === selectedPlaceId) {
+            singleItems.push(item);
+            assigned.add(item.key);
+          }
         }
       }
 
       // Agrupación espacial por distancia en píxeles de pantalla
       const pointsCache = new Map<string, L.Point>();
       validItems.forEach((item) => {
-        if (!assigned.has(item.place.id)) {
-          pointsCache.set(item.place.id, map.latLngToContainerPoint([item.lat, item.lng]));
+        if (!assigned.has(item.key)) {
+          pointsCache.set(item.key, map.latLngToContainerPoint([item.lat, item.lng]));
         }
       });
 
       for (const item of validItems) {
-        if (assigned.has(item.place.id)) continue;
-        assigned.add(item.place.id);
+        if (assigned.has(item.key)) continue;
+        assigned.add(item.key);
 
-        const p1 = pointsCache.get(item.place.id)!;
+        const p1 = pointsCache.get(item.key)!;
         const group: ValidItem[] = [item];
 
         for (const other of validItems) {
-          if (assigned.has(other.place.id)) continue;
-          const p2 = pointsCache.get(other.place.id)!;
+          if (assigned.has(other.key)) continue;
+          const p2 = pointsCache.get(other.key)!;
           if (p1.distanceTo(p2) <= clusterRadiusPx) {
-            assigned.add(other.place.id);
+            assigned.add(other.key);
             group.push(other);
           }
         }
@@ -521,7 +563,7 @@ export default function MapView({
     }
 
     // Eliminar marcadores individuales que ya no son visibles (por filtro o porque entraron en un clúster)
-    const visibleSingleIds = new Set(singleItems.map((i) => i.place.id));
+    const visibleSingleIds = new Set(singleItems.map((i) => i.key));
     markersRef.current.forEach((marker, id) => {
       if (!visibleSingleIds.has(id)) {
         marker.remove();
@@ -530,24 +572,31 @@ export default function MapView({
     });
 
     // Pintar marcadores individuales
-    singleItems.forEach(({ place, lat, lng }) => {
+    singleItems.forEach(({ key, place, lat, lng, city, address, isBranch }) => {
       const latLng: [number, number] = [lat, lng];
       const isSelected = selectedPlaceId === place.id;
       const primaryOccasion = place.occasions[0];
       const occasionInfo = primaryOccasion ? occasionMap[primaryOccasion] : undefined;
       const badge = getPersonalBadge(place);
       const icon = createPlaceMarkerIcon(primaryOccasion, occasionInfo?.icon, isSelected, badge);
-      const popupHtml = getPlacePopupHtml(place, lat, lng, {
-        visited: t("cards.visited"),
-        pending: t("cards.pending"),
-        unexplored: t("places.unexplored"),
-        openInMaps: t("map.open_in_maps"),
-      });
+      const popupHtml = getPlacePopupHtml(
+        place,
+        lat,
+        lng,
+        {
+          visited: t("cards.visited"),
+          pending: t("cards.pending"),
+          unexplored: t("places.unexplored"),
+          openInMaps: t("map.open_in_maps"),
+        },
+        { city, address }
+      );
 
       const tipEl = document.createElement("span");
-      tipEl.textContent = place.name;
+      tipEl.textContent =
+        isBranch && (address || city) ? `${place.name} (${address || city})` : place.name;
 
-      let marker = markersRef.current.get(place.id);
+      let marker = markersRef.current.get(key);
       if (!marker || !map.hasLayer(marker)) {
         if (marker) marker.remove();
         marker = L.marker(latLng, {
@@ -568,7 +617,7 @@ export default function MapView({
             }
             if (onSelectPlace) onSelectPlace(place.id);
           });
-        markersRef.current.set(place.id, marker);
+        markersRef.current.set(key, marker);
       } else {
         marker.setLatLng(latLng);
         marker.setIcon(icon);
@@ -646,17 +695,29 @@ export default function MapView({
         bounds.push([userLocation.latitude, userLocation.longitude]);
       }
       places.forEach((place) => {
-        if (place.latitude == null || place.longitude == null) return;
-        const lat =
-          typeof place.latitude === "number"
-            ? place.latitude
-            : parseFloat(String(place.latitude));
-        const lng =
-          typeof place.longitude === "number"
-            ? place.longitude
-            : parseFloat(String(place.longitude));
-        if (!isNaN(lat) && !isNaN(lng)) {
-          bounds.push([lat, lng]);
+        if (place.latitude != null && place.longitude != null) {
+          const lat =
+            typeof place.latitude === "number"
+              ? place.latitude
+              : parseFloat(String(place.latitude));
+          const lng =
+            typeof place.longitude === "number"
+              ? place.longitude
+              : parseFloat(String(place.longitude));
+          if (!isNaN(lat) && !isNaN(lng)) {
+            bounds.push([lat, lng]);
+          }
+        }
+        for (const loc of place.extraLocations || []) {
+          if (loc.latitude != null && loc.longitude != null) {
+            const bLat =
+              typeof loc.latitude === "number" ? loc.latitude : parseFloat(String(loc.latitude));
+            const bLng =
+              typeof loc.longitude === "number" ? loc.longitude : parseFloat(String(loc.longitude));
+            if (!isNaN(bLat) && !isNaN(bLng)) {
+              bounds.push([bLat, bLng]);
+            }
+          }
         }
       });
 
@@ -735,32 +796,40 @@ export default function MapView({
     };
   }, [selectedPlaceId, places]);
 
-  // 3d. Resaltado ligero al pasar el ratón por una tarjeta (sin re-renderizar marcadores ni clústeres)
+  // 3d. Resaltado ligero al pasar el ratón por una tarjeta (resalta todas las sedes del local)
   useEffect(() => {
+    const matchesKey = (key: string, placeId: string) =>
+      key === placeId || key.startsWith(`${placeId}::loc::`);
+
     const prevId = prevHoveredIdRef.current;
     if (prevId && prevId !== hoveredPlaceId) {
-      const prevMarker = markersRef.current.get(prevId);
-      if (prevMarker) {
-        prevMarker.getElement()?.classList.remove("gm-pin-hover");
-        prevMarker.setZIndexOffset(prevId === selectedPlaceId ? 500 : 100);
-      }
+      markersRef.current.forEach((marker, key) => {
+        if (matchesKey(key, prevId)) {
+          marker.getElement()?.classList.remove("gm-pin-hover");
+          marker.setZIndexOffset(prevId === selectedPlaceId ? 500 : 100);
+        }
+      });
     }
 
     if (hoveredPlaceId) {
-      const nextMarker = markersRef.current.get(hoveredPlaceId);
-      if (nextMarker) {
-        nextMarker.getElement()?.classList.add("gm-pin-hover");
-        nextMarker.setZIndexOffset(1200);
-      }
+      markersRef.current.forEach((marker, key) => {
+        if (matchesKey(key, hoveredPlaceId)) {
+          marker.getElement()?.classList.add("gm-pin-hover");
+          marker.setZIndexOffset(1200);
+        }
+      });
     }
 
     prevHoveredIdRef.current = hoveredPlaceId ?? null;
 
     return () => {
       if (hoveredPlaceId) {
-        const marker = markersRef.current.get(hoveredPlaceId);
-        marker?.getElement()?.classList.remove("gm-pin-hover");
-        marker?.setZIndexOffset(hoveredPlaceId === selectedPlaceId ? 500 : 100);
+        markersRef.current.forEach((marker, key) => {
+          if (matchesKey(key, hoveredPlaceId)) {
+            marker.getElement()?.classList.remove("gm-pin-hover");
+            marker.setZIndexOffset(hoveredPlaceId === selectedPlaceId ? 500 : 100);
+          }
+        });
       }
     };
   }, [hoveredPlaceId, selectedPlaceId]);
@@ -768,9 +837,17 @@ export default function MapView({
   function handleFitAllPlaces() {
     const map = mapInstanceRef.current;
     if (!map) return;
-    const coords = places
-      .filter((p) => p.latitude != null && p.longitude != null)
-      .map((p) => [p.latitude as number, p.longitude as number] as [number, number]);
+    const coords: [number, number][] = [];
+    places.forEach((p) => {
+      if (p.latitude != null && p.longitude != null) {
+        coords.push([p.latitude as number, p.longitude as number]);
+      }
+      for (const loc of p.extraLocations || []) {
+        if (loc.latitude != null && loc.longitude != null) {
+          coords.push([loc.latitude as number, loc.longitude as number]);
+        }
+      }
+    });
     if (coords.length === 0) return;
     isProgrammaticMoveRef.current = true;
     setMapMovedByUser(false);

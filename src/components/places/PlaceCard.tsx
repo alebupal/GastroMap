@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, memo } from "react";
+import { useState, useEffect, useRef, useMemo, memo } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import {
@@ -181,6 +181,48 @@ function PlaceCardComponent({
   const primaryOccasion = place.occasions[0] ? occasionMap[place.occasions[0]] : undefined;
   const avatarPalette = pickAvatarPalette(place.occasions[0] || place.name);
 
+  const allLocations = useMemo(() => {
+    const base = [
+      {
+        id: "primary",
+        label: place.city || null,
+        address: place.address || null,
+        city: place.city || null,
+        country: place.country || null,
+        latitude: place.latitude ?? null,
+        longitude: place.longitude ?? null,
+        googleMapsUrl: place.googleMapsUrl || null,
+        isPrimary: true,
+      },
+    ];
+    for (const loc of place.extraLocations || []) {
+      base.push({
+        id: loc.id,
+        label: loc.label || loc.city || null,
+        address: loc.address || null,
+        city: loc.city || null,
+        country: loc.country || null,
+        latitude: loc.latitude ?? null,
+        longitude: loc.longitude ?? null,
+        googleMapsUrl: loc.googleMapsUrl || null,
+        isPrimary: false,
+      });
+    }
+    return base;
+  }, [
+    place.address,
+    place.city,
+    place.country,
+    place.latitude,
+    place.longitude,
+    place.googleMapsUrl,
+    place.extraLocations,
+  ]);
+  const [showBranches, setShowBranches] = useState(false);
+  const [selectedBranchIdx, setSelectedBranchIdx] = useState(0);
+  const safeBranchIdx = selectedBranchIdx < allLocations.length ? selectedBranchIdx : 0;
+  const activeNavBranch = allLocations[safeBranchIdx] || allLocations[0];
+
   const locationContent = (
     <span className="truncate">
       {place.city && filterCityKey && onFilterCity ? (
@@ -206,6 +248,86 @@ function PlaceCardComponent({
       {place.address || ""}
     </span>
   );
+
+  const branchesTogglePill =
+    allLocations.length > 1 ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setShowBranches((prev) => !prev);
+        }}
+        title={t("cards.toggle_branches")}
+        className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-orange-100/90 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[10px] font-bold hover:bg-orange-200/80 dark:hover:bg-orange-900/70 transition cursor-pointer shrink-0"
+      >
+        <span>📍 {t("cards.branches_count", { count: allLocations.length })}</span>
+        <span className="material-symbols-outlined text-[12px] leading-none">
+          {showBranches ? "expand_less" : "expand_more"}
+        </span>
+      </button>
+    ) : null;
+
+  const branchesExpandedList =
+    showBranches && allLocations.length > 1 ? (
+      <div className="mt-1.5 p-2 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-1 text-[11px]">
+        {allLocations.map((loc, idx) => {
+          const branchMapsHref = getMapsHref(loc);
+          const textToCopy = [loc.address, loc.city].filter(Boolean).join(", ");
+          return (
+            <div
+              key={loc.id}
+              className="flex items-center justify-between gap-2 py-0.5 border-b last:border-b-0 border-slate-200/60 dark:border-slate-700/50"
+            >
+              <div className="min-w-0 flex items-center gap-1.5">
+                <span className="text-[10px] font-extrabold text-orange-600 dark:text-orange-400 shrink-0">
+                  {idx + 1}.
+                </span>
+                <span className="truncate text-slate-700 dark:text-slate-200">
+                  {[loc.city, loc.address].filter(Boolean).join(" • ") ||
+                    `${loc.latitude?.toFixed(4)}, ${loc.longitude?.toFixed(4)}`}
+                </span>
+                {loc.isPrimary && (
+                  <span className="px-1 py-0 rounded bg-slate-200/80 dark:bg-slate-700 text-[9px] font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                    {t("cards.branch_primary")}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {textToCopy && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      copyText(textToCopy).then((ok) => {
+                        if (ok) toast(t("cards.address_copied"), { kind: "success" });
+                      });
+                    }}
+                    title={t("cards.copy_address")}
+                    aria-label={t("cards.copy_address")}
+                    className="p-1 rounded text-slate-400 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-[12px] leading-none block">
+                      content_copy
+                    </span>
+                  </button>
+                )}
+                {branchMapsHref && (
+                  <a
+                    href={branchMapsHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-orange-600 dark:text-orange-400 hover:underline"
+                  >
+                    Maps ↗
+                  </a>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    ) : null;
   const [deleting, setDeleting] = useState(false);
   const [favorite, setFavorite] = useState(place.isFavorite ?? false);
   const [personalStatus, setPersonalStatus] = useState<"pending" | "visited" | null>(
@@ -817,7 +939,8 @@ function PlaceCardComponent({
 
         {gridMode ? (
           <>
-            {(place.city || place.address || showSpaceBadge) && (
+            {(place.city || place.address || showSpaceBadge || allLocations.length > 1) && (
+              <>
               <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0 overflow-hidden">
                 {(place.city || place.address) && (
                   <span className="inline-flex items-center gap-0.5 min-w-0 truncate flex-1">
@@ -827,6 +950,7 @@ function PlaceCardComponent({
                     {locationContent}
                   </span>
                 )}
+                {branchesTogglePill}
                 {showSpaceBadge && (
                   <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-[9.5px] shrink-0">
                     <span>{place.groupId ? place.groupIcon || "🍻" : "🏠"}</span>
@@ -834,6 +958,8 @@ function PlaceCardComponent({
                   </span>
                 )}
               </div>
+              {branchesExpandedList}
+              </>
             )}
             {!compact && (place.occasions.length > 0 || place.tags.length > 0) && (
               <div className="mt-1.5 flex items-center gap-1 flex-wrap">
@@ -920,7 +1046,8 @@ function PlaceCardComponent({
             )}
           </>
         ) : compact ? (
-          (place.city || place.address || showSpaceBadge || place.occasions.length > 0) && (
+          (place.city || place.address || showSpaceBadge || place.occasions.length > 0 || allLocations.length > 1) && (
+            <>
             <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0 overflow-hidden">
               {(place.city || place.address) && (
                 <span className="inline-flex items-center gap-0.5 min-w-0 truncate flex-1">
@@ -930,6 +1057,7 @@ function PlaceCardComponent({
                   {locationContent}
                 </span>
               )}
+              {branchesTogglePill}
               {showSpaceBadge && (
                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 font-bold text-[9.5px] shrink-0">
                   <span>{place.groupId ? place.groupIcon || "🍻" : "🏠"}</span>
@@ -971,14 +1099,18 @@ function PlaceCardComponent({
                 </span>
               )}
             </div>
+            {branchesExpandedList}
+            </>
           )
         ) : (
           <>
         {/* Ubicación a ancho completo para que nunca se corte en móvil */}
-        {(place.city || place.address) && (
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center gap-1 min-w-0">
+        {(place.city || place.address || allLocations.length > 1) && (
+          <div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1.5 flex items-center gap-1 min-w-0 flex-wrap sm:flex-nowrap">
             <span className="material-symbols-outlined text-sm text-orange-600 leading-none shrink-0">location_on</span>
             {locationContent}
+            {branchesTogglePill}
             <button
               type="button"
               onClick={(e) => {
@@ -1001,6 +1133,8 @@ function PlaceCardComponent({
                 {copiedAddress ? "check" : "content_copy"}
               </span>
             </button>
+          </div>
+          {branchesExpandedList}
           </div>
         )}
 
@@ -1451,8 +1585,10 @@ function PlaceCardComponent({
           )}
 
           {(() => {
-            const effectiveMapsHref = getMapsHref(place);
-            if (!effectiveMapsHref && !hasCoords) return null;
+            const effectiveMapsHref = getMapsHref(activeNavBranch);
+            const branchHasCoords =
+              activeNavBranch.latitude != null && activeNavBranch.longitude != null;
+            if (!effectiveMapsHref && !branchHasCoords && !hasCoords) return null;
             return (
               <div className="relative">
                 <button
@@ -1467,7 +1603,7 @@ function PlaceCardComponent({
                     setShowShareMenu(false);
                     const rect = navigateBtnRef.current?.getBoundingClientRect();
                     if (rect) {
-                      setNavigateMenuPos(computeFixedPopoverPosition(rect, 224, 220, true));
+                      setNavigateMenuPos(computeFixedPopoverPosition(rect, 240, 260, true));
                     }
                     setShowNavigateMenu(true);
                   }}
@@ -1509,11 +1645,29 @@ function PlaceCardComponent({
                         bottom: navigateMenuPos.bottom,
                         left: navigateMenuPos.left,
                       }}
-                      className="fixed w-56 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
+                      className="fixed w-60 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
                     >
                       <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         {t("cards.menu_group_navigate")}
                       </div>
+                      {allLocations.length > 1 && (
+                        <div className="px-2 py-1 space-y-1">
+                          {allLocations.map((loc, idx) => (
+                            <button
+                              key={loc.id}
+                              type="button"
+                              onClick={() => setSelectedBranchIdx(idx)}
+                              className={`w-full px-2 py-1 rounded-lg text-[11px] font-semibold text-left truncate transition cursor-pointer ${
+                                safeBranchIdx === idx
+                                  ? "bg-orange-100 dark:bg-orange-950/70 text-orange-800 dark:text-orange-200 font-bold"
+                                  : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                              }`}
+                            >
+                              {idx + 1}. {loc.address || loc.city || t("cards.branch_primary")}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {effectiveMapsHref && (
                         <a
                           href={effectiveMapsHref}
@@ -1526,10 +1680,10 @@ function PlaceCardComponent({
                           <span className="whitespace-nowrap truncate">{t("cards.open_google_maps")}</span>
                         </a>
                       )}
-                      {hasCoords && (
+                      {branchHasCoords && (
                         <>
                           <a
-                            href={`https://maps.apple.com/?ll=${place.latitude},${place.longitude}&q=${encodeURIComponent(place.name)}`}
+                            href={`https://maps.apple.com/?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&q=${encodeURIComponent(place.name)}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setShowNavigateMenu(false)}
@@ -1539,7 +1693,7 @@ function PlaceCardComponent({
                             <span className="whitespace-nowrap truncate">{t("cards.apple_maps")}</span>
                           </a>
                           <a
-                            href={`https://waze.com/ul?ll=${place.latitude},${place.longitude}&navigate=yes`}
+                            href={`https://waze.com/ul?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&navigate=yes`}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setShowNavigateMenu(false)}
@@ -1552,7 +1706,9 @@ function PlaceCardComponent({
                             type="button"
                             onClick={async () => {
                               setShowNavigateMenu(false);
-                              const ok = await copyText(`${place.latitude}, ${place.longitude}`);
+                              const ok = await copyText(
+                                `${activeNavBranch.latitude}, ${activeNavBranch.longitude}`
+                              );
                               if (ok) toast(t("cards.coords_copied_toast"), { kind: "success" });
                             }}
                             className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"

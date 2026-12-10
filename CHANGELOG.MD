@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.4] - 2026-12-10
+
+### 🏪 Multi-Address / Branch Venues & Smart Grouping
+- **Group branches into a single place card (`place_locations`)**:
+  - Combine venues sharing the same brand or name into a single card sharing public notes, community comments, personal ratings, statuses (*Want to go* / *Visited*), favorites, occasion plans, tags, lists, and group polls.
+  - When adding a new venue (`/new`), if a matching name or brand base exists in the destination space, prompts immediately to **«Group here»** as an additional branch or **«Save as separate venue»**.
+  - Expanded brand-base and prefix matching (`extractBrandBaseName` and `hasSameNormalizedPlaceName`): recognizes branch qualifiers in parentheses, separators, and neighborhood/zone suffixes (e.g. `Mostaza Green Burger (Granada - Centro)` / `(Granada - La Zubia)`, `Los Manueles | Reyes Católicos` / `Los Manueles Monjas del Carmen`, `Bar Aliatar` / `Bar Aliatar Caleta`) while preventing generic false positives.
+  - **Upgraded *Data health* (`DataHealthPanel` & `PlacesTableManager`)**:
+    - Added **🏪 Same name** filter and **multi-place batch grouping/merging** in a single step (preselecting the entire cluster from *Data health*, row buttons, or *Active places* bulk selection), complete with primary card selection and editable final name.
+    - Added persistent **Dismiss** actions (`place_match_dismissals`) and a **Dismissed (N)** drawer with **Restore** so space admins can hide false positives permanently across sessions.
+  - **Cards, Edit Modal, Map, Filters & Public Venue Links**:
+    - Expandable branch selector (`📍 N branches`) on place cards with direct Maps links and address copy, plus branch selection inside the **Directions** popover.
+    - **Addresses / Branches** section in `EditPlaceModal` to add, delete, or promote any secondary branch to primary.
+    - Dedicated Leaflet pins for both primary and extra locations (`extraLocations`) with unified card hover highlights, facets (country/city/town), universal search, minimum distance calculation, `/p/[id]` public links, and JSON backup inclusion (`place_locations` and `place_match_dismissals`).
+
+### 🧪 Generic Demo Pack & Auto-Resetting Demo
+- **Generic Demo Data & standard `admin / admin` credentials**:
+  - Replaced demo fixtures with 24 generic venues (Spain & worldwide), 5 `*_demo` accounts, saved filters, and a clean `admin / admin` demo account with zero personal references.
+- **Auto-resetting Demo (`/admin` → *System & Audit* → *Demo*)**:
+  - Added a dedicated scheduler card to reset the demo automatically every `30 min`–`24 h` alongside an instant **Reset demo now** trigger, two scope modes (**Demo environment only** preserving custom spaces vs. **Entire instance / public sandbox**), concurrency-locked server scheduler, and an optional login credentials notice shown exclusively when full-instance sandbox mode is active.
+
+### 🌐 Static Landing Page (`/landing`) & Standalone Docs Viewer
+- **New landing page in `landing/` served at `/landing`**:
+  - Dependency-free HTML5 + CSS3 + vanilla JS landing page (included in Docker and standalone builds) with `ES` / `EN` switching, light/dark themes, interactive mini-explorer + synchronized SVG map & *Where to go?* roulette, copyable Docker Compose setup, FAQ accordion, and prominent **Donate** CTAs across navbar, mobile menu, and a dedicated support section.
+  - **Standalone landing documentation viewer (`/landing/docs.html`)**: browse **Documentation**, **README**, and **Changelog** inside the landing's own navigation (*← Back to landing*) without mixing in app explorer controls.
+
+### 🔧 Fixes & Ergonomics
+- **Group invite QR codes**: fixed ISO/BCH format bits (including long-URL versions ≥ 7) for reliable mobile camera scanning (`src/lib/qr.ts`).
+- **Platform invites (`/invite/[token]`)**: fixed registration flow to initialize the Personal Map with default plans, clear prior/impersonation sessions cleanly, and support reusable open invite links.
+- **Local disk `/docs` reader**: reads `.MD` documentation directly from local disk inside Docker without external GitHub fallbacks, plus `?lang=es|en` query support.
+- **Mobile & form UX**: fixed the «Viewing shared group» banner inside *How it works?* on mobile and enabled vertical mouse resizing (`resize-y`) on *Brief description* and note textareas.
+
 ## [0.4.3] - 2026-12-03
 
 ### 📱 Mobile Experience, Dynamic Status Bar & Visual Fixes

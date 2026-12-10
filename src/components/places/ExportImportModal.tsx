@@ -844,7 +844,7 @@ ${wpts}
                   value={pastedLinks}
                   onChange={(e) => setPastedLinks(e.target.value)}
                   placeholder={t("export_import.paste_links_placeholder")}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 resize-none"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 resize-y"
                 />
                 <div className="flex justify-end">
                   <button

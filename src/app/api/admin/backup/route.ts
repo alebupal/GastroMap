@@ -164,6 +164,8 @@ export async function POST(request: NextRequest) {
     "invitations",
     "sharing_groups",
     "places",
+    "place_locations",
+    "place_match_dismissals",
     "place_lists",
     "place_list_items",
     "group_invitations",

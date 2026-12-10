@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { countUsers, getCurrentUser } from "@/lib/auth";
-import { getAllPlaces } from "@/lib/actions/places";
+import { getAllPlaces, getDismissedPlaceMatchesForPlaces } from "@/lib/actions/places";
 import { getAllGroupsAdminAction } from "@/lib/actions/groups";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
 import { getSetting, isPublicRegistrationEnabled } from "@/lib/actions/settings";
+import { ensureDemoAutoResetIfDue, getDemoAutoResetConfig } from "@/lib/demo-auto-reset";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export default async function AdminPage({
     redirect("/setup");
   }
 
+  await ensureDemoAutoResetIfDue();
+
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     redirect("/login");
@@ -36,13 +39,16 @@ export default async function AdminPage({
   const resolvedParams = searchParams ? await searchParams : undefined;
   const initialTab = resolvedParams?.tab;
 
-  const [places, allGroups, googlePlacesApiKey, publicRegistrationEnabled] =
+  const [places, allGroups, googlePlacesApiKey, publicRegistrationEnabled, demoAutoResetConfig] =
     await Promise.all([
       getAllPlaces(undefined, { forceAllForSuperAdmin: true }),
       getAllGroupsAdminAction(),
       getSetting("google_places_api_key"),
       isPublicRegistrationEnabled(),
+      getDemoAutoResetConfig(),
     ]);
+
+  const dismissedMatches = await getDismissedPlaceMatchesForPlaces(places.map((p) => p.id));
 
   // Agregar taxonomías de todos los grupos (o del Mapa Personal si aún no hay grupos)
   const targetGroupIds = allGroups.length > 0 ? allGroups.slice(0, 20).map((g) => g.id) : [null];
@@ -82,8 +88,10 @@ export default async function AdminPage({
       initialTags={tagsList}
       allGroups={allGroups}
       allPlaces={places}
+      initialDismissedMatches={dismissedMatches}
       googlePlacesApiKey={googlePlacesApiKey}
       publicRegistrationEnabled={publicRegistrationEnabled}
+      initialDemoAutoResetConfig={demoAutoResetConfig}
       currentUser={currentUser}
       initialTab={initialTab}
     />

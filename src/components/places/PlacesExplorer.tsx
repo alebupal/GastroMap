@@ -914,13 +914,21 @@ export function PlacesExplorer({
     [toast, t]
   );
 
-  // Lista única de países y ciudades filtradas con contadores (priorizando columna country real)
+  // Lista única de países y ciudades filtradas con contadores (incluye sedes adicionales)
   const { allCountries, countryCounts, availableCities, cityCounts } = useMemo(() => {
     const cMap = new Map<string, number>();
     placesData.forEach((p) => {
-      const parsed = parseCityCountry(p.city, p.address);
-      const effectiveCountry = p.country || parsed.country;
-      if (effectiveCountry) cMap.set(effectiveCountry, (cMap.get(effectiveCountry) || 0) + 1);
+      const uniqueCountries = new Set<string>();
+      const locations = [
+        { city: p.city, address: p.address, country: p.country },
+        ...(p.extraLocations || []),
+      ];
+      for (const loc of locations) {
+        const parsed = parseCityCountry(loc.city, loc.address);
+        const effectiveCountry = loc.country || parsed.country;
+        if (effectiveCountry) uniqueCountries.add(effectiveCountry);
+      }
+      uniqueCountries.forEach((c) => cMap.set(c, (cMap.get(c) || 0) + 1));
     });
     const countries = Array.from(cMap.keys()).sort(
       (a, b) => (cMap.get(b) || 0) - (cMap.get(a) || 0) || a.localeCompare(b)
@@ -928,12 +936,20 @@ export function PlacesExplorer({
 
     const cityMap = new Map<string, number>();
     placesData.forEach((p) => {
-      const parsed = parseCityCountry(p.city, p.address);
-      const effectiveCountry = p.country || parsed.country;
-      if (selectedCountries.length === 0 || selectedCountries.includes(effectiveCountry)) {
-        const filterCity = resolveFilterCity(p.city, p.address, p.country);
-        if (filterCity) cityMap.set(filterCity, (cityMap.get(filterCity) || 0) + 1);
+      const uniqueCities = new Set<string>();
+      const locations = [
+        { city: p.city, address: p.address, country: p.country },
+        ...(p.extraLocations || []),
+      ];
+      for (const loc of locations) {
+        const parsed = parseCityCountry(loc.city, loc.address);
+        const effectiveCountry = loc.country || parsed.country;
+        if (selectedCountries.length === 0 || selectedCountries.includes(effectiveCountry)) {
+          const filterCity = resolveFilterCity(loc.city, loc.address, loc.country);
+          if (filterCity) uniqueCities.add(filterCity);
+        }
       }
+      uniqueCities.forEach((fc) => cityMap.set(fc, (cityMap.get(fc) || 0) + 1));
     });
     const cities = Array.from(cityMap.keys()).sort(
       (a, b) => (cityMap.get(b) || 0) - (cityMap.get(a) || 0) || a.localeCompare(b)
@@ -952,16 +968,22 @@ export function PlacesExplorer({
     if (selectedCities.length === 0) return [] as Array<{ name: string; count: number }>;
     const counts = new Map<string, number>();
     placesData.forEach((p) => {
-      const parsed = parseCityCountry(p.city, p.address);
-      const effectiveCountry = p.country || parsed.country;
-      if (effectiveCountry !== "España") return;
-      if (selectedCountries.length > 0 && !selectedCountries.includes(effectiveCountry)) return;
-      const filterCity = resolveFilterCity(p.city, p.address, p.country);
-      if (!selectedCities.includes(filterCity)) return;
-      const rawTown = parsed.city.trim();
-      if (rawTown) {
-        counts.set(rawTown, (counts.get(rawTown) || 0) + 1);
+      const uniqueTowns = new Set<string>();
+      const locations = [
+        { city: p.city, address: p.address, country: p.country },
+        ...(p.extraLocations || []),
+      ];
+      for (const loc of locations) {
+        const parsed = parseCityCountry(loc.city, loc.address);
+        const effectiveCountry = loc.country || parsed.country;
+        if (effectiveCountry !== "España") continue;
+        if (selectedCountries.length > 0 && !selectedCountries.includes(effectiveCountry)) continue;
+        const filterCity = resolveFilterCity(loc.city, loc.address, loc.country);
+        if (!selectedCities.includes(filterCity)) continue;
+        const rawTown = parsed.city.trim();
+        if (rawTown) uniqueTowns.add(rawTown);
       }
+      uniqueTowns.forEach((tName) => counts.set(tName, (counts.get(tName) || 0) + 1));
     });
     return Array.from(counts.entries())
       .map(([name, count]) => ({ name, count }))
@@ -1020,6 +1042,11 @@ export function PlacesExplorer({
             ...p.occasions,
             ...(p.commentsTexts || []),
             ...(p.commentAuthors || []),
+            ...(p.extraLocations || []).flatMap((loc) => [
+              loc.label || "",
+              loc.city || "",
+              loc.address || "",
+            ]),
             p.groupName || "",
           ].join(" ")
         )
@@ -1039,17 +1066,24 @@ export function PlacesExplorer({
     let result = placesData.map((place) => {
       let distanceMeters = place.distanceMeters ?? null;
 
-      if (
-        refPoint &&
-        place.latitude != null &&
-        place.longitude != null
-      ) {
-        distanceMeters = calculateDistanceMeters(
-          refPoint.latitude,
-          refPoint.longitude,
-          place.latitude,
-          place.longitude
-        );
+      if (refPoint) {
+        const candidates: Array<{ lat: number; lng: number }> = [];
+        if (place.latitude != null && place.longitude != null) {
+          candidates.push({ lat: place.latitude, lng: place.longitude });
+        }
+        for (const loc of place.extraLocations || []) {
+          if (loc.latitude != null && loc.longitude != null) {
+            candidates.push({ lat: loc.latitude, lng: loc.longitude });
+          }
+        }
+        if (candidates.length > 0) {
+          let bestDist = Infinity;
+          for (const c of candidates) {
+            const d = calculateDistanceMeters(refPoint.latitude, refPoint.longitude, c.lat, c.lng);
+            if (d < bestDist) bestDist = d;
+          }
+          distanceMeters = bestDist;
+        }
       }
 
       return {
@@ -1128,15 +1162,21 @@ export function PlacesExplorer({
 
     // 5b. Filtro por área visible del mapa («Buscar en esta zona»)
     if (mapBoundsFilter) {
-      result = result.filter(
-        (p) =>
-          p.latitude != null &&
-          p.longitude != null &&
-          p.latitude <= mapBoundsFilter.north &&
-          p.latitude >= mapBoundsFilter.south &&
-          p.longitude <= mapBoundsFilter.east &&
-          p.longitude >= mapBoundsFilter.west
-      );
+      result = result.filter((p) => {
+        const coords = [
+          { lat: p.latitude, lng: p.longitude },
+          ...(p.extraLocations || []).map((loc) => ({ lat: loc.latitude, lng: loc.longitude })),
+        ];
+        return coords.some(
+          (c) =>
+            c.lat != null &&
+            c.lng != null &&
+            c.lat <= mapBoundsFilter.north &&
+            c.lat >= mapBoundsFilter.south &&
+            c.lng <= mapBoundsFilter.east &&
+            c.lng >= mapBoundsFilter.west
+        );
+      });
     }
 
     // 6. Filtro por Espacio (solo aplicable en vista combinada «Todos mis sitios»)
@@ -1149,23 +1189,41 @@ export function PlacesExplorer({
 
     // 7. Filtro multiselección por País
     if (selectedCountries.length > 0) {
-      result = result.filter((p) =>
-        selectedCountries.includes(p.country || parseCityCountry(p.city, p.address).country)
-      );
+      result = result.filter((p) => {
+        const locations = [
+          { city: p.city, address: p.address, country: p.country },
+          ...(p.extraLocations || []),
+        ];
+        return locations.some((loc) =>
+          selectedCountries.includes(loc.country || parseCityCountry(loc.city, loc.address).country)
+        );
+      });
     }
 
     // 8. Filtro multiselección por Ciudad / Provincia
     if (selectedCities.length > 0) {
-      result = result.filter((p) =>
-        selectedCities.includes(resolveFilterCity(p.city, p.address, p.country))
-      );
+      result = result.filter((p) => {
+        const locations = [
+          { city: p.city, address: p.address, country: p.country },
+          ...(p.extraLocations || []),
+        ];
+        return locations.some((loc) =>
+          selectedCities.includes(resolveFilterCity(loc.city, loc.address, loc.country))
+        );
+      });
     }
 
     // 8b. Filtro multiselección por Pueblos / Municipios (dentro de la provincia española)
     if (selectedTowns.length > 0) {
-      result = result.filter((p) =>
-        selectedTowns.includes(parseCityCountry(p.city, p.address).city.trim())
-      );
+      result = result.filter((p) => {
+        const locations = [
+          { city: p.city, address: p.address },
+          ...(p.extraLocations || []),
+        ];
+        return locations.some((loc) =>
+          selectedTowns.includes(parseCityCountry(loc.city, loc.address).city.trim())
+        );
+      });
     }
 
     // 9. Filtro por Nota Mínima
@@ -1559,18 +1617,18 @@ export function PlacesExplorer({
 
       {/* Banner de bienvenida descartable (explica qué es un grupo compartido vs Mapa Personal) */}
       {showOnboardingBanner && (
-        <div className="p-3 sm:px-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 flex items-start sm:items-center justify-between gap-3 text-xs shadow-xs">
-          <div className="flex items-start gap-2.5 min-w-0">
+        <div className="p-3.5 sm:px-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
+          <div className="flex items-start gap-2.5 w-full sm:w-auto flex-1 min-w-0">
             <span className="text-lg leading-none shrink-0 mt-0.5">👋</span>
-            <div className="min-w-0">
-              <p className="font-extrabold text-slate-900 dark:text-slate-100">
+            <div className="min-w-0 flex-1">
+              <p className="font-extrabold text-slate-900 dark:text-slate-100 break-words leading-snug">
                 {workspaceMode === "group" && activeSpaceName
                   ? t("spaces.onboarding_group_title", { space: activeSpaceName })
                   : workspaceMode === "personal"
                   ? t("spaces.onboarding_personal_title")
                   : t("spaces.onboarding_all_title")}
               </p>
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-snug">
+              <p className="text-[11.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed break-words">
                 {workspaceMode === "group" && activeSpaceName
                   ? t("spaces.onboarding_group_desc")
                   : workspaceMode === "personal"
@@ -1579,18 +1637,18 @@ export function PlacesExplorer({
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("gastromap:open-quick-guide"))}
-              className="px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[11px] font-bold transition shrink-0 cursor-pointer"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full bg-white dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[11px] font-bold transition whitespace-nowrap cursor-pointer"
             >
               ❓ {t("help.quick_guide_btn")}
             </button>
             <button
               type="button"
               onClick={handleDismissOnboarding}
-              className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition shrink-0 cursor-pointer"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition whitespace-nowrap cursor-pointer"
             >
               {t("spaces.onboarding_dismiss")}
             </button>

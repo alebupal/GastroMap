@@ -45,18 +45,10 @@ export async function GET(
       );
     }
 
-    // Fallback a GitHub Raw si no está en disco local
-    const fallbackUrl = `https://raw.githubusercontent.com/alebupal/GastroMap/main/${filename}`;
-    const res = await fetch(fallbackUrl);
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: `Archivo ${filename} no encontrado` },
-        { status: 404 }
-      );
-    }
-
-    const content = await res.text();
-    return NextResponse.json({ filename, content });
+    return NextResponse.json(
+      { error: `Archivo local ${filename} no encontrado` },
+      { status: 404 }
+    );
   } catch {
     return NextResponse.json(
       { error: "Error al leer la documentación" },

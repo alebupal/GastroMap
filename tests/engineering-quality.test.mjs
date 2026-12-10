@@ -64,3 +64,65 @@ test("Service Worker y caché: versionado por APP_VERSION, no-store en sw.js y a
   assert.ok(nextConfig.includes('source: "/sw.js"'));
   assert.ok(nextConfig.includes("no-cache, no-store, must-revalidate"));
 });
+
+test("Documentación local: /api/docs lee exclusivamente disco y Dockerfile copia los .MD", () => {
+  const apiDocs = fs.readFileSync(
+    path.join(root, "src/app/api/docs/[type]/route.ts"),
+    "utf8"
+  );
+  const dockerfile = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
+  const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
+
+  assert.equal(apiDocs.includes("raw.githubusercontent.com"), false);
+  assert.equal(apiDocs.includes("fetch("), false);
+
+  for (const docFile of [
+    "README.MD",
+    "README_ES.MD",
+    "CHANGELOG.MD",
+    "CHANGELOG_ES.MD",
+    "DOCUMENTACION.MD",
+    "DOCUMENTATION.MD",
+  ]) {
+    assert.ok(dockerfile.includes(docFile), `Dockerfile debe copiar ${docFile}`);
+    assert.ok(nextConfig.includes(docFile), `next.config.ts debe incluir ${docFile}`);
+  }
+});
+
+test("Demo genérica: seed.ts crea admin/admin sin referencias personales a alebupal", () => {
+  const seed = fs.readFileSync(path.join(root, "src/lib/actions/seed.ts"), "utf8");
+  const engine = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
+  assert.equal(seed.toLowerCase().includes("alebupal"), false);
+  assert.equal(engine.toLowerCase().includes("alebupal"), false);
+  assert.ok(seed.includes('username: "admin"'));
+  assert.ok(seed.includes('email: "admin@gastromap.local"'));
+  assert.ok(seed.includes('hashPassword("admin")'));
+});
+
+test("Demo auto-reiniciable: scheduler con lock anti-concurrencia, acciones admin y aviso restringido en /login", () => {
+  const seed = fs.readFileSync(path.join(root, "src/lib/actions/seed.ts"), "utf8");
+  const engine = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
+  const seederUi = fs.readFileSync(path.join(root, "src/components/admin/DemoPlacesSeeder.tsx"), "utf8");
+  const loginPage = fs.readFileSync(path.join(root, "src/app/(auth)/login/page.tsx"), "utf8");
+
+  assert.ok(seed.includes("export async function configureDemoAutoResetAction"));
+  assert.ok(seed.includes("export async function runDemoResetNowAction"));
+  assert.ok(engine.includes("export async function ensureDemoAutoResetIfDue"));
+  assert.ok(engine.includes("inFlightPromise"));
+  assert.ok(seederUi.includes("configureDemoAutoResetAction"));
+  assert.ok(seederUi.includes("runDemoResetNowAction"));
+  assert.ok(loginPage.includes('demoConfig.scope === "full_instance"'));
+});
+
+test("Invitaciones a plataforma: inicializan Mapa Personal, limpian sesión previa y permiten enlaces libres", () => {
+  const authActions = fs.readFileSync(path.join(root, "src/lib/actions/auth.ts"), "utf8");
+  const inviteForm = fs.readFileSync(
+    path.join(root, "src/components/auth/RegisterInviteForm.tsx"),
+    "utf8"
+  );
+  assert.ok(authActions.includes("ensureDefaultOccasionsForScope(buildScopeKey(null, newUser.id))"));
+  assert.ok(authActions.includes('cookieStore.set(ACTIVE_SPACE_COOKIE, "personal"'));
+  assert.ok(authActions.includes("if (invitation.email !== null)"));
+  assert.ok(authActions.includes("deleteImpersonatorSessionCookie"));
+  assert.ok(inviteForm.includes("window.location.assign"));
+});

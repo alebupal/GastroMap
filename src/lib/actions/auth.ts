@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import crypto from "crypto";
-import { eq, and, or, isNull, gt, desc } from "drizzle-orm";
+import { eq, or, desc } from "drizzle-orm";
 import { db } from "@/db";
 import { users, invitations } from "@/db/schema";
 import { logAudit } from "@/lib/audit";
@@ -41,6 +41,7 @@ export interface ActionResult {
   success?: boolean;
   error?: string;
   url?: string;
+  redirectTo?: string;
 }
 
 /**
@@ -400,10 +401,11 @@ export async function createInvitationAction(formData: FormData): Promise<Action
 
   const invitedEmail = (formData.get("email") as string)?.trim().toLowerCase() || null;
   const role = (formData.get("role") as string) === "admin" ? "admin" : "user";
-  const daysValid = parseInt((formData.get("days") as string) || "7", 10);
+  const parsedDays = parseInt((formData.get("days") as string) || "7", 10);
+  const safeDays = Number.isFinite(parsedDays) ? Math.min(365, Math.max(1, parsedDays)) : 7;
 
   const token = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * Math.max(1, daysValid));
+  const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * safeDays);
 
   const [invitation] = await db
     .insert(invitations)
@@ -424,6 +426,7 @@ export async function createInvitationAction(formData: FormData): Promise<Action
     metadata: { role, email: invitedEmail },
   });
 
+  revalidatePath("/admin");
   return {
     success: true,
     url: `/invite/${invitation.token}`,
@@ -442,19 +445,22 @@ export async function registerWithInvitationAction(
     return { error: "Demasiados intentos de registro. Inténtalo más tarde." };
   }
 
+  const cleanToken = (token || "").trim();
+  if (!cleanToken) {
+    return { error: "La invitación no es válida o ya ha expirado." };
+  }
+
   const [invitation] = await db
     .select()
     .from(invitations)
-    .where(
-      and(
-        eq(invitations.token, token),
-        isNull(invitations.usedAt),
-        gt(invitations.expiresAt, new Date())
-      )
-    )
+    .where(eq(invitations.token, cleanToken))
     .limit(1);
 
-  if (!invitation) {
+  if (
+    !invitation ||
+    invitation.expiresAt <= new Date() ||
+    (invitation.email !== null && invitation.usedAt !== null)
+  ) {
     return { error: "La invitación no es válida o ya ha expirado." };
   }
 
@@ -503,22 +509,38 @@ export async function registerWithInvitationAction(
 
   const passwordHash = await hashPassword(password);
 
-  const [newUser] = await db
-    .insert(users)
-    .values({
-      name,
-      username,
-      email,
-      passwordHash,
-      role: invitation.role,
-    })
-    .returning();
+  let newUser: typeof users.$inferSelect;
+  try {
+    const [inserted] = await db
+      .insert(users)
+      .values({
+        name,
+        username,
+        email,
+        passwordHash,
+        role: invitation.role,
+      })
+      .returning();
+    newUser = inserted;
+  } catch (err) {
+    const pgCode = (err as { code?: string })?.code;
+    if (pgCode === "23505") {
+      return { error: "Ya existe una cuenta con este correo o nombre de usuario." };
+    }
+    return { error: "No se pudo crear la cuenta. Inténtalo de nuevo." };
+  }
 
-  // Marcar invitación como consumida
-  await db
-    .update(invitations)
-    .set({ usedAt: new Date() })
-    .where(eq(invitations.id, invitation.id));
+  // Inicializar los 8 planes base de su Mapa Personal
+  await ensureDefaultOccasionsForScope(buildScopeKey(null, newUser.id));
+
+  // Las invitaciones dirigidas a un email se consumen tras un único uso;
+  // los enlaces abiertos (email = null) permanecen reutilizables hasta expiración o revocación.
+  if (invitation.email !== null) {
+    await db
+      .update(invitations)
+      .set({ usedAt: new Date() })
+      .where(eq(invitations.id, invitation.id));
+  }
 
   await logAudit({
     actorUserId: newUser.id,
@@ -528,11 +550,24 @@ export async function registerWithInvitationAction(
     metadata: { username, role: invitation.role },
   });
 
-  // Iniciar sesión automáticamente
+  // Limpiar cualquier sesión o suplantación anterior antes de iniciar sesión con la nueva cuenta
+  const cookieStore = await (await import("next/headers")).cookies();
+  const prevSessionId = cookieStore.get("gastromap_session")?.value;
+  if (prevSessionId) {
+    await invalidateSession(prevSessionId);
+  }
+  await deleteImpersonatorSessionCookie();
+
   const session = await createSession(newUser.id);
   await setSessionCookie(session.id, session.expiresAt);
+  cookieStore.set(ACTIVE_SPACE_COOKIE, "personal", {
+    path: "/",
+    maxAge: 31536000,
+    sameSite: "lax",
+  });
 
-  redirect("/");
+  revalidatePath("/");
+  return { success: true, redirectTo: "/" };
 }
 
 export interface SafeInvitation {
