@@ -5,6 +5,13 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.8] - 2026-12-10
+
+### 📱 Corrección Responsive en Landing Móvil (`landing/styles.css`)
+- **Eliminación total de scroll horizontal en pantallas pequeñas**:
+  - Sustituidas pistas `1fr` por `minmax(0, ...)` en las cuadrículas (`.hero-grid`, `.deploy-grid`, `.demo-split`, `.cards-grid`, `.steps-grid`, `.docs-grid`, `.docs-layout`, `.live-demo-accounts`) y aplicado `min-width: 0; max-width: 100%;` en los contenedores internos (como `.deploy-copy`, `.code-window`, `.app-shell`, `.live-demo-shell` y `.demo-account-card`) para que los bloques de código y comandos Docker hagan scroll interno sin ensanchar la página.
+  - Añadido `overflow-x: clip; max-width: 100%;` en `html` y `body` (conservando la cabecera fija `sticky`) y ajuste en varias líneas para `.hero-badge` y `.demo-cred-row`.
+
 ## [0.4.7] - 2026-12-10
 
 ### 📍 Detección Mejorada de Duplicados y Alta Directa como Dirección Adicional (`/new`)
