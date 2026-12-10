@@ -200,7 +200,8 @@ export type DuplicateMatchReason =
   | "name_and_distance"
   | "name_and_address"
   | "name_and_city"
-  | "same_name";
+  | "same_name"
+  | "nearby";
 
 /**
  * Normaliza un nombre conservando todas las palabras (sin tildes ni puntuación)

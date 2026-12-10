@@ -87,6 +87,7 @@ export function NewPlaceForm({
   const autoResolvedInitialRef = useRef(false);
   const formRef = useRef<HTMLFormElement | null>(null);
   const duplicateBlockRef = useRef<HTMLDivElement | null>(null);
+  const locationSectionRef = useRef<HTMLElement | null>(null);
 
   const isNonMapsUrl = Boolean(url.trim()) && !isSupportedMapInput(url);
   const hasUnresolvedNonMapsUrl = isNonMapsUrl && !allowNonMapsUrl;
@@ -308,7 +309,10 @@ export function NewPlaceForm({
     setError(null);
 
     if (!lat || !lng || isNaN(parseFloat(lat)) || isNaN(parseFloat(lng))) {
-      setError(t("location.coords_required"));
+      const msg = t("location.coords_required");
+      setError(msg);
+      toast(msg, { kind: "error" });
+      locationSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       setSubmitting(false);
       return;
     }
@@ -622,7 +626,7 @@ export function NewPlaceForm({
               {duplicates.map((dup) => (
                 <div
                   key={dup.id}
-                  className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/80 border border-amber-200/80 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
+                  className="p-2.5 sm:px-3 rounded-xl bg-white/95 dark:bg-slate-900/90 border border-amber-200/80 dark:border-amber-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
@@ -630,19 +634,44 @@ export function NewPlaceForm({
                       <span className="font-semibold text-emerald-700 dark:text-emerald-400 text-[11px]">
                         ({dup.priceRange})
                       </span>
+                      {dup.locationsCount && dup.locationsCount > 1 && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 text-[10px] font-bold">
+                          {t("cards.branches_count", { count: dup.locationsCount })}
+                        </span>
+                      )}
                     </div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {dup.reason}
+                      {t(`form.duplicate_reason_${dup.reasonCode}`)}
+                      {dup.distanceMeters !== null && dup.reasonCode !== "nearby"
+                        ? ` (${dup.distanceMeters} m)`
+                        : dup.distanceMeters !== null
+                          ? ` • ${dup.distanceMeters} m`
+                          : ""}
                       {dup.city ? ` • ${dup.city}` : ""}
                       {dup.address ? ` • ${dup.address}` : ""}
                     </div>
                   </div>
-                  <Link
-                    href="/"
-                    className="w-full sm:w-auto px-3 py-1.5 sm:py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] shrink-0 transition text-center"
-                  >
-                    {t("form.duplicate_view_catalog")}
-                  </Link>
+                  <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => submitPlace(false, dup.id)}
+                      className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1 px-3 py-1.5 sm:py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-[11px] transition disabled:opacity-50 cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-[13px] leading-none">
+                        add_location_alt
+                      </span>
+                      <span>{t("form.group_here_btn")}</span>
+                    </button>
+                    <Link
+                      href={`/?focus=${encodeURIComponent(dup.id)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3 py-1.5 sm:py-1 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-[11px] shrink-0 transition text-center"
+                    >
+                      {t("form.duplicate_view_catalog")}
+                    </Link>
+                  </div>
                 </div>
               ))}
             </div>
@@ -651,7 +680,10 @@ export function NewPlaceForm({
       </section>
 
       {/* 3. Tarjeta: Ubicación y Coordenadas */}
-      <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3.5 sm:p-5 shadow-xs space-y-3">
+      <section
+        ref={locationSectionRef}
+        className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3.5 sm:p-5 shadow-xs space-y-3"
+      >
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
             <span className="material-symbols-outlined text-lg text-orange-600 leading-none">

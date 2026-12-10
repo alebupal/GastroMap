@@ -556,3 +556,23 @@ test("Resolución de sedes al localizar sitio agrupado en el mapa", async () => 
     assert.deepEqual(allRes.markerKeys, ["p1", "p1::loc::loc-a", "p1::loc::loc-b"]);
   }
 });
+
+test("Detección unificada en /new cubre placeLocations y permite añadir dirección adicional en vivo", () => {
+  const actionsSrc = fs.readFileSync(
+    new URL("../src/lib/actions/places.ts", import.meta.url),
+    "utf8"
+  );
+  const formSrc = fs.readFileSync(
+    new URL("../src/components/places/NewPlaceForm.tsx", import.meta.url),
+    "utf8"
+  );
+
+  assert.ok(identitySrc.includes('| "nearby"'));
+  assert.ok(actionsSrc.includes("async function findSpaceCandidateMatches"));
+  assert.ok(actionsSrc.includes("from(placeLocations)\n    .where(inArray(placeLocations.placeId, placeIds))"));
+  assert.ok(actionsSrc.includes("const proximityMatch = minDistanceMeters !== null && minDistanceMeters <= 120"));
+
+  // Verificar que tanto la sugerencia en vivo como el bloqueo final ofrecen submitPlace(false, dup.id)
+  const liveMatches = formSrc.match(/onClick=\{\(\) => submitPlace\(false, dup\.id\)\}/g) || [];
+  assert.equal(liveMatches.length, 2);
+});

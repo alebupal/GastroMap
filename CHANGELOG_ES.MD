@@ -5,6 +5,13 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.7] - 2026-12-10
+
+### 📍 Detección Mejorada de Duplicados y Alta Directa como Dirección Adicional (`/new`)
+- **Sugerencia en vivo con botón «Añadir como dirección adicional»**:
+  - Mientras escribes el nombre, pegas un enlace de Google Maps o ajustas la ubicación en `/new`, `findPotentialDuplicatesAction` evalúa también nombres base de franquicia (`hasSameNormalizedPlaceName`), proximidad (`<= 120 m`) y todas las **sedes extra ya guardadas (`place_locations`)** del espacio destino.
+  - Cada coincidencia detectada en vivo muestra ahora el contador de sedes existentes (`📍 N sedes`), el enlace directo a su ficha (`/?focus=<id>`) y el botón **«Añadir como dirección adicional»** para incorporarla sin salir del formulario ni esperar al envío final.
+
 ## [0.4.6] - 2026-12-10
 
 ### 🔒 Protección de Demo Auto-reiniciable contra Modificación por Superadmins de Prueba
