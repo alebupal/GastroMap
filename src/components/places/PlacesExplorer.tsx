@@ -17,6 +17,10 @@ import {
   deleteSavedFilterAction,
   type SavedFilterItem,
 } from "@/lib/actions/saved-filters";
+import {
+  buildSavedFilterCriteria,
+  normalizeSavedFilterCriteria,
+} from "@/lib/saved-filter-criteria";
 import { parseCityCountry, findCountry, resolveFilterCity } from "@/lib/location";
 import { MultiSearchableSelect } from "@/components/ui/MultiSearchableSelect";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
@@ -781,38 +785,66 @@ export function PlacesExplorer({
     e.preventDefault();
     if (!newFilterName.trim() || savingFilter) return;
     setSavingFilter(true);
-    const res = await createSavedFilterAction(newFilterName, {
-      textSearch: textSearch.trim() || undefined,
+    const criteria = buildSavedFilterCriteria({
+      textSearch,
+      selectedCountries,
+      selectedCities,
+      selectedTowns,
       selectedOccasions,
       selectedTags,
       selectedPrices,
+      minRating,
       experienceFilter,
+      selectedFriendIds,
+      friendsFilterMode,
+      includeMeWithFriends,
+      onlyAddedByMe,
+      onlyGroupUntried,
+      selectedSpaceFilterIds,
+      showClosedPlaces,
       radiusKm,
       sortBy,
     });
+    const res = await createSavedFilterAction(newFilterName, criteria);
     setSavingFilter(false);
     if (res.success && res.filter) {
       setSavedFilters((prev) => [res.filter!, ...prev]);
       setNewFilterName("");
       setIsSaveFilterOpen(false);
+    } else if (res.error) {
+      toast(res.error, { kind: "error" });
     }
   }
 
   function handleApplySavedFilter(item: SavedFilterItem) {
-    const c = item.criteria || {};
-    setTextSearch(c.textSearch || "");
-    setSelectedOccasions(c.selectedOccasions || []);
-    setSelectedTags(c.selectedTags || []);
-    setSelectedPrices(c.selectedPrices || []);
-    setExperienceFilter(
-      c.experienceFilter === "visited_by_others" ? "all" : (c.experienceFilter || "all")
-    );
-    if (c.sortBy) setSortBy(c.sortBy);
-    if (c.radiusKm) {
-      setRadiusKm(c.radiusKm);
-      if (!userLocation) handleRequestLocation();
+    const next = normalizeSavedFilterCriteria(item.criteria);
+    setTextSearch(next.textSearch);
+    setSelectedCountries(next.selectedCountries);
+    setSelectedCities(next.selectedCities);
+    setSelectedTowns(next.selectedTowns);
+    setSelectedOccasions(next.selectedOccasions);
+    setSelectedTags(next.selectedTags);
+    setSelectedPrices(next.selectedPrices);
+    setMinRating(next.minRating);
+    setExperienceFilter(next.experienceFilter);
+    setSelectedFriendIds(next.selectedFriendIds);
+    setFriendsFilterMode(next.friendsFilterMode);
+    setIncludeMeWithFriends(next.includeMeWithFriends);
+    setOnlyAddedByMe(next.onlyAddedByMe);
+    setOnlyGroupUntried(next.onlyGroupUntried);
+    setSelectedSpaceFilterIds(next.selectedSpaceFilterIds);
+    setShowClosedPlaces(next.showClosedPlaces);
+    setSortBy(next.sortBy);
+    setMapBoundsFilter(null);
+    setActiveListFilter(null);
+    setSelectedPlaceId(null);
+    setCurrentPage(1);
+    if (next.radiusKm) {
+      setRadiusKm(next.radiusKm);
+      if (!userLocation && !customMapPoint) handleRequestLocation();
     } else {
       setRadiusKm(null);
+      setCustomMapPoint(null);
     }
   }
 

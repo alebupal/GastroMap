@@ -5,6 +5,13 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.9] - 2026-12-10
+
+### 🐛 Correcciones en Filtros Guardados (`PlacesExplorer`)
+- **Persistencia y aplicación completa de todos los filtros activos**:
+  - Corregido el bug por el que los filtros guardados no almacenaban ni restauraban la selección de **Países** (`selectedCountries`), **Ciudades / Provincias** (`selectedCities`), **Pueblos / Municipios** (`selectedTowns`), **Nota mínima** (`minRating`), filtros de **«Plan con amigos»** (`selectedFriendIds`, `friendsFilterMode`, `includeMeWithFriends`, `onlyAddedByMe`, `onlyGroupUntried`), **Espacios** (`selectedSpaceFilterIds`) ni **Mostrar cerrados** (`showClosedPlaces`).
+  - Añadido helper compartido `buildSavedFilterCriteria` / `normalizeSavedFilterCriteria` (`src/lib/saved-filter-criteria.ts`) con soporte retrocompatible para criterios heredados de la demo (`prices`, `occasions`, `country`, `city`), reinicio de paginación a la página 1 al aplicar un filtro y limpieza de filtros previos que no formen parte de la combinación guardada.
+
 ## [0.4.8] - 2026-12-10
 
 ### 📱 Corrección Responsive en Landing Móvil (`landing/styles.css`)

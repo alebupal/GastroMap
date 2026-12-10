@@ -7,21 +7,13 @@ import { savedFilters } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { getActiveWorkspace } from "@/lib/workspace";
 
-export interface SavedFilterCriteria {
-  textSearch?: string;
-  selectedOccasions?: string[];
-  selectedTags?: string[];
-  selectedPrices?: string[];
-  experienceFilter?:
-    | "all"
-    | "visited_by_me"
-    | "visited_by_others"
-    | "untried"
-    | "favorite"
-    | "pending";
-  radiusKm?: number | null;
-  sortBy?: "recent" | "for_you" | "distance" | "name" | "price_asc" | "price_desc" | "rating";
-}
+import {
+  buildSavedFilterCriteria,
+  normalizeSavedFilterCriteria,
+  type SavedFilterCriteria,
+} from "@/lib/saved-filter-criteria";
+
+export type { SavedFilterCriteria } from "@/lib/saved-filter-criteria";
 
 export interface SavedFilterItem {
   id: string;
@@ -70,6 +62,7 @@ export async function createSavedFilterAction(
 
   const ws = await getActiveWorkspace();
   const groupId = ws?.mode === "group" ? ws.groupId : null;
+  const sanitizedCriteria = buildSavedFilterCriteria(normalizeSavedFilterCriteria(criteria));
 
   const [created] = await db
     .insert(savedFilters)
@@ -77,7 +70,7 @@ export async function createSavedFilterAction(
       userId: user.id,
       groupId,
       name: cleanName.slice(0, 100),
-      criteria,
+      criteria: sanitizedCriteria,
     })
     .returning();
 
