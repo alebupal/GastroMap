@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.8] - 2026-12-10
+
+### 📱 Mobile Responsive Fix for Landing Page (`landing/styles.css`)
+- **Eliminated unintended horizontal scroll on narrow mobile screens**:
+  - Updated grid tracks to `minmax(0, ...)` across `.hero-grid`, `.deploy-grid`, `.demo-split`, `.cards-grid`, `.steps-grid`, `.docs-grid`, `.docs-layout`, and `.live-demo-accounts`, paired with `min-width: 0; max-width: 100%;` on child containers (`.deploy-copy`, `.code-window`, `.app-shell`, `.live-demo-shell`, `.demo-account-card`) so `<pre>` and `.cmd-box` blocks scroll internally without stretching the viewport.
+  - Added `overflow-x: clip; max-width: 100%;` on `html` / `body` (preserving sticky header behavior) and clean flex wrapping on `.hero-badge` and `.demo-cred-row`.
+
 ## [0.4.7] - 2026-12-10
 
 ### 📍 Enhanced Duplicate Detection & Live «Add as Extra Address» in `/new`

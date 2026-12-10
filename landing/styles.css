@@ -60,10 +60,14 @@ html[data-theme="dark"] {
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
+  overflow-x: clip;
+  max-width: 100%;
   font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", Roboto, sans-serif;
   background-color: var(--bg);
@@ -357,15 +361,23 @@ html[data-theme="dark"] .btn-donate:hover {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: 1.02fr 1.18fr;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
   gap: 40px;
   align-items: center;
+}
+
+.hero-copy,
+.hero-demo {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .hero-badge {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
+  flex-wrap: wrap;
   padding: 6px 14px;
   border-radius: 999px;
   background: var(--accent-soft);
@@ -418,6 +430,9 @@ html[data-theme="dark"] .btn-donate:hover {
   border-radius: 24px;
   padding: 16px;
   box-shadow: var(--shadow-lg);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .app-topbar {
@@ -523,7 +538,7 @@ html[data-theme="dark"] .btn-donate:hover {
 
 .demo-split {
   display: grid;
-  grid-template-columns: 1.3fr 0.9fr;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
   gap: 12px;
 }
 
@@ -531,6 +546,7 @@ html[data-theme="dark"] .btn-donate:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 
 .place-card {
@@ -1011,9 +1027,15 @@ html[data-theme="dark"] .btn-donate:hover {
 /* Despliegue Docker */
 .deploy-grid {
   display: grid;
-  grid-template-columns: 0.95fr 1.05fr;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: 34px;
   align-items: center;
+}
+
+.deploy-copy,
+.code-window {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .deploy-copy h2 {
@@ -1293,7 +1315,7 @@ html[data-theme="dark"] .btn-donate:hover {
 
   .hero-grid,
   .deploy-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .cards-grid {
@@ -1302,6 +1324,9 @@ html[data-theme="dark"] .btn-donate:hover {
 }
 
 @media (max-width: 768px) {
+  .container {
+    padding: 0 16px;
+  }
 
   .hero {
     padding: 36px 0 44px;
@@ -1311,7 +1336,16 @@ html[data-theme="dark"] .btn-donate:hover {
   .steps-grid,
   .cards-grid,
   .docs-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell {
+    padding: 12px;
+    border-radius: 20px;
+  }
+
+  .support-card {
+    padding: 22px 18px;
   }
 
   .demo-map {
@@ -1685,7 +1719,7 @@ html[data-theme="dark"] .btn-donate:hover {
 
 @media (max-width: 960px) {
   .docs-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .docs-toc-card {
@@ -1705,6 +1739,8 @@ html[data-theme="dark"] .btn-donate:hover {
   border-radius: 26px;
   padding: 28px;
   box-shadow: var(--shadow-lg);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .live-demo-top {
@@ -1759,6 +1795,8 @@ html[data-theme="dark"] .btn-donate:hover {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .demo-account-card.is-admin {
@@ -1812,11 +1850,13 @@ html[data-theme="dark"] .btn-donate:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   padding: 8px 12px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
+  min-width: 0;
 }
 
 .demo-cred-key {
@@ -1864,7 +1904,7 @@ html[data-theme="dark"] .btn-donate:hover {
   }
 
   .live-demo-accounts {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
