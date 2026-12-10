@@ -11,13 +11,37 @@ import { getMessages, translate } from "@/lib/i18n/messages";
 import { getImpersonationState } from "@/lib/auth";
 import { APP_VERSION } from "@/lib/version";
 
+const rawAppUrl =
+  process.env.NEXT_PUBLIC_APP_URL ||
+  process.env.APP_URL ||
+  "https://demo.gastromap.duckdns.org";
+
+function resolveMetadataBase(): URL {
+  try {
+    return new URL(rawAppUrl);
+  } catch {
+    return new URL("https://demo.gastromap.duckdns.org");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: "GastroMap - Gestor Gastronómico",
   description: "App privada para guardar, descubrir y decidir sitios donde comer",
+  robots: {
+    index: false,
+    follow: false,
+  },
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
+  },
+  openGraph: {
+    title: "GastroMap - Gestor Gastronómico",
+    description: "App privada para guardar, descubrir y decidir sitios donde comer",
+    type: "website",
+    siteName: "GastroMap",
   },
   appleWebApp: {
     capable: true,

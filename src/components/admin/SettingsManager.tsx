@@ -15,12 +15,14 @@ import { useToast } from "@/components/ui/Toast";
 interface SettingsManagerProps {
   initialGooglePlacesApiKey?: string | null;
   initialPublicRegistrationEnabled?: boolean;
+  initialExploreListsEnabled?: boolean;
   totalPlacesCount?: number;
 }
 
 export function SettingsManager({
   initialGooglePlacesApiKey = "",
   initialPublicRegistrationEnabled = true,
+  initialExploreListsEnabled = false,
   totalPlacesCount = 0,
 }: SettingsManagerProps) {
   const { t } = useT();
@@ -38,6 +40,8 @@ export function SettingsManager({
   } | null>(null);
   const [publicRegEnabled, setPublicRegEnabled] = useState(initialPublicRegistrationEnabled);
   const [savingRegMode, setSavingRegMode] = useState(false);
+  const [exploreListsEnabled, setExploreListsEnabled] = useState(initialExploreListsEnabled);
+  const [savingExploreMode, setSavingExploreMode] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [testingKey, setTestingKey] = useState(false);
@@ -144,6 +148,27 @@ export function SettingsManager({
         nextValue
           ? t("admin.registration_mode.enabled_toast")
           : t("admin.registration_mode.disabled_toast"),
+        { kind: "success" }
+      );
+    }
+  }
+
+  async function handleToggleExploreLists(nextValue: boolean) {
+    setSavingExploreMode(true);
+    setExploreListsEnabled(nextValue);
+    const res = await saveSettingAction(
+      "explore_lists_enabled",
+      nextValue ? "true" : "false"
+    );
+    setSavingExploreMode(false);
+    if (res?.error) {
+      setExploreListsEnabled(!nextValue);
+      toast(res.error, { kind: "error" });
+    } else {
+      toast(
+        nextValue
+          ? t("admin.explore_mode.enabled_toast")
+          : t("admin.explore_mode.disabled_toast"),
         { kind: "success" }
       );
     }
@@ -333,6 +358,81 @@ export function SettingsManager({
               >
                 <span className="material-symbols-outlined text-sm leading-none">lock</span>
                 <span>{t("admin.registration_mode.invite_btn")}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* 0b. Sección Explorar Listas Públicas (/explore) */}
+        <div className="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-950/60 p-4 sm:p-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                  exploreListsEnabled
+                    ? "bg-orange-50 dark:bg-orange-950/50 border-orange-200/70 dark:border-orange-900/50 text-orange-600 dark:text-orange-400"
+                    : "bg-slate-100 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-500 dark:text-slate-400"
+                }`}
+              >
+                <span className="material-symbols-outlined text-xl">
+                  {exploreListsEnabled ? "travel_explore" : "visibility_off"}
+                </span>
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                    {t("admin.explore_mode.title")}
+                  </h3>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                      exploreListsEnabled
+                        ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                        : "bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                    }`}
+                  >
+                    {exploreListsEnabled
+                      ? t("admin.explore_mode.enabled_badge")
+                      : t("admin.explore_mode.disabled_badge")}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+                  {exploreListsEnabled
+                    ? t("admin.explore_mode.enabled_desc")
+                    : t("admin.explore_mode.disabled_desc")}
+                </p>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center p-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0 self-start sm:self-center">
+              <button
+                type="button"
+                disabled={savingExploreMode}
+                onClick={() => !exploreListsEnabled && handleToggleExploreLists(true)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
+                  exploreListsEnabled
+                    ? "bg-orange-600 text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                }`}
+              >
+                <span className="material-symbols-outlined text-sm leading-none">
+                  travel_explore
+                </span>
+                <span>{t("admin.explore_mode.enable_btn")}</span>
+              </button>
+              <button
+                type="button"
+                disabled={savingExploreMode}
+                onClick={() => exploreListsEnabled && handleToggleExploreLists(false)}
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
+                  !exploreListsEnabled
+                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-950 shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200"
+                }`}
+              >
+                <span className="material-symbols-outlined text-sm leading-none">
+                  visibility_off
+                </span>
+                <span>{t("admin.explore_mode.disable_btn")}</span>
               </button>
             </div>
           </div>

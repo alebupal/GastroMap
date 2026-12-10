@@ -100,5 +100,12 @@ export default async function PublicGuidePage({ params }: PageProps) {
     ];
   }
 
-  return <PublicGuideView guide={guide} canEdit={canEdit} availableSpaces={availableSpaces} />;
+  return (
+    <PublicGuideView
+      guide={guide}
+      canEdit={canEdit}
+      canVote={Boolean(currentUser)}
+      availableSpaces={availableSpaces}
+    />
+  );
 }

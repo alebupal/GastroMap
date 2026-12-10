@@ -1,660 +1,769 @@
 <!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GastroMap — Tu mapa gastronómico compartido y autohospedado</title>
-    <meta
-      name="description"
-      content="Guarda, organiza y decide con tus amigos o familia dónde comer, tapear o tomar algo. Mapa interactivo gratuito, grupos privados, listas de viaje y PWA offline."
-    />
-    <meta name="theme-color" content="#f8f9ff" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='18' fill='%23ea580c'/%3E%3Ccircle cx='32' cy='32' r='22.5' stroke='%23ffffff' stroke-width='2.6' stroke-opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23ffffff' stroke-width='4.2'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23ffffff'/%3E%3C/svg%3E"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
-    <script>
-      /* Aplicar tema guardado antes del primer pintado para evitar parpadeos */
-      (function () {
-        try {
-          var saved = localStorage.getItem("gastromap_landing_theme");
-          var prefersDark =
-            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-          if (saved === "dark" || (!saved && prefersDark)) {
-            document.documentElement.setAttribute("data-theme", "dark");
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute("content", "#0b1120");
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GastroMap — Mapa gastronómico privado, colaborativo y autohospedado</title>
+  <meta name="description"
+    content="Guarda, organiza y decide con tus amigos o familia dónde comer, tapear o cenar. Mapa Leaflet gratuito sin API key, grupos privados por QR, sedes agrupadas, listas de viaje y PWA offline con Docker." />
+  <meta name="keywords"
+    content="GastroMap, mapa gastronomico, guardar restaurantes, selfhosted docker, leaflet restaurantes, app donde comer amigos, listas de restaurantes, pwa offline comida, alternativo google maps listas" />
+  <meta name="author" content="alebupal" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta name="theme-color" content="#f8f9ff" />
+  <link rel="canonical" href="https://gastromap.duckdns.org/" />
+  <link rel="alternate" hreflang="es" href="https://gastromap.duckdns.org/" />
+  <link rel="alternate" hreflang="en" href="https://gastromap.duckdns.org/?lang=en" />
+  <link rel="alternate" hreflang="x-default" href="https://gastromap.duckdns.org/" />
+
+  <!-- Open Graph / Redes Sociales -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="GastroMap" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:url" content="https://gastromap.duckdns.org/" />
+  <meta property="og:title" content="GastroMap — Tu mapa gastronómico compartido y autohospedado" />
+  <meta property="og:description"
+    content="Guarda sitios desde Google Maps o redes sociales, agrupa restaurantes con varias sedes, decide en equipo y prueba la demo en vivo gratis." />
+  <meta property="og:image" content="https://gastromap.duckdns.org/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt"
+    content="GastroMap: mapa interactivo privado para guardar y decidir dónde comer en equipo" />
+
+  <!-- Twitter / X Cards -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="GastroMap — Mapa gastronómico privado y colaborativo en Docker" />
+  <meta name="twitter:description"
+    content="Mapa gratuito sin API key, grupos aislados, ruleta de planes, Modo Viaje y demo online inmediata." />
+  <meta name="twitter:image" content="https://gastromap.duckdns.org/og-image.png" />
+
+  <!-- Datos estructurados JSON-LD para buscadores -->
+  <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://gastromap.duckdns.org/#website",
+            "url": "https://gastromap.duckdns.org/",
+            "name": "GastroMap",
+            "inLanguage": ["es", "en"],
+            "description": "Aplicación web autohospedada para guardar, organizar y decidir restaurantes con amigos o en privado."
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://gastromap.duckdns.org/#software",
+            "name": "GastroMap",
+            "applicationCategory": "LifestyleApplication",
+            "operatingSystem": "Web, Android, iOS, Linux (Docker)",
+            "softwareVersion": "0.4.5",
+            "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+            "url": "https://gastromap.duckdns.org/",
+            "sameAs": [
+              "https://demo.gastromap.duckdns.org/",
+              "https://github.com/alebupal/GastroMap",
+              "https://hub.docker.com/r/alebupal/gastromap/"
+            ],
+            "screenshot": "https://gastromap.duckdns.org/og-image.png",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "EUR"
+            },
+            "featureList": [
+              "Mapa Leaflet gratuito sin API key con modo oscuro",
+              "Grupos privados aislados y Mapa Personal",
+              "Agrupación de múltiples sucursales de un mismo restaurante",
+              "Asistente de decisión, ruleta aleatoria y votaciones en vivo",
+              "Listas de viaje exportables en PDF, GPX, KML e ICS",
+              "PWA instalable con cola offline en Docker"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "¿Necesito una API key de pago de Google Maps?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y resolución gratuita por OpenStreetMap/Open Graph."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Se puede usar en el móvil como una app nativa?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. GastroMap es una Progressive Web App instalable en iOS y Android con Web Share Target y cola de cambios offline."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Se mezclarán mis sitios personales con los de un grupo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas, planes y listas."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Puedo importar sitios que ya tengo guardados en Google Maps?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. Puedes importar Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar varios enlaces de golpe con detección de duplicados."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo se agrupan restaurantes con varias sedes?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Al añadir o desde Salud de datos puedes agrupar sucursales de una cadena o con el mismo nombre dentro de una sola ficha, compartiendo notas y comentarios y eligiendo qué sede localizar en el mapa."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo funciona la demo auto-reiniciable o la recuperación de clave en Docker?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox. Si pierdes tu clave administrativa, puedes ejecutar docker compose exec app node scripts/reset-admin-password.mjs."
+                }
+              }
+            ]
           }
-        } catch {
-          /* Ignorar si el navegador bloquea localStorage en contexto local */
-        }
-      })();
+        ]
+      }
     </script>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <!-- Cabecera fija -->
-    <header class="navbar" id="top">
-      <div class="container navbar-inner">
-        <a href="#top" class="brand" aria-label="GastroMap Inicio">
-          <svg
-            class="brand-icon"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect width="64" height="64" rx="18" fill="#ea580c" />
-            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
-            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
-            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
-          </svg>
-          <span class="brand-wordmark">Gastro<span>Map</span></span>
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
+  <link rel="apple-touch-icon" href="favicon.png" />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Crect width='64' height='64' rx='18' fill='%23ea580c'/%3E%3Ccircle cx='32' cy='32' r='22.5' stroke='%23ffffff' stroke-width='2.6' stroke-opacity='0.45'/%3E%3Ccircle cx='32' cy='32' r='14' stroke='%23ffffff' stroke-width='4.2'/%3E%3Ccircle cx='32' cy='32' r='5.5' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script>
+    /* Aplicar tema guardado antes del primer pintado para evitar parpadeos */
+    (function () {
+      try {
+        var saved = localStorage.getItem("gastromap_landing_theme");
+        var prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.setAttribute("data-theme", "dark");
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", "#0b1120");
+        }
+      } catch {
+        /* Ignorar si el navegador bloquea localStorage en contexto local */
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <a href="#main-content" class="skip-link" data-i18n="a11y.skip_main">Saltar al contenido principal</a>
+  <!-- Cabecera fija -->
+  <header class="navbar" id="top">
+    <div class="container navbar-inner">
+      <a href="#top" class="brand" aria-label="GastroMap Inicio">
+        <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="#ea580c" />
+          <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+          <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+          <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+        </svg>
+        <span class="brand-wordmark">Gastro<span>Map</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#features" data-i18n="nav.features">Características</a>
+        <a href="#how-it-works" data-i18n="nav.how">Cómo funciona</a>
+        <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
+        <a href="#docs" data-i18n="nav.docs">Documentación</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="lang-toggle" class="icon-pill" aria-label="Cambiar idioma"
+          data-i18n-aria="nav.lang_aria">
+          <span id="lang-label">EN</span>
+        </button>
+
+        <button type="button" id="theme-toggle" class="icon-pill" aria-label="Cambiar tema claro u oscuro"
+          data-i18n-aria="nav.theme_aria">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+
+        <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+          class="btn btn-primary btn-sm desktop-only" data-i18n="nav.demo_btn">
+          Demo en vivo ↗
         </a>
 
-        <nav class="nav-links" aria-label="Navegación principal">
-          <a href="#features" data-i18n="nav.features">Características</a>
-          <a href="#how-it-works" data-i18n="nav.how">Cómo funciona</a>
-          <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
-          <a href="#docs" data-i18n="nav.docs">Documentación</a>
-          <a href="#faq" data-i18n="nav.faq">FAQ</a>
-        </nav>
-
-        <div class="nav-actions">
-          <button
-            type="button"
-            id="lang-toggle"
-            class="icon-pill"
-            aria-label="Cambiar idioma"
-            data-i18n-aria="nav.lang_aria"
-          >
-            <span id="lang-label">EN</span>
-          </button>
-
-          <button
-            type="button"
-            id="theme-toggle"
-            class="icon-pill"
-            aria-label="Cambiar tema claro u oscuro"
-            data-i18n-aria="nav.theme_aria"
-          >
-            <span id="theme-icon" aria-hidden="true">🌙</span>
-          </button>
-
-          <a
-            href="https://www.paypal.me/alebupal"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-donate btn-sm desktop-only"
-            data-i18n="nav.donate"
-          >
-            ♥ Donar
-          </a>
-
-          <a
-            href="https://github.com/alebupal/GastroMap"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-primary btn-sm desktop-only"
-            data-i18n="nav.github"
-          >
-            Ver en GitHub
-          </a>
-
-          <button
-            type="button"
-            id="menu-toggle"
-            class="icon-pill mobile-only"
-            aria-expanded="false"
-            aria-controls="mobile-menu"
-            aria-label="Abrir menú"
-            data-i18n-aria="nav.menu_aria"
-          >
-            <span id="menu-icon" aria-hidden="true">☰</span>
-          </button>
-        </div>
-      </div>
-
-      <div id="mobile-menu" class="mobile-menu container" hidden>
-        <a href="#features" class="mobile-link" data-i18n="nav.features">Características</a>
-        <a href="#how-it-works" class="mobile-link" data-i18n="nav.how">Cómo funciona</a>
-        <a href="#deploy" class="mobile-link" data-i18n="nav.deploy">Despliegue</a>
-        <a href="#docs" class="mobile-link" data-i18n="nav.docs">Documentación</a>
-        <a href="#faq" class="mobile-link" data-i18n="nav.faq">FAQ</a>
-        <a
-          href="https://www.paypal.me/alebupal"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-donate btn-block"
-          data-i18n="nav.donate"
-        >
+        <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer"
+          class="btn btn-donate btn-sm desktop-only" data-i18n="nav.donate">
           ♥ Donar
         </a>
-        <a
-          href="https://github.com/alebupal/GastroMap"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-primary btn-block"
-          data-i18n="nav.github"
-        >
-          Ver en GitHub
+
+        <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
+          class="btn btn-secondary btn-sm desktop-only" data-i18n="nav.github_short">
+          GitHub
         </a>
+
+        <button type="button" id="menu-toggle" class="icon-pill mobile-only" aria-expanded="false"
+          aria-controls="mobile-menu" aria-label="Abrir menú" data-i18n-aria="nav.menu_aria">
+          <span id="menu-icon" aria-hidden="true">☰</span>
+        </button>
       </div>
-    </header>
+    </div>
 
-    <main>
-      <!-- Sección Hero con mini-explorador interactivo -->
-      <section class="hero">
-        <div class="container hero-grid">
-          <div class="hero-copy reveal">
-            <div class="hero-badge">
-              <span class="badge-dot" aria-hidden="true"></span>
-              <span data-i18n="hero.badge">v0.4.4 · Código abierto · GPL-3.0</span>
-            </div>
+    <div id="mobile-menu" class="mobile-menu container" hidden>
+      <a href="#features" class="mobile-link" data-i18n="nav.features">Características</a>
+      <a href="#how-it-works" class="mobile-link" data-i18n="nav.how">Cómo funciona</a>
+      <a href="#live-demo" class="mobile-link" data-i18n="nav.live_demo">Demo en vivo</a>
+      <a href="#deploy" class="mobile-link" data-i18n="nav.deploy">Despliegue</a>
+      <a href="#docs" class="mobile-link" data-i18n="nav.docs">Documentación</a>
+      <a href="#faq" class="mobile-link" data-i18n="nav.faq">FAQ</a>
+      <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+        class="btn btn-primary btn-block" data-i18n="hero.cta_demo">
+        Probar Demo en vivo ↗
+      </a>
+      <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer"
+        class="btn btn-donate btn-block" data-i18n="nav.donate">
+        ♥ Donar
+      </a>
+      <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
+        class="btn btn-secondary btn-block" data-i18n="nav.github">
+        Ver en GitHub
+      </a>
+    </div>
+  </header>
 
-            <h1 data-i18n="hero.title">
-              Nunca más vuelvas a preguntar «¿dónde vamos hoy?»
-            </h1>
-
-            <p class="hero-subtitle" data-i18n="hero.subtitle">
-              GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.
-            </p>
-
-            <div class="hero-ctas">
-              <a href="#deploy" class="btn btn-primary" data-i18n="hero.cta_deploy">
-                Desplegar con Docker
-              </a>
-              <a
-                href="https://github.com/alebupal/GastroMap"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-secondary"
-                data-i18n="hero.cta_github"
-              >
-                Explorar en GitHub ↗
-              </a>
-              <a
-                href="https://hub.docker.com/r/alebupal/gastromap/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-ghost"
-                data-i18n="hero.cta_docker"
-              >
-                Docker Hub
-              </a>
-            </div>
-
-            <p class="hero-footnote" data-i18n="hero.footnote">
-              Sin anuncios, sin rastreo y sin cuotas obligatorias de APIs. Tus datos siempre en tu servidor PostgreSQL.
-            </p>
+  <main id="main-content">
+    <!-- Sección Hero con mini-explorador interactivo -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="hero-badge">
+            <span class="badge-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.badge">v0.4.5 · Código abierto · GPL-3.0</span>
           </div>
 
-          <!-- Mockup vivo interactivo que simula la aplicación -->
-          <div class="hero-demo reveal" aria-label="Vista previa interactiva de GastroMap">
-            <div class="app-shell">
-              <div class="app-topbar">
-                <div class="app-space-pill">
-                  <span>🍻</span>
-                  <span data-i18n="demo.group_name">Grupo Tapeo</span>
-                  <span class="app-count-badge" id="demo-count">4</span>
-                </div>
-                <button type="button" id="demo-random-btn" class="random-pill">
-                  <span>🎲</span>
-                  <span data-i18n="demo.random_btn">¿Dónde vamos hoy?</span>
-                </button>
-              </div>
+          <h1 data-i18n="hero.title">
+            Nunca más vuelvas a preguntar «¿dónde vamos hoy?»
+          </h1>
 
-              <div class="demo-chips" role="tablist" aria-label="Filtrar sitios de ejemplo">
-                <button
-                  type="button"
-                  class="chip active"
-                  data-filter="all"
-                  data-i18n="demo.filter_all"
-                >
-                  Todos
-                </button>
-                <button
-                  type="button"
-                  class="chip"
-                  data-filter="tapas"
-                  data-i18n="demo.filter_tapas"
-                >
-                  Tapear
-                </button>
-                <button
-                  type="button"
-                  class="chip"
-                  data-filter="dinner"
-                  data-i18n="demo.filter_dinner"
-                >
-                  Comer
-                </button>
-                <button
-                  type="button"
-                  class="chip"
-                  data-filter="discover"
-                  data-i18n="demo.filter_discover"
-                >
-                  Por descubrir
-                </button>
-              </div>
+          <p class="hero-subtitle" data-i18n="hero.subtitle">
+            GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales,
+            organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.
+          </p>
 
-              <div id="demo-banner" class="demo-banner" hidden>
-                <span id="demo-banner-text"></span>
-                <button type="button" id="demo-banner-close" class="banner-close" aria-label="Cerrar">
-                  ✕
-                </button>
-              </div>
-
-              <div class="demo-split">
-                <div class="demo-cards" id="demo-cards">
-                  <article
-                    class="place-card status-visited"
-                    data-place-id="1"
-                    data-tags="tapas dinner"
-                    data-discover="false"
-                  >
-                    <div class="place-head">
-                      <div class="place-title-row">
-                        <span class="place-avatar">🍔</span>
-                        <div>
-                          <h3>Mostaza Green Burger</h3>
-                          <p class="place-meta">Granada · 📍 <span data-i18n="demo.branches_3">3 sedes</span></p>
-                        </div>
-                      </div>
-                      <span class="price-pill price-mid">20–30 €</span>
-                    </div>
-                    <div class="place-actions">
-                      <button
-                        type="button"
-                        class="mini-btn fav-btn active"
-                        aria-pressed="true"
-                        data-i18n="demo.action_fav"
-                      >
-                        ★ Favorito
-                      </button>
-                      <button
-                        type="button"
-                        class="mini-btn visited-btn active"
-                        aria-pressed="true"
-                        data-i18n="demo.action_visited"
-                      >
-                        ✓ Visitado
-                      </button>
-                      <span class="rating-pill">★ 8.9</span>
-                    </div>
-                  </article>
-
-                  <article
-                    class="place-card status-pending"
-                    data-place-id="2"
-                    data-tags="tapas"
-                    data-discover="true"
-                  >
-                    <div class="place-head">
-                      <div class="place-title-row">
-                        <span class="place-avatar">🥘</span>
-                        <div>
-                          <h3>Taberna La Esquinita</h3>
-                          <p class="place-meta" data-i18n="demo.meta_2">Centro · Tapear / Cañas</p>
-                        </div>
-                      </div>
-                      <span class="price-pill price-low">&lt; 20 €</span>
-                    </div>
-                    <div class="place-actions">
-                      <button
-                        type="button"
-                        class="mini-btn fav-btn"
-                        aria-pressed="false"
-                        data-i18n="demo.action_fav_off"
-                      >
-                        ☆ Guardar
-                      </button>
-                      <button
-                        type="button"
-                        class="mini-btn visited-btn"
-                        aria-pressed="false"
-                        data-i18n="demo.action_pending"
-                      >
-                        🕒 Quiero ir
-                      </button>
-                      <span class="rating-pill" data-i18n="demo.badge_new">✨ Nuevo</span>
-                    </div>
-                  </article>
-
-                  <article
-                    class="place-card status-visited"
-                    data-place-id="3"
-                    data-tags="dinner"
-                    data-discover="false"
-                  >
-                    <div class="place-head">
-                      <div class="place-title-row">
-                        <span class="place-avatar">🍣</span>
-                        <div>
-                          <h3>Kaisen Izakaya</h3>
-                          <p class="place-meta" data-i18n="demo.meta_3">Realejo · Cita / Especial</p>
-                        </div>
-                      </div>
-                      <span class="price-pill price-high">30–40 €</span>
-                    </div>
-                    <div class="place-actions">
-                      <button
-                        type="button"
-                        class="mini-btn fav-btn active"
-                        aria-pressed="true"
-                        data-i18n="demo.action_fav"
-                      >
-                        ★ Favorito
-                      </button>
-                      <button
-                        type="button"
-                        class="mini-btn visited-btn active"
-                        aria-pressed="true"
-                        data-i18n="demo.action_visited"
-                      >
-                        ✓ Visitado
-                      </button>
-                      <span class="rating-pill">★ 9.4</span>
-                    </div>
-                  </article>
-
-                  <article
-                    class="place-card status-discover"
-                    data-place-id="4"
-                    data-tags="tapas dinner"
-                    data-discover="true"
-                  >
-                    <div class="place-head">
-                      <div class="place-title-row">
-                        <span class="place-avatar">🍕</span>
-                        <div>
-                          <h3>Forno Di Pietra</h3>
-                          <p class="place-meta" data-i18n="demo.meta_4">Zaidín · Comer / Cenar</p>
-                        </div>
-                      </div>
-                      <span class="price-pill price-mid">20–30 €</span>
-                    </div>
-                    <div class="place-actions">
-                      <button
-                        type="button"
-                        class="mini-btn fav-btn"
-                        aria-pressed="false"
-                        data-i18n="demo.action_fav_off"
-                      >
-                        ☆ Guardar
-                      </button>
-                      <button
-                        type="button"
-                        class="mini-btn visited-btn"
-                        aria-pressed="false"
-                        data-i18n="demo.action_pending"
-                      >
-                        🕒 Quiero ir
-                      </button>
-                      <span class="rating-pill" data-i18n="demo.badge_new">✨ Nuevo</span>
-                    </div>
-                  </article>
-                </div>
-
-                <!-- Mapa vectorial interactivo sincronizado -->
-                <div class="demo-map" aria-label="Mapa de ejemplo interactivo">
-                  <svg viewBox="0 0 260 280" class="map-svg" aria-hidden="true">
-                    <rect x="0" y="0" width="260" height="280" rx="14" class="map-bg" />
-                    <path d="M0 72 Q90 62 260 88" class="map-road-main" />
-                    <path d="M68 0 Q82 140 52 280" class="map-road-main" />
-                    <path d="M180 0 Q168 125 196 280" class="map-road" />
-                    <path d="M0 185 Q130 170 260 205" class="map-road" />
-                    <path d="M20 250 Q125 220 245 140" class="map-river" />
-                    <circle cx="132" cy="134" r="32" class="map-zone" />
-                  </svg>
-
-                  <button
-                    type="button"
-                    class="map-pin pin-visited"
-                    data-place-id="1"
-                    style="left: 44%; top: 34%"
-                    title="Mostaza Green Burger"
-                  >
-                    🍔
-                  </button>
-                  <button
-                    type="button"
-                    class="map-pin pin-pending"
-                    data-place-id="2"
-                    style="left: 28%; top: 58%"
-                    title="Taberna La Esquinita"
-                  >
-                    🥘
-                  </button>
-                  <button
-                    type="button"
-                    class="map-pin pin-visited"
-                    data-place-id="3"
-                    style="left: 71%; top: 28%"
-                    title="Kaisen Izakaya"
-                  >
-                    🍣
-                  </button>
-                  <button
-                    type="button"
-                    class="map-pin pin-discover"
-                    data-place-id="4"
-                    style="left: 66%; top: 69%"
-                    title="Forno Di Pietra"
-                  >
-                    🍕
-                  </button>
-
-                  <div class="map-legend">
-                    <span><i class="dot dot-visited"></i><span data-i18n="demo.legend_visited">Visitado</span></span>
-                    <span><i class="dot dot-pending"></i><span data-i18n="demo.legend_pending">Pendiente</span></span>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div class="hero-ctas">
+            <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+              class="btn btn-primary" data-i18n="hero.cta_demo">
+              Probar Demo en vivo ↗
+            </a>
+            <a href="#deploy" class="btn btn-secondary" data-i18n="hero.cta_deploy">
+              Desplegar con Docker
+            </a>
+            <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
+              class="btn btn-ghost" data-i18n="hero.cta_github">
+              Explorar en GitHub ↗
+            </a>
+            <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer"
+              class="btn btn-ghost" data-i18n="hero.cta_docker">
+              Docker Hub
+            </a>
           </div>
+
+          <p class="hero-footnote" data-i18n="hero.footnote">
+            Sin anuncios, sin rastreo y sin cuotas obligatorias de APIs. Tus datos siempre en tu servidor PostgreSQL.
+          </p>
         </div>
-      </section>
 
-      <!-- Franja de pilares clave -->
-      <section class="highlights" aria-label="Ventajas principales">
-        <div class="container highlights-grid">
-          <div class="highlight-item">
-            <span class="highlight-icon" aria-hidden="true">🐳</span>
-            <span data-i18n="highlights.selfhosted">100 % Autohospedado en Docker</span>
-          </div>
-          <div class="highlight-item">
-            <span class="highlight-icon" aria-hidden="true">🗺️</span>
-            <span data-i18n="highlights.no_api">Mapa Leaflet gratuito sin API key</span>
-          </div>
-          <div class="highlight-item">
-            <span class="highlight-icon" aria-hidden="true">📱</span>
-            <span data-i18n="highlights.pwa">PWA instalable + cola Offline</span>
-          </div>
-          <div class="highlight-item">
-            <span class="highlight-icon" aria-hidden="true">🍻</span>
-            <span data-i18n="highlights.spaces">Mapa Personal y Grupos aislados</span>
-          </div>
-          <div class="highlight-item">
-            <span class="highlight-icon" aria-hidden="true">🌐</span>
-            <span data-i18n="highlights.i18n">Multi-idioma (ES / EN)</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sección de características -->
-      <section id="features" class="section">
-        <div class="container">
-          <div class="section-head reveal">
-            <span class="section-eyebrow" data-i18n="features.eyebrow">Todo lo que incluye</span>
-            <h2 data-i18n="features.title">Diseñado para guardar rápido y decidir en equipo</h2>
-            <p data-i18n="features.subtitle">
-              Desde que compartes un enlace en el móvil hasta que votáis en el grupo o planificáis una ruta de viaje por días.
-            </p>
-          </div>
-
-          <div class="cards-grid">
-            <article class="feature-card reveal">
-              <div class="feature-icon">⚡</div>
-              <h3 data-i18n="features.f1_title">Alta ultrarrápida desde cualquier app</h3>
-              <p data-i18n="features.f1_desc">
-                Comparte directamente desde Google Maps, Apple Maps, Instagram o TikTok mediante Web Share Target o pega coordenadas. Detecta duplicados antes de guardar.
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">🗺️</div>
-              <h3 data-i18n="features.f2_title">Mapa Leaflet con modo oscuro</h3>
-              <p data-i18n="features.f2_desc">
-                Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Incluye búsqueda en zona, punto por radio sin GPS y clustering.
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">🍻</div>
-              <h3 data-i18n="features.f3_title">Grupos privados y Mapa Personal</h3>
-              <p data-i18n="features.f3_desc">
-                Espacios completamente aislados con invitaciones por enlace o código QR, notas y valoraciones privadas o compartidas, comentarios y panel de administración por grupo.
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">🏪</div>
-              <h3 data-i18n="features.f4_title">Restaurantes con varias sedes</h3>
-              <p data-i18n="features.f4_desc">
-                Agrupa locales de una misma cadena o con el mismo nombre en una sola ficha con múltiples direcciones en el mapa, compartiendo notas, comentarios y favoritos.
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">🎲</div>
-              <h3 data-i18n="features.f5_title">Decide en segundos qué hacer hoy</h3>
-              <p data-i18n="features.f5_desc">
-                Asistente guiado, ruleta aleatoria, torneo 1 vs 1, votaciones en vivo dentro del grupo, filtro «Plan con amigos» y ordenación inteligente «Para ti».
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">🧳</div>
-              <h3 data-i18n="features.f6_title">Listas, Modo Viaje y Guías públicas</h3>
-              <p data-i18n="features.f6_desc">
-                Organiza rutas por días con ordenación automática por cercanía, autolistas por reglas, exportación en PDF/GPX/KML/ICS y guías compartibles sin registro.
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">📊</div>
-              <h3 data-i18n="features.f7_title">Pasaporte, Ranking y «Wrapped»</h3>
-              <p data-i18n="features.f7_desc">
-                Consulta tu progreso por ciudades y países conquistados, el ranking amistoso del grupo y tu resumen gastronómico anual interactivo.
-              </p>
-            </article>
-
-            <article class="feature-card reveal">
-              <div class="feature-icon">📱</div>
-              <h3 data-i18n="features.f8_title">PWA móvil, Offline y Backups</h3>
-              <p data-i18n="features.f8_desc">
-                Instalable en iOS y Android con barra inferior nativa, caché offline, cola de mutaciones sin cobertura, registro de auditoría y copias completas en JSON.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sección Cómo funciona -->
-      <section id="how-it-works" class="section section-alt">
-        <div class="container">
-          <div class="section-head reveal">
-            <span class="section-eyebrow" data-i18n="how.eyebrow">Flujo en 3 pasos</span>
-            <h2 data-i18n="how.title">De la recomendación al plan cerrado en tres gestos</h2>
-          </div>
-
-          <div class="steps-grid">
-            <div class="step-card reveal">
-              <span class="step-num">01</span>
-              <h3 data-i18n="how.s1_title">Guarda al instante</h3>
-              <p data-i18n="how.s1_desc">
-                Pega un enlace de Google Maps o compártelo desde el móvil. GastroMap extrae ubicación, ciudad, categoría y evita duplicados automáticamente.
-              </p>
-            </div>
-
-            <div class="step-card reveal">
-              <span class="step-num">02</span>
-              <h3 data-i18n="how.s2_title">Organiza con tu gente</h3>
-              <p data-i18n="how.s2_desc">
-                Separa tu Mapa Personal de tus grupos de amigos mediante enlaces QR, agrupa sucursales, añade etiquetas, ocasiones y listas de viaje.
-              </p>
-            </div>
-
-            <div class="step-card reveal">
-              <span class="step-num">03</span>
-              <h3 data-i18n="how.s3_title">Filtra, vota y ve</h3>
-              <p data-i18n="how.s3_desc">
-                Combina cercanía, precio, nota o sitios pendientes para todo el grupo, lanza una votación rápida y abre la ruta en Maps o Waze.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sección Despliegue Docker -->
-      <section id="deploy" class="section">
-        <div class="container deploy-grid">
-          <div class="deploy-copy reveal">
-            <span class="section-eyebrow" data-i18n="deploy.eyebrow">Despliegue en 1 minuto</span>
-            <h2 data-i18n="deploy.title">Levántalo en tu servidor con Docker Compose</h2>
-            <p data-i18n="deploy.subtitle">
-              Solo necesitas Docker y PostgreSQL con PostGIS. Copia esta configuración en tu archivo <code>docker-compose.yml</code>, define una contraseña segura y ejecuta:
-            </p>
-            <div class="cmd-box">
-              <code>docker compose up -d</code>
-            </div>
-            <ul class="deploy-checks">
-              <li data-i18n="deploy.c1">✓ Migraciones automáticas de base de datos al arrancar.</li>
-              <li data-i18n="deploy.c2">✓ Asistente inicial `/setup` para crear la cuenta administradora y datos demo opcionales.</li>
-              <li data-i18n="deploy.c3">✓ Copias de seguridad completas descargables y restaurables desde `/admin`.</li>
-            </ul>
-            <div class="deploy-links">
-              <a
-                href="https://hub.docker.com/r/alebupal/gastromap/"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-secondary"
-                data-i18n="deploy.hub_btn"
-              >
-                Imagen en Docker Hub ↗
-              </a>
-              <a
-                href="https://github.com/alebupal/GastroMap/releases"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-ghost"
-                data-i18n="deploy.releases_btn"
-              >
-                Ver Releases ↗
-              </a>
-            </div>
-          </div>
-
-          <div class="code-window reveal">
-            <div class="code-header">
-              <div class="window-dots" aria-hidden="true">
-                <span></span><span></span><span></span>
+        <!-- Mockup vivo interactivo que simula la aplicación -->
+        <div class="hero-demo reveal" aria-label="Vista previa interactiva de GastroMap">
+          <div class="app-shell">
+            <div class="app-topbar">
+              <div class="app-space-pill">
+                <span>🍻</span>
+                <span data-i18n="demo.group_name">Grupo Tapeo</span>
+                <span class="app-count-badge" id="demo-count">4</span>
               </div>
-              <span class="code-filename">docker-compose.yml</span>
-              <button type="button" id="copy-compose-btn" class="copy-btn">
-                <span id="copy-compose-label" data-i18n="deploy.copy">Copiar YAML</span>
+              <button type="button" id="demo-random-btn" class="random-pill">
+                <span>🎲</span>
+                <span data-i18n="demo.random_btn">¿Dónde vamos hoy?</span>
               </button>
             </div>
-            <pre><code id="compose-code">services:
+
+            <div class="demo-chips" role="tablist" aria-label="Filtrar sitios de ejemplo">
+              <button type="button" class="chip active" data-filter="all" data-i18n="demo.filter_all">
+                Todos
+              </button>
+              <button type="button" class="chip" data-filter="tapas" data-i18n="demo.filter_tapas">
+                Tapear
+              </button>
+              <button type="button" class="chip" data-filter="dinner" data-i18n="demo.filter_dinner">
+                Comer
+              </button>
+              <button type="button" class="chip" data-filter="discover" data-i18n="demo.filter_discover">
+                Por descubrir
+              </button>
+            </div>
+
+            <div id="demo-banner" class="demo-banner" aria-live="polite" hidden>
+              <span id="demo-banner-text"></span>
+              <button type="button" id="demo-banner-close" class="banner-close" aria-label="Cerrar">
+                ✕
+              </button>
+            </div>
+
+            <div class="demo-split">
+              <div class="demo-cards" id="demo-cards">
+                <article class="place-card status-visited" data-place-id="1" data-tags="tapas dinner"
+                  data-discover="false">
+                  <div class="place-head">
+                    <div class="place-title-row">
+                      <span class="place-avatar">🍷</span>
+                      <div>
+                        <h3>Taberna del Centro</h3>
+                        <p class="place-meta">Madrid · 📍 <span data-i18n="demo.branches_3">3 sedes</span></p>
+                      </div>
+                    </div>
+                    <span class="price-pill price-low">&lt; 20 €</span>
+                  </div>
+                  <div class="place-actions">
+                    <button type="button" class="mini-btn fav-btn active" aria-pressed="true"
+                      data-i18n="demo.action_fav">
+                      ★ Favorito
+                    </button>
+                    <button type="button" class="mini-btn visited-btn active" aria-pressed="true"
+                      data-i18n="demo.action_visited">
+                      ✓ Visitado
+                    </button>
+                    <span class="rating-pill">★ 8.8</span>
+                  </div>
+                </article>
+
+                <article class="place-card status-pending" data-place-id="2" data-tags="tapas" data-discover="true">
+                  <div class="place-head">
+                    <div class="place-title-row">
+                      <span class="place-avatar">🥐</span>
+                      <div>
+                        <h3>Obrador Mañana</h3>
+                        <p class="place-meta" data-i18n="demo.meta_2">Malasaña · Café / Brunch</p>
+                      </div>
+                    </div>
+                    <span class="price-pill price-low">&lt; 20 €</span>
+                  </div>
+                  <div class="place-actions">
+                    <button type="button" class="mini-btn fav-btn" aria-pressed="false" data-i18n="demo.action_fav_off">
+                      ☆ Guardar
+                    </button>
+                    <button type="button" class="mini-btn visited-btn" aria-pressed="false"
+                      data-i18n="demo.action_pending">
+                      🕒 Quiero ir
+                    </button>
+                    <span class="rating-pill" data-i18n="demo.badge_new">✨ Nuevo</span>
+                  </div>
+                </article>
+
+                <article class="place-card status-visited" data-place-id="3" data-tags="dinner" data-discover="false">
+                  <div class="place-head">
+                    <div class="place-title-row">
+                      <span class="place-avatar">🥩</span>
+                      <div>
+                        <h3>Brasa del Norte</h3>
+                        <p class="place-meta" data-i18n="demo.meta_3">Castellana · Cita / Especial</p>
+                      </div>
+                    </div>
+                    <span class="price-pill price-high">30–40 €</span>
+                  </div>
+                  <div class="place-actions">
+                    <button type="button" class="mini-btn fav-btn active" aria-pressed="true"
+                      data-i18n="demo.action_fav">
+                      ★ Favorito
+                    </button>
+                    <button type="button" class="mini-btn visited-btn active" aria-pressed="true"
+                      data-i18n="demo.action_visited">
+                      ✓ Visitado
+                    </button>
+                    <span class="rating-pill">★ 9.2</span>
+                  </div>
+                </article>
+
+                <article class="place-card status-discover" data-place-id="4" data-tags="tapas dinner"
+                  data-discover="true">
+                  <div class="place-head">
+                    <div class="place-title-row">
+                      <span class="place-avatar">🍔</span>
+                      <div>
+                        <h3>La Esquina Urbana</h3>
+                        <p class="place-meta" data-i18n="demo.meta_4">Ruzafa · Informal / Grupos</p>
+                      </div>
+                    </div>
+                    <span class="price-pill price-mid">20–30 €</span>
+                  </div>
+                  <div class="place-actions">
+                    <button type="button" class="mini-btn fav-btn" aria-pressed="false" data-i18n="demo.action_fav_off">
+                      ☆ Guardar
+                    </button>
+                    <button type="button" class="mini-btn visited-btn" aria-pressed="false"
+                      data-i18n="demo.action_pending">
+                      🕒 Quiero ir
+                    </button>
+                    <span class="rating-pill" data-i18n="demo.badge_new">✨ Nuevo</span>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Mapa vectorial interactivo sincronizado -->
+              <div class="demo-map" aria-label="Mapa de ejemplo interactivo">
+                <svg viewBox="0 0 260 280" class="map-svg" aria-hidden="true">
+                  <rect x="0" y="0" width="260" height="280" rx="14" class="map-bg" />
+                  <path d="M0 72 Q90 62 260 88" class="map-road-main" />
+                  <path d="M68 0 Q82 140 52 280" class="map-road-main" />
+                  <path d="M180 0 Q168 125 196 280" class="map-road" />
+                  <path d="M0 185 Q130 170 260 205" class="map-road" />
+                  <path d="M20 250 Q125 220 245 140" class="map-river" />
+                  <circle cx="132" cy="134" r="32" class="map-zone" />
+                </svg>
+
+                <button type="button" class="map-pin pin-visited" data-place-id="1" style="left: 44%; top: 34%"
+                  data-tooltip="Taberna del Centro (3 sedes)" title="Taberna del Centro">
+                  🍷
+                </button>
+                <button type="button" class="map-pin pin-pending" data-place-id="2" style="left: 28%; top: 58%"
+                  data-tooltip="Obrador Mañana" title="Obrador Mañana">
+                  🥐
+                </button>
+                <button type="button" class="map-pin pin-visited" data-place-id="3" style="left: 71%; top: 28%"
+                  data-tooltip="Brasa del Norte · ★ 9.2" title="Brasa del Norte">
+                  🥩
+                </button>
+                <button type="button" class="map-pin pin-discover" data-place-id="4" style="left: 66%; top: 69%"
+                  data-tooltip="La Esquina Urbana" title="La Esquina Urbana">
+                  🍔
+                </button>
+
+                <div class="map-legend">
+                  <span><i class="dot dot-visited"></i><span data-i18n="demo.legend_visited">Visitado</span></span>
+                  <span><i class="dot dot-pending"></i><span data-i18n="demo.legend_pending">Pendiente</span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Franja de pilares clave -->
+    <section class="highlights" aria-label="Ventajas principales">
+      <div class="container highlights-grid">
+        <div class="highlight-item">
+          <span class="highlight-icon" aria-hidden="true">🐳</span>
+          <span data-i18n="highlights.selfhosted">100 % Autohospedado en Docker</span>
+        </div>
+        <div class="highlight-item">
+          <span class="highlight-icon" aria-hidden="true">🗺️</span>
+          <span data-i18n="highlights.no_api">Mapa Leaflet gratuito sin API key</span>
+        </div>
+        <div class="highlight-item">
+          <span class="highlight-icon" aria-hidden="true">📱</span>
+          <span data-i18n="highlights.pwa">PWA instalable + cola Offline</span>
+        </div>
+        <div class="highlight-item">
+          <span class="highlight-icon" aria-hidden="true">🍻</span>
+          <span data-i18n="highlights.spaces">Mapa Personal y Grupos aislados</span>
+        </div>
+        <div class="highlight-item">
+          <span class="highlight-icon" aria-hidden="true">🌐</span>
+          <span data-i18n="highlights.i18n">Multi-idioma (ES / EN)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección de características -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="features.eyebrow">Todo lo que incluye</span>
+          <h2 data-i18n="features.title">Diseñado para guardar rápido y decidir en equipo</h2>
+          <p data-i18n="features.subtitle">
+            Desde que compartes un enlace en el móvil hasta que votáis en el grupo o planificáis una ruta de viaje por
+            días.
+          </p>
+        </div>
+
+        <div class="cards-grid">
+          <article class="feature-card reveal">
+            <div class="feature-icon">⚡</div>
+            <h3 data-i18n="features.f1_title">Alta ultrarrápida desde cualquier app</h3>
+            <p data-i18n="features.f1_desc">
+              Comparte directamente desde Google Maps, Apple Maps, Instagram o TikTok mediante Web Share Target o pega
+              coordenadas. Detecta duplicados antes de guardar.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">🗺️</div>
+            <h3 data-i18n="features.f2_title">Mapa Leaflet con modo oscuro</h3>
+            <p data-i18n="features.f2_desc">
+              Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Incluye búsqueda en
+              zona, punto por radio sin GPS y clustering.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">🍻</div>
+            <h3 data-i18n="features.f3_title">Grupos privados y Mapa Personal</h3>
+            <p data-i18n="features.f3_desc">
+              Espacios completamente aislados con invitaciones por enlace o código QR, notas y valoraciones privadas o
+              compartidas, comentarios y panel de administración por grupo.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">📦</div>
+            <h3 data-i18n="features.f4_title">Importación masiva y filtros rápidos</h3>
+            <p data-i18n="features.f4_desc">
+              Trae tus listas de Google Takeout (CSV/GeoJSON), KML, GPX o pega decenas de enlaces a la vez. Filtra por
+              precio, ciudad, nota mínima o busca al vuelo con ⌘K.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">🎲</div>
+            <h3 data-i18n="features.f5_title">Decide en segundos qué hacer hoy</h3>
+            <p data-i18n="features.f5_desc">
+              Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, votaciones en vivo, filtro «Plan
+              con amigos» y ordenación inteligente «Para ti».
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">🧳</div>
+            <h3 data-i18n="features.f6_title">Listas, Modo Viaje y Guías públicas</h3>
+            <p data-i18n="features.f6_desc">
+              Organiza rutas por días con ordenación automática por cercanía, autolistas por reglas, exportación en
+              PDF/GPX/KML/ICS y guías compartibles sin registro.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">📊</div>
+            <h3 data-i18n="features.f7_title">Pasaporte, Ranking y «Wrapped»</h3>
+            <p data-i18n="features.f7_desc">
+              Consulta tu progreso por ciudades y países conquistados, el ranking amistoso del grupo y tu resumen
+              gastronómico anual interactivo.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">📱</div>
+            <h3 data-i18n="features.f8_title">PWA móvil, Offline y Backups</h3>
+            <p data-i18n="features.f8_desc">
+              Instalable en iOS y Android con barra inferior nativa, caché offline, cola de mutaciones sin cobertura,
+              registro de auditoría y copias completas en JSON.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Cómo funciona -->
+    <section id="how-it-works" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="how.eyebrow">Flujo en 3 pasos</span>
+          <h2 data-i18n="how.title">De la recomendación al plan cerrado en tres gestos</h2>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card reveal">
+            <span class="step-num">01</span>
+            <h3 data-i18n="how.s1_title">Guarda al instante</h3>
+            <p data-i18n="how.s1_desc">
+              Pega un enlace de Google Maps o compártelo desde el móvil. GastroMap extrae ubicación, ciudad, categoría y
+              evita duplicados automáticamente.
+            </p>
+          </div>
+
+          <div class="step-card reveal">
+            <span class="step-num">02</span>
+            <h3 data-i18n="how.s2_title">Organiza con tu gente</h3>
+            <p data-i18n="how.s2_desc">
+              Separa tu Mapa Personal de tus grupos de amigos mediante enlaces QR, agrupa sucursales, añade etiquetas,
+              ocasiones y listas de viaje.
+            </p>
+          </div>
+
+          <div class="step-card reveal">
+            <span class="step-num">03</span>
+            <h3 data-i18n="how.s3_title">Filtra, vota y ve</h3>
+            <p data-i18n="how.s3_desc">
+              Combina cercanía, precio, nota o sitios pendientes para todo el grupo, lanza una votación rápida y abre la
+              ruta en Maps o Waze.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Demo en vivo y credenciales de acceso -->
+    <section id="live-demo" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="live_demo.eyebrow">Demo interactiva online</span>
+          <h2 data-i18n="live_demo.title">Prueba GastroMap ahora sin instalar nada</h2>
+          <p data-i18n="live_demo.subtitle">
+            Accede a nuestra instancia de demostración en vivo (demo.gastromap.duckdns.org) con datos precargados. Se
+            reinicia automáticamente de forma periódica para que puedas probar todo con total libertad.
+          </p>
+        </div>
+
+        <div class="live-demo-shell reveal">
+          <div class="live-demo-top">
+            <div class="live-demo-url-box">
+              <span class="live-demo-url-label" data-i18n="live_demo.url_label">
+                URL oficial de la Demo
+              </span>
+              <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+                class="live-demo-url-link">
+                https://demo.gastromap.duckdns.org/ ↗
+              </a>
+            </div>
+
+            <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+              class="btn btn-primary" data-i18n="live_demo.open_btn">
+              Abrir Demo ahora ↗
+            </a>
+          </div>
+
+          <div class="live-demo-accounts">
+            <article class="demo-account-card is-admin">
+              <div class="demo-account-head">
+                <span class="demo-role-badge admin" data-i18n="live_demo.admin_badge">
+                  Superadmin
+                </span>
+                <h3 data-i18n="live_demo.admin_title">Cuenta Administradora</h3>
+              </div>
+              <p data-i18n="live_demo.admin_desc">
+                Acceso completo a /admin, gestión de usuarios, grupos, salud de datos, copias de seguridad y
+                auto-reinicio demo.
+              </p>
+              <div class="demo-cred-rows">
+                <div class="demo-cred-row">
+                  <span class="demo-cred-key" data-i18n="live_demo.user_label">Usuario</span>
+                  <code>admin</code>
+                  <button type="button" class="copy-chip-btn" data-copy-text="admin" data-i18n="live_demo.copy">
+                    Copiar
+                  </button>
+                </div>
+                <div class="demo-cred-row">
+                  <span class="demo-cred-key" data-i18n="live_demo.pass_label">Contraseña</span>
+                  <code>admin</code>
+                  <button type="button" class="copy-chip-btn" data-copy-text="admin" data-i18n="live_demo.copy">
+                    Copiar
+                  </button>
+                </div>
+              </div>
+            </article>
+
+            <article class="demo-account-card">
+              <div class="demo-account-head">
+                <span class="demo-role-badge" data-i18n="live_demo.user_badge">
+                  Usuario estándar
+                </span>
+                <h3 data-i18n="live_demo.user_title">Cuenta Normal</h3>
+              </div>
+              <p data-i18n="live_demo.user_desc">
+                Explora el Grupo Demo y tu Mapa Personal, vota planes, crea listas de viaje, valora restaurantes y
+                prueba las sucursales.
+              </p>
+              <div class="demo-cred-rows">
+                <div class="demo-cred-row">
+                  <span class="demo-cred-key" data-i18n="live_demo.user_label">Usuario</span>
+                  <code>demo</code>
+                  <button type="button" class="copy-chip-btn" data-copy-text="demo" data-i18n="live_demo.copy">
+                    Copiar
+                  </button>
+                </div>
+                <div class="demo-cred-row">
+                  <span class="demo-cred-key" data-i18n="live_demo.pass_label">Contraseña</span>
+                  <code>demo</code>
+                  <button type="button" class="copy-chip-btn" data-copy-text="demo" data-i18n="live_demo.copy">
+                    Copiar
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <p class="live-demo-note" data-i18n="live_demo.landing_note">
+            Web oficial del proyecto: gastromap.duckdns.org · Aplicación de pruebas: demo.gastromap.duckdns.org/
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Despliegue Docker -->
+    <section id="deploy" class="section section-alt">
+      <div class="container deploy-grid">
+        <div class="deploy-copy reveal">
+          <span class="section-eyebrow" data-i18n="deploy.eyebrow">Despliegue en 1 minuto</span>
+          <h2 data-i18n="deploy.title">Levántalo en tu servidor con Docker Compose</h2>
+          <p data-i18n="deploy.subtitle">
+            Solo necesitas Docker y PostgreSQL con PostGIS. Copia esta configuración en tu archivo
+            <code>docker-compose.yml</code>, define una contraseña segura y ejecuta:
+          </p>
+          <div class="cmd-box">
+            <code>docker compose up -d</code>
+            <button type="button" class="copy-chip-btn" data-copy-text="docker compose up -d" data-i18n="live_demo.copy">
+              Copiar
+            </button>
+          </div>
+          <div class="cmd-box secondary">
+            <code>docker compose exec app node scripts/reset-admin-password.mjs</code>
+            <button type="button" class="copy-chip-btn"
+              data-copy-text="docker compose exec app node scripts/reset-admin-password.mjs" data-i18n="live_demo.copy">
+              Copiar
+            </button>
+          </div>
+          <ul class="deploy-checks">
+            <li data-i18n="deploy.c1">✓ Migraciones automáticas de base de datos al arrancar.</li>
+            <li data-i18n="deploy.c2">✓ Asistente inicial /setup para crear la cuenta administradora y datos demo
+              opcionales.</li>
+            <li data-i18n="deploy.c3">✓ Copias de seguridad completas descargables y recuperación CLI desde Docker.</li>
+          </ul>
+          <div class="deploy-links">
+            <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer"
+              class="btn btn-secondary" data-i18n="deploy.hub_btn">
+              Imagen en Docker Hub ↗
+            </a>
+            <a href="https://github.com/alebupal/GastroMap/releases" target="_blank" rel="noopener noreferrer"
+              class="btn btn-ghost" data-i18n="deploy.releases_btn">
+              Ver Releases ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="code-window reveal">
+          <div class="code-header">
+            <div class="window-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <span class="code-filename">docker-compose.yml</span>
+            <button type="button" id="copy-compose-btn" class="copy-btn">
+              <span id="copy-compose-label" data-i18n="deploy.copy">Copiar YAML</span>
+            </button>
+          </div>
+          <pre><code id="compose-code">services:
   db:
     image: postgis/postgis:16-3.4-alpine
     container_name: gastromap_db
@@ -688,201 +797,213 @@
 
 volumes:
   pgdata:</code></pre>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sección Documentación integrada -->
-      <section id="docs" class="section section-alt">
-        <div class="container">
-          <div class="section-head reveal">
-            <span class="section-eyebrow" data-i18n="docs.eyebrow">Centro de documentación</span>
-            <h2 data-i18n="docs.title">Consulta la guía, el README y el Changelog</h2>
-            <p data-i18n="docs.subtitle">
-              Accede directamente a la documentación local servida desde la propia aplicación o a los ficheros oficiales del repositorio.
-            </p>
-          </div>
-
-          <div class="docs-grid">
-            <a href="docs.html?tab=docs&amp;lang=es" data-doc-link="docs" class="doc-card reveal">
-              <div class="feature-icon">📖</div>
-              <h3 data-i18n="docs.card_docs_title">Documentación (Docs)</h3>
-              <p data-i18n="docs.card_docs_desc">
-                Manual completo de uso para usuarios, administradores de grupo y superadministradores de la plataforma.
-              </p>
-              <span class="doc-card-link" data-i18n="docs.open_btn">Abrir documentación ↗</span>
-            </a>
-
-            <a href="docs.html?tab=readme&amp;lang=es" data-doc-link="readme" class="doc-card reveal">
-              <div class="feature-icon">📄</div>
-              <h3 data-i18n="docs.card_readme_title">README del proyecto</h3>
-              <p data-i18n="docs.card_readme_desc">
-                Resumen funcional, arquitectura técnica, variables de entorno y guía rápida de despliegue con Docker.
-              </p>
-              <span class="doc-card-link" data-i18n="docs.open_btn">Abrir documentación ↗</span>
-            </a>
-
-            <a href="docs.html?tab=changelog&amp;lang=es" data-doc-link="changelog" class="doc-card reveal">
-              <div class="feature-icon">🧾</div>
-              <h3 data-i18n="docs.card_changelog_title">Changelog y versiones</h3>
-              <p data-i18n="docs.card_changelog_desc">
-                Historial detallado con todas las mejoras, correcciones y novedades publicadas en cada versión.
-              </p>
-              <span class="doc-card-link" data-i18n="docs.open_btn">Abrir documentación ↗</span>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sección Preguntas frecuentes -->
-      <section id="faq" class="section">
-        <div class="container faq-container">
-          <div class="section-head reveal">
-            <span class="section-eyebrow" data-i18n="faq.eyebrow">Preguntas frecuentes</span>
-            <h2 data-i18n="faq.title">Dudas rápidas antes de empezar</h2>
-          </div>
-
-          <div class="faq-list">
-            <div class="faq-item reveal">
-              <button
-                type="button"
-                class="faq-trigger"
-                aria-expanded="false"
-                aria-controls="faq-panel-1"
-              >
-                <span data-i18n="faq.q1">¿Necesito una API key de pago de Google Maps?</span>
-                <span class="faq-chevron" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-panel-1" class="faq-panel" hidden>
-                <p data-i18n="faq.a1">
-                  No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places API (New) con cupos mensuales configurables.
-                </p>
-              </div>
-            </div>
-
-            <div class="faq-item reveal">
-              <button
-                type="button"
-                class="faq-trigger"
-                aria-expanded="false"
-                aria-controls="faq-panel-2"
-              >
-                <span data-i18n="faq.q2">¿Se puede usar en el móvil como una app nativa?</span>
-                <span class="faq-chevron" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-panel-2" class="faq-panel" hidden>
-                <p data-i18n="faq.a2">
-                  Sí. GastroMap es una Progressive Web App instalable en iOS y Android, admite compartir enlaces directamente desde Google Maps o redes sociales y guarda favoritos, estados y notas en cola si te quedas sin cobertura.
-                </p>
-              </div>
-            </div>
-
-            <div class="faq-item reveal">
-              <button
-                type="button"
-                class="faq-trigger"
-                aria-expanded="false"
-                aria-controls="faq-panel-3"
-              >
-                <span data-i18n="faq.q3">¿Mis sitios personales se mezclan con los de mis grupos?</span>
-                <span class="faq-chevron" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-panel-3" class="faq-panel" hidden>
-                <p data-i18n="faq.a3">
-                  Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas, planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos mis sitios».
-                </p>
-              </div>
-            </div>
-
-            <div class="faq-item reveal">
-              <button
-                type="button"
-                class="faq-trigger"
-                aria-expanded="false"
-                aria-controls="faq-panel-4"
-              >
-                <span data-i18n="faq.q4">¿Puedo importar sitios que ya tengo guardados en Google Maps?</span>
-                <span class="faq-chevron" aria-hidden="true">+</span>
-              </button>
-              <div id="faq-panel-4" class="faq-panel" hidden>
-                <p data-i18n="faq.a4">
-                  Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar varios enlaces de golpe con vista previa y detección automática de duplicados.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sección Apoya el proyecto / Donar -->
-      <section id="support" class="section section-alt">
-        <div class="container">
-          <div class="support-card reveal">
-            <div class="support-copy">
-              <span class="section-eyebrow" data-i18n="support.eyebrow">Proyecto independiente y gratuito</span>
-              <h2 data-i18n="support.title">Apoya el desarrollo de GastroMap</h2>
-              <p data-i18n="support.desc">
-                GastroMap es software libre (GPL-3.0), sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar sitios con tu gente, puedes contribuir con una pequeña donación para mantener el proyecto vivo.
-              </p>
-            </div>
-            <div class="support-actions">
-              <a
-                href="https://www.paypal.me/alebupal"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-donate"
-                data-i18n="support.cta_paypal"
-              >
-                ♥ Invítanos a una tapa (PayPal)
-              </a>
-              <a
-                href="https://github.com/alebupal/GastroMap"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="btn btn-secondary"
-                data-i18n="support.cta_star"
-              >
-                ⭐ Dar estrella en GitHub
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Pie de página -->
-    <footer class="footer">
-      <div class="container footer-inner">
-        <div class="footer-brand">
-          <svg
-            class="brand-icon small"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 64 64"
-            fill="none"
-            aria-hidden="true"
-          >
-            <rect width="64" height="64" rx="18" fill="#ea580c" />
-            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
-            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
-            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
-          </svg>
-          <div>
-            <strong>GastroMap</strong>
-            <span class="footer-ver">v0.4.4 · GPL-3.0</span>
-          </div>
-        </div>
-
-        <div class="footer-links">
-          <a href="docs.html?tab=docs&amp;lang=es" data-doc-link="docs" data-i18n="footer.docs">Documentación</a>
-          <a href="docs.html?tab=readme&amp;lang=es" data-doc-link="readme" data-i18n="footer.readme">README</a>
-          <a href="docs.html?tab=changelog&amp;lang=es" data-doc-link="changelog" data-i18n="footer.changelog">Changelog</a>
-          <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer">Docker Hub</a>
-          <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" data-i18n="footer.donate">Donar ♥</a>
         </div>
       </div>
-    </footer>
+    </section>
 
-    <script src="script.js"></script>
-  </body>
+    <!-- Sección Documentación integrada -->
+    <section id="docs" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="docs.eyebrow">Centro de documentación</span>
+          <h2 data-i18n="docs.title">Consulta la guía, el README y el Changelog</h2>
+          <p data-i18n="docs.subtitle">
+            Accede directamente a la documentación local servida desde la propia aplicación o a los ficheros oficiales
+            del repositorio.
+          </p>
+        </div>
+
+        <div class="docs-grid">
+          <a href="docs.html?tab=docs&amp;lang=es" data-doc-link="docs" class="doc-card reveal">
+            <div class="feature-icon">📖</div>
+            <h3 data-i18n="docs.card_docs_title">Documentación (Docs)</h3>
+            <p data-i18n="docs.card_docs_desc">
+              Manual completo de uso para usuarios, administradores de grupo y superadministradores de la plataforma.
+            </p>
+            <span class="doc-card-link" data-i18n="docs.open_btn">Abrir documentación ↗</span>
+          </a>
+
+          <a href="docs.html?tab=readme&amp;lang=es" data-doc-link="readme" class="doc-card reveal">
+            <div class="feature-icon">📄</div>
+            <h3 data-i18n="docs.card_readme_title">README del proyecto</h3>
+            <p data-i18n="docs.card_readme_desc">
+              Resumen funcional, arquitectura técnica, variables de entorno y guía rápida de despliegue con Docker.
+            </p>
+            <span class="doc-card-link" data-i18n="docs.open_btn">Abrir documentación ↗</span>
+          </a>
+
+          <a href="docs.html?tab=changelog&amp;lang=es" data-doc-link="changelog" class="doc-card reveal">
+            <div class="feature-icon">🧾</div>
+            <h3 data-i18n="docs.card_changelog_title">Changelog y versiones</h3>
+            <p data-i18n="docs.card_changelog_desc">
+              Historial detallado con todas las mejoras, correcciones y novedades publicadas en cada versión.
+            </p>
+            <span class="doc-card-link" data-i18n="docs.open_btn">Abrir documentación ↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Preguntas frecuentes -->
+    <section id="faq" class="section section-alt">
+      <div class="container faq-container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="faq.eyebrow">Preguntas frecuentes</span>
+          <h2 data-i18n="faq.title">Dudas rápidas antes de empezar</h2>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-1">
+              <span data-i18n="faq.q1">¿Necesito una API key de pago de Google Maps?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-1" class="faq-panel" hidden>
+              <p data-i18n="faq.a1">
+                No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y
+                resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places
+                API (New) con cupos mensuales configurables.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
+              <span data-i18n="faq.q2">¿Se puede usar en el móvil como una app nativa?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-2" class="faq-panel" hidden>
+              <p data-i18n="faq.a2">
+                Sí. GastroMap es una Progressive Web App instalable en iOS y Android, admite compartir enlaces
+                directamente desde Google Maps o redes sociales y guarda favoritos, estados y notas en cola si te quedas
+                sin cobertura.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
+              <span data-i18n="faq.q3">¿Mis sitios personales se mezclan con los de mis grupos?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-3" class="faq-panel" hidden>
+              <p data-i18n="faq.a3">
+                Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas,
+                planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos
+                mis sitios».
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4">
+              <span data-i18n="faq.q4">¿Puedo importar sitios que ya tengo guardados en Google Maps?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-4" class="faq-panel" hidden>
+              <p data-i18n="faq.a4">
+                Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar varios enlaces de
+                golpe con vista previa y detección automática de duplicados.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5">
+              <span data-i18n="faq.q5">¿Cómo se agrupan restaurantes con varias sedes?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-5" class="faq-panel" hidden>
+              <p data-i18n="faq.a5">
+                Al añadir un local coincidente o desde «Salud de datos» puedes agrupar varias sucursales dentro de una
+                misma ficha, compartiendo notas y comentarios y eligiendo exactamente qué sede centrar al pulsar Mapa.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-6">
+              <span data-i18n="faq.q6">¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-6" class="faq-panel" hidden>
+              <p data-i18n="faq.a6">
+                Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia
+                sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI
+                scripts/reset-admin-password.mjs en Docker.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección Apoya el proyecto / Donar -->
+    <section id="support" class="section">
+      <div class="container">
+        <div class="support-card reveal">
+          <div class="support-copy">
+            <span class="section-eyebrow" data-i18n="support.eyebrow">Proyecto independiente y gratuito</span>
+            <h2 data-i18n="support.title">Apoya el desarrollo de GastroMap</h2>
+            <p data-i18n="support.desc">
+              GastroMap es software libre (GPL-3.0), sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar
+              sitios con tu gente, puedes contribuir con una pequeña donación para mantener el proyecto vivo.
+            </p>
+          </div>
+          <div class="support-actions">
+            <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate"
+              data-i18n="support.cta_paypal">
+              ♥ Invítanos a una tapa (PayPal)
+            </a>
+            <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
+              class="btn btn-secondary" data-i18n="support.cta_star">
+              ⭐ Dar estrella en GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-icon small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none"
+          aria-hidden="true">
+          <rect width="64" height="64" rx="18" fill="#ea580c" />
+          <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+          <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+          <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+        </svg>
+        <div>
+          <strong>GastroMap</strong>
+          <span class="footer-ver">v0.4.5 · GPL-3.0</span>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer" data-i18n="footer.demo">
+          Demo en vivo
+        </a>
+        <a href="docs.html?tab=docs&amp;lang=es" data-doc-link="docs" data-i18n="footer.docs">Documentación</a>
+        <a href="docs.html?tab=readme&amp;lang=es" data-doc-link="readme" data-i18n="footer.readme">README</a>
+        <a href="docs.html?tab=changelog&amp;lang=es" data-doc-link="changelog"
+          data-i18n="footer.changelog">Changelog</a>
+        <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer">Docker Hub</a>
+        <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer"
+          data-i18n="footer.donate">Donar ♥</a>
+      </div>
+    </div>
+  </footer>
+
+  <button type="button" id="back-to-top" class="back-to-top" aria-label="Volver arriba"
+    data-i18n-aria="nav.back_top" hidden>
+    ↑
+  </button>
+
+  <script src="script.js"></script>
+</body>
+
 </html>

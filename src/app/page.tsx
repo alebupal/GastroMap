@@ -5,6 +5,7 @@ import { getActiveWorkspace } from "@/lib/workspace";
 import { getAllPlaces, getCommunityUsers } from "@/lib/actions/places";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
 import { getSavedFiltersAction } from "@/lib/actions/saved-filters";
+import { isExploreListsEnabled } from "@/lib/actions/settings";
 import { UserHeader } from "@/components/profile/UserHeader";
 import { PlacesExplorer } from "@/components/places/PlacesExplorer";
 import type { CopyTargetSpaceOption } from "@/components/places/CopyPlaceModal";
@@ -28,16 +29,25 @@ export default async function Home() {
     redirect("/login");
   }
 
-  const [workspace, places, occasionsList, tagsList, savedFiltersList, communityUsers, t] =
-    await Promise.all([
-      getActiveWorkspace(),
-      getAllPlaces(),
-      getOccasions(),
-      getTagsWithCount(),
-      getSavedFiltersAction(),
-      getCommunityUsers(),
-      getT(),
-    ]);
+  const [
+    workspace,
+    places,
+    occasionsList,
+    tagsList,
+    savedFiltersList,
+    communityUsers,
+    exploreListsEnabled,
+    t,
+  ] = await Promise.all([
+    getActiveWorkspace(),
+    getAllPlaces(),
+    getOccasions(),
+    getTagsWithCount(),
+    getSavedFiltersAction(),
+    getCommunityUsers(),
+    isExploreListsEnabled(),
+    getT(),
+  ]);
 
   const availableSpaces: CopyTargetSpaceOption[] = [
     ...(workspace?.myGroups || []).map((g) => ({
@@ -67,7 +77,11 @@ export default async function Home() {
       {/* Contenedor principal responsive ancho completo Stitch */}
       <div className="max-w-[1720px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col gap-3">
         {/* 1. Barra de navegación, selector de espacio y usuario */}
-        <UserHeader currentUser={currentUser} workspace={workspace} />
+        <UserHeader
+          currentUser={currentUser}
+          workspace={workspace}
+          exploreListsEnabled={exploreListsEnabled}
+        />
 
         {/* 2. Explorador Gastronómico (Buscador en vivo, Filtros, Lista y Mapa) */}
         <section id="catalogo" className="w-full">
@@ -102,6 +116,18 @@ export default async function Home() {
           </div>
 
           <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
+            <a
+              href={
+                process.env.LANDING_URL ||
+                process.env.NEXT_PUBLIC_LANDING_URL ||
+                "https://gastromap.duckdns.org/"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-orange-600 transition"
+            >
+              {t("nav.official_website")}
+            </a>
             <Link href="/docs" className="hover:text-orange-600 transition">{t("nav.documentation")}</Link>
             <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer" className="hover:text-orange-600 transition">GitHub</a>
             <a

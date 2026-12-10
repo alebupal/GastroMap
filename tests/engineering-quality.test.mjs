@@ -126,3 +126,42 @@ test("Invitaciones a plataforma: inicializan Mapa Personal, limpian sesión prev
   assert.ok(authActions.includes("deleteImpersonatorSessionCookie"));
   assert.ok(inviteForm.includes("window.location.assign"));
 });
+
+test("CLI Docker reset admin, cuentas demo/demo y SEO de landing", () => {
+  const dockerfile = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
+  const pkg = fs.readFileSync(path.join(root, "package.json"), "utf8");
+  const resetCli = fs.readFileSync(path.join(root, "scripts/reset-admin-password.mjs"), "utf8");
+  const engine = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
+  const loginPage = fs.readFileSync(path.join(root, "src/app/(auth)/login/page.tsx"), "utf8");
+  const landingHtml = fs.readFileSync(path.join(root, "landing/index.html"), "utf8");
+  const docsApi = fs.readFileSync(path.join(root, "src/app/api/docs/[type]/route.ts"), "utf8");
+
+  assert.ok(dockerfile.includes("scripts/reset-admin-password.mjs"));
+  assert.ok(pkg.includes('"admin:reset-password"'));
+  assert.ok(resetCli.includes("argon2.argon2id"));
+  assert.ok(engine.includes('username: "demo"'));
+  assert.ok(loginPage.includes("isDemoActive"));
+  assert.ok(loginPage.includes("demo / demo"));
+  assert.ok(landingHtml.includes("https://demo.gastromap.duckdns.org/"));
+  assert.ok(landingHtml.includes("application/ld+json"));
+  assert.ok(docsApi.includes("Access-Control-Allow-Origin"));
+  assert.ok(fs.existsSync(path.join(root, "landing/robots.txt")));
+  assert.ok(fs.existsSync(path.join(root, "landing/sitemap.xml")));
+  assert.ok(fs.existsSync(path.join(root, "landing/og-image.svg")));
+  assert.ok(fs.existsSync(path.join(root, "landing/og-image.png")));
+  assert.ok(fs.existsSync(path.join(root, "landing/favicon.png")));
+  assert.ok(fs.existsSync(path.join(root, "src/app/robots.ts")));
+  const layoutSrc = fs.readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
+  const homeSrc = fs.readFileSync(path.join(root, "src/app/page.tsx"), "utf8");
+  assert.ok(layoutSrc.includes("index: false"));
+  assert.ok(homeSrc.includes('t("nav.official_website")'));
+  assert.ok(engine.includes("extraLocations?: DemoExtraLocation[]"));
+  assert.ok(engine.includes("await db.insert(placeLocations).values("));
+  const demoSeedCatalog = engine.slice(engine.indexOf("export const DEMO_PLACES"));
+  assert.equal(demoSeedCatalog.toLowerCase().includes("granada"), false);
+  assert.ok(engine.includes("DEMO_PERSONAL_PLACES"));
+  assert.ok(engine.includes("DEMO_PUBLIC_GUIDE_SLUG"));
+  assert.ok(engine.includes("DEMO_POLL_TITLE"));
+  assert.ok(engine.includes("await db.delete(occasions)"));
+  assert.ok(engine.includes("await db.delete(tags)"));
+});

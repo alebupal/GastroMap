@@ -519,3 +519,40 @@ test("Descarte de coincidencias en Salud de datos: claves canónicas, filtrado y
   assert.ok(managerSrc.includes("make_primary_btn"));
   assert.ok(healthSrc.includes("sameNameMatches.map((m) => m.place.id)"));
 });
+
+test("Resolución de sedes al localizar sitio agrupado en el mapa", async () => {
+  const { resolveMapFocusTarget } = await import("../src/lib/map-focus.ts");
+
+  const samplePlaces = [
+    {
+      id: "p1",
+      latitude: 37.176,
+      longitude: -3.598,
+      extraLocations: [
+        { id: "loc-a", latitude: 37.129, longitude: -3.585 },
+        { id: "loc-b", latitude: 37.192, longitude: -3.611 },
+      ],
+    },
+  ];
+
+  assert.deepEqual(resolveMapFocusTarget(samplePlaces, "p1"), {
+    mode: "point",
+    lat: 37.176,
+    lng: -3.598,
+    markerKey: "p1",
+  });
+
+  assert.deepEqual(resolveMapFocusTarget(samplePlaces, "p1", "p1::loc::loc-b"), {
+    mode: "point",
+    lat: 37.192,
+    lng: -3.611,
+    markerKey: "p1::loc::loc-b",
+  });
+
+  const allRes = resolveMapFocusTarget(samplePlaces, "p1", "p1::all");
+  assert.equal(allRes?.mode, "bounds");
+  if (allRes?.mode === "bounds") {
+    assert.equal(allRes.points.length, 3);
+    assert.deepEqual(allRes.markerKeys, ["p1", "p1::loc::loc-a", "p1::loc::loc-b"]);
+  }
+});

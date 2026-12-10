@@ -739,6 +739,14 @@ export default function DocsViewer({
           </div>
 
           <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
+            <a
+              href={process.env.NEXT_PUBLIC_LANDING_URL || "https://gastromap.duckdns.org/"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-orange-600 transition"
+            >
+              {t("nav.official_website")}
+            </a>
             <Link href="/" className="hover:text-orange-600 transition">
               {t("mobile_nav.explore")}
             </Link>

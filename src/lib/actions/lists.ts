@@ -7,7 +7,9 @@ import { db } from "@/db";
 import {
   placeLists,
   placeListItems,
+  placeListVotes,
   places,
+  placeLocations,
   placeOccasions,
   placeTags,
   occasions,
@@ -76,6 +78,8 @@ export interface PublicGuideData {
   updatedAt: Date;
   items: ListPlaceItemDetail[];
   occasionMap: Record<string, { name: string; icon: string }>;
+  upvotesCount: number;
+  userHasVoted: boolean;
 }
 
 function buildShareSlug(name: string): string {
@@ -1022,7 +1026,15 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
 
   const listScopeKey = buildScopeKey(row.groupId, row.ownerId);
   const isAutoActive = row.isAuto && hasActiveListFilters(row.filterCriteria);
-  const [items, allOccasions] = await Promise.all([
+  let currentUserId: string | null = null;
+  try {
+    const user = await getCurrentUser();
+    currentUserId = user?.id ?? null;
+  } catch {
+    currentUserId = null;
+  }
+
+  const [items, allOccasions, voteRows] = await Promise.all([
     isAutoActive
       ? loadSpacePlacesWithMeta(row.groupId ?? null, row.ownerId).then((spacePlaces) =>
           toListPlaceItemDetails(
@@ -1031,6 +1043,10 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
         )
       : loadListItemsWithMeta(row.id),
     db.select().from(occasions).where(eq(occasions.scopeKey, listScopeKey)),
+    db
+      .select({ userId: placeListVotes.userId })
+      .from(placeListVotes)
+      .where(eq(placeListVotes.listId, row.id)),
   ]);
 
   const occasionMap: Record<string, { name: string; icon: string }> = {};
@@ -1052,6 +1068,10 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
     updatedAt: row.updatedAt,
     items,
     occasionMap,
+    upvotesCount: voteRows.length,
+    userHasVoted: currentUserId
+      ? voteRows.some((v) => v.userId === currentUserId)
+      : false,
   };
 }
 
@@ -1101,33 +1121,20 @@ export async function updateListItemMetaAction(
   return { success: true, dayLabel: cleanDay, note: cleanNote };
 }
 
-/**
- * Copia los locales de una guía pública al Mapa Personal o a un grupo del usuario autenticado,
- * omitiendo los duplicados ya existentes en el espacio destino.
- */
-export async function importPublicGuideToSpaceAction(
-  shareSlug: string,
-  targetGroupId: string | null
-): Promise<{ importedCount?: number; skippedCount?: number; error?: string }> {
-  const currentUser = await getCurrentUser();
-  if (!currentUser) {
-    return { error: "Debes iniciar sesión para guardar esta guía." };
-  }
-
-  if (targetGroupId !== null) {
-    const membership = await getGroupMembership(currentUser.id, targetGroupId);
-    if (!membership.isMember && currentUser.role !== "admin") {
-      return { error: "No perteneces al grupo destino seleccionado." };
-    }
-  }
-
-  const guide = await getPublicGuideBySlug(shareSlug);
-  if (!guide || guide.items.length === 0) {
-    return { error: "La guía pública ya no está disponible o no tiene sitios." };
-  }
-
+async function importGuideItemsToSpaceCore(params: {
+  userId: string;
+  targetGroupId: string | null;
+  items: PublicGuideData["items"];
+  occasionMap: PublicGuideData["occasionMap"];
+}): Promise<{
+  importedCount: number;
+  skippedCount: number;
+  resolvedListEntries: Array<{ placeId: string; dayLabel: string | null; note: string | null }>;
+}> {
+  const { userId, targetGroupId, items, occasionMap } = params;
   const existingRows = await db
     .select({
+      id: places.id,
       name: places.name,
       mapsUrlKey: places.mapsUrlKey,
       googleMapsUrl: places.googleMapsUrl,
@@ -1135,35 +1142,84 @@ export async function importPublicGuideToSpaceAction(
     .from(places)
     .where(
       targetGroupId === null
-        ? and(
-            isNull(places.groupId),
-            eq(places.createdById, currentUser.id),
-            isNull(places.deletedAt)
-          )
+        ? and(isNull(places.groupId), eq(places.createdById, userId), isNull(places.deletedAt))
         : and(eq(places.groupId, targetGroupId), isNull(places.deletedAt))
     );
 
-  const existingKeys = new Set<string>();
-  const existingNames = new Set<string>();
+  const existingIdByKey = new Map<string, string>();
+  const existingIdByName = new Map<string, string>();
   for (const row of existingRows) {
     const key = row.mapsUrlKey || normalizeMapsUrlKey(row.googleMapsUrl);
-    if (key) existingKeys.add(key);
+    if (key && !existingIdByKey.has(key)) existingIdByKey.set(key, row.id);
     const normName = normalizeSearchText(row.name);
-    if (normName) existingNames.add(normName);
+    if (normName && !existingIdByName.has(normName)) existingIdByName.set(normName, row.id);
   }
 
-  const scopeKey = buildScopeKey(targetGroupId, currentUser.id);
+  // Cargar posibles sedes extra de los sitios origen en lote
+  const sourcePlaceIds = Array.from(new Set(items.map((it) => it.placeId)));
+  const sourceLocationsByPlace = new Map<
+    string,
+    Array<{
+      label: string | null;
+      city: string | null;
+      country: string | null;
+      address: string | null;
+      latitude: number | null;
+      longitude: number | null;
+      googleMapsUrl: string | null;
+    }>
+  >();
+  if (sourcePlaceIds.length > 0) {
+    const extraLocs = await db
+      .select({
+        placeId: placeLocations.placeId,
+        label: placeLocations.label,
+        city: placeLocations.city,
+        country: placeLocations.country,
+        address: placeLocations.address,
+        latitude: placeLocations.latitude,
+        longitude: placeLocations.longitude,
+        googleMapsUrl: placeLocations.googleMapsUrl,
+      })
+      .from(placeLocations)
+      .where(inArray(placeLocations.placeId, sourcePlaceIds))
+      .orderBy(asc(placeLocations.createdAt));
+
+    for (const loc of extraLocs) {
+      const bucket = sourceLocationsByPlace.get(loc.placeId) || [];
+      bucket.push(loc);
+      sourceLocationsByPlace.set(loc.placeId, bucket);
+    }
+  }
+
+  const scopeKey = buildScopeKey(targetGroupId, userId);
   let importedCount = 0;
   let skippedCount = 0;
+  const resolvedListEntries: Array<{
+    placeId: string;
+    dayLabel: string | null;
+    note: string | null;
+  }> = [];
 
-  for (const item of guide.items) {
+  for (const item of items) {
     const urlKey = normalizeMapsUrlKey(item.googleMapsUrl);
     const normName = normalizeSearchText(item.name);
-    if ((urlKey && existingKeys.has(urlKey)) || (normName && existingNames.has(normName))) {
+    const matchedId =
+      (urlKey && existingIdByKey.get(urlKey)) ||
+      (normName && existingIdByName.get(normName)) ||
+      null;
+
+    if (matchedId) {
       skippedCount++;
+      resolvedListEntries.push({
+        placeId: matchedId,
+        dayLabel: item.dayLabel,
+        note: item.note,
+      });
       continue;
     }
 
+    const parsedCountry = parseCityCountry(item.city, item.address).country;
     const [created] = await db
       .insert(places)
       .values({
@@ -1171,6 +1227,7 @@ export async function importPublicGuideToSpaceAction(
         name: item.name,
         address: item.address,
         city: item.city,
+        country: parsedCountry,
         latitude: item.latitude,
         longitude: item.longitude,
         googleMapsUrl: item.googleMapsUrl,
@@ -1179,12 +1236,29 @@ export async function importPublicGuideToSpaceAction(
         notes: item.notes,
         communityPublished: targetGroupId !== null,
         isClosed: false,
-        createdById: currentUser.id,
+        createdById: userId,
       })
       .returning();
 
-    if (urlKey) existingKeys.add(urlKey);
-    if (normName) existingNames.add(normName);
+    if (urlKey) existingIdByKey.set(urlKey, created.id);
+    if (normName) existingIdByName.set(normName, created.id);
+
+    const extraBranches = sourceLocationsByPlace.get(item.placeId) || [];
+    if (extraBranches.length > 0) {
+      await db.insert(placeLocations).values(
+        extraBranches.map((loc) => ({
+          placeId: created.id,
+          label: loc.label,
+          city: loc.city,
+          country: loc.country,
+          address: loc.address,
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          googleMapsUrl: loc.googleMapsUrl,
+          mapsUrlKey: normalizeMapsUrlKey(loc.googleMapsUrl),
+        }))
+      );
+    }
 
     const uniqueOccs = Array.from(
       new Set((item.occasions || []).map((o) => o.trim().toLowerCase()).filter(Boolean))
@@ -1196,8 +1270,8 @@ export async function importPublicGuideToSpaceAction(
           uniqueOccs.map((occId) => ({
             scopeKey,
             id: occId,
-            name: guide.occasionMap[occId]?.name || occId,
-            icon: guide.occasionMap[occId]?.icon || "🍽️",
+            name: occasionMap[occId]?.name || occId,
+            icon: occasionMap[occId]?.icon || "🍽️",
           }))
         )
         .onConflictDoNothing();
@@ -1221,7 +1295,116 @@ export async function importPublicGuideToSpaceAction(
         .onConflictDoNothing();
     }
 
+    resolvedListEntries.push({
+      placeId: created.id,
+      dayLabel: item.dayLabel,
+      note: item.note,
+    });
     importedCount++;
+  }
+
+  return { importedCount, skippedCount, resolvedListEntries };
+}
+
+/**
+ * Copia los locales de una guía pública al Mapa Personal o a un grupo del usuario autenticado,
+ * omitiendo los duplicados ya existentes en el espacio destino.
+ */
+export async function importPublicGuideToSpaceAction(
+  shareSlug: string,
+  targetGroupId: string | null,
+  options?: { createListCopy?: boolean }
+): Promise<{
+  importedCount?: number;
+  skippedCount?: number;
+  createdListId?: string;
+  createdListName?: string;
+  error?: string;
+}> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para guardar esta guía." };
+  }
+
+  if (targetGroupId !== null) {
+    const membership = await getGroupMembership(currentUser.id, targetGroupId);
+    if (!membership.isMember && currentUser.role !== "admin") {
+      return { error: "No perteneces al grupo destino seleccionado." };
+    }
+  }
+
+  const guide = await getPublicGuideBySlug(shareSlug);
+  if (!guide || guide.items.length === 0) {
+    return { error: "La guía pública ya no está disponible o no tiene sitios." };
+  }
+
+  const { importedCount, skippedCount, resolvedListEntries } =
+    await importGuideItemsToSpaceCore({
+      userId: currentUser.id,
+      targetGroupId,
+      items: guide.items,
+      occasionMap: guide.occasionMap,
+    });
+
+  let createdListId: string | undefined;
+  let createdListName: string | undefined;
+  if (options?.createListCopy && resolvedListEntries.length > 0) {
+    const existingLists = await db
+      .select({ name: placeLists.name })
+      .from(placeLists)
+      .where(
+        targetGroupId === null
+          ? and(isNull(placeLists.groupId), eq(placeLists.ownerId, currentUser.id))
+          : eq(placeLists.groupId, targetGroupId)
+      );
+    const takenNames = new Set(existingLists.map((l) => l.name.toLowerCase()));
+    let candidateName = guide.name.slice(0, 110);
+    if (takenNames.has(candidateName.toLowerCase())) {
+      const suffixed = `${guide.name.slice(0, 96)} (importada)`;
+      candidateName = !takenNames.has(suffixed.toLowerCase())
+        ? suffixed
+        : `${guide.name.slice(0, 96)} (${Date.now().toString().slice(-4)})`;
+    }
+
+    const [copiedList] = await db
+      .insert(placeLists)
+      .values({
+        ownerId: currentUser.id,
+        groupId: targetGroupId,
+        name: candidateName,
+        description: guide.description,
+        icon: guide.icon || "bookmark",
+        isPublic: false,
+        shareSlug: null,
+        isAuto: false,
+        filterCriteria: null,
+      })
+      .returning({ id: placeLists.id, name: placeLists.name });
+
+    const seenPlaceIds = new Set<string>();
+    const uniqueEntries = resolvedListEntries.filter((entry) => {
+      if (seenPlaceIds.has(entry.placeId)) return false;
+      seenPlaceIds.add(entry.placeId);
+      return true;
+    });
+
+    if (uniqueEntries.length > 0) {
+      await db
+        .insert(placeListItems)
+        .values(
+          uniqueEntries.map((entry, idx) => ({
+            listId: copiedList.id,
+            placeId: entry.placeId,
+            position: idx,
+            dayLabel: entry.dayLabel,
+            note: entry.note,
+          }))
+        )
+        .onConflictDoNothing();
+    }
+
+    createdListId = copiedList.id;
+    createdListName = copiedList.name;
   }
 
   await logAudit({
@@ -1234,11 +1417,77 @@ export async function importPublicGuideToSpaceAction(
       targetGroupId,
       importedCount,
       skippedCount,
+      createdListId: createdListId ?? null,
     },
   });
 
   revalidatePath("/");
-  return { importedCount, skippedCount };
+  revalidatePath("/explore");
+  return { importedCount, skippedCount, createdListId, createdListName };
+}
+
+/**
+ * Copia un restaurante concreto de una guía pública al Mapa Personal o a un grupo
+ * seleccionado por el usuario autenticado, detectando duplicados en el espacio destino.
+ */
+export async function importPublicGuidePlaceToSpaceAction(
+  shareSlug: string,
+  placeId: string,
+  targetGroupId: string | null
+): Promise<{
+  imported?: boolean;
+  skippedDuplicate?: boolean;
+  placeName?: string;
+  error?: string;
+}> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { error: "Debes iniciar sesión para guardar este restaurante." };
+  }
+
+  if (targetGroupId !== null) {
+    const membership = await getGroupMembership(currentUser.id, targetGroupId);
+    if (!membership.isMember && currentUser.role !== "admin") {
+      return { error: "No perteneces al grupo destino seleccionado." };
+    }
+  }
+
+  const guide = await getPublicGuideBySlug(shareSlug);
+  if (!guide || guide.items.length === 0) {
+    return { error: "La guía pública ya no está disponible." };
+  }
+
+  const targetItem = guide.items.find((it) => it.placeId === placeId);
+  if (!targetItem) {
+    return { error: "El restaurante no forma parte de esta guía pública." };
+  }
+
+  const { importedCount, skippedCount } = await importGuideItemsToSpaceCore({
+    userId: currentUser.id,
+    targetGroupId,
+    items: [targetItem],
+    occasionMap: guide.occasionMap,
+  });
+
+  await logAudit({
+    actorUserId: currentUser.id,
+    entityType: "place",
+    entityId: placeId,
+    action: "guide_place_imported",
+    metadata: {
+      shareSlug,
+      targetGroupId,
+      importedCount,
+      skippedCount,
+    },
+  });
+
+  revalidatePath("/");
+  return {
+    imported: importedCount > 0,
+    skippedDuplicate: skippedCount > 0,
+    placeName: targetItem.name,
+  };
 }
 
 /**

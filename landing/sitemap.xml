@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://gastromap.duckdns.org/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://gastromap.duckdns.org/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://gastromap.duckdns.org/?lang=en" />
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://gastromap.duckdns.org/docs.html?tab=docs&amp;lang=es</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://gastromap.duckdns.org/docs.html?tab=readme&amp;lang=es</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://gastromap.duckdns.org/docs.html?tab=changelog&amp;lang=es</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+  </url>
+</urlset>

@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#0b1120" />
+
+  <!-- Sutil cuadrícula de mapa de fondo -->
+  <g stroke="#182238" stroke-width="1">
+    <path d="M0 120H1200M0 240H1200M0 360H1200M0 480H1200" />
+    <path d="M160 0V630M320 0V630M480 0V630M640 0V630M800 0V630M960 0V630M1120 0V630" />
+  </g>
+
+  <!-- Halo decorativo suave -->
+  <circle cx="980" cy="180" r="240" fill="#1b1826" />
+  <circle cx="965" cy="215" r="72" stroke="#ea580c" stroke-width="2" stroke-dasharray="6 6" />
+
+  <!-- Pines decorativos de mapa -->
+  <circle cx="965" cy="215" r="10" fill="#ea580c" />
+  <circle cx="965" cy="215" r="26" stroke="#ea580c" stroke-width="2.5" />
+  <circle cx="1045" cy="340" r="9" fill="#10b981" />
+  <circle cx="885" cy="390" r="9" fill="#f59e0b" />
+  <path d="M965 215L1045 340L885 390" stroke="#475569" stroke-width="2.5" stroke-dasharray="6 6" />
+
+  <!-- Logotipo sin tspan -->
+  <g transform="translate(88 86)">
+    <rect width="74" height="74" rx="20" fill="#ea580c" />
+    <circle cx="37" cy="37" r="26" stroke="#ffffff" stroke-width="3" />
+    <circle cx="37" cy="37" r="16" stroke="#ffffff" stroke-width="4.8" />
+    <circle cx="37" cy="37" r="6.5" fill="#ffffff" />
+    <text x="96" y="52" fill="#ffffff" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="44" font-weight="bold">
+      Gastro
+    </text>
+    <text x="242" y="52" fill="#fb923c" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="44" font-weight="bold">
+      Map
+    </text>
+  </g>
+
+  <!-- Etiqueta superior -->
+  <g transform="translate(88 196)">
+    <rect width="415" height="38" rx="19" fill="#2a1814" stroke="#ea580c" stroke-width="1.5" />
+    <text x="20" y="25" fill="#fdba74" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold">
+      Open Source · Docker Self-Hosted · v0.4.5
+    </text>
+  </g>
+
+  <!-- Titular -->
+  <text x="88" y="302" fill="#f8fafc" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="52" font-weight="bold">
+    Tu mapa gastronómico
+  </text>
+  <text x="88" y="366" fill="#f8fafc" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="52" font-weight="bold">
+    privado y compartido
+  </text>
+
+  <!-- Subtítulo -->
+  <text x="88" y="424" fill="#cbd5e1" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="22">
+    Guarda restaurantes desde Maps, organiza grupos y decide en segundos.
+  </text>
+
+  <!-- Pie con URLs -->
+  <g transform="translate(88 492)">
+    <rect width="340" height="54" rx="16" fill="#ea580c" />
+    <text x="22" y="34" fill="#ffffff" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="19" font-weight="bold">
+      demo.gastromap.duckdns.org
+    </text>
+    <rect x="360" width="350" height="54" rx="16" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+    <text x="384" y="34" fill="#e2e8f0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold">
+      Leaflet · PWA Offline · PostGIS
+    </text>
+  </g>
+</svg>

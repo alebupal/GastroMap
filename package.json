@@ -1,6 +1,6 @@
 {
   "name": "gastromap",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
@@ -20,6 +20,7 @@
     "security:check": "node scripts/security-check.mjs",
     "preflight": "npm run i18n:check && npm run security:check && npx tsc -p tsconfig.json --noEmit && npm run lint -- --quiet && npm test",
     "import:lugares": "node scripts/import-user-places.mjs",
+    "admin:reset-password": "node scripts/reset-admin-password.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
@@ -49,6 +50,10 @@
     "typescript": "^5.7.2"
   },
   "overrides": {
-    "esbuild": ">=0.25.0"
+    "esbuild": ">=0.25.0",
+    "cross-spawn": "^7.1.1",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.10"
+    }
   }
 }

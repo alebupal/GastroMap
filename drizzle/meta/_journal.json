@@ -148,6 +148,13 @@
       "when": 1796887500000,
       "tag": "0020_place_match_dismissals",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796905000000,
+      "tag": "0021_place_list_votes",
+      "breakpoints": true
     }
   ]
 }

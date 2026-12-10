@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getActiveWorkspace } from "@/lib/workspace";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
 import { getMyGroupsAction } from "@/lib/actions/groups";
+import { isExploreListsEnabled } from "@/lib/actions/settings";
 import { NewPlaceForm } from "@/components/places/NewPlaceForm";
 import { UserHeader } from "@/components/profile/UserHeader";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
@@ -29,14 +30,16 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
     redirect("/login");
   }
 
-  const [workspace, occasions, allTags, myGroups, params, t] = await Promise.all([
-    getActiveWorkspace(),
-    getOccasions(),
-    getTagsWithCount(),
-    getMyGroupsAction(),
-    searchParams,
-    getT(),
-  ]);
+  const [workspace, occasions, allTags, myGroups, params, exploreListsEnabled, t] =
+    await Promise.all([
+      getActiveWorkspace(),
+      getOccasions(),
+      getTagsWithCount(),
+      getMyGroupsAction(),
+      searchParams,
+      isExploreListsEnabled(),
+      getT(),
+    ]);
   const popularTags = allTags.map((t) => t.name);
   const availableGroups = myGroups.map((g) => ({
     id: g.id,
@@ -79,7 +82,11 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
     <div className="min-h-screen bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex flex-col justify-between transition-colors duration-200">
       <div className="max-w-[1720px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col">
         {/* Cabecera principal unificada */}
-        <UserHeader currentUser={currentUser} workspace={workspace} />
+        <UserHeader
+          currentUser={currentUser}
+          workspace={workspace}
+          exploreListsEnabled={exploreListsEnabled}
+        />
 
         {/* Contenedor a ancho completo del formulario estilo Stitch */}
         <main className="w-full py-3 sm:py-5 space-y-5 flex-1">
@@ -134,6 +141,18 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
           </div>
 
           <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
+            <a
+              href={
+                process.env.LANDING_URL ||
+                process.env.NEXT_PUBLIC_LANDING_URL ||
+                "https://gastromap.duckdns.org/"
+              }
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-orange-600 transition"
+            >
+              {t("nav.official_website")}
+            </a>
             <Link href="/docs" className="hover:text-orange-600 transition">
               {t("nav.documentation")}
             </Link>

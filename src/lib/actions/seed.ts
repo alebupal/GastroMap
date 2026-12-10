@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import {
   clampDemoResetInterval,
   deleteDemoCore,
+  ensureDemoAccountsExist,
   executeDemoResetInternal,
   getDemoAutoResetConfig,
   saveDemoAutoResetSettings,
@@ -125,6 +126,8 @@ export async function configureDemoAutoResetAction(payload: {
       intervalMinutes,
       setNextFromEnabled: true,
     });
+  } else {
+    await ensureDemoAccountsExist();
   }
 
   syncDemoAutoResetScheduler();

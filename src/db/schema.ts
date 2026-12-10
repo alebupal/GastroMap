@@ -379,6 +379,25 @@ export const placeListItems = pgTable(
   ]
 );
 
+export const placeListVotes = pgTable(
+  "place_list_votes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => placeLists.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("place_list_votes_list_user_idx").on(table.listId, table.userId),
+    index("place_list_votes_list_idx").on(table.listId),
+    index("place_list_votes_created_at_idx").on(table.createdAt),
+  ]
+);
+
 export const groupJoinRequests = pgTable(
   "group_join_requests",
   {
@@ -525,6 +544,7 @@ export type SavedFilter = typeof savedFilters.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type PlaceList = typeof placeLists.$inferSelect;
 export type PlaceListItem = typeof placeListItems.$inferSelect;
+export type PlaceListVote = typeof placeListVotes.$inferSelect;
 export type GroupPoll = typeof groupPolls.$inferSelect;
 export type GroupPollOption = typeof groupPollOptions.$inferSelect;
 export type GroupPollVote = typeof groupPollVotes.$inferSelect;

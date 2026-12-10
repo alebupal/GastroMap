@@ -1,8 +1,9 @@
 import { revalidatePath } from "next/cache";
-import { eq, and, inArray, or, ne } from "drizzle-orm";
+import { eq, and, inArray, or, ne, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   appSettings,
+  occasions,
   places,
   placeLocations,
   placeMatchDismissals,
@@ -22,6 +23,7 @@ import {
   sessions,
   placeLists,
   placeListItems,
+  placeListVotes,
   groupPolls,
   groupPollOptions,
   groupPollVotes,
@@ -54,6 +56,15 @@ interface DemoComment {
   content: string;
 }
 
+interface DemoExtraLocation {
+  label?: string;
+  city: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  googleMapsUrl: string;
+}
+
 interface DemoPlace {
   name: string;
   city: string;
@@ -61,16 +72,22 @@ interface DemoPlace {
   latitude: number;
   longitude: number;
   googleMapsUrl: string;
+  extraLocations?: DemoExtraLocation[];
   priceRange: string;
   notes: string;
   occasions: string[];
   tags: string[];
   createdByUser?: string;
+  isClosed?: boolean;
   favorite?: boolean;
   personalStatus?: "pending" | "visited" | null;
   rating?: number | null;
   privateNotes?: string | null;
   comments?: DemoComment[];
+}
+
+interface DemoPersonalPlace extends DemoPlace {
+  ownerUsername: "admin" | "demo";
 }
 
 const DEFAULT_DEMO_ADMIN: DemoAdminDescriptor = {
@@ -101,7 +118,24 @@ const DEMO_SAVED_FILTERS = [
 ];
 const LEGACY_SAVED_FILTER_NAMES = ["Tapas en Granada", "Alta Cocina Internacional"];
 
-const DEMO_USERS = [
+interface DemoUserDescriptor {
+  username: string;
+  name: string;
+  email: string;
+  role: "user";
+  locale: string;
+  password?: string;
+}
+
+const DEMO_USERS: readonly DemoUserDescriptor[] = [
+  {
+    username: "demo",
+    name: "Usuario Demo",
+    email: "demo@gastromap.local",
+    role: "user",
+    locale: "es",
+    password: "demo",
+  },
   {
     username: "ana_demo",
     name: "Ana Demo",
@@ -137,7 +171,7 @@ const DEMO_USERS = [
     role: "user",
     locale: "en",
   },
-] as const;
+];
 
 const LEGACY_DEMO_USERNAMES = [
   "lauragourmet",
@@ -211,6 +245,24 @@ export const DEMO_PLACES: DemoPlace[] = [
     latitude: 40.4158,
     longitude: -3.7061,
     googleMapsUrl: "https://maps.google.com/?q=40.4158,-3.7061",
+    extraLocations: [
+      {
+        label: "Chamberí",
+        city: "Madrid, España",
+        address: "Calle de Ponzano, 44",
+        latitude: 40.4402,
+        longitude: -3.6989,
+        googleMapsUrl: "https://maps.google.com/?q=40.4402,-3.6989",
+      },
+      {
+        label: "Retiro",
+        city: "Madrid, España",
+        address: "Avenida de Menéndez Pelayo, 27",
+        latitude: 40.4188,
+        longitude: -3.6793,
+        googleMapsUrl: "https://maps.google.com/?q=40.4188,-3.6793",
+      },
+    ],
     priceRange: "€",
     notes: "Tapas clásicas de barra, croquetas caseras y vermut de grifo a buen precio.",
     occasions: ["tapear", "grupos"],
@@ -232,6 +284,24 @@ export const DEMO_PLACES: DemoPlace[] = [
     latitude: 40.4224,
     longitude: -3.6815,
     googleMapsUrl: "https://maps.google.com/?q=40.4224,-3.6815",
+    extraLocations: [
+      {
+        label: "Malasaña",
+        city: "Madrid, España",
+        address: "Corredera Baja de San Pablo, 19",
+        latitude: 40.4235,
+        longitude: -3.7042,
+        googleMapsUrl: "https://maps.google.com/?q=40.4235,-3.7042",
+      },
+      {
+        label: "Eixample",
+        city: "Barcelona, España",
+        address: "Carrer d'Enric Granados, 58",
+        latitude: 41.3905,
+        longitude: 2.1578,
+        googleMapsUrl: "https://maps.google.com/?q=41.3905,2.1578",
+      },
+    ],
     priceRange: "€",
     notes: "Pan de masa madre, tostadas variadas, bollería artesana y café de especialidad.",
     occasions: ["desayuno", "cafe"],
@@ -264,6 +334,26 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "luis_demo", content: "Punto perfecto en la carne y guarnición de pimientos asados." },
       { author: "mateo_demo", content: "Servicio atento sin resultar agobiante." },
+    ],
+  },
+  {
+    name: "Vermutería Argumosa",
+    city: "Madrid, España",
+    address: "Calle de Argumosa, 15",
+    latitude: 40.4084,
+    longitude: -3.6997,
+    googleMapsUrl: "https://maps.google.com/?q=40.4084,-3.6997",
+    priceRange: "€",
+    notes: "Vermut de reserva, gildas picantes y tapas castizas de barra en Lavapiés.",
+    occasions: ["tapear", "copas"],
+    tags: ["vermut", "tapas", "terraza"],
+    createdByUser: "ana_demo",
+    favorite: false,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: "Ideal para cerrar el domingo en el barrio.",
+    comments: [
+      { author: "ana_demo", content: "Muy buen ambiente en terraza y raciones generosas." },
     ],
   },
   {
@@ -333,6 +423,24 @@ export const DEMO_PLACES: DemoPlace[] = [
     latitude: 39.4689,
     longitude: -0.3712,
     googleMapsUrl: "https://maps.google.com/?q=39.4689,-0.3712",
+    extraLocations: [
+      {
+        label: "Ruzafa",
+        city: "Valencia, España",
+        address: "Calle de Sueca, 41",
+        latitude: 39.4622,
+        longitude: -0.3736,
+        googleMapsUrl: "https://maps.google.com/?q=39.4622,-0.3736",
+      },
+      {
+        label: "Nervión",
+        city: "Sevilla, España",
+        address: "Avenida Eduardo Dato, 49",
+        latitude: 37.3834,
+        longitude: -5.9739,
+        googleMapsUrl: "https://maps.google.com/?q=37.3834,-5.9739",
+      },
+    ],
     priceRange: "€",
     notes: "Hamburguesas smash, bocadillos gourmet y patatas especiadas para cenar rápido.",
     occasions: ["informal", "grupos"],
@@ -653,6 +761,16 @@ export const DEMO_PLACES: DemoPlace[] = [
     latitude: 19.4195,
     longitude: -99.1624,
     googleMapsUrl: "https://maps.google.com/?q=19.4195,-99.1624",
+    extraLocations: [
+      {
+        label: "Madrid Chueca",
+        city: "Madrid, España",
+        address: "Calle de Hortaleza, 63",
+        latitude: 40.4239,
+        longitude: -3.6991,
+        googleMapsUrl: "https://maps.google.com/?q=40.4239,-3.6991",
+      },
+    ],
     priceRange: "€",
     notes: "Tacos al pastor al trompo, suadero y salsas tatemadas caseras.",
     occasions: ["informal", "tapear"],
@@ -685,6 +803,659 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "luis_demo", content: "Bife de chorizo espectacular y empanadas de entrada." },
     ],
+  },
+  {
+    name: "Bistró del Puerto (Centro)",
+    city: "San Sebastián, España",
+    address: "Calle Fermín Calbetón, 24",
+    latitude: 43.3231,
+    longitude: -1.9854,
+    googleMapsUrl: "https://maps.google.com/?q=43.3231,-1.9854",
+    priceRange: "€€",
+    notes: "Cocina marinera de temporada, pintxos calientes y pescado del día a la parrilla.",
+    occasions: ["comer", "tapear"],
+    tags: ["pescado", "pintxos", "tradicional"],
+    createdByUser: "ana_demo",
+    favorite: false,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: "Ideal para probar la función Agrupar sedes en Salud de datos junto con Bistró del Puerto (Muelle).",
+    comments: [
+      { author: "ana_demo", content: "Merluza a la koskera increíble y trato muy cercano." },
+    ],
+  },
+  {
+    name: "Bistró del Puerto (Muelle)",
+    city: "San Sebastián, España",
+    address: "Paseo del Muelle, 12",
+    latitude: 43.3221,
+    longitude: -1.9882,
+    googleMapsUrl: "https://maps.google.com/?q=43.3221,-1.9882",
+    priceRange: "€€",
+    notes: "Segunda sede frente al puerto deportivo con terraza soleada y arroz caldoso de marisco.",
+    occasions: ["comer", "grupos"],
+    tags: ["pescado", "terraza", "arroces"],
+    createdByUser: "demo",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 8.9,
+    privateNotes: null,
+    comments: [
+      { author: "demo", content: "Vistas estupendas al muelle y buena terraza." },
+    ],
+  },
+  {
+    name: "Mesón Antiguo de la Plaza",
+    city: "Toledo, España",
+    address: "Plaza de Zocodover, 11",
+    latitude: 39.8594,
+    longitude: -4.0211,
+    googleMapsUrl: "https://maps.google.com/?q=39.8594,-4.0211",
+    priceRange: "€€",
+    notes: "Antigua casa de comidas tradicionales castellanas y carcamusas (ejemplo de local marcado como cerrado permanentemente).",
+    occasions: ["comer", "tradicional"],
+    tags: ["tradicional", "carne"],
+    createdByUser: "mateo_demo",
+    isClosed: true,
+    favorite: false,
+    personalStatus: null,
+    rating: 7.4,
+    privateNotes: "Ejemplo para demostrar el filtro Ocultar cerrados.",
+    comments: [],
+  },
+];
+
+const DEMO_PERSONAL_PLACES: DemoPersonalPlace[] = [
+  {
+    ownerUsername: "admin",
+    name: "Sidrería Monte Verde",
+    city: "San Sebastián, España",
+    address: "Camino de Astigarraga, 8",
+    latitude: 43.2856,
+    longitude: -1.9482,
+    googleMapsUrl: "https://maps.google.com/?q=43.2856,-1.9482",
+    priceRange: "€€",
+    notes: "Txuletón a la brasa, tortilla de bacalao y sidra al txotx en espacio privado personal.",
+    occasions: ["comer", "grupos"],
+    tags: ["sidreria", "carne", "tradicional"],
+    favorite: true,
+    personalStatus: "visited",
+    rating: 9.4,
+    privateNotes: "Guardado solo en Mapa Personal del administrador.",
+  },
+  {
+    ownerUsername: "admin",
+    name: "Taberna del Pilar",
+    city: "Zaragoza, España",
+    address: "Calle Alfonso I, 31",
+    latitude: 41.6542,
+    longitude: -0.8794,
+    googleMapsUrl: "https://maps.google.com/?q=41.6542,-0.8794",
+    priceRange: "€",
+    notes: "Raciones del Tubo, migas aragonesas y croquetas de ternasco.",
+    occasions: ["tapear", "informal"],
+    tags: ["tapas", "economico"],
+    favorite: false,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: "Para la próxima parada camino al Pirineo.",
+  },
+  {
+    ownerUsername: "admin",
+    name: "Café Ribeira",
+    city: "Oporto, Portugal",
+    address: "Cais da Ribeira, 24",
+    latitude: 41.1406,
+    longitude: -8.613,
+    googleMapsUrl: "https://maps.google.com/?q=41.1406,-8.613",
+    priceRange: "€€",
+    notes: "Francesinhas artesanales y café con vistas al puente Don Luis I.",
+    occasions: ["cafe", "comer"],
+    tags: ["cafe", "vistas"],
+    favorite: true,
+    personalStatus: "visited",
+    rating: 8.8,
+    privateNotes: "Mesa exterior al atardecer.",
+  },
+  {
+    ownerUsername: "demo",
+    name: "Canal Bakery & Brunch",
+    city: "Ámsterdam, Países Bajos",
+    address: "Prinsengracht, 412",
+    latitude: 52.3694,
+    longitude: 4.8834,
+    googleMapsUrl: "https://maps.google.com/?q=52.3694,4.8834",
+    priceRange: "€€",
+    notes: "Huevos benedict, rolls de canela y café de tueste ligero junto al canal.",
+    occasions: ["desayuno", "cafe"],
+    tags: ["brunch", "cafe"],
+    favorite: true,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: "Apuntado en mi Mapa Personal de usuario.",
+  },
+  {
+    ownerUsername: "demo",
+    name: "Asador Acueducto",
+    city: "Segovia, España",
+    address: "Plaza del Azoguejo, 9",
+    latitude: 40.9481,
+    longitude: -4.1178,
+    googleMapsUrl: "https://maps.google.com/?q=40.9481,-4.1178",
+    priceRange: "€€€",
+    notes: "Cochinillo asado en horno de leña y judiones de La Granja.",
+    occasions: ["comer", "cita"],
+    tags: ["tradicional", "carne"],
+    favorite: false,
+    personalStatus: "visited",
+    rating: 9.0,
+    privateNotes: "Reservar los domingos con antelación.",
+  },
+];
+
+const DEMO_EXTRA_USER_INTERACTIONS: Array<{
+  username: string;
+  placeName: string;
+  favorite: boolean;
+  personalStatus: "pending" | "visited" | null;
+  rating: number | null;
+  privateNotes: string | null;
+}> = [
+  {
+    username: "demo",
+    placeName: "Taberna del Centro",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 9.1,
+    privateNotes: "Sede de Retiro perfecta en fin de semana.",
+  },
+  {
+    username: "demo",
+    placeName: "Obrador Mañana",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 8.7,
+    privateNotes: "Café muy bueno y fácil para teletrabajar.",
+  },
+  {
+    username: "demo",
+    placeName: "La Esquina Urbana",
+    favorite: false,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: "Probar las smash burgers en Ruzafa.",
+  },
+  {
+    username: "demo",
+    placeName: "Patio del Sur",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 9.0,
+    privateNotes: null,
+  },
+  {
+    username: "demo",
+    placeName: "Ramen Shibuya",
+    favorite: false,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: "Para el viaje a Tokio.",
+  },
+  {
+    username: "ana_demo",
+    placeName: "Obrador Mañana",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 8.6,
+    privateNotes: null,
+  },
+  {
+    username: "ana_demo",
+    placeName: "Patio del Sur",
+    favorite: false,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: null,
+  },
+  {
+    username: "luis_demo",
+    placeName: "Taberna del Centro",
+    favorite: true,
+    personalStatus: "pending",
+    rating: null,
+    privateNotes: null,
+  },
+  {
+    username: "clara_demo",
+    placeName: "Brasa del Norte",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 9.3,
+    privateNotes: null,
+  },
+  {
+    username: "mateo_demo",
+    placeName: "Pizzería Vesuvio",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 9.0,
+    privateNotes: null,
+  },
+  {
+    username: "sofia_demo",
+    placeName: "Market Kitchen Soho",
+    favorite: true,
+    personalStatus: "visited",
+    rating: 8.9,
+    privateNotes: null,
+  },
+];
+
+const DEMO_PUBLIC_GUIDE_SLUG = "demo-ruta-madrid";
+const DEMO_EXPLORE_INTERNATIONAL_SLUG = "demo-escapada-internacional";
+const DEMO_EXPLORE_COAST_SLUG = "demo-ruta-costa";
+const DEMO_EXPLORE_WORLD_SLUG = "demo-sabores-mundo";
+const DEMO_EXPLORE_SPAIN_SLUG = "demo-tesoros-espana";
+const DEMO_EXPLORE_EUROPE_BRUNCH_SLUG = "demo-cafes-europa";
+const DEMO_EXPLORE_WINES_SLUG = "demo-bodegas-vinos";
+const DEMO_EXPLORE_PERSONAL_NORTH_SLUG = "demo-personal-norte";
+const DEMO_TRASH_PLACE_NAME = "Antiguo Café del Reloj";
+const ALL_DEMO_GUIDE_SLUGS = [
+  DEMO_PUBLIC_GUIDE_SLUG,
+  DEMO_EXPLORE_INTERNATIONAL_SLUG,
+  DEMO_EXPLORE_COAST_SLUG,
+  DEMO_EXPLORE_WORLD_SLUG,
+  DEMO_EXPLORE_SPAIN_SLUG,
+  DEMO_EXPLORE_EUROPE_BRUNCH_SLUG,
+  DEMO_EXPLORE_WINES_SLUG,
+  DEMO_EXPLORE_PERSONAL_NORTH_SLUG,
+] as const;
+const DEMO_POLL_TITLE = "¿Dónde vamos a cenar este viernes?";
+
+interface DemoPollSeedSpec {
+  title: string;
+  allowMultiple: boolean;
+  status: "open" | "closed";
+  createdByUsername: string;
+  candidates: string[];
+  votes: Array<{ username: string; candidate: string }>;
+}
+
+interface DemoExtraGroupSpec {
+  name: string;
+  icon: string;
+  description: string;
+  ownerUsername: string;
+  requireJoinApproval?: boolean;
+  members: Array<{ username: string; role: "admin" | "member" }>;
+  places: DemoPlace[];
+  invite?: {
+    token: string;
+    maxUses: number;
+  };
+  pendingJoinRequests?: string[];
+  savedFilters?: Array<{ name: string; criteria: { prices: string[]; occasions: string[] } }>;
+  poll?: DemoPollSeedSpec;
+}
+
+const DEMO_EXTRA_GROUPS: readonly DemoExtraGroupSpec[] = [
+  {
+    name: "Ruta Gastronómica España",
+    icon: "🇪🇸",
+    description: "Tapeo regional, asadores tradicionales y cocinas locales por toda España.",
+    ownerUsername: "ana_demo",
+    members: [
+      { username: "ana_demo", role: "admin" },
+      { username: "admin", role: "admin" },
+      { username: "demo", role: "member" },
+      { username: "luis_demo", role: "member" },
+      { username: "sofia_demo", role: "member" },
+    ],
+    places: [
+      {
+        name: "Bodega Barrio Húmedo",
+        city: "León, España",
+        address: "Plaza de San Martín, 9",
+        latitude: 42.5982,
+        longitude: -5.5681,
+        googleMapsUrl: "https://maps.google.com/?q=42.5982,-5.5681",
+        extraLocations: [
+          {
+            label: "Astorga",
+            city: "Astorga, España",
+            address: "Plaza Mayor, 14",
+            latitude: 42.4581,
+            longitude: -6.0532,
+            googleMapsUrl: "https://maps.google.com/?q=42.4581,-6.0532",
+          },
+        ],
+        priceRange: "€",
+        notes: "Tapas gratuitas con cada consumición, cecina curada y morcilla leonesa.",
+        occasions: ["tapear", "grupos"],
+        tags: ["tapas", "tradicional", "economico"],
+        createdByUser: "ana_demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 9.1,
+        privateNotes: "Empezar por la plaza de San Martín.",
+        comments: [
+          { author: "ana_demo", content: "Tapa generosa con cada ronda y buen ambiente de barra." },
+        ],
+      },
+      {
+        name: "Taberna Patio Blanco",
+        city: "Córdoba, España",
+        address: "Calle de las Flores, 12",
+        latitude: 37.8801,
+        longitude: -4.7798,
+        googleMapsUrl: "https://maps.google.com/?q=37.8801,-4.7798",
+        priceRange: "€€",
+        notes: "Salmorejo cordobés cremoso, flamenquín casero y rabo de toro en patio florido.",
+        occasions: ["comer", "tapear"],
+        tags: ["andaluza", "patio", "tradicional"],
+        createdByUser: "luis_demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 8.9,
+        privateNotes: null,
+        comments: [
+          { author: "luis_demo", content: "El patio interior se agradece muchísimo al mediodía." },
+        ],
+      },
+      {
+        name: "Freiduría La Caleta",
+        city: "Cádiz, España",
+        address: "Calle de la Rosa, 28",
+        latitude: 36.5316,
+        longitude: -6.3012,
+        googleMapsUrl: "https://maps.google.com/?q=36.5316,-6.3012",
+        priceRange: "€",
+        notes: "Cartuchos de bienmesabe, chocos fritos y ortiguillas recién hechas.",
+        occasions: ["tapear", "informal"],
+        tags: ["pescado", "freiduria", "playa"],
+        createdByUser: "sofia_demo",
+        favorite: false,
+        personalStatus: "pending",
+        rating: null,
+        privateNotes: "Llevarlo para ver el atardecer junto al paseo.",
+        comments: [
+          { author: "sofia_demo", content: "Crujiente y nada aceitoso, ideal para compartir." },
+        ],
+      },
+      {
+        name: "Pulpería Ría Alta",
+        city: "A Coruña, España",
+        address: "Rúa da Franja, 34",
+        latitude: 43.3705,
+        longitude: -8.3991,
+        googleMapsUrl: "https://maps.google.com/?q=43.3705,-8.3991",
+        priceRange: "€€",
+        notes: "Pulpo á feira en plato de madera, cachelos y empanada gallega del día.",
+        occasions: ["comer", "grupos"],
+        tags: ["gallega", "marisco", "tradicional"],
+        createdByUser: "demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 9.0,
+        privateNotes: null,
+        comments: [
+          { author: "demo", content: "Punto perfecto del pulpo y buen Albariño por copas." },
+        ],
+      },
+      {
+        name: "Asador Mudéjar",
+        city: "Teruel, España",
+        address: "Plaza del Torico, 7",
+        latitude: 40.3428,
+        longitude: -1.1069,
+        googleMapsUrl: "https://maps.google.com/?q=40.3428,-1.1069",
+        priceRange: "€€€",
+        notes: "Paletilla de ternasco de Aragón, migas pastoriles y jamón DOP al corte.",
+        occasions: ["comer", "cita"],
+        tags: ["carne", "tradicional", "vinos"],
+        createdByUser: "ana_demo",
+        favorite: false,
+        personalStatus: "pending",
+        rating: null,
+        privateNotes: "Reservar mesa para la comida del sábado.",
+        comments: [],
+      },
+    ],
+    invite: {
+      token: "demo-invite-espana-2026",
+      maxUses: 25,
+    },
+    savedFilters: [
+      {
+        name: "Tapeo económico",
+        criteria: { prices: ["€"], occasions: ["tapear"] },
+      },
+    ],
+    poll: {
+      title: "¿Próxima escapada gastronómica de fin de semana?",
+      allowMultiple: true,
+      status: "open",
+      createdByUsername: "ana_demo",
+      candidates: ["Bodega Barrio Húmedo", "Taberna Patio Blanco", "Freiduría La Caleta"],
+      votes: [
+        { username: "ana_demo", candidate: "Taberna Patio Blanco" },
+        { username: "luis_demo", candidate: "Bodega Barrio Húmedo" },
+        { username: "sofia_demo", candidate: "Freiduría La Caleta" },
+      ],
+    },
+  },
+  {
+    name: "Viajeros Foodie & Brunch",
+    icon: "✈️",
+    description: "Cafés de especialidad, desayunos artesanales y mesas urbanas por Europa y Asia.",
+    ownerUsername: "clara_demo",
+    requireJoinApproval: true,
+    members: [
+      { username: "clara_demo", role: "admin" },
+      { username: "admin", role: "admin" },
+      { username: "demo", role: "member" },
+      { username: "mateo_demo", role: "member" },
+      { username: "sofia_demo", role: "member" },
+    ],
+    places: [
+      {
+        name: "Café Mitte Roasters",
+        city: "Berlín, Alemania",
+        address: "Torstrasse, 112",
+        latitude: 52.5284,
+        longitude: 13.3982,
+        googleMapsUrl: "https://maps.google.com/?q=52.5284,13.3982",
+        priceRange: "€€",
+        notes: "Tostador propio de café de filtro, shakshuka y tostadas de masa madre.",
+        occasions: ["desayuno", "cafe"],
+        tags: ["brunch", "cafe", "saludable"],
+        createdByUser: "clara_demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 8.8,
+        privateNotes: "Mesa tranquila al fondo para pasar la mañana.",
+        comments: [
+          { author: "clara_demo", content: "V60 impecable y boles de granola casera." },
+        ],
+      },
+      {
+        name: "Kaffeehaus Ringstrasse",
+        city: "Viena, Austria",
+        address: "Opernring, 15",
+        latitude: 48.2027,
+        longitude: 16.3665,
+        googleMapsUrl: "https://maps.google.com/?q=48.2027,16.3665",
+        priceRange: "€€",
+        notes: "Café vienés clásico con apfelstrudel tibio y tarta de chocolate.",
+        occasions: ["cafe", "desayuno"],
+        tags: ["tartas", "cafe", "tradicional"],
+        createdByUser: "sofia_demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 9.0,
+        privateNotes: null,
+        comments: [
+          { author: "sofia_demo", content: "Classic wooden booths and warm strudel with vanilla cream." },
+        ],
+      },
+      {
+        name: "Bottega Brera",
+        city: "Milán, Italia",
+        address: "Via Solferino, 21",
+        latitude: 45.4754,
+        longitude: 9.1886,
+        googleMapsUrl: "https://maps.google.com/?q=45.4754,9.1886",
+        priceRange: "€€",
+        notes: "Risotto alla milanese, tablas de quesos alpinos y spritz en terraza.",
+        occasions: ["comer", "copas"],
+        tags: ["italiana", "terraza", "aperitivo"],
+        createdByUser: "mateo_demo",
+        favorite: false,
+        personalStatus: "pending",
+        rating: null,
+        privateNotes: "Probar en horario de aperitivo.",
+        comments: [],
+      },
+      {
+        name: "Casa Matcha Gion",
+        city: "Kioto, Japón",
+        address: "Shinbashi-dori, 64",
+        latitude: 35.0048,
+        longitude: 135.7745,
+        googleMapsUrl: "https://maps.google.com/?q=35.0048,135.7745",
+        priceRange: "€€",
+        notes: "Ceremonia de té matcha de Uji, parfait artesanal y wagashi de temporada.",
+        occasions: ["cafe", "cita"],
+        tags: ["japonesa", "matcha", "postres"],
+        createdByUser: "clara_demo",
+        favorite: true,
+        personalStatus: "pending",
+        rating: null,
+        privateNotes: null,
+        comments: [
+          { author: "clara_demo", content: "Rincón precioso junto al canal de Gion." },
+        ],
+      },
+    ],
+    invite: {
+      token: "demo-invite-viajeros-2026",
+      maxUses: 15,
+    },
+    poll: {
+      title: "¿Qué ciudad inauguramos en el próximo viaje brunch?",
+      allowMultiple: false,
+      status: "open",
+      createdByUsername: "clara_demo",
+      candidates: ["Café Mitte Roasters", "Kaffeehaus Ringstrasse", "Bottega Brera"],
+      votes: [
+        { username: "clara_demo", candidate: "Café Mitte Roasters" },
+        { username: "sofia_demo", candidate: "Bottega Brera" },
+      ],
+    },
+  },
+  {
+    name: "Mesa Especial & Vinos",
+    icon: "🍷",
+    description: "Vinotecas históricas, bodegas con encanto y alta cocina para celebraciones.",
+    ownerUsername: "luis_demo",
+    members: [
+      { username: "luis_demo", role: "admin" },
+      { username: "admin", role: "admin" },
+      { username: "ana_demo", role: "member" },
+      { username: "clara_demo", role: "member" },
+      { username: "mateo_demo", role: "member" },
+    ],
+    places: [
+      {
+        name: "Calado de Haro",
+        city: "Haro, España",
+        address: "Barrio de la Estación, 11",
+        latitude: 42.5818,
+        longitude: -2.8511,
+        googleMapsUrl: "https://maps.google.com/?q=42.5818,-2.8511",
+        priceRange: "€€€",
+        notes: "Bodega subterránea con cata vertical de reservas y chuletillas al sarmiento.",
+        occasions: ["cita", "grupos"],
+        tags: ["vinos", "bodega", "carne"],
+        createdByUser: "luis_demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 9.5,
+        privateNotes: "Visitar primero los calados centenarios.",
+        comments: [
+          { author: "luis_demo", content: "Gran maridaje y explicación de añadas." },
+        ],
+      },
+      {
+        name: "Bistrot des Chartrons",
+        city: "Burdeos, Francia",
+        address: "Rue Notre-Dame, 46",
+        latitude: 44.8516,
+        longitude: -0.5718,
+        googleMapsUrl: "https://maps.google.com/?q=44.8516,-0.5718",
+        priceRange: "€€€",
+        notes: "Magret de pato a la brasa y selección de tintos de la orilla izquierda.",
+        occasions: ["comer", "cita"],
+        tags: ["francesa", "vinos", "especial"],
+        createdByUser: "ana_demo",
+        favorite: false,
+        personalStatus: "visited",
+        rating: 8.7,
+        privateNotes: null,
+        comments: [],
+      },
+      {
+        name: "Bouchon Terreaux",
+        city: "Lyon, Francia",
+        address: "Rue Mercière, 29",
+        latitude: 45.7621,
+        longitude: 4.8329,
+        googleMapsUrl: "https://maps.google.com/?q=45.7621,4.8329",
+        priceRange: "€€€",
+        notes: "Quenelle de lucio tradicional, salchichón brioché y carta de Côtes du Rhône.",
+        occasions: ["comer", "tradicional"],
+        tags: ["francesa", "tradicional", "vinos"],
+        createdByUser: "mateo_demo",
+        favorite: false,
+        personalStatus: "pending",
+        rating: null,
+        privateNotes: null,
+        comments: [],
+      },
+      {
+        name: "Lagar del Duero",
+        city: "Valladolid, España",
+        address: "Calle Correos, 18",
+        latitude: 41.6531,
+        longitude: -4.7289,
+        googleMapsUrl: "https://maps.google.com/?q=41.6531,-4.7289",
+        priceRange: "€€€€",
+        notes: "Lechazo asado en horno de leña y menú degustación con tintos Ribera del Duero.",
+        occasions: ["cita", "comer"],
+        tags: ["degustacion", "vinos", "especial"],
+        createdByUser: "clara_demo",
+        favorite: true,
+        personalStatus: "visited",
+        rating: 9.2,
+        privateNotes: "Encargar cuarto de lechazo al reservar.",
+        comments: [
+          { author: "clara_demo", content: "Servicio de sala impecable para una cena de celebración." },
+        ],
+      },
+    ],
+    pendingJoinRequests: ["demo"],
+    poll: {
+      title: "¿Bodega ganadora para la cena anual del grupo?",
+      allowMultiple: false,
+      status: "closed",
+      createdByUsername: "luis_demo",
+      candidates: ["Calado de Haro", "Lagar del Duero", "Bistrot des Chartrons"],
+      votes: [
+        { username: "luis_demo", candidate: "Calado de Haro" },
+        { username: "ana_demo", candidate: "Calado de Haro" },
+        { username: "clara_demo", candidate: "Lagar del Duero" },
+      ],
+    },
   },
 ];
 
@@ -842,6 +1613,288 @@ async function upsertUserInteraction(
  * Crea o actualiza de forma idempotente el entorno demo genérico (cuenta `admin` / `admin`,
  * 5 usuarios `*_demo`, `Grupo Demo Gastro`, 24 establecimientos, comentarios y filtros guardados).
  */
+export async function ensureDemoAccountsExist(): Promise<void> {
+  const [adminPasswordHash, demoDefaultPasswordHash, simpleDemoPasswordHash] =
+    await Promise.all([
+      hashPassword("admin"),
+      hashPassword("demo1234"),
+      hashPassword("demo"),
+    ]);
+
+  const [existingAdmin] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      or(
+        eq(users.username, DEFAULT_DEMO_ADMIN.username),
+        eq(users.email, DEFAULT_DEMO_ADMIN.email)
+      )
+    )
+    .limit(1);
+
+  if (!existingAdmin) {
+    await db.insert(users).values({
+      username: DEFAULT_DEMO_ADMIN.username,
+      name: DEFAULT_DEMO_ADMIN.name,
+      email: DEFAULT_DEMO_ADMIN.email,
+      passwordHash: adminPasswordHash,
+      role: DEFAULT_DEMO_ADMIN.role,
+      locale: DEFAULT_DEMO_ADMIN.locale,
+    });
+  }
+
+  const normalDemo = DEMO_USERS[0];
+  const [existingNormal] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      or(eq(users.username, normalDemo.username), eq(users.email, normalDemo.email))
+    )
+    .limit(1);
+
+  if (!existingNormal) {
+    await db.insert(users).values({
+      username: normalDemo.username,
+      name: normalDemo.name,
+      email: normalDemo.email,
+      passwordHash:
+        normalDemo.password === "demo"
+          ? simpleDemoPasswordHash
+          : demoDefaultPasswordHash,
+      role: normalDemo.role,
+      locale: normalDemo.locale,
+    });
+  }
+}
+
+async function seedDemoPlaceWithDetails(params: {
+  groupId: string | null;
+  scopeKey: string;
+  item: DemoPlace;
+  defaultOwnerId: string;
+  actorId?: string | null;
+  userMap: Record<string, string>;
+  deletedAt?: Date | null;
+}): Promise<{ placeId: string; inserted: boolean }> {
+  const { groupId, scopeKey, item, defaultOwnerId, actorId, userMap, deletedAt = null } = params;
+  const creatorId =
+    (item.createdByUser && userMap[item.createdByUser]) || defaultOwnerId;
+
+  const [existing] = await db
+    .select({ id: places.id })
+    .from(places)
+    .where(
+      groupId === null
+        ? and(
+            isNull(places.groupId),
+            eq(places.createdById, defaultOwnerId),
+            eq(places.name, item.name),
+            eq(places.city, item.city)
+          )
+        : and(
+            eq(places.groupId, groupId),
+            eq(places.name, item.name),
+            eq(places.city, item.city)
+          )
+    )
+    .limit(1);
+
+  let placeId: string;
+  let inserted = false;
+  if (existing) {
+    placeId = existing.id;
+    await db
+      .update(places)
+      .set({
+        country: parseCityCountry(item.city, item.address).country,
+        address: item.address,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        googleMapsUrl: item.googleMapsUrl,
+        priceRange: item.priceRange,
+        notes: item.notes,
+        isClosed: Boolean(item.isClosed),
+        deletedAt,
+        updatedAt: new Date(),
+      })
+      .where(eq(places.id, placeId));
+  } else {
+    const [newPlace] = await db
+      .insert(places)
+      .values({
+        groupId,
+        name: item.name,
+        city: item.city,
+        country: parseCityCountry(item.city, item.address).country,
+        address: item.address,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        googleMapsUrl: item.googleMapsUrl,
+        priceRange: item.priceRange,
+        notes: item.notes,
+        isClosed: Boolean(item.isClosed),
+        deletedAt,
+        communityPublished: true,
+        createdById: creatorId,
+      })
+      .returning({ id: places.id });
+    placeId = newPlace.id;
+    inserted = true;
+  }
+
+  await db.delete(placeLocations).where(eq(placeLocations.placeId, placeId));
+  if (item.extraLocations && item.extraLocations.length > 0) {
+    await db.insert(placeLocations).values(
+      item.extraLocations.map((loc) => ({
+        placeId,
+        label: loc.label ?? null,
+        address: loc.address,
+        city: loc.city,
+        country: parseCityCountry(loc.city, loc.address).country,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        googleMapsUrl: loc.googleMapsUrl,
+        mapsUrlKey: loc.googleMapsUrl,
+      }))
+    );
+  }
+
+  for (const occ of item.occasions) {
+    const [existingOcc] = await db
+      .select({ id: placeOccasions.id })
+      .from(placeOccasions)
+      .where(and(eq(placeOccasions.placeId, placeId), eq(placeOccasions.occasion, occ)))
+      .limit(1);
+    if (!existingOcc) {
+      await db.insert(placeOccasions).values({ placeId, occasion: occ });
+    }
+  }
+
+  for (const t of item.tags) {
+    await db
+      .insert(tags)
+      .values({ scopeKey, id: t, name: t })
+      .onConflictDoNothing();
+    const [existingTag] = await db
+      .select({ id: placeTags.id })
+      .from(placeTags)
+      .where(and(eq(placeTags.placeId, placeId), eq(placeTags.tag, t)))
+      .limit(1);
+    if (!existingTag) {
+      await db.insert(placeTags).values({ placeId, tag: t });
+    }
+  }
+
+  await upsertUserInteraction(defaultOwnerId, placeId, item);
+  if (groupId !== null && actorId && actorId !== defaultOwnerId) {
+    await upsertUserInteraction(actorId, placeId, item);
+  }
+
+  if (
+    groupId !== null &&
+    item.createdByUser &&
+    userMap[item.createdByUser] &&
+    userMap[item.createdByUser] !== defaultOwnerId
+  ) {
+    const otherUserId = userMap[item.createdByUser];
+    const [otherInter] = await db
+      .select({ id: userPlaces.id })
+      .from(userPlaces)
+      .where(and(eq(userPlaces.placeId, placeId), eq(userPlaces.userId, otherUserId)))
+      .limit(1);
+    if (!otherInter) {
+      await db.insert(userPlaces).values({
+        userId: otherUserId,
+        placeId,
+        favorite: true,
+        personalStatus: "visited",
+        rating: 8.8,
+      });
+    }
+  }
+
+  if (item.comments && item.comments.length > 0) {
+    for (const comment of item.comments) {
+      const commentAuthorId =
+        (comment.author && userMap[comment.author]) || defaultOwnerId;
+      const [existingComment] = await db
+        .select({ id: placeComments.id })
+        .from(placeComments)
+        .where(
+          and(
+            eq(placeComments.placeId, placeId),
+            eq(placeComments.userId, commentAuthorId),
+            eq(placeComments.content, comment.content)
+          )
+        )
+        .limit(1);
+      if (!existingComment) {
+        await db.insert(placeComments).values({
+          placeId,
+          userId: commentAuthorId,
+          content: comment.content,
+        });
+      }
+    }
+  }
+
+  return { placeId, inserted };
+}
+
+async function seedDemoPollForGroup(params: {
+  groupId: string;
+  poll: DemoPollSeedSpec;
+  placeIdByName: Record<string, string>;
+  userMap: Record<string, string>;
+  fallbackUserId: string;
+}) {
+  const { groupId, poll, placeIdByName, userMap, fallbackUserId } = params;
+  const [existingPoll] = await db
+    .select({ id: groupPolls.id })
+    .from(groupPolls)
+    .where(and(eq(groupPolls.groupId, groupId), eq(groupPolls.title, poll.title)))
+    .limit(1);
+  if (existingPoll) return;
+
+  const creatorId = userMap[poll.createdByUsername] ?? fallbackUserId;
+  const [createdPoll] = await db
+    .insert(groupPolls)
+    .values({
+      groupId,
+      createdById: creatorId,
+      title: poll.title,
+      allowMultiple: poll.allowMultiple,
+      status: poll.status,
+    })
+    .returning({ id: groupPolls.id });
+
+  const optionIdByName: Record<string, string> = {};
+  for (let i = 0; i < poll.candidates.length; i += 1) {
+    const pName = poll.candidates[i];
+    const pid = placeIdByName[pName];
+    if (!pid) continue;
+    const [opt] = await db
+      .insert(groupPollOptions)
+      .values({
+        pollId: createdPoll.id,
+        placeId: pid,
+        position: i,
+      })
+      .returning({ id: groupPollOptions.id });
+    optionIdByName[pName] = opt.id;
+  }
+
+  for (const v of poll.votes) {
+    const uid = userMap[v.username];
+    const oid = optionIdByName[v.candidate];
+    if (!uid || !oid) continue;
+    await db
+      .insert(groupPollVotes)
+      .values({ pollId: createdPoll.id, optionId: oid, userId: uid })
+      .onConflictDoNothing();
+  }
+}
+
 export async function seedDemoCore(options?: {
   actor?: { id: string; username: string | null } | null;
   adminUser?: DemoAdminDescriptor;
@@ -851,6 +1904,7 @@ export async function seedDemoCore(options?: {
   const adminUser = options?.adminUser ?? DEFAULT_DEMO_ADMIN;
   const adminPasswordHash = options?.adminPasswordHash ?? (await hashPassword("admin"));
   const demoPasswordHash = await hashPassword("demo1234");
+  const simpleDemoPasswordHash = await hashPassword("demo");
   const actor = options?.actor ?? null;
 
   const [existingDemoAdmin] = await db
@@ -904,6 +1958,8 @@ export async function seedDemoCore(options?: {
   }
 
   for (const demoUser of DEMO_USERS) {
+    const effectiveDemoPasswordHash =
+      demoUser.password === "demo" ? simpleDemoPasswordHash : demoPasswordHash;
     const [existing] = await db
       .select({ id: users.id })
       .from(users)
@@ -917,7 +1973,7 @@ export async function seedDemoCore(options?: {
         .set({
           username: demoUser.username,
           name: demoUser.name,
-          passwordHash: demoPasswordHash,
+          passwordHash: effectiveDemoPasswordHash,
           locale: demoUser.locale,
           status: "active",
           updatedAt: new Date(),
@@ -930,7 +1986,7 @@ export async function seedDemoCore(options?: {
           username: demoUser.username,
           name: demoUser.name,
           email: demoUser.email,
-          passwordHash: demoPasswordHash,
+          passwordHash: effectiveDemoPasswordHash,
           role: demoUser.role,
           locale: demoUser.locale,
         })
@@ -994,147 +2050,55 @@ export async function seedDemoCore(options?: {
   }
 
   let insertedCount = 0;
+  const groupIdByName: Record<string, string> = {
+    [DEMO_GROUP_NAME]: demoGroupId,
+  };
+  const placeIdByGroupAndName: Record<string, Record<string, string>> = {
+    [DEMO_GROUP_NAME]: {},
+  };
+  const placeIdByName = placeIdByGroupAndName[DEMO_GROUP_NAME];
 
   for (const item of DEMO_PLACES) {
-    const creatorId =
-      (item.createdByUser && userMap[item.createdByUser]) || demoAdminId;
-
-    const [existing] = await db
-      .select({ id: places.id })
-      .from(places)
-      .where(
-        and(
-          eq(places.groupId, demoGroupId),
-          eq(places.name, item.name),
-          eq(places.city, item.city)
-        )
-      )
-      .limit(1);
-
-    let placeId: string;
-    if (existing) {
-      placeId = existing.id;
-      await db
-        .update(places)
-        .set({
-          country: parseCityCountry(item.city, item.address).country,
-          address: item.address,
-          latitude: item.latitude,
-          longitude: item.longitude,
-          googleMapsUrl: item.googleMapsUrl,
-          priceRange: item.priceRange,
-          notes: item.notes,
-          deletedAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(places.id, placeId));
-    } else {
-      const [newPlace] = await db
-        .insert(places)
-        .values({
-          groupId: demoGroupId,
-          name: item.name,
-          city: item.city,
-          country: parseCityCountry(item.city, item.address).country,
-          address: item.address,
-          latitude: item.latitude,
-          longitude: item.longitude,
-          googleMapsUrl: item.googleMapsUrl,
-          priceRange: item.priceRange,
-          notes: item.notes,
-          communityPublished: true,
-          createdById: creatorId,
-        })
-        .returning();
-
-      placeId = newPlace.id;
-      insertedCount++;
-    }
-
-    for (const occ of item.occasions) {
-      const [existingOcc] = await db
-        .select({ id: placeOccasions.id })
-        .from(placeOccasions)
-        .where(and(eq(placeOccasions.placeId, placeId), eq(placeOccasions.occasion, occ)))
-        .limit(1);
-
-      if (!existingOcc) {
-        await db.insert(placeOccasions).values({ placeId, occasion: occ });
-      }
-    }
-
-    for (const t of item.tags) {
-      await db
-        .insert(tags)
-        .values({ scopeKey: demoScopeKey, id: t, name: t })
-        .onConflictDoNothing();
-
-      const [existingTag] = await db
-        .select({ id: placeTags.id })
-        .from(placeTags)
-        .where(and(eq(placeTags.placeId, placeId), eq(placeTags.tag, t)))
-        .limit(1);
-
-      if (!existingTag) {
-        await db.insert(placeTags).values({ placeId, tag: t });
-      }
-    }
-
-    await upsertUserInteraction(demoAdminId, placeId, item);
-    if (actor && actor.id !== demoAdminId) {
-      await upsertUserInteraction(actor.id, placeId, item);
-    }
-
-    if (
-      item.createdByUser &&
-      userMap[item.createdByUser] &&
-      userMap[item.createdByUser] !== demoAdminId
-    ) {
-      const otherUserId = userMap[item.createdByUser];
-      const [otherInter] = await db
-        .select({ id: userPlaces.id })
-        .from(userPlaces)
-        .where(and(eq(userPlaces.placeId, placeId), eq(userPlaces.userId, otherUserId)))
-        .limit(1);
-
-      if (!otherInter) {
-        await db.insert(userPlaces).values({
-          userId: otherUserId,
-          placeId,
-          favorite: true,
-          personalStatus: "visited",
-          rating: 8.8,
-        });
-      }
-    }
-
-    if (item.comments && item.comments.length > 0) {
-      for (const comment of item.comments) {
-        const commentAuthorId =
-          (comment.author && userMap[comment.author]) || demoAdminId;
-
-        const [existingComment] = await db
-          .select({ id: placeComments.id })
-          .from(placeComments)
-          .where(
-            and(
-              eq(placeComments.placeId, placeId),
-              eq(placeComments.userId, commentAuthorId),
-              eq(placeComments.content, comment.content)
-            )
-          )
-          .limit(1);
-
-        if (!existingComment) {
-          await db.insert(placeComments).values({
-            placeId,
-            userId: commentAuthorId,
-            content: comment.content,
-          });
-        }
-      }
-    }
+    const { placeId, inserted } = await seedDemoPlaceWithDetails({
+      groupId: demoGroupId,
+      scopeKey: demoScopeKey,
+      item,
+      defaultOwnerId: demoAdminId,
+      actorId: actor?.id ?? null,
+      userMap,
+    });
+    if (inserted) insertedCount++;
+    placeIdByName[item.name] = placeId;
   }
+
+  // Sembrar 1 local en papelera de 30 días para demostrar recuperación en /admin y /group-admin
+  const trashDate = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+  await seedDemoPlaceWithDetails({
+    groupId: demoGroupId,
+    scopeKey: demoScopeKey,
+    item: {
+      name: DEMO_TRASH_PLACE_NAME,
+      city: "Madrid, España",
+      address: "Calle de Atocha, 68",
+      latitude: 40.4119,
+      longitude: -3.6974,
+      googleMapsUrl: "https://maps.google.com/?q=40.4119,-3.6974",
+      priceRange: "€",
+      notes: "Local enviado a la papelera para probar restauración antes de 30 días.",
+      occasions: ["cafe"],
+      tags: ["cafe"],
+      createdByUser: "admin",
+      favorite: false,
+      personalStatus: null,
+      rating: null,
+      privateNotes: null,
+      comments: [],
+    },
+    defaultOwnerId: demoAdminId,
+    actorId: actor?.id ?? null,
+    userMap,
+    deletedAt: trashDate,
+  });
 
   const targetUserIds =
     !actor || actor.id === demoAdminId ? [demoAdminId] : [demoAdminId, actor.id];
@@ -1143,7 +2107,13 @@ export async function seedDemoCore(options?: {
       const [existingSf] = await db
         .select({ id: savedFilters.id })
         .from(savedFilters)
-        .where(and(eq(savedFilters.userId, uid), eq(savedFilters.name, sf.name)))
+        .where(
+          and(
+            eq(savedFilters.userId, uid),
+            eq(savedFilters.groupId, demoGroupId),
+            eq(savedFilters.name, sf.name)
+          )
+        )
         .limit(1);
 
       if (!existingSf) {
@@ -1157,7 +2127,599 @@ export async function seedDemoCore(options?: {
     }
   }
 
-  return { count: DEMO_PLACES.length, insertedCount };
+  // Interacciones variadas de usuario demo y resto de cuentas para Ranking, Para ti y Plan con amigos
+  for (const extra of DEMO_EXTRA_USER_INTERACTIONS) {
+    const uid = userMap[extra.username];
+    const pid = placeIdByName[extra.placeName];
+    if (!uid || !pid) continue;
+    await upsertUserInteraction(uid, pid, {
+      name: extra.placeName,
+      city: "",
+      address: "",
+      latitude: 0,
+      longitude: 0,
+      googleMapsUrl: "",
+      priceRange: "€",
+      notes: "",
+      occasions: [],
+      tags: [],
+      favorite: extra.favorite,
+      personalStatus: extra.personalStatus,
+      rating: extra.rating,
+      privateNotes: extra.privateNotes,
+    });
+  }
+
+  // Sembrar grupos adicionales con distintos propietarios, invitaciones, solicitudes y encuestas
+  let totalGroupPlacesCount = DEMO_PLACES.length;
+  for (const extraGroup of DEMO_EXTRA_GROUPS) {
+    const groupOwnerId = userMap[extraGroup.ownerUsername] ?? demoAdminId;
+    const [existingExtraGroup] = await db
+      .select({ id: sharingGroups.id })
+      .from(sharingGroups)
+      .where(eq(sharingGroups.name, extraGroup.name))
+      .limit(1);
+
+    let extraGroupId: string;
+    if (existingExtraGroup) {
+      extraGroupId = existingExtraGroup.id;
+    } else {
+      const [createdExtra] = await db
+        .insert(sharingGroups)
+        .values({
+          name: extraGroup.name,
+          icon: extraGroup.icon,
+          description: extraGroup.description,
+          ownerUserId: groupOwnerId,
+          requireJoinApproval: Boolean(extraGroup.requireJoinApproval),
+        })
+        .returning({ id: sharingGroups.id });
+      extraGroupId = createdExtra.id;
+    }
+
+    groupIdByName[extraGroup.name] = extraGroupId;
+    placeIdByGroupAndName[extraGroup.name] = {};
+
+    const extraScopeKey = buildScopeKey(extraGroupId, groupOwnerId);
+    await ensureDefaultOccasionsForScope(extraScopeKey);
+
+    for (const member of extraGroup.members) {
+      const memberId = member.username === "admin" ? demoAdminId : userMap[member.username];
+      if (!memberId) continue;
+      await db
+        .insert(sharingGroupMembers)
+        .values({ groupId: extraGroupId, userId: memberId, role: member.role })
+        .onConflictDoNothing();
+    }
+    if (actor && actor.id !== demoAdminId) {
+      await db
+        .insert(sharingGroupMembers)
+        .values({ groupId: extraGroupId, userId: actor.id, role: "admin" })
+        .onConflictDoNothing();
+    }
+
+    for (const placeItem of extraGroup.places) {
+      const { placeId, inserted } = await seedDemoPlaceWithDetails({
+        groupId: extraGroupId,
+        scopeKey: extraScopeKey,
+        item: placeItem,
+        defaultOwnerId: groupOwnerId,
+        actorId: actor?.id ?? null,
+        userMap,
+      });
+      if (inserted) insertedCount++;
+      placeIdByGroupAndName[extraGroup.name][placeItem.name] = placeId;
+    }
+    totalGroupPlacesCount += extraGroup.places.length;
+
+    if (extraGroup.invite) {
+      const [existingInvite] = await db
+        .select({ id: groupInvitations.id })
+        .from(groupInvitations)
+        .where(eq(groupInvitations.token, extraGroup.invite.token))
+        .limit(1);
+      if (!existingInvite) {
+        await db.insert(groupInvitations).values({
+          groupId: extraGroupId,
+          token: extraGroup.invite.token,
+          createdById: groupOwnerId,
+          maxUses: extraGroup.invite.maxUses,
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        });
+      }
+    }
+
+    if (extraGroup.pendingJoinRequests) {
+      for (const reqUsername of extraGroup.pendingJoinRequests) {
+        const reqUid = userMap[reqUsername];
+        if (!reqUid) continue;
+        const [existingReq] = await db
+          .select({ id: groupJoinRequests.id })
+          .from(groupJoinRequests)
+          .where(
+            and(
+              eq(groupJoinRequests.groupId, extraGroupId),
+              eq(groupJoinRequests.userId, reqUid),
+              eq(groupJoinRequests.status, "pending")
+            )
+          )
+          .limit(1);
+        if (!existingReq) {
+          await db.insert(groupJoinRequests).values({
+            groupId: extraGroupId,
+            userId: reqUid,
+            status: "pending",
+          });
+        }
+      }
+    }
+
+    if (extraGroup.savedFilters) {
+      for (const sf of extraGroup.savedFilters) {
+        const [existingSf] = await db
+          .select({ id: savedFilters.id })
+          .from(savedFilters)
+          .where(
+            and(
+              eq(savedFilters.userId, groupOwnerId),
+              eq(savedFilters.groupId, extraGroupId),
+              eq(savedFilters.name, sf.name)
+            )
+          )
+          .limit(1);
+        if (!existingSf) {
+          await db.insert(savedFilters).values({
+            userId: groupOwnerId,
+            groupId: extraGroupId,
+            name: sf.name,
+            criteria: sf.criteria,
+          });
+        }
+      }
+    }
+
+    if (extraGroup.poll) {
+      await seedDemoPollForGroup({
+        groupId: extraGroupId,
+        poll: extraGroup.poll,
+        placeIdByName: placeIdByGroupAndName[extraGroup.name],
+        userMap,
+        fallbackUserId: groupOwnerId,
+      });
+    }
+  }
+
+  // Sembrar Mapas Personales privados de admin y demo para mostrar aislamiento de espacios
+  const personalPlaceIdByOwner: Record<string, Record<string, string>> = {
+    admin: {},
+    demo: {},
+  };
+  for (const personalItem of DEMO_PERSONAL_PLACES) {
+    const ownerId =
+      personalItem.ownerUsername === "admin" ? demoAdminId : userMap["demo"];
+    if (!ownerId) continue;
+
+    const personalScope = buildScopeKey(null, ownerId);
+    await ensureDefaultOccasionsForScope(personalScope);
+
+    const { placeId } = await seedDemoPlaceWithDetails({
+      groupId: null,
+      scopeKey: personalScope,
+      item: personalItem,
+      defaultOwnerId: ownerId,
+      userMap,
+    });
+    personalPlaceIdByOwner[personalItem.ownerUsername][personalItem.name] = placeId;
+  }
+
+  // Habilitar la sección pública Explorar en la demo para mostrar listas y votos comunitarios
+  await upsertAppSetting("explore_lists_enabled", "true");
+
+  // Sembrar listas: Modo Viaje + Guías públicas multiusuario y multigrupo (/explore y /guide/*), Autolistas y Mapas Personales
+  const nowMs = Date.now();
+  const demoListsSpec: Array<{
+    groupName: string | null;
+    ownerUsername: string;
+    name: string;
+    description: string;
+    icon: string;
+    isPublic: boolean;
+    shareSlug: string | null;
+    isAuto: boolean;
+    filterCriteria: { selectedPrices?: string[]; selectedOccasions?: string[] } | null;
+    createdAtOffsetMs: number;
+    voteOffsetsHours: Array<{ username: string; hoursAgo: number }>;
+    items: Array<{ placeName: string; dayLabel: string | null; note: string }>;
+  }> = [
+    {
+      groupName: DEMO_GROUP_NAME,
+      ownerUsername: "admin",
+      name: "Ruta Fin de Semana en Madrid",
+      description: "Itinerario por días 100 % madrileño listo para Modo Viaje, exportación GPX/PDF/ICS y enlace público.",
+      icon: "🧳",
+      isPublic: true,
+      shareSlug: DEMO_PUBLIC_GUIDE_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 2 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "ana_demo", hoursAgo: 2 },
+        { username: "luis_demo", hoursAgo: 8 },
+        { username: "clara_demo", hoursAgo: 18 },
+        { username: "mateo_demo", hoursAgo: 36 },
+      ],
+      items: [
+        {
+          placeName: "Taberna del Centro",
+          dayLabel: "Día 1 · Centro y Tapas",
+          note: "13:30 · Arrancar con vermut de grifo y croquetas",
+        },
+        {
+          placeName: "Brasa del Norte",
+          dayLabel: "Día 1 · Centro y Tapas",
+          note: "21:30 · Cena reservada junto a la ventana",
+        },
+        {
+          placeName: "Obrador Mañana",
+          dayLabel: "Día 2 · Brunch y Lavapiés",
+          note: "10:45 · Café de especialidad y bollería artesana",
+        },
+        {
+          placeName: "Vermutería Argumosa",
+          dayLabel: "Día 2 · Brunch y Lavapiés",
+          note: "13:15 · Vermut en terraza y gildas de cierre",
+        },
+      ],
+    },
+    {
+      groupName: DEMO_GROUP_NAME,
+      ownerUsername: "admin",
+      name: "Top Tapas Económicas (< 20 €)",
+      description: "Autolista inteligente que agrupa sitios de tapear por debajo de 20 €.",
+      icon: "⚡",
+      isPublic: false,
+      shareSlug: null,
+      isAuto: true,
+      filterCriteria: {
+        selectedPrices: ["€"],
+        selectedOccasions: ["tapear"],
+      },
+      createdAtOffsetMs: 5 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [],
+      items: [],
+    },
+    {
+      groupName: DEMO_GROUP_NAME,
+      ownerUsername: "clara_demo",
+      name: "Escapada Internacional",
+      description: "Selección de favoritos en Europa y Asia para próximos viajes.",
+      icon: "🌍",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_INTERNATIONAL_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 14 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "ana_demo", hoursAgo: 18 },
+        { username: "luis_demo", hoursAgo: 72 },
+        { username: "mateo_demo", hoursAgo: 140 },
+        { username: "sofia_demo", hoursAgo: 220 },
+        { username: "demo", hoursAgo: 310 },
+      ],
+      items: [
+        { placeName: "Bistró Montmartre", dayLabel: null, note: "París · Cena bistró clásica" },
+        { placeName: "Trattoria del Ponte", dayLabel: null, note: "Roma · Pasta fresca Trastevere" },
+        { placeName: "Casa do Fado", dayLabel: null, note: "Lisboa · Bacalao con música en directo" },
+        { placeName: "Ramen Shibuya", dayLabel: null, note: "Tokio · Caldo tonkotsu 18h" },
+      ],
+    },
+    {
+      groupName: DEMO_GROUP_NAME,
+      ownerUsername: "sofia_demo",
+      name: "Ruta Costera: Valencia, Sevilla y Málaga",
+      description: "Recorrido mediterráneo y andaluz entre arroces frente al mar, frituras y coctelería.",
+      icon: "🏖️",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_COAST_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 5 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "ana_demo", hoursAgo: 1 },
+        { username: "clara_demo", hoursAgo: 2 },
+        { username: "luis_demo", hoursAgo: 4 },
+      ],
+      items: [
+        {
+          placeName: "Arrocería Costa",
+          dayLabel: "Día 1 · Valencia",
+          note: "14:00 · Arroz seco a la leña junto al puerto",
+        },
+        {
+          placeName: "Patio del Sur",
+          dayLabel: "Día 2 · Sevilla",
+          note: "13:30 · Tapas andaluzas con vistas al Guadalquivir",
+        },
+        {
+          placeName: "Chiringuito Horizonte",
+          dayLabel: "Día 3 · Málaga",
+          note: "14:15 · Espetos recién hechos sobre la arena",
+        },
+        {
+          placeName: "Coctelería Nocturna",
+          dayLabel: "Día 3 · Málaga",
+          note: "23:00 · Cócteles de autor en terraza",
+        },
+      ],
+    },
+    {
+      groupName: DEMO_GROUP_NAME,
+      ownerUsername: "mateo_demo",
+      name: "Sabores del Mundo y Tapeo Informal",
+      description: "Tacos al pastor, smash burgers y brasa argentina para noches sin etiqueta.",
+      icon: "🌮",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_WORLD_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 120 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [{ username: "sofia_demo", hoursAgo: 2160 }],
+      items: [
+        { placeName: "Taquería Alameda", dayLabel: null, note: "CDMX · Tacos al pastor" },
+        { placeName: "Parrilla del Obelisco", dayLabel: null, note: "Buenos Aires · Ojo de bife" },
+        { placeName: "Market Kitchen Soho", dayLabel: null, note: "Londres · Platos para compartir" },
+        { placeName: "La Esquina Urbana", dayLabel: null, note: "Valencia · Smash burgers" },
+      ],
+    },
+    {
+      groupName: "Ruta Gastronómica España",
+      ownerUsername: "ana_demo",
+      name: "Tesoros Gastronómicos por España",
+      description: "De León a Cádiz pasando por Córdoba y A Coruña: tapas míticas y producto local.",
+      icon: "🇪🇸",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_SPAIN_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 9 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "admin", hoursAgo: 6 },
+        { username: "demo", hoursAgo: 14 },
+        { username: "luis_demo", hoursAgo: 40 },
+        { username: "clara_demo", hoursAgo: 90 },
+        { username: "mateo_demo", hoursAgo: 140 },
+        { username: "sofia_demo", hoursAgo: 190 },
+      ],
+      items: [
+        { placeName: "Bodega Barrio Húmedo", dayLabel: "Día 1 · León", note: "Cecina y tapas en barra" },
+        { placeName: "Pulpería Ría Alta", dayLabel: "Día 2 · A Coruña", note: "Pulpo á feira y Albariño" },
+        { placeName: "Taberna Patio Blanco", dayLabel: "Día 3 · Córdoba", note: "Salmorejo en patio interior" },
+        { placeName: "Freiduría La Caleta", dayLabel: "Día 4 · Cádiz", note: "Bienmesabe junto al mar" },
+      ],
+    },
+    {
+      groupName: "Ruta Gastronómica España",
+      ownerUsername: "ana_demo",
+      name: "Tapeo Regional (< 20 €)",
+      description: "Autolista dinámica del grupo con paradas económicas para tapear.",
+      icon: "⚡",
+      isPublic: false,
+      shareSlug: null,
+      isAuto: true,
+      filterCriteria: {
+        selectedPrices: ["€"],
+        selectedOccasions: ["tapear"],
+      },
+      createdAtOffsetMs: 7 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [],
+      items: [],
+    },
+    {
+      groupName: "Viajeros Foodie & Brunch",
+      ownerUsername: "clara_demo",
+      name: "Cafés y Brunch por Europa y Kioto",
+      description: "Tostadores independientes, cafés históricos y mesas dulces para mañanas sin prisa.",
+      icon: "☕",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_EUROPE_BRUNCH_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 1 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "sofia_demo", hoursAgo: 3 },
+        { username: "mateo_demo", hoursAgo: 9 },
+        { username: "ana_demo", hoursAgo: 16 },
+      ],
+      items: [
+        { placeName: "Café Mitte Roasters", dayLabel: "Día 1 · Berlín", note: "Filtro V60 y tostadas" },
+        { placeName: "Kaffeehaus Ringstrasse", dayLabel: "Día 2 · Viena", note: "Strudel tibio" },
+        { placeName: "Bottega Brera", dayLabel: "Día 3 · Milán", note: "Aperitivo al atardecer" },
+        { placeName: "Casa Matcha Gion", dayLabel: "Día 4 · Kioto", note: "Té matcha ceremonial" },
+      ],
+    },
+    {
+      groupName: "Mesa Especial & Vinos",
+      ownerUsername: "luis_demo",
+      name: "Ruta de Bodegas y Alta Cocina",
+      description: "Calados subterráneos, brasa tradicional y cartas de vino para ocasiones especiales.",
+      icon: "🍷",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_WINES_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 30 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "ana_demo", hoursAgo: 70 },
+        { username: "clara_demo", hoursAgo: 210 },
+        { username: "mateo_demo", hoursAgo: 420 },
+        { username: "admin", hoursAgo: 500 },
+      ],
+      items: [
+        { placeName: "Calado de Haro", dayLabel: null, note: "La Rioja · Cata en bodega" },
+        { placeName: "Lagar del Duero", dayLabel: null, note: "Valladolid · Lechazo y Ribera" },
+        { placeName: "Bistrot des Chartrons", dayLabel: null, note: "Burdeos · Orilla izquierda" },
+        { placeName: "Bouchon Terreaux", dayLabel: null, note: "Lyon · Cocina lionesa" },
+      ],
+    },
+    {
+      groupName: null,
+      ownerUsername: "admin",
+      name: "Escapada Personal: Norte y Oporto",
+      description: "Lista pública publicada desde un Mapa Personal con mis rincones favoritos del norte.",
+      icon: "🧭",
+      isPublic: true,
+      shareSlug: DEMO_EXPLORE_PERSONAL_NORTH_SLUG,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 7 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [
+        { username: "ana_demo", hoursAgo: 12 },
+        { username: "clara_demo", hoursAgo: 48 },
+      ],
+      items: [
+        { placeName: "Sidrería Monte Verde", dayLabel: "Día 1 · San Sebastián", note: "Sidrería privada" },
+        { placeName: "Taberna del Pilar", dayLabel: "Día 2 · Zaragoza", note: "Parada en El Tubo" },
+        { placeName: "Café Ribeira", dayLabel: "Día 3 · Oporto", note: "Vistas al puente Don Luis I" },
+      ],
+    },
+    {
+      groupName: null,
+      ownerUsername: "demo",
+      name: "Pendientes de Viaje",
+      description: "Lista privada personal de ejemplo para organizar próximas escapadas.",
+      icon: "📌",
+      isPublic: false,
+      shareSlug: null,
+      isAuto: false,
+      filterCriteria: null,
+      createdAtOffsetMs: 4 * 24 * 60 * 60 * 1000,
+      voteOffsetsHours: [],
+      items: [
+        { placeName: "Canal Bakery & Brunch", dayLabel: null, note: "Ámsterdam · Desayuno" },
+        { placeName: "Asador Acueducto", dayLabel: null, note: "Segovia · Comida domingo" },
+      ],
+    },
+  ];
+
+  for (const spec of demoListsSpec) {
+    const targetGroupId = spec.groupName === null ? null : groupIdByName[spec.groupName] ?? null;
+    if (spec.groupName !== null && !targetGroupId) continue;
+    const listOwnerId =
+      spec.ownerUsername === "admin"
+        ? demoAdminId
+        : userMap[spec.ownerUsername] ?? demoAdminId;
+
+    const [existingList] = await db
+      .select({ id: placeLists.id })
+      .from(placeLists)
+      .where(
+        targetGroupId === null
+          ? and(
+              isNull(placeLists.groupId),
+              eq(placeLists.ownerId, listOwnerId),
+              eq(placeLists.name, spec.name)
+            )
+          : and(eq(placeLists.groupId, targetGroupId), eq(placeLists.name, spec.name))
+      )
+      .limit(1);
+
+    let listId: string;
+    if (existingList) {
+      listId = existingList.id;
+    } else {
+      let safeSlug: string | null = null;
+      if (spec.shareSlug) {
+        const [dupSlug] = await db
+          .select({ id: placeLists.id })
+          .from(placeLists)
+          .where(eq(placeLists.shareSlug, spec.shareSlug))
+          .limit(1);
+        safeSlug = dupSlug ? null : spec.shareSlug;
+      }
+
+      const listCreatedAt = new Date(nowMs - spec.createdAtOffsetMs);
+      const [createdList] = await db
+        .insert(placeLists)
+        .values({
+          ownerId: listOwnerId,
+          groupId: targetGroupId,
+          name: spec.name,
+          description: spec.description,
+          icon: spec.icon,
+          isPublic: Boolean(spec.isPublic && safeSlug),
+          shareSlug: safeSlug,
+          isAuto: spec.isAuto,
+          filterCriteria: spec.filterCriteria,
+          createdAt: listCreatedAt,
+          updatedAt: listCreatedAt,
+        })
+        .returning({ id: placeLists.id });
+      listId = createdList.id;
+    }
+
+    const scopedPlaceMap =
+      spec.groupName === null
+        ? personalPlaceIdByOwner[spec.ownerUsername] ?? {}
+        : placeIdByGroupAndName[spec.groupName] ?? {};
+
+    for (let pos = 0; pos < spec.items.length; pos += 1) {
+      const stop = spec.items[pos];
+      const stopPlaceId = scopedPlaceMap[stop.placeName];
+      if (!stopPlaceId) continue;
+      await db
+        .insert(placeListItems)
+        .values({
+          listId,
+          placeId: stopPlaceId,
+          position: pos,
+          dayLabel: stop.dayLabel,
+          note: stop.note,
+        })
+        .onConflictDoNothing();
+    }
+
+    for (const v of spec.voteOffsetsHours) {
+      const uid = v.username === "admin" ? demoAdminId : userMap[v.username];
+      if (!uid) continue;
+      await db
+        .insert(placeListVotes)
+        .values({
+          listId,
+          userId: uid,
+          createdAt: new Date(nowMs - v.hoursAgo * 60 * 60 * 1000),
+        })
+        .onConflictDoNothing();
+    }
+  }
+
+  // Sembrar votación abierta en vivo dentro del grupo demo principal
+  await seedDemoPollForGroup({
+    groupId: demoGroupId,
+    poll: {
+      title: DEMO_POLL_TITLE,
+      allowMultiple: true,
+      status: "open",
+      createdByUsername: "admin",
+      candidates: [
+        "Taberna del Centro",
+        "Brasa del Norte",
+        "La Esquina Urbana",
+        "Patio del Sur",
+      ],
+      votes: [
+        { username: "ana_demo", candidate: "Taberna del Centro" },
+        { username: "ana_demo", candidate: "Patio del Sur" },
+        { username: "luis_demo", candidate: "Brasa del Norte" },
+        { username: "clara_demo", candidate: "Taberna del Centro" },
+        { username: "mateo_demo", candidate: "La Esquina Urbana" },
+      ],
+    },
+    placeIdByName,
+    userMap,
+    fallbackUserId: demoAdminId,
+  });
+
+  return { count: totalGroupPlacesCount, insertedCount };
 }
 
 /**
@@ -1166,13 +2728,23 @@ export async function seedDemoCore(options?: {
 export async function deleteDemoCore(preserveUserId?: string | null): Promise<number> {
   const allDemoPlaceNames = [
     ...DEMO_PLACES.map((p) => p.name),
+    ...DEMO_EXTRA_GROUPS.flatMap((g) => g.places.map((p) => p.name)),
+    ...DEMO_PERSONAL_PLACES.map((p) => p.name),
+    DEMO_TRASH_PLACE_NAME,
     ...LEGACY_DEMO_PLACE_NAMES,
   ];
   const allDemoUsernames = [
     ...DEMO_USERS.map((u) => u.username),
     ...LEGACY_DEMO_USERNAMES,
   ];
-  const allDemoGroupNames = [DEMO_GROUP_NAME, ...LEGACY_DEMO_GROUP_NAMES];
+  const allDemoGroupNames = [
+    DEMO_GROUP_NAME,
+    ...DEMO_EXTRA_GROUPS.map((g) => g.name),
+    ...LEGACY_DEMO_GROUP_NAMES,
+  ];
+  const demoInviteTokens = DEMO_EXTRA_GROUPS.map((g) => g.invite?.token).filter(
+    (t): t is string => Boolean(t)
+  );
 
   const demoGroups = await db
     .select({ id: sharingGroups.id })
@@ -1215,6 +2787,12 @@ export async function deleteDemoCore(preserveUserId?: string | null): Promise<nu
     await db.delete(placeLists).where(inArray(placeLists.groupId, demoGroupIds));
     await db.delete(savedFilters).where(inArray(savedFilters.groupId, demoGroupIds));
   }
+  await db.delete(placeLists).where(inArray(placeLists.shareSlug, [...ALL_DEMO_GUIDE_SLUGS]));
+  if (demoInviteTokens.length > 0) {
+    await db
+      .delete(groupInvitations)
+      .where(inArray(groupInvitations.token, demoInviteTokens));
+  }
 
   const existingDemoUsers = await db
     .select({ id: users.id })
@@ -1226,6 +2804,9 @@ export async function deleteDemoCore(preserveUserId?: string | null): Promise<nu
     .filter((id) => id !== preserveUserId);
 
   if (demoUserIds.length > 0) {
+    await db.delete(placeLists).where(inArray(placeLists.ownerId, demoUserIds));
+    await db.delete(groupJoinRequests).where(inArray(groupJoinRequests.userId, demoUserIds));
+    await db.delete(placeListVotes).where(inArray(placeListVotes.userId, demoUserIds));
     await db.delete(placeComments).where(inArray(placeComments.userId, demoUserIds));
     await db.delete(userPlaces).where(inArray(userPlaces.userId, demoUserIds));
     await db.delete(sharingGroupMembers).where(inArray(sharingGroupMembers.userId, demoUserIds));
@@ -1247,6 +2828,7 @@ export async function deleteDemoCore(preserveUserId?: string | null): Promise<nu
       .limit(1);
 
     if (remainingPlaces.length === 0) {
+      await db.delete(placeListVotes).where(eq(placeListVotes.userId, demoAdminAccount.id));
       await db.delete(placeComments).where(eq(placeComments.userId, demoAdminAccount.id));
       await db.delete(userPlaces).where(eq(userPlaces.userId, demoAdminAccount.id));
       await db
@@ -1289,6 +2871,7 @@ async function wipeFullInstanceCore(preserveAdminUserId?: string | null): Promis
   await db.delete(groupPollVotes);
   await db.delete(groupPollOptions);
   await db.delete(groupPolls);
+  await db.delete(placeListVotes);
   await db.delete(placeListItems);
   await db.delete(placeLists);
   await db.delete(placeMatchDismissals);
@@ -1296,6 +2879,8 @@ async function wipeFullInstanceCore(preserveAdminUserId?: string | null): Promis
   await db.delete(placeComments);
   await db.delete(placeOccasions);
   await db.delete(placeTags);
+  await db.delete(occasions);
+  await db.delete(tags);
   await db.delete(userPlaces);
   await db.delete(places);
   await db.delete(groupJoinRequests);
@@ -1333,6 +2918,7 @@ async function wipeFullInstanceCore(preserveAdminUserId?: string | null): Promis
 function safeRevalidateDemoPaths() {
   try {
     revalidatePath("/");
+    revalidatePath("/explore");
     revalidatePath("/admin");
     revalidatePath("/login");
   } catch {

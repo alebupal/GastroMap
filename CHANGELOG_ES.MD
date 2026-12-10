@@ -5,6 +5,45 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.4.5] - 2026-12-10
+
+### 🌟 Nueva Sección «Explorar Listas Públicas» (`/explore`), Votos «Up» e Importación
+- **Directorio comunitario `/explore`**:
+  - Nueva vista dedicada para descubrir todas las listas públicas compartidas en la instancia con buscador por título/ciudad/local y filtro rápido **«Solo itinerarios por días»**.
+- **Votos «Up» (`place_list_votes` — migración `0021_place_list_votes.sql`)**:
+  - Los usuarios autenticados pueden dar o quitar su voto **Up** tanto desde las tarjetas de `/explore` como directamente en la cabecera de cualquier guía pública (`/guide/[slug]`), con actualización optimista en tiempo real y soporte íntegro en copias de seguridad JSON.
+- **Ordenación inteligente y filtros temporales**:
+  - Conmutador **🔥 En tendencia** (puntuación equilibrada por frescura temporal y votos recientes), **🕒 Recientes** y **🏆 Top votadas**, combinable con ventana temporal (**Hoy**, **Esta semana**, **Este mes**, **Este año** y **Siempre**).
+- **Importar lista o restaurante individual al grupo / Mapa Personal**:
+  - Botón **«Importar a mi grupo»** en cada tarjeta de `/explore` (y al guardar desde `/guide/[slug]`) que copia al espacio elegido los locales que falten sin duplicarlos y crea una copia privada editable de la lista e itinerario por días.
+  - Nuevo botón **«Añadir a mi mapa»** dentro de la ficha de **cada restaurante** dentro de una guía pública (`/guide/[slug]`) para importar únicamente ese establecimiento al Mapa Personal o al grupo que elijas (incluyendo sus sedes múltiples y control automático de duplicados).
+- **Interruptor de visibilidad en `/admin` y datos Demo multigrupo completos**:
+  - Control configurable desde `/admin > Sistema y Auditoría > General y Acceso` (*Sección Pública «Explorar Listas»*, desactivado por defecto en instancias pequeñas y activado automáticamente al sembrar la Demo).
+  - Pack demo ampliado a **4 grupos completos** (`Grupo Demo Gastro`, `Ruta Gastronómica España`, `Viajeros Foodie & Brunch` y `Mesa Especial & Vinos`) con **41 establecimientos en grupo + Mapas Personales + 1 local recuperable en Papelera**, **7 guías públicas creadas por distintos usuarios y espacios** (incluida una guía desde Mapa Personal y *Ruta Fin de Semana en Madrid* 100 % madrileña) con **votos Up escalonados**, **enlaces de invitación**, **1 solicitud pendiente de aprobación** y **encuestas abiertas y cerradas**.
+
+### 🔒 Seguridad y Dependencias
+- Actualizadas mediante `overrides` en `package.json` y `package-lock.json` las dependencias transitivas `cross-spawn` (`7.0.6` -> `7.1.2`) y `minimatch` en `@typescript-eslint/typescript-estree` (`11.0.9` -> `11.0.12`), resolviendo las 3 alertas abiertas de Dependabot (`npm audit`: `0 vulnerabilities`).
+
+### 🛠️ Recuperación de Superadmin en Docker y Mejoras de Demo
+- **CLI de recuperación de contraseña de Superadmin (`scripts/reset-admin-password.mjs`)**:
+  - Nuevo script ejecutable dentro del contenedor Docker (`docker compose exec app node scripts/reset-admin-password.mjs`) y vía `npm run admin:reset-password` para listar cuentas `admin`, asignar nueva contraseña (manual o `--generate`), reactivar cuentas deshabilitadas e invalidar sesiones previas con hash Argon2id.
+- **Cuentas Demo `admin / admin` y `demo / demo` siempre visibles al activar Modo Demo**:
+  - Al activar la demo se garantizan tanto el usuario administrador (`admin / admin`) como un usuario estándar de pruebas (`demo / demo`) dentro de `Grupo Demo Gastro`, incluyendo ahora un **entorno demo integral sin datos de Granada** para mostrar todo el potencial de la app: **27 locales en grupo** (con 4 locales multisede agrupados en `place_locations`, 1 par candidato para probar *Agrupar sedes* en *Salud de datos* y 1 local cerrado), **Mapas Personales** para `admin` y `demo`, **Ruta de Viaje por días con guía pública** (`/guide/demo-ruta-madrid`), **Autolista dinámica** y **Encuesta abierta en vivo**.
+  - Al ejecutarse un reinicio completo de instancia (**Toda la instancia / sandbox público**), también se restablecen categorías (`occasions`) y etiquetas (`tags`) personalizadas, dejando la aplicación exclusivamente con los datos de demostración limpios.
+  - `/login` muestra siempre el bloque informativo con las credenciales de ambos perfiles y botones de autorrelleno en 1 clic cuando el Modo Demo está activo (tanto en modo solo-demo como en sandbox completo).
+
+### 🌐 Landing con SEO Avanzado, Demo en Vivo y Optimización de Dominios DuckDNS
+- **Acceso a Demo en vivo y credenciales copiables en `landing/`**:
+  - Añadido enlace y bloque destacado con la URL `https://demo.gastromap.duckdns.org/` y tarjetas copiables para Superadmin (`admin/admin`) y Usuario normal (`demo/demo`), además del enlace oficial `https://gastromap.duckdns.org/` integrado también en los pies de página de toda la aplicación web.
+- **Posicionamiento SEO completo**:
+  - Nuevas etiquetas `canonical`, `hreflang`, `robots`, `keywords`, tarjetas Open Graph / Twitter con imagen compatible `landing/og-image.png` (`1200×630`) y `landing/og-image.svg`, icono `landing/favicon.png` (`192×192`), datos estructurados JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`), `landing/robots.txt`, `landing/sitemap.xml`, accesibilidad `skip-link`, botón «Subir arriba» y títulos/descripciones dinámicos al alternar ES/EN.
+  - Protección `noindex, nofollow` en `layout.tsx`, `src/app/robots.ts` y cabecera `X-Robots-Tag` cuando `/landing` se solicita desde dominios distintos al de la landing, evitando indexar contenido duplicado en `demo.gastromap.duckdns.org`.
+- **Optimización multi-dominio (`gastromap.duckdns.org` + `demo.gastromap.duckdns.org`)**:
+  - Cabeceras CORS en `/api/docs/[type]`, `allowedOrigins` configurables para Server Actions en `next.config.ts`, `metadataBase` en `layout.tsx`, soporte binario (`og-image.png`, `favicon.png`) y reescritura automática de enlaces en `/landing/[asset]` cuando se sirve detrás de proxy raíz, y variables documentadas en `.env.example`.
+
+### 📍 Selector de Sede al Localizar Restaurantes Agrupados en el Mapa
+- Al pulsar **Mapa** en una tarjeta con múltiples direcciones agrupadas, se abre un menú emergente para elegir exactamente qué sucursal enfocar (`<placeId>` o `<placeId>::loc::<locId>`) o **«Ver todas las sedes»** (`<placeId>::all`) ajustando automáticamente el zoom para encuadrarlas todas (`src/lib/map-focus.ts`). También se incluye botón directo por sede dentro del desplegable de direcciones de cada tarjeta.
+
 ## [0.4.4] - 2026-12-10
 
 ### 🏪 Restaurantes con Múltiples Direcciones / Sedes y Agrupación Inteligente

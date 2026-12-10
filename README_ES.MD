@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.4.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.4.5-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -8,6 +8,14 @@
 **GastroMap** es una aplicación web privada y autohospedada diseñada para guardar, organizar, descubrir y decidir sitios donde comer, tapear o tomar algo con amigos, pareja o familia.
 
 Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añadir lugares en cuestión de segundos (incluso compartiendo directamente desde Google Maps, Instagram o TikTok) y resolver la eterna pregunta de *«¿dónde vamos hoy?»* mediante filtros guiados por cercanía, ocasión, presupuesto o eligiendo al azar con un dado.
+
+### 🌐 Web del Proyecto y Demo en Vivo
+
+* **Web oficial (Landing y Documentación):** https://gastromap.duckdns.org/
+* **Demo interactiva en vivo:** https://demo.gastromap.duckdns.org/ *(se reinicia automáticamente de forma periódica dejando únicamente el pack de demostración completo)*
+* **Credenciales de acceso a la demo:**
+  * **Superadmin:** usuario `admin` · contraseña `admin` *(acceso completo a `/admin`, usuarios, Salud de datos y auto-reinicio)*
+  * **Usuario normal:** usuario `demo` · contraseña `demo` *(explorar grupos y Mapa Personal, votar encuestas, rutas de viaje y multisede)*
 
 ---
 
@@ -33,7 +41,7 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
 * **🌍 Espacios Independientes, Grupos de Amigos, Mapa Personal y Guías:**
   * Despliegue autohospedado bajo servidor propio (Docker), con **registro público abierto** (`/register`) o **modo cerrado por invitación** configurable desde `/admin > Sistema y Auditoría`.
   * **Arquitectura Multi-Espacio 100 % aislada**: Cada usuario dispone de **🏠 Mi Mapa Personal** (privado) y puede crear (desde plantilla vacía, planes base o clonando otro grupo) o unirse a múltiples **🍻 Grupos de amigos** mediante enlaces mágicos (`/groups/join/[token]`) con aprobación opcional del administrador. Cada grupo funciona como su propia app independiente con sus propios sitios, planes, etiquetas, listas, **panel de administración de grupo (`/group-admin`)** con **cesión de propiedad y salida segura del grupo**, reasignación de autoría y cuenta fantasma **`👻 @usuario_eliminado`**, copia/movimiento masivo de sitios entre espacios con detección de duplicados y **Deshacer**, **Papelera (30 días)** y pestaña **Salud de datos**. Además, dispone de vista combinada **🌍 Todos mis sitios** y buscador rápido de grupos en la cabecera.
-  * **Listas / Guías personales compartibles, Modo Viaje por días y Autolistas**: Agrupa locales en colecciones temáticas (viajes, rutas de tapas, planes especiales) **añadiendo de golpe todos los resultados de un filtro («A lista»), duplicando listas existentes, filtrando el mapa directamente por cualquier lista (con línea de recorrido `Polyline`), descargando PDF o un calendario completo de viaje (`.ics`) de todas las jornadas, ordenando las paradas automáticamente por cercanía (`Ordenar por cercanía`), abriendo rutas en Google Maps completas o por jornada desde *Mis listas*, asignando días de viaje (`Día 1`, `Día 2`…) y notas por parada o activando listas ⚡ autoalimentadas por reglas**, y activa un **enlace público de solo lectura** (`/guide/[slug]`) con mapa interactivo, línea de recorrido, **checklist de paradas hechas**, **itinerario agrupado por días** y exportación PDF/`.ics` sin registro.
+  * **Listas / Guías personales compartibles, Explorar listas públicas (`/explore`), Modo Viaje por días y Autolistas**: Agrupa locales en colecciones temáticas (viajes, rutas de tapas, planes especiales) **añadiendo de golpe todos los resultados de un filtro («A lista»), duplicando listas existentes, filtrando el mapa directamente por cualquier lista (con línea de recorrido `Polyline`), descargando PDF o un calendario completo de viaje (`.ics`) de todas las jornadas, ordenando las paradas automáticamente por cercanía (`Ordenar por cercanía`), abriendo rutas en Google Maps completas o por jornada desde *Mis listas*, asignando días de viaje (`Día 1`, `Día 2`…) y notas por parada o activando listas ⚡ autoalimentadas por reglas**, y activa un **enlace público de solo lectura** (`/guide/[slug]`) con mapa interactivo, línea de recorrido, **checklist de paradas hechas**, **itinerario agrupado por días**, votos **▲ Up** y exportación PDF/`.ics` sin registro. Cuando el administrador lo activa en `/admin > Sistema y Auditoría`, toda la comunidad puede descubrir listas públicas en **`/explore`** ordenadas por **🔥 En tendencia**, **🕒 Recientes** o **🏆 Top votadas** con filtro temporal (**Hoy**, **Esta semana**, **Este mes**, **Este año**, **Siempre**), votarlas con **▲ Up** e **importar cualquier lista completa o restaurante concreto** directamente a tu grupo o Mapa Personal.
   * **Votaciones en vivo (`🗳️`), Calendario (`.ics`) y Actividad del grupo (`🔔`)**: Crea encuestas «¿Dónde vamos hoy?» dentro de tus grupos compartidos (con enlace directo cross-espacio y envío al WhatsApp del grupo), descarga eventos **`.ics` para Apple/Google Calendar** desde tarjetas, encuestas o *🎲 Al azar* (que también incluye **Torneo 1 vs 1** y **Plan completo encadenado**), busca locales cercanos alrededor de cualquier restaurante (`Ver sitios cerca de este`) con **ETA andando/coche**, abre destinos en **Waze** y consulta el feed cronológico del grupo desde la cabecera.
   * Notas personales privadas y comentarios colaborativos en cada ficha de establecimiento. Los autores y administradores del grupo gestionan sus sitios.
 
@@ -123,6 +131,14 @@ Inicia los contenedores con:
 ```bash
 docker compose up -d
 ```
+
+### 🌐 Dominios y Recuperación de Emergencia en Docker
+- **Separación de dominios (opcional)**: Configura `NEXT_PUBLIC_LANDING_URL=https://gastromap.duckdns.org`, `NEXT_PUBLIC_APP_URL=https://demo.gastromap.duckdns.org` y `SERVER_ACTION_ALLOWED_ORIGINS` para servir la landing (`landing/`) en el dominio raíz y la aplicación (`/login`) en el subdominio de demo o instancia privada.
+- **Recuperar contraseña de Superadmin desde Docker**: Si pierdes el acceso administrativo, puedes restablecer la contraseña al instante ejecutando:
+  ```bash
+  docker compose exec app node scripts/reset-admin-password.mjs --list
+  docker compose exec app node scripts/reset-admin-password.mjs --password "TuNuevaClaveSegura"
+  ```
 
 ---
 
