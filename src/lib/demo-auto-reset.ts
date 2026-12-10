@@ -107,15 +107,15 @@ const DEMO_SAVED_FILTERS = [
   {
     name: "Tapas económicas",
     criteria: {
-      prices: ["€"],
-      occasions: ["tapear"],
+      selectedPrices: ["€"],
+      selectedOccasions: ["tapear"],
     },
   },
   {
     name: "Cenas especiales",
     criteria: {
-      prices: ["€€€", "€€€€"],
-      occasions: ["cita", "comer"],
+      selectedPrices: ["€€€", "€€€€"],
+      selectedOccasions: ["cita", "comer"],
     },
   },
 ];
