@@ -279,7 +279,7 @@ export function GroupAdminDashboard({
             Date.now() + (inviteDays <= 0 ? 365 * 50 : inviteDays) * 86400000
           ),
           usedCount: 0,
-          maxUses: parsedMax && parsedMax > 0 ? parsedMax : null,
+          maxUses: parsedMax && parsedMax > 0 ? parsedMax : 1,
           neverExpires: inviteDays <= 0,
           createdAt: new Date(),
         },

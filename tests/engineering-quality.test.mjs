@@ -136,7 +136,7 @@ test("Invitaciones a plataforma: inicializan Mapa Personal, limpian sesión prev
   );
   assert.ok(authActions.includes("ensureDefaultOccasionsForScope(buildScopeKey(null, newUser.id))"));
   assert.ok(authActions.includes('cookieStore.set(ACTIVE_SPACE_COOKIE, "personal"'));
-  assert.ok(authActions.includes("if (invitation.email !== null)"));
+  assert.ok(authActions.includes("set({ usedAt: new Date() })"));
   assert.ok(authActions.includes("deleteImpersonatorSessionCookie"));
   assert.ok(inviteForm.includes("window.location.assign"));
 });

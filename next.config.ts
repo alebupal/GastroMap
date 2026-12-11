@@ -1,5 +1,26 @@
 import type { NextConfig } from "next";
 
+function addAllowedOrigin(origins: string[], rawValue?: string) {
+  const trimmed = rawValue?.trim();
+  if (!trimmed) return;
+
+  let host = trimmed;
+  if (trimmed.includes("://")) {
+    try {
+      host = new URL(trimmed).host;
+    } catch {
+      /* Ignorar URLs de entorno malformadas */
+      return;
+    }
+  } else {
+    host = trimmed.replace(/\/+$/, "");
+  }
+
+  if (host && !host.includes("/") && !origins.includes(host)) {
+    origins.push(host);
+  }
+}
+
 const configuredOrigins = (
   process.env.SERVER_ACTION_ALLOWED_ORIGINS ||
   "demo.gastromap.duckdns.org,gastromap.duckdns.org"
@@ -8,20 +29,18 @@ const configuredOrigins = (
   .map((item) => item.trim())
   .filter(Boolean);
 
-for (const rawUrl of [
+for (const rawUrlOrHost of [
   process.env.NEXT_PUBLIC_APP_URL,
   process.env.NEXT_PUBLIC_LANDING_URL,
   process.env.APP_URL,
+  process.env.RAILWAY_PUBLIC_DOMAIN,
+  process.env.RAILWAY_STATIC_URL,
+  process.env.RENDER_EXTERNAL_HOSTNAME,
+  process.env.RENDER_EXTERNAL_URL,
+  process.env.ZEABUR_WEB_DOMAIN,
+  process.env.ZEABUR_PUBLIC_DOMAIN,
 ]) {
-  if (!rawUrl) continue;
-  try {
-    const parsedHost = new URL(rawUrl).host;
-    if (parsedHost && !configuredOrigins.includes(parsedHost)) {
-      configuredOrigins.push(parsedHost);
-    }
-  } catch {
-    /* Ignorar URLs de entorno malformadas */
-  }
+  addAllowedOrigin(configuredOrigins, rawUrlOrHost);
 }
 
 const nextConfig: NextConfig = {

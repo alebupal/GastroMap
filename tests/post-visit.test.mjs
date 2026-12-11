@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { pickPostVisitReminderPlace } = await import("../src/lib/post-visit.ts");
+const { getPostVisitReminderIds, pickPostVisitReminderPlace } = await import("../src/lib/post-visit.ts");
 
 test("pickPostVisitReminderPlace selecciona visitados sin nota, ignora cerrados/omitidos y prioriza el reciente", () => {
   const places = [
@@ -20,6 +20,9 @@ test("pickPostVisitReminderPlace selecciona visitados sin nota, ignora cerrados/
   assert.equal(prioritized?.target.id, "p-v2");
   assert.equal(prioritized?.remainingCount, 2);
 
-  const afterDismiss = pickPostVisitReminderPlace(places, new Set(["p-v1", "p-v2"]));
+  const allIds = getPostVisitReminderIds(places, new Set());
+  assert.deepEqual(allIds, ["p-v1", "p-v2"]);
+
+  const afterDismiss = pickPostVisitReminderPlace(places, new Set(allIds));
   assert.equal(afterDismiss, null);
 });

@@ -23,7 +23,7 @@ import {
 } from "@/lib/saved-filter-criteria";
 import { buildSearchIndexMap, filterAndSortPlaces } from "@/lib/explorer-filters";
 import { countGroupGems, getTimeBasedOccasionIds } from "@/lib/smart-presets";
-import { pickPostVisitReminderPlace } from "@/lib/post-visit";
+import { getPostVisitReminderIds, pickPostVisitReminderPlace } from "@/lib/post-visit";
 import { PostVisitReminderCard } from "./PostVisitReminderCard";
 import { parseCityCountry, findCountry, resolveFilterCity } from "@/lib/location";
 import { MultiSearchableSelect } from "@/components/ui/MultiSearchableSelect";
@@ -180,7 +180,25 @@ export function PlacesExplorer({
       try {
         localStorage.setItem(
           "gastromap_post_visit_dismissed_v1",
-          JSON.stringify(Array.from(next).slice(-100))
+          JSON.stringify(Array.from(next).slice(-500))
+        );
+      } catch {
+        // Silencioso
+      }
+      return next;
+    });
+  }
+
+  function handleDismissAllPostVisit() {
+    setDismissedPostVisitIds((prev) => {
+      const next = new Set(prev);
+      for (const id of getPostVisitReminderIds(placesData, prev)) {
+        next.add(id);
+      }
+      try {
+        localStorage.setItem(
+          "gastromap_post_visit_dismissed_v1",
+          JSON.stringify(Array.from(next).slice(-1000))
         );
       } catch {
         // Silencioso
@@ -1479,6 +1497,7 @@ export function PlacesExplorer({
             });
           }}
           onDismiss={handleDismissPostVisit}
+          onDismissAll={handleDismissAllPostVisit}
           onFocusPlace={(placeId) => {
             handleSelectInList(placeId);
           }}

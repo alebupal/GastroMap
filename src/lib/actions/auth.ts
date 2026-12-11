@@ -5,9 +5,16 @@ import { revalidatePath } from "next/cache";
 import crypto from "crypto";
 import { eq, or, desc } from "drizzle-orm";
 import { db } from "@/db";
-import { users, invitations } from "@/db/schema";
+import {
+  users,
+  invitations,
+  groupInvitations,
+  sharingGroups,
+  sharingGroupMembers,
+  groupJoinRequests,
+} from "@/db/schema";
 import { logAudit } from "@/lib/audit";
-import { isReservedGhostIdentity } from "@/lib/ghost";
+import { validateRegistrationFields } from "@/lib/registration-validation";
 import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
 import {
   hashPassword,
@@ -39,6 +46,7 @@ function sanitizeCallbackUrl(raw: unknown): string {
 
 export interface ActionResult {
   success?: boolean;
+  pendingApproval?: boolean;
   error?: string;
   url?: string;
   redirectTo?: string;
@@ -53,34 +61,17 @@ export async function setupAdminAction(formData: FormData): Promise<ActionResult
     return { error: "El sistema ya ha sido inicializado con un administrador." };
   }
 
-  const name = (formData.get("name") as string)?.trim();
-  const rawUsername = (formData.get("username") as string)?.trim().toLowerCase().replace(/^@/, "");
-  const email = (formData.get("email") as string)?.trim().toLowerCase();
-  const password = formData.get("password") as string;
-  const confirmPassword = formData.get("confirmPassword") as string;
-
-  if (!name || name.length < 2) {
-    return { error: "El nombre debe tener al menos 2 caracteres." };
+  const validated = validateRegistrationFields({
+    name: formData.get("name") as string,
+    username: formData.get("username") as string,
+    email: formData.get("email") as string,
+    password: formData.get("password") as string,
+    confirmPassword: formData.get("confirmPassword") as string,
+  });
+  if (!validated.success) {
+    return { error: validated.error };
   }
-  const username = rawUsername || email.split("@")[0].replace(/[^a-z0-9_-]/g, "");
-  if (!username || username.length < 3) {
-    return { error: "El nombre de usuario debe tener al menos 3 caracteres." };
-  }
-  if (!/^[a-z0-9_-]+$/.test(username)) {
-    return { error: "El nombre de usuario solo puede contener letras, números, guiones y guiones bajos." };
-  }
-  if (isReservedGhostIdentity(username, email)) {
-    return { error: "Ese nombre de usuario o correo está reservado por el sistema." };
-  }
-  if (!email || !email.includes("@")) {
-    return { error: "Por favor, introduce un correo electrónico válido." };
-  }
-  if (!password || password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres." };
-  }
-  if (password !== confirmPassword) {
-    return { error: "Las contraseñas no coinciden." };
-  }
+  const { name, username, email, password } = validated.data;
 
   const passwordHash = await hashPassword(password);
 
@@ -121,37 +112,19 @@ export async function registerPublicAction(formData: FormData): Promise<ActionRe
     return { error: `Demasiados intentos de registro. Espera ${mins} min.` };
   }
 
-  const name = (formData.get("name") as string)?.trim();
-  const rawUsername = (formData.get("username") as string)?.trim().toLowerCase().replace(/^@/, "");
-  const email = (formData.get("email") as string)?.trim().toLowerCase();
-  const password = formData.get("password") as string;
-  const confirmPassword = formData.get("confirmPassword") as string;
+  const validated = validateRegistrationFields({
+    name: formData.get("name") as string,
+    username: formData.get("username") as string,
+    email: formData.get("email") as string,
+    password: formData.get("password") as string,
+    confirmPassword: formData.get("confirmPassword") as string,
+  });
   const callbackUrl = sanitizeCallbackUrl(formData.get("callbackUrl"));
 
-  if (!name || name.length < 2) {
-    return { error: "El nombre debe tener al menos 2 caracteres." };
+  if (!validated.success) {
+    return { error: validated.error };
   }
-  const username = rawUsername || email?.split("@")[0]?.replace(/[^a-z0-9_-]/g, "");
-  if (!username || username.length < 3) {
-    return { error: "El nombre de usuario (@username) debe tener al menos 3 caracteres." };
-  }
-  if (!/^[a-z0-9_-]+$/.test(username)) {
-    return {
-      error: "El nombre de usuario solo puede contener letras, números, guiones y guiones bajos.",
-    };
-  }
-  if (isReservedGhostIdentity(username, email)) {
-    return { error: "Ese nombre de usuario o correo está reservado por el sistema." };
-  }
-  if (!email || !email.includes("@")) {
-    return { error: "Introduce un correo electrónico válido." };
-  }
-  if (!password || password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres." };
-  }
-  if (password !== confirmPassword) {
-    return { error: "Las contraseñas no coinciden." };
-  }
+  const { name, username, email, password } = validated.data;
 
   const [existingUser] = await db
     .select({ id: users.id })
@@ -459,41 +432,26 @@ export async function registerWithInvitationAction(
   if (
     !invitation ||
     invitation.expiresAt <= new Date() ||
-    (invitation.email !== null && invitation.usedAt !== null)
+    invitation.usedAt !== null
   ) {
-    return { error: "La invitación no es válida o ya ha expirado." };
+    return { error: "La invitación no es válida o ya ha sido utilizada o expirada." };
   }
 
-  const name = (formData.get("name") as string)?.trim();
-  const rawUsername = (formData.get("username") as string)?.trim().toLowerCase().replace(/^@/, "");
-  const email = (formData.get("email") as string)?.trim().toLowerCase();
-  const password = formData.get("password") as string;
-  const confirmPassword = formData.get("confirmPassword") as string;
+  const validated = validateRegistrationFields({
+    name: formData.get("name") as string,
+    username: formData.get("username") as string,
+    email: formData.get("email") as string,
+    password: formData.get("password") as string,
+    confirmPassword: formData.get("confirmPassword") as string,
+  });
 
-  if (!name || name.length < 2) {
-    return { error: "El nombre debe tener al menos 2 caracteres." };
+  if (!validated.success) {
+    return { error: validated.error };
   }
-  const username = rawUsername || email.split("@")[0].replace(/[^a-z0-9_-]/g, "");
-  if (!username || username.length < 3) {
-    return { error: "El nombre de usuario debe tener al menos 3 caracteres." };
-  }
-  if (!/^[a-z0-9_-]+$/.test(username)) {
-    return { error: "El nombre de usuario solo puede contener letras, números, guiones y guiones bajos." };
-  }
-  if (isReservedGhostIdentity(username, email)) {
-    return { error: "Ese nombre de usuario o correo está reservado por el sistema." };
-  }
-  if (!email || !email.includes("@")) {
-    return { error: "Introduce un correo válido." };
-  }
+  const { name, username, email, password } = validated.data;
+
   if (invitation.email && invitation.email !== email) {
     return { error: `Esta invitación está restringida a ${invitation.email}.` };
-  }
-  if (!password || password.length < 8) {
-    return { error: "La contraseña debe tener al menos 8 caracteres." };
-  }
-  if (password !== confirmPassword) {
-    return { error: "Las contraseñas no coinciden." };
   }
 
   // Comprobar si el email o username ya existen
@@ -533,14 +491,11 @@ export async function registerWithInvitationAction(
   // Inicializar los 8 planes base de su Mapa Personal
   await ensureDefaultOccasionsForScope(buildScopeKey(null, newUser.id));
 
-  // Las invitaciones dirigidas a un email se consumen tras un único uso;
-  // los enlaces abiertos (email = null) permanecen reutilizables hasta expiración o revocación.
-  if (invitation.email !== null) {
-    await db
-      .update(invitations)
-      .set({ usedAt: new Date() })
-      .where(eq(invitations.id, invitation.id));
-  }
+  // Consumir siempre la invitación tras el primer uso para invalidar el enlace
+  await db
+    .update(invitations)
+    .set({ usedAt: new Date() })
+    .where(eq(invitations.id, invitation.id));
 
   await logAudit({
     actorUserId: newUser.id,
@@ -564,6 +519,177 @@ export async function registerWithInvitationAction(
     path: "/",
     maxAge: 31536000,
     sameSite: "lax",
+  });
+
+  revalidatePath("/");
+  return { success: true, redirectTo: "/" };
+}
+
+/**
+ * Registra un nuevo usuario directamente desde una invitación de grupo (/groups/join/[token]),
+ * sin exigir una segunda invitación de plataforma, inicializa su Mapa Personal y lo une al grupo.
+ */
+export async function registerWithGroupInviteAction(
+  token: string,
+  formData: FormData
+): Promise<ActionResult> {
+  const reg = await rateLimit("register", 10, 15 * 60 * 1000);
+  if (!reg.allowed) {
+    return { error: "Demasiados intentos de registro. Inténtalo más tarde." };
+  }
+
+  const cleanToken = (token || "").trim();
+  if (!cleanToken) {
+    return { error: "La invitación del grupo no es válida o ha caducado." };
+  }
+
+  const [invite] = await db
+    .select({
+      id: groupInvitations.id,
+      groupId: groupInvitations.groupId,
+      expiresAt: groupInvitations.expiresAt,
+      usedCount: groupInvitations.usedCount,
+      maxUses: groupInvitations.maxUses,
+      revokedAt: groupInvitations.revokedAt,
+      groupName: sharingGroups.name,
+      requireJoinApproval: sharingGroups.requireJoinApproval,
+    })
+    .from(groupInvitations)
+    .innerJoin(sharingGroups, eq(groupInvitations.groupId, sharingGroups.id))
+    .where(eq(groupInvitations.token, cleanToken))
+    .limit(1);
+
+  if (
+    !invite ||
+    invite.revokedAt ||
+    new Date(invite.expiresAt).getTime() < Date.now() ||
+    (invite.usedCount || 0) >= (invite.maxUses ?? 1)
+  ) {
+    return { error: "El enlace de invitación del grupo no es válido, ha caducado o ya ha sido utilizado." };
+  }
+
+  const validated = validateRegistrationFields({
+    name: formData.get("name") as string,
+    username: formData.get("username") as string,
+    email: formData.get("email") as string,
+    password: formData.get("password") as string,
+    confirmPassword: formData.get("confirmPassword") as string,
+  });
+
+  if (!validated.success) {
+    return { error: validated.error };
+  }
+  const { name, username, email, password } = validated.data;
+
+  const [existingUser] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(or(eq(users.email, email), eq(users.username, username)))
+    .limit(1);
+
+  if (existingUser) {
+    return { error: "Ya existe una cuenta con este correo o nombre de usuario. Inicia sesión arriba para unirte." };
+  }
+
+  const passwordHash = await hashPassword(password);
+
+  let newUser: typeof users.$inferSelect;
+  try {
+    const [inserted] = await db
+      .insert(users)
+      .values({
+        name,
+        username,
+        email,
+        passwordHash,
+        role: "user",
+      })
+      .returning();
+    newUser = inserted;
+  } catch (err) {
+    const pgCode = (err as { code?: string })?.code;
+    if (pgCode === "23505") {
+      return { error: "Ya existe una cuenta con este correo o nombre de usuario." };
+    }
+    return { error: "No se pudo crear la cuenta. Inténtalo de nuevo." };
+  }
+
+  await ensureDefaultOccasionsForScope(buildScopeKey(null, newUser.id));
+
+  const cookieStore = await (await import("next/headers")).cookies();
+  const prevSessionId = cookieStore.get("gastromap_session")?.value;
+  if (prevSessionId) {
+    await invalidateSession(prevSessionId);
+  }
+  await deleteImpersonatorSessionCookie();
+
+  const session = await createSession(newUser.id);
+  await setSessionCookie(session.id, session.expiresAt);
+
+  if (invite.requireJoinApproval) {
+    await db
+      .insert(groupJoinRequests)
+      .values({
+        groupId: invite.groupId,
+        userId: newUser.id,
+        invitationId: invite.id,
+        status: "pending",
+      })
+      .onConflictDoNothing();
+
+    await db
+      .update(groupInvitations)
+      .set({ usedCount: (invite.usedCount || 0) + 1 })
+      .where(eq(groupInvitations.id, invite.id));
+
+    cookieStore.set(ACTIVE_SPACE_COOKIE, "personal", {
+      path: "/",
+      maxAge: 31536000,
+      sameSite: "lax",
+    });
+
+    await logAudit({
+      actorUserId: newUser.id,
+      entityType: "group",
+      entityId: invite.groupId,
+      action: "user_registered_group_join_requested",
+      metadata: { username, groupName: invite.groupName },
+    });
+
+    revalidatePath("/");
+    return {
+      success: true,
+      pendingApproval: true,
+      redirectTo: `/groups/join/${cleanToken}`,
+    };
+  }
+
+  await db
+    .insert(sharingGroupMembers)
+    .values({
+      groupId: invite.groupId,
+      userId: newUser.id,
+      role: "member",
+    })
+    .onConflictDoNothing();
+
+  await db
+    .update(groupInvitations)
+    .set({ usedCount: (invite.usedCount || 0) + 1 })
+    .where(eq(groupInvitations.id, invite.id));
+
+  cookieStore.set(ACTIVE_SPACE_COOKIE, `group:${invite.groupId}`, {
+    path: "/",
+    maxAge: 31536000,
+    sameSite: "lax",
+  });
+
+  await logAudit({
+    actorUserId: newUser.id,
+    entityType: "group",
+    entityId: invite.groupId,
+    action: "user_registered_via_group_invite",
+    metadata: { username, groupName: invite.groupName },
   });
 
   revalidatePath("/");

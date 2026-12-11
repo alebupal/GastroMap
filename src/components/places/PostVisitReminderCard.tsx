@@ -16,6 +16,7 @@ interface PostVisitReminderCardProps {
   remainingCount: number;
   onRated: (placeId: string, rating: number, privateNotes?: string) => void;
   onDismiss: (placeId: string) => void;
+  onDismissAll?: () => void;
   onFocusPlace?: (placeId: string) => void;
 }
 
@@ -26,6 +27,7 @@ export function PostVisitReminderCard({
   remainingCount,
   onRated,
   onDismiss,
+  onDismissAll,
   onFocusPlace,
 }: PostVisitReminderCardProps) {
   const { t } = useT();
@@ -98,6 +100,16 @@ export function PostVisitReminderCard({
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
+          {remainingCount > 1 && onDismissAll && (
+            <button
+              type="button"
+              onClick={onDismissAll}
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition cursor-pointer"
+              title={t("post_visit.dismiss_all_tooltip", { count: remainingCount })}
+            >
+              {t("post_visit.dismiss_all")}
+            </button>
+          )}
           {onFocusPlace && (
             <button
               type="button"

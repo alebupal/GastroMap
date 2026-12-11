@@ -74,6 +74,8 @@ docker compose up -d
 
 Access via browser at `http://YOUR_SERVER_IP:3007` or through your configured domain.
 
+> **Prefer managed PaaS hosting without your own VPS?** Check [docs/ONE_CLICK_DEPLOY.md](docs/ONE_CLICK_DEPLOY.md) to deploy GastroMap on Railway, Zeabur, or Render (using `render.yaml` and `railway.toml`) with PostgreSQL + PostGIS.
+
 ---
 
 ## 3. Initial Setup & First Admin
@@ -115,7 +117,7 @@ When launching on a clean database:
 - **Stitch-styled Place Cards**:
   - Restaurant initials avatar, address with pin and **one-tap copy address button**, emerald price badge, and interactive favorite heart (`favorite`).
   - **Grouped branches & per-branch map locator**: When a restaurant holds multiple grouped locations (`📍 N locations`), clicking **Map** opens a selector to zoom straight to any specific branch or choose **«View all locations»** to fit every pin in Leaflet.
-  - Horizontal collection action buttons (`Want to go`, `Visited`, `My note`) with tactile micro-interactions and a **gentle post-visit reminder («How was...?»)** to rate `1`–`10` and save a quick private note in one tap for visited places without a rating.
+  - Horizontal collection action buttons (`Want to go`, `Visited`, `My note`) with tactile micro-interactions and a **gentle post-visit reminder («How was...?»)** to rate `1`–`10`, save a quick private note in one tap, or **dismiss all** pending prompts at once for visited places without a rating.
   - Card footer with author badge (showing `👻 @usuario_eliminado` for preserved contributions from deleted accounts) and complete actions (`Comments`, `Compare`, `Map`, `Google Maps`, **WhatsApp/Instagram share, copy text, or HMAC-signed public card link `/p/[id]` with Open Graph preview without exposing private notes or comments**, `Edit`, `Delete`).
 - **«✨ For you (Your taste)» Sorting**:
   - Alongside date, rating, price, and distance sorting, **For you** scores places against your favorite, top-rated, and visited plans, tags, price brackets, and cities—surfacing matching unexplored venues first with a live taste summary banner.
@@ -174,9 +176,9 @@ GastroMap organizes places into **100% isolated spaces**, so every group of frie
   - **🌍 All my places**: Combined read view bringing together your Personal Map and all your groups, displaying each card's space badge and enabling the **Spaces** filter.
 - **Copy or Move Places Across Spaces**: From `⋮ > Copy to another space…` (single) or `/admin` and `/group-admin` tables (bulk), copy or **move** places to another group or Personal Map. Duplicate detection lets you choose **Keep both** (`(copia)`), **Replace existing**, or **Skip**, with a 10-minute **Undo**.
 - **Group Invitation Links & Join Requests (`/groups/join/[token]`)**:
-  - Generate shareable links with **configurable expiry** (7 days, 30 days, or never-expiring), **usage limits (`maxUses`)**, and **early revocation**.
+  - Generate shareable links with **configurable expiry** (7 days, 30 days, or never-expiring), **usage limits (`maxUses`, defaulting to 1 single use)**, and **early revocation**, automatically invalidating links after redemption.
   - Enable **«Invite links require administrator approval»** so new joiners wait in a pending queue inside `/group-admin > Members` until approved or rejected.
-  - New users opening an invite link can sign up at `/register` and are automatically redirected back to join the group.
+  - New users opening an invite link can **sign up directly inside the group invitation page** (even when public registration is disabled, with no second invite link required), creating their account and Personal Map in one step.
 - **Roles & Permissions (Built-In Legend)**:
   - **Global roles:** `SUPERADMIN` (first user created at `/setup`, full platform control) and `USER` (subsequent accounts with their private Personal Map).
   - **Per-group roles:** `CREATOR` (primary owner, can transfer ownership or delete the group), `GROUP ADMIN` (manages members, join requests, taxonomy, places, trash, and API), and `MEMBER` (adds places, comments, and tracks visits).

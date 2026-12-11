@@ -74,6 +74,8 @@ docker compose up -d
 
 Accede desde tu navegador a `http://IP_DE_TU_SERVIDOR:3007` o a través de tu proxy con HTTPS.
 
+> **¿Prefieres desplegar sin servidor propio?** Consulta [docs/ONE_CLICK_DEPLOY.md](docs/ONE_CLICK_DEPLOY.md) para levantar GastroMap en plataformas PaaS (Railway, Zeabur o Render usando `render.yaml` y `railway.toml`) junto a PostgreSQL + PostGIS.
+
 ---
 
 ## 3. Configuración Inicial y Primer Administrador
@@ -115,7 +117,7 @@ Al acceder por primera vez a una instancia limpia:
 - **Tarjetas de Locales Estilo Stitch**:
   - Avatar con iniciales del establecimiento, dirección con pin y **botón de copiar dirección en un toque**, badge de rango de precios esmeralda y botón de favorito interactivo (`favorite`).
   - **Sedes agrupadas y localización por sucursal**: Cuando un restaurante agrupa varias direcciones (`📍 N sedes`), al pulsar **Mapa** puedes seleccionar exactamente qué sede centrar en Leaflet o elegir **«Ver todas las sedes»** para encuadrarlas todas simultáneamente.
-  - Botones horizontales de colección rápida (`Pendiente`, `Ya he ido`, `Mi nota`) con micro-interacciones táctiles y **recordatorio suave post-visita («¿Qué tal estuvo...?»)** para puntuar del `1` al `10` y anotar una frase breve en un toque cuando marques sitios como visitados sin valoración.
+  - Botones horizontales de colección rápida (`Pendiente`, `Ya he ido`, `Mi nota`) con micro-interacciones táctiles y **recordatorio suave post-visita («¿Qué tal estuvo...?»)** para puntuar del `1` al `10`, anotar una frase breve en un toque u **omitir todos** los avisos pendientes de golpe cuando marques sitios como visitados sin valoración.
   - Pie de tarjeta con autor (con distintivo `👻 @usuario_eliminado` para aportaciones conservadas de cuentas borradas) y botones de acción completos (`Comentarios`, `Comparar`, `Mapa`, `Google Maps`, **compartir por WhatsApp/Instagram, copiar texto o generar un enlace de ficha pública `/p/[id]` con tarjeta Open Graph sin exponer notas privadas ni comentarios**, `Editar`, `Eliminar`).
 - **Ordenación «✨ Para ti (Tus gustos)»**:
   - Además de ordenar por fecha, puntuación, precio o distancia, la opción **Para ti** analiza tus favoritos, mejor valorados y visitados (planes, etiquetas, rango de precio y ciudad) para priorizar sitios afines —especialmente los que aún no has probado— y muestra un banner con los gustos detectados.
@@ -174,9 +176,9 @@ GastroMap organiza la experiencia en **espacios 100 % aislados**, de forma que c
   - **🌍 Todos mis sitios**: Vista combinada de solo lectura que reúne tu Mapa Personal y todos tus grupos, mostrando en cada tarjeta la insignia del espacio al que pertenece y habilitando el filtro rápido por **Espacios**.
 - **Copiar o Mover Sitios entre Espacios**: Desde `⋮ > Copiar a otro espacio…` (individual) o desde la tabla de `/admin` y `/group-admin` (copia masiva) puedes copiar o **mover** sitios a otro grupo o a tu Mapa Personal. El sistema detecta duplicados y te permite elegir entre **Conservar ambos** (`(copia)`), **Reemplazar existente** u **Omitir**, con opción **Deshacer** durante 10 minutos.
 - **Enlaces de Invitación y Solicitudes de Unión (`/groups/join/[token]`)**:
-  - Genera enlaces compartibles con **caducidad configurable** (7 días, 30 días o sin caducidad), **límite de usos (`maxUses`)** y **revocación anticipada**.
+  - Genera enlaces compartibles con **caducidad configurable** (7 días, 30 días o sin caducidad), **límite de usos (`maxUses`, 1 único uso por defecto)** y **revocación anticipada**, quedando invalidados automáticamente tras usarse.
   - Si activas **«Los enlaces requieren aprobación»**, quienes usen el enlace quedarán pendientes hasta que un administrador del grupo los apruebe o rechace en `/group-admin > Miembros`.
-  - Si quien abre el enlace aún no tiene cuenta, tras registrarse en `/register` o iniciar sesión vuelve automáticamente a la invitación para unirse al grupo.
+  - Si quien abre el enlace aún no tiene cuenta, puede **registrarse directamente desde la propia invitación del grupo** (sin necesitar un segundo enlace de plataforma ni registro público abierto), creando su cuenta y su Mapa Personal a la vez.
 - **Roles y Permisos (con Leyenda Integrada)**:
   - **Roles globales:** `SUPERADMIN` (primer usuario en `/setup`, control total de la plataforma) y `USUARIO` (cuentas posteriores con su Mapa Personal privado).
   - **Roles dentro de cada grupo:** `CREADOR` (propietario principal, puede transferir o eliminar el grupo), `ADMIN GRUPO` (gestiona miembros, solicitudes, taxonomía, sitios, papelera y API) y `MIEMBRO` (añade, comenta y registra visitas).

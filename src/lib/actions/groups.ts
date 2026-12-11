@@ -926,7 +926,7 @@ export async function createGroupInviteAction(
 
   const neverExpires = expiresInDays <= 0;
   const days = neverExpires ? 365 * 50 : Math.min(expiresInDays, 365);
-  const safeMax = maxUses && maxUses > 0 ? Math.min(Math.floor(maxUses), 1000) : null;
+  const safeMax = maxUses && maxUses > 0 ? Math.min(Math.floor(maxUses), 1000) : 1;
 
   const token = randomBytes(24).toString("hex");
   const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -1054,6 +1054,9 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
       id: groupInvitations.id,
       groupId: groupInvitations.groupId,
       expiresAt: groupInvitations.expiresAt,
+      usedCount: groupInvitations.usedCount,
+      maxUses: groupInvitations.maxUses,
+      revokedAt: groupInvitations.revokedAt,
       groupName: sharingGroups.name,
       groupDescription: sharingGroups.description,
       groupIcon: sharingGroups.icon,
@@ -1066,11 +1069,12 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
     .where(eq(groupInvitations.token, token))
     .limit(1);
 
-  if (!invite) {
+  if (!invite || invite.revokedAt) {
     return { error: "El enlace de invitación no es válido o ha sido revocado." };
   }
 
-  const isExpired = new Date(invite.expiresAt).getTime() < Date.now();
+  const isExhausted = (invite.usedCount || 0) >= (invite.maxUses ?? 1);
+  const isExpired = new Date(invite.expiresAt).getTime() < Date.now() || isExhausted;
 
   const [[membersCountRow], [placesCountRow]] = await Promise.all([
     db
@@ -1151,7 +1155,7 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
     return { error: "Este enlace de invitación ha caducado." };
   }
 
-  if (invite.maxUses !== null && (invite.usedCount || 0) >= invite.maxUses) {
+  if ((invite.usedCount || 0) >= (invite.maxUses ?? 1)) {
     return { error: "Este enlace ya ha alcanzado su número máximo de usos." };
   }
 
@@ -1185,6 +1189,11 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
           createdAt: new Date(),
         },
       });
+
+    await db
+      .update(groupInvitations)
+      .set({ usedCount: (invite.usedCount || 0) + 1 })
+      .where(eq(groupInvitations.id, invite.id));
 
     await logAudit({
       actorUserId: currentUser.id,

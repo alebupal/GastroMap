@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-11
+
+### 🚀 One-Click PaaS Deploy Readiness (Railway, Render, Zeabur)
+- **Automatic PaaS origins in `next.config.ts`**: automatically registers `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_STATIC_URL`, `RENDER_EXTERNAL_HOSTNAME`, `RENDER_EXTERNAL_URL`, `ZEABUR_WEB_DOMAIN`, and `ZEABUR_PUBLIC_DOMAIN` inside `serverActions.allowedOrigins`.
+- **Deploy templates & guide**: added `render.yaml` (Render Blueprint with auto-generated `SESSION_SECRET` and `/api/health` check), `railway.toml`, and `docs/ONE_CLICK_DEPLOY.md` detailing the app + PostGIS setup.
+
+### 🔐 Clearer Registration Validation & Unified Group Invite Signup
+- **Live password requirements & unified validation**: extracted `src/lib/registration-validation.ts` and `PasswordRequirementsHint` across all signup forms (`PublicRegisterForm`, `RegisterInviteForm`, `JoinGroupClient`, and `auth.ts`), surfacing clear character-count hints (`minimum 8 characters`) and explicit error messages instead of silent HTML5 blocks.
+- **Single invite link for new users & groups**: `/groups/join/[token]` no longer redirects unauthenticated users away to `/login`; newcomers can now create their account and join the invited group in one step via `registerWithGroupInviteAction` (including Personal Map setup), even when public registration is disabled.
+- **Automatic invalidation after use**: both platform registration links (`/invite/[token]`) and group invitations (`/groups/join/[token]`, defaulting to 1 use) are now invalidated immediately once redeemed.
+- **«Dismiss all» on post-visit reminders**: when multiple visited places are unrated, `PostVisitReminderCard` now includes a **«Dismiss all»** button to hide them all in one tap.
+
 ## [0.5.0] - 2026-12-11
 
 ### 🌐 Landing Page Refresh
