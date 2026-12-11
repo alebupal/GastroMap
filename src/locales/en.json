@@ -1920,7 +1920,8 @@
     "suggested_by": "Suggested by {name}",
     "upvote_aria": "Upvote {name}",
     "delete_title": "Remove dish",
-    "already_exists_upvoted": "This dish was already listed: added your +1 vote."
+    "already_exists_upvoted": "This dish was already listed: added your +1 vote.",
+    "more_short": "more"
   },
   "push": {
     "title": "Push Notifications (PWA)",

@@ -1270,17 +1270,23 @@ function PlaceCardComponent({
                 e.stopPropagation();
                 setShowComments(true);
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[11px] font-bold transition cursor-pointer max-w-full"
+              className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-0.5 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-slate-800 dark:text-slate-100 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[11px] font-bold transition cursor-pointer max-w-full"
               title={t("dishes.title")}
             >
-              <span className="leading-none shrink-0">🍽️</span>
-              <span className="truncate max-w-[200px]">{place.dishes[0].name}</span>
-              <span className="text-[10px] font-extrabold text-orange-600 dark:text-orange-400 shrink-0">
-                +{place.dishes[0].votesCount}
+              <span className="material-symbols-outlined text-[13px] text-orange-600 dark:text-orange-400 leading-none shrink-0">
+                restaurant_menu
+              </span>
+              <span className="text-[10px] font-extrabold uppercase tracking-wide text-orange-700 dark:text-orange-300 shrink-0">
+                {t("dishes.title")}:
+              </span>
+              <span className="truncate max-w-[180px] sm:max-w-[230px]">{place.dishes[0].name}</span>
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-orange-600 text-white text-[10px] font-extrabold shrink-0">
+                <span className="material-symbols-outlined text-[10px] leading-none">thumb_up</span>
+                <span>{place.dishes[0].votesCount}</span>
               </span>
               {place.dishes.length > 1 && (
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
-                  · +{place.dishes.length - 1}
+                <span className="px-1.5 py-0.2 rounded-full bg-white/80 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                  +{place.dishes.length - 1} {t("dishes.more_short")}
                 </span>
               )}
             </button>
@@ -1547,7 +1553,7 @@ function PlaceCardComponent({
           className={`flex items-center ${
             isDense
               ? "justify-end gap-0.5 shrink-0"
-              : "justify-between sm:justify-end gap-1 sm:gap-2 sm:flex-wrap w-full sm:w-auto"
+              : "justify-between sm:justify-end gap-1 sm:gap-1.5 sm:flex-wrap w-full sm:w-auto"
           }`}
         >
           {/* Botón de comentarios */}

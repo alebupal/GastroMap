@@ -753,6 +753,7 @@
 "dishes.empty","Aún no hay platos estrella. Añade el primero para no olvidarlo en la próxima visita.","No standout dishes yet. Add the first one so you remember next time."
 "dishes.input_placeholder","Ej. Croquetas de cecina, Tarta de queso...","E.g. Steak tartare, Basque cheesecake..."
 "dishes.loading","Cargando platos recomendados...","Loading recommended dishes..."
+"dishes.more_short","más","more"
 "dishes.subtitle","Platos estrella recomendados por el grupo (+1 rápido)","Top recommended dishes with quick +1 votes"
 "dishes.suggested_by","Sugerido por {name}","Suggested by {name}"
 "dishes.title","Qué pedir","What to order"
