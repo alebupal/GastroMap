@@ -1917,5 +1917,20 @@
     "upvote_aria": "Upvote {name}",
     "delete_title": "Remove dish",
     "already_exists_upvoted": "This dish was already listed: added your +1 vote."
+  },
+  "push": {
+    "title": "Push Notifications (PWA)",
+    "subtitle": "Get instant alerts on this device when someone adds a venue or opens a poll in your group.",
+    "enable_btn": "Enable alerts",
+    "disable_btn": "Disable",
+    "unsupported": "This browser does not support Web Push (on iPhone/iPad, add GastroMap to your Home Screen first).",
+    "permission_denied": "Notification permission is blocked in your browser. Enable it in site settings.",
+    "pref_new_place": "New venue added to group",
+    "pref_new_poll": "New «Where are we eating?» poll",
+    "test_btn": "Send test alert",
+    "enabled_ok": "✓ Push notifications enabled on this device.",
+    "disabled_ok": "Push notifications disabled on this device.",
+    "test_sent": "✓ Test notification sent.",
+    "error_generic": "Could not complete the push notification request."
   }
 }
