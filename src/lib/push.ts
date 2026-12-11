@@ -1,4 +1,8 @@
-import webpush from "web-push";
+import {
+  generateVAPIDKeys,
+  sendNotification,
+  setVapidDetails,
+} from "web-push";
 import { eq, inArray, and, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -62,7 +66,7 @@ export async function getOrCreateVapidConfig(): Promise<VapidConfig> {
     return cachedVapid;
   }
 
-  const generated = webpush.generateVAPIDKeys();
+  const generated = generateVAPIDKeys();
   await db
     .insert(appSettings)
     .values([
@@ -95,7 +99,7 @@ export async function dispatchPushToSubscriptions(
   if (subscriptions.length === 0) return { sent: 0, removed: 0 };
 
   const vapid = await getOrCreateVapidConfig();
-  webpush.setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
+  setVapidDetails(vapid.subject, vapid.publicKey, vapid.privateKey);
 
   const bodyJson = JSON.stringify(payload);
   const expiredIds: string[] = [];
@@ -104,7 +108,7 @@ export async function dispatchPushToSubscriptions(
   await Promise.allSettled(
     subscriptions.map(async (sub) => {
       try {
-        await webpush.sendNotification(
+        await sendNotification(
           {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth },
