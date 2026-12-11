@@ -162,6 +162,13 @@
       "when": 1796995000000,
       "tag": "0022_place_dishes",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796996000000,
+      "tag": "0023_web_push",
+      "breakpoints": true
     }
   ]
 }

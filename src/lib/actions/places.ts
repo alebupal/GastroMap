@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { eq, asc, desc, and, or, isNull, isNotNull, sql, inArray, lt } from "drizzle-orm";
 import { db } from "@/db";
+import { sendPushNotificationToGroup } from "@/lib/push";
 import { runMigrations } from "@/db/migrate";
 import {
   places,
@@ -728,6 +729,24 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
     action: "place_created",
     metadata: { name, city, groupId: targetGroupId },
   });
+
+  if (targetGroupId) {
+    const [groupInfo] = await db
+      .select({ name: sharingGroups.name })
+      .from(sharingGroups)
+      .where(eq(sharingGroups.id, targetGroupId))
+      .limit(1);
+
+    void sendPushNotificationToGroup({
+      groupId: targetGroupId,
+      excludeUserId: currentUser.id,
+      eventType: "new_place",
+      title: groupInfo?.name ? `📍 ${groupInfo.name}` : "📍 Nuevo sitio en tu grupo",
+      body: `${currentUser.name} añadió ${name}${city ? ` (${city})` : ""}`,
+      url: `/?focus=${encodeURIComponent(newPlace.id)}`,
+      tag: `place-${newPlace.id}`,
+    });
+  }
 
   revalidatePath("/");
   redirect(`/?focus=${encodeURIComponent(newPlace.id)}`);

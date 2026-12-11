@@ -184,6 +184,7 @@ export async function POST(request: NextRequest) {
   const INSERT_ORDER = [
     "app_settings",
     "users",
+    "push_subscriptions",
     "occasions",
     "tags",
     "invitations",

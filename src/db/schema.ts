@@ -312,6 +312,28 @@ export const sharingGroupMembers = pgTable(
   ]
 );
 
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: varchar("user_agent", { length: 240 }),
+    notifyNewPlace: boolean("notify_new_place").notNull().default(true),
+    notifyNewPoll: boolean("notify_new_poll").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("push_subscriptions_endpoint_idx").on(table.endpoint),
+    index("push_subscriptions_user_idx").on(table.userId),
+  ]
+);
+
 export const savedFilters = pgTable(
   "saved_filters",
   {
@@ -576,6 +598,7 @@ export type UserPlace = typeof userPlaces.$inferSelect;
 export type PlaceComment = typeof placeComments.$inferSelect;
 export type PlaceDish = typeof placeDishes.$inferSelect;
 export type PlaceDishVote = typeof placeDishVotes.$inferSelect;
+export type PushSubscriptionRecord = typeof pushSubscriptions.$inferSelect;
 export type SharingGroup = typeof sharingGroups.$inferSelect;
 export type SharingGroupMember = typeof sharingGroupMembers.$inferSelect;
 export type SavedFilter = typeof savedFilters.$inferSelect;
