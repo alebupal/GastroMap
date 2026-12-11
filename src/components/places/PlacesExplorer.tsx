@@ -1528,6 +1528,7 @@ export function PlacesExplorer({
         selectedOccasions={selectedOccasions}
         onToggleOccasion={toggleOccasion}
         onClearOccasions={() => setSelectedOccasions([])}
+        onApplyForNow={handleApplyForNowPreset}
         userLocation={userLocation}
         isLocating={isLocating}
         onToggleLocation={userLocation ? handleDisableLocation : handleRequestLocation}

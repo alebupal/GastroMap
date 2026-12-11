@@ -23,6 +23,7 @@ interface MobileFilterBarProps {
   selectedOccasions: string[];
   onToggleOccasion: (occId: string) => void;
   onClearOccasions: () => void;
+  onApplyForNow?: () => void;
   userLocation: { latitude: number; longitude: number } | null;
   isLocating: boolean;
   onToggleLocation: () => void;
@@ -53,6 +54,7 @@ export function MobileFilterBar({
   selectedOccasions,
   onToggleOccasion,
   onClearOccasions,
+  onApplyForNow,
   userLocation,
   isLocating,
   onToggleLocation,
@@ -236,6 +238,18 @@ export function MobileFilterBar({
             }
           </span>
         </button>
+
+        {sortedOccasions.length > 0 && onApplyForNow && (
+          <button
+            type="button"
+            onClick={onApplyForNow}
+            title={t("places.for_now_tooltip")}
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60"
+          >
+            <span className="material-symbols-outlined text-[14px] leading-none">schedule</span>
+            <span>{t("places.for_now_btn")}</span>
+          </button>
+        )}
 
         {sortedOccasions.slice(0, 6).map((occ) => {
           const active = selectedOccasions.includes(occ.id);
