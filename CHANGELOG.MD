@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-11
+
+### 🌐 Landing Page Refresh
+- Four new feature cards (Explore with upvotes, smart & saved filters, PNG/WhatsApp share cards, chat import & post-visit rating) in ES/EN, plus expanded `meta description` and JSON-LD `featureList`.
+
+### ✨ Smart Presets, Shareable PNG Cards & WhatsApp Text Import
+- **Smart «For right now» Preset** (`src/lib/smart-presets.ts`): one-tap filter that automatically selects occasions matching the user's current time of day (breakfast, tapas, lunch, dinner, drinks) and hides closed places.
+- **«Group gems» Radar** (`onlyGroupGems`): quick counter pill surfacing places rated `8+` by other group members that you haven't tried yet.
+- **Downloadable PNG Share Cards** (`src/lib/share-card-image.ts`): new *Download image (PNG)* action inside `PlaceCard` and `RandomPickerModal` (single winner & full evening plan) generating a `1080×1350` shareable card for WhatsApp/Stories.
+- **WhatsApp / Notes Freeform Importer** (`src/lib/whatsapp-import.ts`): the bulk paste area in `ExportImportModal` now also extracts venue names, cities (`Name (City)` / `Name - City`), and brief notes mixed alongside Maps links or coordinates.
+
+### ✨ Gentle Post-Visit Rating Reminder
+- **One-tap Post-Visit Prompt («How was...?»)**: When marking a place as *Visited* without a personal rating (or when having unrated visited venues), a discreet card appears at the top of the explorer allowing you to rate it from `1` to `10` in one tap, optionally attach a quick private note (with IndexedDB offline queue fallback), or dismiss the reminder.
+
+### 🛡️ Technical Audit, Security & Maintainability
+- **CI Preflight Gate**: Added a required `preflight` job (`npm run preflight`) before building and publishing Docker images in `docker-image-branches.yml` and `docker-image-releases.yml`.
+- **Hardened CSP (`Report-Only`)**: Added `Content-Security-Policy-Report-Only` in `next.config.ts` covering `default-src`, `script-src`, `style-src`, `font-src`, `img-src`, and `connect-src`.
+- **Default `admin / admin` Warning in `/admin`**: Displays a critical security banner inside `/admin` with a direct shortcut to Users whenever the `admin` account still uses the default password outside auto-resetting demo mode.
+- **Zod Limits & Explorer Filter Refactor**: Added Zod length/item-count validation in `saved-filter-criteria.ts` and `createSavedFilterAction`, and extracted pure filtering/sorting logic from `PlacesExplorer.tsx` into `src/lib/explorer-filters.ts`.
+- **Observability & Strict Typing**: Added `src/instrumentation.ts` (structured JSON `onRequestError`), removed `any` types in `src/lib/geocoding.ts` and `src/app/api/admin/backup/route.ts`, and added unit tests for real filtering and Zod limits in `tests/explorer-and-security.test.mjs`.
+
 ## [0.4.9] - 2026-12-10
 
 ### 🐛 Saved Filters Fix (`PlacesExplorer`)

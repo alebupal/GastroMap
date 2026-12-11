@@ -16,7 +16,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.4.9 · Código abierto · GPL-3.0",
+      "hero.badge": "v0.5.0 · Código abierto · GPL-3.0",
       "hero.title": "Nunca más vuelvas a preguntar «¿dónde vamos hoy?»",
       "hero.subtitle":
         "GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.",
@@ -82,6 +82,18 @@
       "features.f8_title": "PWA móvil, Offline y Backups",
       "features.f8_desc":
         "Instalable en iOS y Android con barra inferior nativa, caché offline, cola de mutaciones sin cobertura, registro de auditoría y copias completas en JSON.",
+      "features.f9_title": "Explorar: listas públicas con votos",
+      "features.f9_desc":
+        "Descubre guías de la comunidad ordenadas por recientes, en tendencia o top con voto Up, y impórtalas completas o sitio a sitio a tu mapa personal o a un grupo.",
+      "features.f10_title": "Filtros inteligentes y guardados",
+      "features.f10_desc":
+        "«Para ahora» según la hora del día, «💎 Joyas del grupo» (nota 8+ de tus amigos que aún no has probado) y filtros guardados que restauran país, ciudad, precio y más con un toque.",
+      "features.f11_title": "Comparte en imagen y WhatsApp",
+      "features.f11_desc":
+        "Descarga una tarjeta PNG de cualquier sitio, del ganador de la ruleta o del plan completo de varias paradas, lista para WhatsApp o Stories, o comparte un enlace público.",
+      "features.f12_title": "Importa desde chats y valora en 1 toque",
+      "features.f12_desc":
+        "Pega mensajes o listas de WhatsApp y Notas con nombres, ciudades y enlaces mezclados, y puntúa tus visitas del 1 al 10 con el recordatorio suave post-visita.",
       "how.eyebrow": "Flujo en 3 pasos",
       "how.title": "De la recomendación al plan cerrado en tres gestos",
       "how.s1_title": "Guarda al instante",
@@ -92,7 +104,7 @@
         "Separa tu Mapa Personal de tus grupos de amigos mediante enlaces QR, agrupa sucursales, añade etiquetas, ocasiones y listas de viaje.",
       "how.s3_title": "Filtra, vota y ve",
       "how.s3_desc":
-        "Combina cercanía, precio, nota o sitios pendientes para todo el grupo, lanza una votación rápida y abre la ruta en Maps o Waze.",
+        "Combina «Para ahora», cercanía, nota o joyas del grupo, vota o genera una tarjeta PNG, y abre la ruta en Maps o Waze.",
       "live_demo.eyebrow": "Demo interactiva online",
       "live_demo.title": "Prueba GastroMap ahora sin instalar nada",
       "live_demo.subtitle":
@@ -152,13 +164,14 @@
         "Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas, planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos mis sitios».",
       "faq.q4": "¿Puedo importar sitios que ya tengo guardados en Google Maps?",
       "faq.a4":
-        "Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar varios enlaces de golpe con vista previa y detección automática de duplicados.",
+        "Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar listas y mensajes de WhatsApp o Notas con enlaces mezclados, con vista previa y detección automática de duplicados.",
       "faq.q5": "¿Cómo se agrupan restaurantes con varias sedes?",
       "faq.a5":
         "Al añadir un local coincidente o desde «Salud de datos» puedes agrupar varias sucursales dentro de una misma ficha, compartiendo notas y comentarios y eligiendo exactamente qué sede centrar al pulsar Mapa.",
       "faq.q6": "¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?",
       "faq.a6":
         "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI scripts/reset-admin-password.mjs en Docker.",
+      "footer.demo": "Demo en vivo",
       "footer.docs": "Documentación",
       "footer.readme": "README",
       "footer.changelog": "Changelog",
@@ -181,7 +194,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.4.9 · Open Source · GPL-3.0",
+      "hero.badge": "v0.5.0 · Open Source · GPL-3.0",
       "hero.title": "Never ask \"where should we go today?\" again",
       "hero.subtitle":
         "GastroMap is your private self-hosted webApp to save recommended restaurants from Maps or social media, organize them with friends in isolated groups, and decide where to eat in seconds.",
@@ -246,6 +259,18 @@
       "features.f8_title": "Mobile PWA, Offline & Backups",
       "features.f8_desc":
         "Install on iOS and Android with bottom navigation, offline caching, offline write queue, audit log, and full JSON backup restore.",
+      "features.f9_title": "Explore: public lists with upvotes",
+      "features.f9_desc":
+        "Discover community guides sorted by recent, trending, or top with Up votes, then import them whole or place by place into your personal map or a group.",
+      "features.f10_title": "Smart & saved filters",
+      "features.f10_desc":
+        "\"For right now\" by time of day, \"💎 Group gems\" (8+ rated by friends that you haven't tried) and saved filters that restore country, city, price and more in one tap.",
+      "features.f11_title": "Share as image or on WhatsApp",
+      "features.f11_desc":
+        "Download a PNG card of any place, the roulette winner, or a multi-stop evening plan, ready for WhatsApp or Stories, or share a public link.",
+      "features.f12_title": "Import from chats & rate in 1 tap",
+      "features.f12_desc":
+        "Paste WhatsApp or Notes messages mixing names, cities and links, and score your visits 1–10 with the gentle post-visit reminder.",
       "how.eyebrow": "3-step workflow",
       "how.title": "From saved link to dinner plan in three steps",
       "how.s1_title": "Save in seconds",
@@ -256,7 +281,7 @@
         "Keep your Personal Map separate from friend groups invited by QR, group chain branches, and add tags, occasions, or trip lists.",
       "how.s3_title": "Filter, vote & go",
       "how.s3_desc":
-        "Combine distance, price, rating, or spots nobody tried yet, run a quick group poll, and launch directions in Maps or Waze.",
+        "Combine \"For right now\", distance, rating or group gems, vote or download a PNG card, and launch navigation in Maps or Waze.",
       "deploy.eyebrow": "1-minute deploy",
       "deploy.title": "Run it on your server with Docker Compose",
       "deploy.subtitle":
@@ -295,7 +320,7 @@
         "Never. Each group and your Personal Map are strictly isolated with their own venues, tags, occasions, and lists, while letting you switch spaces from the header.",
       "faq.q4": "Can I import places I already saved in Google Maps?",
       "faq.a4":
-        "Yes. You can import Google Takeout (CSV or GeoJSON), KML, GPX, JSON, or paste multiple map links at once with preview and automatic deduplication.",
+        "Yes. You can import Google Takeout (CSV or GeoJSON), KML, GPX, JSON, or paste WhatsApp/Notes lists and mixed map links at once with preview and automatic deduplication.",
       "faq.q5": "How does multi-branch grouping work?",
       "faq.a5":
         "When adding a matching place or from Data Health, you can group multiple branches into a single card sharing notes and comments while picking which specific location to focus on the map.",
@@ -420,6 +445,12 @@
 
     syncDocLinks();
     syncInteractiveButtonLabels();
+
+    var banner = document.getElementById("demo-banner");
+    var bannerText = document.getElementById("demo-banner-text");
+    if (banner && bannerText && !banner.hidden && banner.dataset.chosenTitle) {
+      bannerText.textContent = dict["demo.random_pick"] + " " + banner.dataset.chosenTitle;
+    }
   }
 
   function syncInteractiveButtonLabels() {
@@ -568,9 +599,11 @@
         var chosen = visibleCards[secureRandomIndex(visibleCards.length)];
         var chosenId = chosen.getAttribute("data-place-id");
         var chosenTitle = chosen.querySelector("h3");
+        var titleStr = chosenTitle ? chosenTitle.textContent : "";
         if (chosenId) highlightPlace(chosenId);
         var prefix = TRANSLATIONS[currentLang]["demo.random_pick"];
-        demoBannerText.textContent = prefix + " " + (chosenTitle ? chosenTitle.textContent : "");
+        demoBanner.dataset.chosenTitle = titleStr;
+        demoBannerText.textContent = prefix + " " + titleStr;
         demoBanner.hidden = false;
       });
     }
@@ -652,10 +685,18 @@
             }
           });
         },
-        { threshold: 0.1 }
+        { threshold: 0.05, rootMargin: "0px 0px 140px 0px" }
       );
       revealEls.forEach(function (el) {
         observer.observe(el);
+      });
+      window.addEventListener("hashchange", function () {
+        revealEls.forEach(function (el) {
+          var rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight + 160) {
+            el.classList.add("is-visible");
+          }
+        });
       });
     } else {
       revealEls.forEach(function (el) {

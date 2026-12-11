@@ -21,18 +21,46 @@ export interface GeocodingResult {
   longitude: number;
 }
 
-function parseExtraTags(raw: any): GeocodingExtraTags | undefined {
+interface NominatimAddress {
+  road?: string;
+  pedestrian?: string;
+  footway?: string;
+  street?: string;
+  house_number?: string;
+  postcode?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  municipality?: string;
+  hamlet?: string;
+  suburb?: string;
+  province?: string;
+  state?: string;
+  country?: string;
+}
+
+interface NominatimItem {
+  display_name: string;
+  name?: string;
+  address?: NominatimAddress;
+  extratags?: unknown;
+  lat: string;
+  lon: string;
+}
+
+function parseExtraTags(raw: unknown): GeocodingExtraTags | undefined {
   if (!raw || typeof raw !== "object") return undefined;
+  const record = raw as Record<string, unknown>;
   const parsed: GeocodingExtraTags = {
-    cuisine: typeof raw.cuisine === "string" ? raw.cuisine : undefined,
-    amenity: typeof raw.amenity === "string" ? raw.amenity : undefined,
+    cuisine: typeof record.cuisine === "string" ? record.cuisine : undefined,
+    amenity: typeof record.amenity === "string" ? record.amenity : undefined,
     description:
-      typeof raw["description:es"] === "string"
-        ? raw["description:es"]
-        : typeof raw.description === "string"
-        ? raw.description
+      typeof record["description:es"] === "string"
+        ? record["description:es"]
+        : typeof record.description === "string"
+        ? record.description
         : undefined,
-    openingHours: typeof raw.opening_hours === "string" ? raw.opening_hours : undefined,
+    openingHours: typeof record.opening_hours === "string" ? record.opening_hours : undefined,
   };
   return Object.values(parsed).some(Boolean) ? parsed : undefined;
 }
@@ -64,7 +92,7 @@ export async function searchAddressNominatim(query: string): Promise<GeocodingRe
     const data = await res.json();
     if (!Array.isArray(data)) return [];
 
-    return data.map((item: any) => {
+    return (data as NominatimItem[]).map((item) => {
       const addr = item.address || {};
       const road = addr.road || addr.pedestrian || addr.footway || addr.street;
       const houseNumber = addr.house_number;

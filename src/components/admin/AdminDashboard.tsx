@@ -63,6 +63,7 @@ interface AdminDashboardProps {
   publicRegistrationEnabled?: boolean;
   exploreListsEnabled?: boolean;
   initialDemoAutoResetConfig?: DemoAutoResetConfig;
+  hasDefaultAdminPassword?: boolean;
   currentUser: {
     id: string;
     username: string | null;
@@ -83,6 +84,7 @@ export function AdminDashboard({
   publicRegistrationEnabled = true,
   exploreListsEnabled = false,
   initialDemoAutoResetConfig,
+  hasDefaultAdminPassword = false,
   currentUser,
   initialTab,
 }: AdminDashboardProps) {
@@ -360,6 +362,32 @@ export function AdminDashboard({
           key={activeTab}
           className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] space-y-6 gm-tab-in"
         >
+          {hasDefaultAdminPassword && (
+            <div
+              role="alert"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/50 px-4 py-3 text-rose-900 dark:text-rose-100 shadow-xs"
+            >
+              <div className="flex items-start gap-2.5">
+                <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-xl shrink-0 mt-0.5">
+                  warning
+                </span>
+                <div className="text-xs leading-relaxed">
+                  <p className="font-bold">{t("admin.default_password_title")}</p>
+                  <p className="text-rose-800/90 dark:text-rose-200/90 mt-0.5">
+                    {t("admin.default_password_desc")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("users")}
+                className="shrink-0 self-start sm:self-center px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer"
+              >
+                {t("admin.default_password_cta")}
+              </button>
+            </div>
+          )}
+
           {activeTab === "stats" && <AdminStatsPanel />}
 
           {activeTab === "groups" && <AdminGroupsManager />}

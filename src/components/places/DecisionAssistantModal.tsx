@@ -77,6 +77,9 @@ interface DecisionAssistantModalProps {
   onToggleAddedByMe?: (val: boolean) => void;
   onlyGroupUntried?: boolean;
   onToggleGroupUntried?: (val: boolean) => void;
+  onlyGroupGems?: boolean;
+  groupGemsCount?: number;
+  onToggleGroupGems?: (val: boolean) => void;
   spaces?: Array<{ id: string; name: string; icon?: string }>;
   selectedSpaceIds?: string[];
   onToggleSpace?: (spaceId: string) => void;
@@ -130,6 +133,9 @@ export function DecisionAssistantModal({
   onToggleAddedByMe,
   onlyGroupUntried = false,
   onToggleGroupUntried,
+  onlyGroupGems = false,
+  groupGemsCount = 0,
+  onToggleGroupGems,
   spaces = [],
   selectedSpaceIds = [],
   onToggleSpace,
@@ -636,6 +642,39 @@ export function DecisionAssistantModal({
                 <span
                   className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black ${
                     onlyGroupUntried ? "bg-indigo-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-transparent"
+                  }`}
+                >
+                  ✓
+                </span>
+              </button>
+            )}
+            {onToggleGroupGems && (
+              <button
+                type="button"
+                onClick={() => onToggleGroupGems(!onlyGroupGems)}
+                title={t("places.group_gems_tooltip")}
+                className={`mt-2 w-full p-2.5 rounded-2xl border font-bold text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                  onlyGroupGems
+                    ? "bg-violet-50 dark:bg-violet-950/50 border-violet-300 dark:border-violet-800 text-violet-800 dark:text-violet-200"
+                    : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                }`}
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="leading-none">💎</span>
+                  <span>{t("places.group_gems_btn")}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                      onlyGroupGems
+                        ? "bg-violet-600 text-white"
+                        : "bg-violet-100 dark:bg-violet-900/60 text-violet-700 dark:text-violet-300"
+                    }`}
+                  >
+                    {groupGemsCount}
+                  </span>
+                </span>
+                <span
+                  className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black ${
+                    onlyGroupGems ? "bg-violet-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-transparent"
                   }`}
                 >
                   ✓

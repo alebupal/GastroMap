@@ -7,6 +7,7 @@ import {
   resolveBulkMapLinksAction,
   type ImportPlacePayload,
 } from "@/lib/actions/export-import";
+import { parseFreeformPlacesText } from "@/lib/whatsapp-import";
 import { generatePlacesPdf } from "@/lib/pdf";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
@@ -583,23 +584,48 @@ ${wpts}
     setMessage(null);
     setFileName("");
     try {
-      const res = await resolveBulkMapLinksAction(pastedLinks, targetSpace);
-      if (res.error) {
-        setMessage({ type: "error", text: res.error });
-        return;
+      const { linkTokens, textItems } = parseFreeformPlacesText(pastedLinks);
+      const combined: ImportPlacePayload[] = [];
+      const seenNames = new Set<string>();
+      let failedCount = 0;
+
+      if (linkTokens.length > 0) {
+        const res = await resolveBulkMapLinksAction(linkTokens.join("\n"), targetSpace);
+        if (res.error) {
+          setMessage({ type: "error", text: res.error });
+          return;
+        }
+        failedCount = res.failedCount || 0;
+        for (const item of res.items) {
+          const key = item.name.toLowerCase().trim();
+          if (!seenNames.has(key)) {
+            seenNames.add(key);
+            combined.push(item);
+          }
+        }
       }
-      if (res.totalLinks === 0 || res.items.length === 0) {
+
+      for (const item of textItems) {
+        const key = item.name.toLowerCase().trim();
+        if (!seenNames.has(key)) {
+          seenNames.add(key);
+          combined.push(item);
+        }
+      }
+
+      if (combined.length === 0) {
         setPreviewItems([]);
         setMessage({ type: "error", text: t("export_import.paste_links_empty") });
         return;
       }
-      setPreviewItems(res.items);
-      if (res.failedCount > 0) {
+
+      setPreviewItems(combined);
+      if (failedCount > 0) {
         setMessage({
           type: "success",
           text: t("export_import.paste_links_partial", {
-            ok: String(res.items.length),
-            failed: String(res.failedCount),
+            ok: String(combined.length),
+            failed: String(failedCount),
           }),
         });
       }

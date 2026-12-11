@@ -119,5 +119,5 @@ test("Filtros guardados: PlacesExplorer y createSavedFilterAction usan buildSave
   assert.match(explorerSrc, /setSelectedCountries\(next\.selectedCountries\)/);
   assert.match(explorerSrc, /setSelectedCities\(next\.selectedCities\)/);
   assert.match(explorerSrc, /setSelectedTowns\(next\.selectedTowns\)/);
-  assert.match(actionSrc, /buildSavedFilterCriteria\(normalizeSavedFilterCriteria\(criteria\)\)/);
+  assert.match(actionSrc, /validateSavedFilterCriteria\(criteria\)/);
 });

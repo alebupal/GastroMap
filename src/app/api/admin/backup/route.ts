@@ -83,6 +83,12 @@ export async function GET() {
   });
 }
 
+interface BackupPayload {
+  version?: unknown;
+  places?: unknown;
+  tables?: Record<string, unknown[]>;
+}
+
 /**
  * Restaura una copia de seguridad completa o importa un archivo JSON de establecimientos.
  */
@@ -92,7 +98,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
   }
 
-  let payload: any;
+  let rawPayload: unknown;
   const contentType = request.headers.get("content-type") || "";
 
   if (contentType.includes("multipart/form-data")) {
@@ -106,7 +112,7 @@ export async function POST(request: NextRequest) {
     }
     const text = await file.text();
     try {
-      payload = JSON.parse(text);
+      rawPayload = JSON.parse(text);
     } catch {
       return NextResponse.json(
         { error: "El archivo no contiene un formato JSON válido." },
@@ -115,7 +121,7 @@ export async function POST(request: NextRequest) {
     }
   } else {
     try {
-      payload = await request.json();
+      rawPayload = await request.json();
     } catch {
       return NextResponse.json(
         { error: "Cuerpo de solicitud JSON no válido." },
@@ -124,16 +130,18 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (!payload || typeof payload !== "object") {
+  if (!rawPayload || typeof rawPayload !== "object") {
     return NextResponse.json(
       { error: "El formato de los datos de copia de seguridad no es válido." },
       { status: 400 }
     );
   }
 
+  const payload = rawPayload as BackupPayload;
+
   // Caso 1: Archivo de importación simple de establecimientos (array o { places: [...] })
-  if (!payload.tables && (Array.isArray(payload) || Array.isArray(payload.places))) {
-    const items = (Array.isArray(payload) ? payload : payload.places) as ImportPlacePayload[];
+  if (!payload.tables && (Array.isArray(rawPayload) || Array.isArray(payload.places))) {
+    const items = (Array.isArray(rawPayload) ? rawPayload : payload.places) as ImportPlacePayload[];
     const res = await importPlacesAction(items, true);
     if (res.error) {
       return NextResponse.json({ error: res.error }, { status: 400 });
@@ -233,7 +241,7 @@ export async function POST(request: NextRequest) {
 
       // 2. Inserción de filas en orden de dependencias
       for (const tableName of INSERT_ORDER) {
-        const rows = payload.tables[tableName];
+        const rows = payload.tables?.[tableName];
         const table = tableMap[tableName];
         if (Array.isArray(rows) && rows.length > 0 && table) {
           const allowedCols = new Set(Object.keys(getTableColumns(table)));
@@ -287,8 +295,10 @@ export async function POST(request: NextRequest) {
               // 2) Insertamos todos los usuarios del backup con sus UUIDs originales intactos
               const chunkSize = 100;
               for (let i = 0; i < rowsToInsert.length; i += chunkSize) {
-                const chunk = rowsToInsert.slice(i, i + chunkSize);
-                await tx.insert(table).values(chunk as any);
+                const chunk = rowsToInsert.slice(i, i + chunkSize) as unknown as Array<
+                  typeof schema.users.$inferInsert
+                >;
+                await tx.insert(schema.users).values(chunk);
               }
 
               // 3) Reasignamos las sesiones activas al UUID restaurado y eliminamos la cuenta temporal
@@ -307,7 +317,9 @@ export async function POST(request: NextRequest) {
             const chunkSize = 100;
             for (let i = 0; i < rowsToInsert.length; i += chunkSize) {
               const chunk = rowsToInsert.slice(i, i + chunkSize);
-              await tx.insert(table).values(chunk as any);
+              await tx
+                .insert(table as typeof schema.places)
+                .values(chunk as unknown as Array<typeof schema.places.$inferInsert>);
             }
           }
           restoredCounts[tableName] = rows.length;
@@ -316,12 +328,19 @@ export async function POST(request: NextRequest) {
 
       // 3. Compatibilidad automática si el backup proviene de v0.1.x (sin espacios/Pinono ni scopeKey)
       const backupVersion = typeof payload.version === "string" ? payload.version.trim() : "";
-      const placesRows = Array.isArray(payload.tables.places) ? payload.tables.places : [];
-      const occasionsRows = Array.isArray(payload.tables.occasions) ? payload.tables.occasions : [];
+      const tablesObj = payload.tables!;
+      const placesRows = Array.isArray(tablesObj.places)
+        ? (tablesObj.places as Array<Record<string, unknown>>)
+        : [];
+      const occasionsRows = Array.isArray(tablesObj.occasions)
+        ? (tablesObj.occasions as Array<Record<string, unknown>>)
+        : [];
       const isLegacyV1Backup =
         backupVersion.startsWith("0.1.") ||
-        (placesRows.length > 0 && placesRows.every((p: any) => p.groupId === undefined)) ||
-        (occasionsRows.length > 0 && occasionsRows.every((o: any) => o.scopeKey === undefined));
+        (placesRows.length > 0 &&
+          placesRows.every((p: Record<string, unknown>) => p.groupId === undefined)) ||
+        (occasionsRows.length > 0 &&
+          occasionsRows.every((o: Record<string, unknown>) => o.scopeKey === undefined));
 
       if (isLegacyV1Backup) {
         const allUsers = await tx
@@ -404,10 +423,11 @@ export async function POST(request: NextRequest) {
       message: "Base de datos restaurada correctamente.",
       restoredCounts,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Error al restaurar backup:", err);
+    const msg = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: `Error al restaurar la base de datos: ${err.message || String(err)}` },
+      { error: `Error al restaurar la base de datos: ${msg}` },
       { status: 500 }
     );
   }

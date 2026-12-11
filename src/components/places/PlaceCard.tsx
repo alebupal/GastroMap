@@ -21,6 +21,7 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getGoogleSearchHref, getMapsHref } from "@/lib/maps";
 import { copyText } from "@/lib/clipboard";
+import { downloadPlaceShareCardPng } from "@/lib/share-card-image";
 import { getTravelTimeEstimates } from "@/lib/route-order";
 
 interface FixedPopoverPosition {
@@ -1954,6 +1955,31 @@ function PlaceCardComponent({
                   >
                     <span className="material-symbols-outlined text-base leading-none shrink-0">photo_camera</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_instagram")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setShowShareMenu(false);
+                      const firstOcc = place.occasions[0] ? occasionMap[place.occasions[0]]?.name : undefined;
+                      await downloadPlaceShareCardPng(
+                        {
+                          name: place.name,
+                          city: place.city,
+                          country: place.country,
+                          address: place.address,
+                          priceRange: place.priceRange,
+                          rating,
+                          notes: place.notes,
+                          tags: place.tags,
+                        },
+                        firstOcc
+                      );
+                      toast(t("cards.share_image_downloaded"), { kind: "success" });
+                    }}
+                    className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50 transition cursor-pointer text-left"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none shrink-0">download</span>
+                    <span className="whitespace-nowrap truncate">{t("cards.share_image_png")}</span>
                   </button>
                   <button
                     type="button"

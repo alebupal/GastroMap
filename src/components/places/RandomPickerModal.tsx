@@ -13,6 +13,10 @@ import {
   getTravelTimeEstimates,
 } from "@/lib/route-order";
 import { randomInt } from "@/lib/random";
+import {
+  downloadPlaceShareCardPng,
+  downloadPlanShareCardPng,
+} from "@/lib/share-card-image";
 
 interface RandomPickerModalProps {
   isOpen: boolean;
@@ -586,6 +590,26 @@ export function RandomPickerModal({
                     <span>💬</span>
                     <span>{t("random.chain_share_whatsapp")}</span>
                   </a>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadPlanShareCardPng(
+                        chainResult.stops.map((st) => ({
+                          occasionLabel: occasionMap.get(st.occasionId)?.name || st.occasionId,
+                          name: st.place.name,
+                          city: st.place.city,
+                          priceRange: st.place.priceRange,
+                        })),
+                        t("random.chain_whatsapp_header")
+                      )
+                    }
+                    className="sm:col-span-2 py-2.5 px-3 rounded-2xl bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-sm text-amber-600 leading-none">
+                      download
+                    </span>
+                    <span>{t("cards.share_image_png")}</span>
+                  </button>
                 </div>
               </div>
             ) : (
@@ -900,6 +924,31 @@ export function RandomPickerModal({
               >
                 <span className="material-symbols-outlined text-sm text-indigo-600 leading-none shrink-0">calendar_add_on</span>
                 <span>{t("calendar.short_btn")}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  downloadPlaceShareCardPng(
+                    {
+                      name: actionPlace.name,
+                      city: actionPlace.city,
+                      country: actionPlace.country,
+                      address: actionPlace.address,
+                      priceRange: actionPlace.priceRange,
+                      rating: actionPlace.rating,
+                      notes: actionPlace.notes,
+                      tags: actionPlace.tags,
+                    },
+                    actionPlace.occasions[0]
+                      ? occasionMap.get(actionPlace.occasions[0])?.name
+                      : undefined
+                  )
+                }
+                className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-sm text-amber-600 leading-none shrink-0">download</span>
+                <span>{t("cards.share_image_png")}</span>
               </button>
 
               {actionPlace.googleMapsUrl ? (

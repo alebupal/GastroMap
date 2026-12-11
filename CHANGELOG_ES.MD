@@ -5,6 +5,27 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-11
+
+### 🌐 Landing actualizada
+- Cuatro nuevas tarjetas de características (Explorar con votos, filtros inteligentes y guardados, tarjetas PNG/WhatsApp, importación desde chats y valoración post-visita) en ES/EN, y `meta description` y `featureList` JSON-LD ampliados.
+
+### ✨ Nuevas Funcionalidades Inteligentes y Compartición
+- **Botón inteligente «Para ahora»** (`src/lib/smart-presets.ts`): selecciona automáticamente las ocasiones acordes a la hora del día (desayuno, tapear/aperitivo, comida, merienda, cena o copas) y oculta locales cerrados en un clic.
+- **Radar «Joyas del grupo sin probar»** (`onlyGroupGems`): filtro rápido con contador que destaca los locales valorados con `8+` por otros miembros del grupo que tú aún no has visitado.
+- **Tarjeta PNG descargable para WhatsApp / Stories** (`src/lib/share-card-image.ts`): nuevo botón *Descargar imagen (PNG)* en `PlaceCard` y en el ganador / *Plan completo* de `RandomPickerModal` que genera una tarjeta visual `1080×1350` lista para compartir.
+- **Importador de listas y mensajes de WhatsApp / Notas** (`src/lib/whatsapp-import.ts`): el cuadro de pegado en lote de `ExportImportModal` ahora extrae también nombres de locales, ciudades (`Nombre (Ciudad)` / `Nombre - Ciudad`) y notas mezcladas con enlaces de Maps o coordenadas.
+
+### ✨ Recordatorio Suave Post-Visita
+- **Tarjeta de valoración rápida («¿Qué tal estuvo...?»)**: Al marcar un establecimiento como *Ya he ido* sin haberlo puntuado todavía (o al tener locales visitados sin nota), aparece una tarjeta discreta en la cabecera del explorador para valorarlo del `1` al `10` en un toque, añadir una nota privada rápida opcional (con soporte offline en IndexedDB) u omitir el recordatorio.
+
+### 🛡️ Auditoría Técnica, Seguridad y Mantenibilidad
+- **CI con verificación previa (`preflight`)**: Añadido job `preflight` (`npm run preflight`) obligatorio antes de construir y publicar imágenes Docker en `docker-image-branches.yml` y `docker-image-releases.yml`.
+- **CSP reforzada en modo `Report-Only`**: Añadida cabecera `Content-Security-Policy-Report-Only` en `next.config.ts` cubriendo `default-src`, `script-src`, `style-src`, `font-src`, `img-src` y `connect-src`.
+- **Alerta de credenciales por defecto en `/admin`**: Si la cuenta `admin` conserva la contraseña `admin` con el modo demo auto-reiniciable desactivado, el panel `/admin` muestra una alerta crítica con acceso directo a la pestaña de Usuarios.
+- **Validación Zod y refactor de filtros**: Añadidos límites de tamaño y longitud con Zod en `saved-filter-criteria.ts` y `createSavedFilterAction`, y extraída la lógica pura de filtrado y ordenación de `PlacesExplorer.tsx` a `src/lib/explorer-filters.ts`.
+- **Observabilidad y tipado estricto**: Añadido `src/instrumentation.ts` (`onRequestError` estructurado en JSON), eliminados los `any` en `src/lib/geocoding.ts` y `src/app/api/admin/backup/route.ts`, y añadidos tests de lógica real en `tests/explorer-and-security.test.mjs`.
+
 ## [0.4.9] - 2026-12-10
 
 ### 🐛 Correcciones en Filtros Guardados (`PlacesExplorer`)
