@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### 🍽️ «What to order» (Standout Dishes with +1 Upvotes)
+- **Structured dish recommendations per venue** (`place_dishes` & `place_dish_votes`, migration `0022_place_dishes.sql`): any member with access to a place can suggest must-order dishes and upvote them with a quick `+1`, keeping top picks visible above long comment threads.
+- **Automatic normalized deduplication**: adding an equivalent dish name automatically adds your `+1` vote to the existing entry.
+
+### 🔔 Native PWA Web Push Notifications (Self-Hosted VAPID)
+- **Zero-cost self-hosted Web Push** (`push_subscriptions`, migration `0023_web_push.sql`, `src/lib/push.ts`, `/api/push/*`): automatically generates and persists VAPID keys in `app_settings` (or uses `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` from `.env`) with no external push providers required.
+- **Group alerts on mobile & desktop**: notifies group members (excluding the author) when a new venue is added to the group or a «Where are we eating?» poll is opened, automatically pruning expired (`404`/`410`) endpoints.
+- **Per-device controls in Profile**: new toggle card in `EditProfileModal` to enable/disable alerts, choose event types, and send a test notification.
+
 ## [0.5.1] - 2026-12-11
 
 ### 🚀 One-Click PaaS Deploy Readiness (Railway, Render, Zeabur)

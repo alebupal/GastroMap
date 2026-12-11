@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### 🍽️ «Qué pedir» (Platos estrella con votos +1)
+- **Bloque estructurado de platos recomendados por establecimiento** (`place_dishes` y `place_dish_votes`, migración `0022_place_dishes.sql`): cualquier miembro con acceso al local puede sugerir platos concretos (p. ej. *Croquetas de cecina*, *Tarta de queso*) y votar con `+1` rápido para localizar al instante qué pedir sin rebuscar en comentarios antiguos.
+- **Deduplicación automática por nombre normalizado**: si otro miembro añade un plato equivalente (sin distinguir tildes ni mayúsculas), se suma su `+1` al plato existente.
+
+### 🔔 Notificaciones Web Push nativas (PWA) con VAPID propio
+- **Suscripciones Web Push 100 % autohospedadas (0 €)** (`push_subscriptions`, migración `0023_web_push.sql`, `src/lib/push.ts`, `/api/push/*`): generación y persistencia automática de claves VAPID en `app_settings` (o lectura desde `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` en `.env`) sin depender de servicios externos.
+- **Avisos en tiempo real al móvil/navegador**: notifica automáticamente a los miembros del grupo (excluyendo al autor) al añadir un nuevo sitio al grupo o abrir una nueva encuesta «¿Dónde cenamos hoy?», con limpieza automática de suscripciones caducadas (`404`/`410`).
+- **Control por dispositivo en Perfil**: nuevo bloque en `EditProfileModal` para activar/desactivar avisos, elegir tipos de notificación y enviar una notificación de prueba.
+
 ## [0.5.1] - 2026-12-11
 
 ### 🚀 Preparación para Despliegue en 1 Clic (Railway, Render, Zeabur)
