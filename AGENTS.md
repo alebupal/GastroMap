@@ -43,6 +43,24 @@ Reglas estáticas verificadas por `npm run security:check` para prevenir alertas
 
 ---
 
+## 🔀 Flujo de Ramas y Releases (Git Flow)
+- **`main`**: Rama estable de producción. Cada release publicada lleva su tag `vX.Y.Z` (+ GitHub Release, que dispara `docker-image-releases.yml`).
+- **`dev`**: Rama de integración continua y pruebas (puede contener `tasks/*` en evaluación que aún no saldrán en la próxima release).
+- **`tasks/<nombre-funcionalidad>`**:
+  - ⚠️ **REGLA OBLIGATORIA:** Cada rama `tasks/*` debe nacer **siempre desde `main`** (o desde la rama `release/X.Y.Z` activa si depende de ella), **NUNCA desde `dev`**, para evitar arrastrar a producción funcionalidades experimentales de `dev`.
+  - Para probar una tarea integrada con el resto, se mergea `tasks/<nombre>` → `dev`.
+- **`release/X.Y.Z`** (ej. `release/0.5.2`):
+  - Nace **desde `main`** (limpia, sin contenido no aprobado de `dev`).
+  - Se mergean en ella **únicamente** las ramas `tasks/*` aprobadas para esa versión.
+  - En esta rama se realiza el *bump* de versión (`package.json`, `README_ES.MD`, `README.MD`, `CHANGELOG_ES.MD`, `CHANGELOG.MD`, `landing/*`, `SECURITY.md` si cambia versión menor) y se ejecuta obligatoriamente `npm run preflight`.
+- **Cierre de release y limpieza:**
+  1. Mergear `release/X.Y.Z` → **`main`**, crear el tag `vX.Y.Z` y publicar la Release en GitHub.
+  2. Mergear `release/X.Y.Z` → **`dev`** para sincronizar la versión y los últimos ajustes de QA.
+  3. Eliminar la rama `release/X.Y.Z` y las ramas `tasks/*` ya publicadas.
+- **`hotfix/X.Y.Z`**: Para arreglos urgentes en producción; nace desde `main` y, tras validarse con `npm run preflight`, se mergea a `main` (con tag) y a `dev`.
+
+---
+
 ## 🎨 Sistema de Diseño Obligatorio (`DESIGN.md`)
 > ⚠️ **REGLA VISUAL:** Antes de crear o modificar cualquier componente, vista, modal o botón, lee y sigue obligatoriamente [**DESIGN.md**](DESIGN.md) (logotipo oficial `GastroMapLogo`, paleta unificada `orange-600` `#ea580c`, superficies `#faf8ff` / `#0b1120`, tipografía `Plus Jakarta Sans`, iconos Material Symbols, radios `rounded-full` / `rounded-2xl` / `rounded-3xl` y patrón de modales `z-[1100]`).
 
