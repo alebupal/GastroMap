@@ -1263,29 +1263,37 @@ function PlaceCardComponent({
 
         {/* Plato estrella («Qué pedir») */}
         {place.dishes && place.dishes.length > 0 && (
-          <div className="mb-2 flex items-center gap-1.5 flex-wrap">
+          <div className="mt-1.5 mb-2.5 flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowComments(true);
               }}
-              className="inline-flex items-center gap-1.5 pl-2 pr-1.5 py-0.5 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-slate-800 dark:text-slate-100 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[11px] font-bold transition cursor-pointer max-w-full"
+              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-slate-800 dark:text-slate-100 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[11px] font-bold transition cursor-pointer max-w-full"
               title={t("dishes.title")}
             >
-              <span className="material-symbols-outlined text-[13px] text-orange-600 dark:text-orange-400 leading-none shrink-0">
+              <span
+                className="material-symbols-outlined text-orange-600 dark:text-orange-400 leading-none shrink-0"
+                style={{ fontSize: "14px" }}
+              >
                 restaurant_menu
               </span>
               <span className="text-[10px] font-extrabold uppercase tracking-wide text-orange-700 dark:text-orange-300 shrink-0">
                 {t("dishes.title")}:
               </span>
               <span className="truncate max-w-[180px] sm:max-w-[230px]">{place.dishes[0].name}</span>
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-orange-600 text-white text-[10px] font-extrabold shrink-0">
-                <span className="material-symbols-outlined text-[10px] leading-none">thumb_up</span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-extrabold leading-none shrink-0">
+                <span
+                  className="material-symbols-outlined leading-none"
+                  style={{ fontSize: "11px", fontVariationSettings: "'FILL' 1" }}
+                >
+                  thumb_up
+                </span>
                 <span>{place.dishes[0].votesCount}</span>
               </span>
               {place.dishes.length > 1 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-white/80 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 shrink-0">
+                <span className="px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 leading-none shrink-0">
                   +{place.dishes.length - 1} {t("dishes.more_short")}
                 </span>
               )}

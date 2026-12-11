@@ -149,8 +149,12 @@ export function PlaceDishesSection({
                   }`}
                 >
                   <span
-                    className="material-symbols-outlined text-[13px] leading-none"
-                    style={dish.votedByMe ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                    className="material-symbols-outlined leading-none"
+                    style={
+                      dish.votedByMe
+                        ? { fontSize: "12px", fontVariationSettings: "'FILL' 1" }
+                        : { fontSize: "12px" }
+                    }
                   >
                     thumb_up
                   </span>
