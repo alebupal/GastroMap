@@ -1068,6 +1068,41 @@ function PlaceCardComponent({
                 )}
               </div>
             )}
+            {place.dishes && place.dishes.length > 0 && (
+              <div className="mt-1.5 mb-1 flex items-center gap-1 flex-wrap">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setShowComments(true);
+                  }}
+                  className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-slate-800 dark:text-slate-100 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[10.5px] font-bold transition cursor-pointer max-w-full"
+                  title={t("dishes.title")}
+                >
+                  <span
+                    className="material-symbols-outlined text-orange-600 dark:text-orange-400 leading-none shrink-0"
+                    style={{ fontSize: "13px" }}
+                  >
+                    restaurant_menu
+                  </span>
+                  <span className="truncate max-w-[160px]">{place.dishes[0].name}</span>
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[9.5px] font-extrabold leading-none shrink-0">
+                    <span
+                      className="material-symbols-outlined leading-none"
+                      style={{ fontSize: "10px", fontVariationSettings: "'FILL' 1" }}
+                    >
+                      thumb_up
+                    </span>
+                    <span>{place.dishes[0].votesCount}</span>
+                  </span>
+                  {place.dishes.length > 1 && (
+                    <span className="text-[9.5px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
+                      +{place.dishes.length - 1}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
             {!compact && place.notes && (
               <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 italic line-clamp-2">
                 «{place.notes}»
