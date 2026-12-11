@@ -13,6 +13,8 @@ import {
   users,
   userPlaces,
   placeComments,
+  placeDishes,
+  placeDishVotes,
   sharingGroups,
   sharingGroupMembers,
   groupInvitations,
@@ -28,6 +30,7 @@ import {
   groupPollOptions,
   groupPollVotes,
 } from "@/db/schema";
+import { normalizeDishName } from "@/lib/dishes";
 import { hashPassword, verifyPassword } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { parseCityCountry } from "@/lib/location";
@@ -68,6 +71,12 @@ interface DemoExtraLocation {
   googleMapsUrl: string;
 }
 
+interface DemoDishSpec {
+  name: string;
+  author?: string;
+  voters?: string[];
+}
+
 interface DemoPlace {
   name: string;
   city: string;
@@ -87,6 +96,7 @@ interface DemoPlace {
   rating?: number | null;
   privateNotes?: string | null;
   comments?: DemoComment[];
+  dishes?: DemoDishSpec[];
 }
 
 interface DemoPersonalPlace extends DemoPlace {
@@ -279,6 +289,11 @@ export const DEMO_PLACES: DemoPlace[] = [
       { author: "admin", content: "Ideal para empezar la ruta de tapeo por el centro." },
       { author: "ana_demo", content: "Las croquetas de jamón salen recién hechas y muy cremosas." },
     ],
+    dishes: [
+      { name: "Croquetas de jamón ibérico", author: "ana_demo", voters: ["admin", "luis_demo", "clara_demo", "demo"] },
+      { name: "Ensaladilla rusa con ventresca", author: "admin", voters: ["ana_demo", "mateo_demo"] },
+      { name: "Torreznos crujientes", author: "luis_demo", voters: ["admin"] },
+    ],
   },
   {
     name: "Obrador Mañana",
@@ -317,6 +332,10 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "clara_demo", content: "Café muy equilibrado y ambiente tranquilo para desayunar." },
     ],
+    dishes: [
+      { name: "Rollo de cardamomo", author: "clara_demo", voters: ["admin", "sofia_demo", "demo"] },
+      { name: "Tostada de aguacate y huevo poché", author: "sofia_demo", voters: ["clara_demo"] },
+    ],
   },
   {
     name: "Brasa del Norte",
@@ -338,6 +357,11 @@ export const DEMO_PLACES: DemoPlace[] = [
       { author: "luis_demo", content: "Punto perfecto en la carne y guarnición de pimientos asados." },
       { author: "mateo_demo", content: "Servicio atento sin resultar agobiante." },
     ],
+    dishes: [
+      { name: "Chuletón de vaca madurada 45 días", author: "luis_demo", voters: ["admin", "mateo_demo", "ana_demo", "demo"] },
+      { name: "Pimientos del piquillo confitados", author: "mateo_demo", voters: ["luis_demo", "admin"] },
+      { name: "Tarta de queso al horno", author: "ana_demo", voters: ["luis_demo", "clara_demo"] },
+    ],
   },
   {
     name: "Vermutería Argumosa",
@@ -357,6 +381,10 @@ export const DEMO_PLACES: DemoPlace[] = [
     privateNotes: "Ideal para cerrar el domingo en el barrio.",
     comments: [
       { author: "ana_demo", content: "Muy buen ambiente en terraza y raciones generosas." },
+    ],
+    dishes: [
+      { name: "Gildas picantes de anchoa", author: "ana_demo", voters: ["admin", "demo"] },
+      { name: "Bravas con salsa brava casera", author: "admin", voters: ["ana_demo", "luis_demo"] },
     ],
   },
   {
@@ -378,6 +406,10 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "ana_demo", content: "Mesas altas muy cómodas para picar algo informal." },
     ],
+    dishes: [
+      { name: "Bomba de la Barceloneta", author: "ana_demo", voters: ["admin", "mateo_demo", "sofia_demo"] },
+      { name: "Navajas a la plancha", author: "mateo_demo", voters: ["ana_demo"] },
+    ],
   },
   {
     name: "Café del Jardín",
@@ -398,6 +430,10 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "sofia_demo", content: "Great quiet courtyard for an afternoon coffee and cake." },
     ],
+    dishes: [
+      { name: "Carrot cake casera", author: "sofia_demo", voters: ["clara_demo", "ana_demo"] },
+      { name: "Flat white de tueste ligero", author: "clara_demo", voters: ["sofia_demo"] },
+    ],
   },
   {
     name: "Arrocería Costa",
@@ -417,6 +453,10 @@ export const DEMO_PLACES: DemoPlace[] = [
     privateNotes: "Encargar el arroz al hacer la reserva.",
     comments: [
       { author: "admin", content: "Arroz en su punto exacto, grano suelto y buen socarrat." },
+    ],
+    dishes: [
+      { name: "Arroz del senyoret a la leña", author: "admin", voters: ["ana_demo", "luis_demo", "demo"] },
+      { name: "Esgarraet valenciano", author: "luis_demo", voters: ["admin"] },
     ],
   },
   {
@@ -1925,6 +1965,52 @@ async function seedDemoPlaceWithDetails(params: {
     }
   }
 
+  if (item.dishes && item.dishes.length > 0) {
+    for (const dish of item.dishes) {
+      const dishAuthorId = (dish.author && userMap[dish.author]) || defaultOwnerId;
+      const normalized = normalizeDishName(dish.name);
+      if (!normalized) continue;
+
+      let [existingDish] = await db
+        .select({ id: placeDishes.id })
+        .from(placeDishes)
+        .where(
+          and(
+            eq(placeDishes.placeId, placeId),
+            eq(placeDishes.normalizedName, normalized)
+          )
+        )
+        .limit(1);
+
+      if (!existingDish) {
+        const [createdDish] = await db
+          .insert(placeDishes)
+          .values({
+            placeId,
+            name: dish.name,
+            normalizedName: normalized,
+            createdById: dishAuthorId,
+          })
+          .returning({ id: placeDishes.id });
+        existingDish = createdDish;
+      }
+
+      if (existingDish) {
+        const voterUserIds = new Set<string>([dishAuthorId]);
+        for (const voterUsername of dish.voters || []) {
+          const voterId = userMap[voterUsername];
+          if (voterId) voterUserIds.add(voterId);
+        }
+        for (const voterId of voterUserIds) {
+          await db
+            .insert(placeDishVotes)
+            .values({ dishId: existingDish.id, userId: voterId })
+            .onConflictDoNothing();
+        }
+      }
+    }
+  }
+
   return { placeId, inserted };
 }
 
@@ -2865,6 +2951,7 @@ export async function deleteDemoCore(preserveUserId?: string | null): Promise<nu
     await db.delete(placeOccasions).where(inArray(placeOccasions.placeId, demoPlaceIds));
     await db.delete(placeTags).where(inArray(placeTags.placeId, demoPlaceIds));
     await db.delete(userPlaces).where(inArray(userPlaces.placeId, demoPlaceIds));
+    await db.delete(placeDishes).where(inArray(placeDishes.placeId, demoPlaceIds));
     await db.delete(placeComments).where(inArray(placeComments.placeId, demoPlaceIds));
     await db.delete(places).where(inArray(places.id, demoPlaceIds));
   }
@@ -2963,6 +3050,8 @@ async function wipeFullInstanceCore(preserveAdminUserId?: string | null): Promis
   await db.delete(placeLists);
   await db.delete(placeMatchDismissals);
   await db.delete(placeLocations);
+  await db.delete(placeDishVotes);
+  await db.delete(placeDishes);
   await db.delete(placeComments);
   await db.delete(placeOccasions);
   await db.delete(placeTags);
