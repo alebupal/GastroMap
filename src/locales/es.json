@@ -1905,5 +1905,17 @@
     "note_placeholder": "Frase breve o qué pedir la próxima vez (opcional)...",
     "saved_toast": "✓ Valorado «{name}» con {score}/10",
     "saved_offline": "Sin cobertura: puntuación {score}/10 guardada para «{name}» en la cola offline."
+  },
+  "dishes": {
+    "title": "Qué pedir",
+    "subtitle": "Platos estrella recomendados por el grupo (+1 rápido)",
+    "loading": "Cargando platos recomendados...",
+    "empty": "Aún no hay platos estrella. Añade el primero para no olvidarlo en la próxima visita.",
+    "input_placeholder": "Ej. Croquetas de cecina, Tarta de queso...",
+    "add_btn": "Añadir",
+    "suggested_by": "Sugerido por {name}",
+    "upvote_aria": "Dar +1 a {name}",
+    "delete_title": "Eliminar plato",
+    "already_exists_upvoted": "Este plato ya estaba en la lista: hemos sumado tu +1."
   }
 }

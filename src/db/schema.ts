@@ -243,6 +243,42 @@ export const placeComments = pgTable(
   ]
 );
 
+export const placeDishes = pgTable(
+  "place_dishes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    placeId: uuid("place_id")
+      .notNull()
+      .references(() => places.id, { onDelete: "cascade" }),
+    name: varchar("name", { length: 120 }).notNull(),
+    normalizedName: varchar("normalized_name", { length: 140 }).notNull(),
+    createdById: uuid("created_by_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("place_dishes_place_norm_idx").on(table.placeId, table.normalizedName),
+    index("place_dishes_place_idx").on(table.placeId),
+  ]
+);
+
+export const placeDishVotes = pgTable(
+  "place_dish_votes",
+  {
+    dishId: uuid("dish_id")
+      .notNull()
+      .references(() => placeDishes.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.dishId, table.userId] }),
+    index("place_dish_votes_dish_idx").on(table.dishId),
+    index("place_dish_votes_user_idx").on(table.userId),
+  ]
+);
+
 export const sharingGroups = pgTable("sharing_groups", {
   id: uuid("id").defaultRandom().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),
@@ -538,6 +574,8 @@ export type PlaceTag = typeof placeTags.$inferSelect;
 export type AppSetting = typeof appSettings.$inferSelect;
 export type UserPlace = typeof userPlaces.$inferSelect;
 export type PlaceComment = typeof placeComments.$inferSelect;
+export type PlaceDish = typeof placeDishes.$inferSelect;
+export type PlaceDishVote = typeof placeDishVotes.$inferSelect;
 export type SharingGroup = typeof sharingGroups.$inferSelect;
 export type SharingGroupMember = typeof sharingGroupMembers.$inferSelect;
 export type SavedFilter = typeof savedFilters.$inferSelect;

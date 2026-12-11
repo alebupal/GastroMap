@@ -10,6 +10,9 @@ import {
   savePrivateNotesAction,
   type CommentWithAuthor,
 } from "@/lib/actions/interactions";
+import { getPlaceDishesAction } from "@/lib/actions/dishes";
+import type { PlaceDishItem } from "@/lib/dishes";
+import { PlaceDishesSection } from "./PlaceDishesSection";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
 import { CommentSkeleton } from "@/components/ui/Skeleton";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -349,6 +352,8 @@ export function PlaceCommentsThread({
   const [mounted, setMounted] = useState(false);
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [loading, setLoading] = useState(false);
+  const [dishes, setDishes] = useState<PlaceDishItem[]>([]);
+  const [loadingDishes, setLoadingDishes] = useState(false);
   const [newContent, setNewContent] = useState("");
   const [composeMode, setComposeMode] = useState<"public" | "private">("public");
   const [filterTab, setFilterTab] = useState<"all" | "private" | "community">("all");
@@ -371,12 +376,16 @@ export function PlaceCommentsThread({
       setIsComposerOpen(false);
       setIsEditingPrivateNote(false);
       setLoading(true);
+      setLoadingDishes(true);
       getPlaceCommentsAction(placeId)
         .then((data) => {
           setComments(data);
           onCommentsCountChange?.(data.length);
         })
         .finally(() => setLoading(false));
+      getPlaceDishesAction(placeId)
+        .then((data) => setDishes(data))
+        .finally(() => setLoadingDishes(false));
     }
   }, [isOpen, placeId, onCommentsCountChange]);
 
@@ -694,8 +703,17 @@ export function PlaceCommentsThread({
           </button>
         </div>
 
-        {/* Cuerpo scrollable: COMENTARIOS Y NOTAS ARRIBA */}
+        {/* Cuerpo scrollable: QUÉ PEDIR + COMENTARIOS Y NOTAS ARRIBA */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 bg-[#faf8ff] dark:bg-[#0b1120]/40">
+          <PlaceDishesSection
+            placeId={placeId}
+            dishes={dishes}
+            loading={loadingDishes}
+            currentUserId={currentUserId}
+            isAdmin={isAdmin}
+            onDishesChange={setDishes}
+          />
+
           {/* Cabecera del feed */}
           <div className="flex items-center justify-between gap-2 text-[11px] px-0.5">
             <span className="font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate">

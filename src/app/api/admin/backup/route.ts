@@ -201,6 +201,8 @@ export async function POST(request: NextRequest) {
     "place_tags",
     "user_places",
     "place_comments",
+    "place_dishes",
+    "place_dish_votes",
     "group_polls",
     "group_poll_options",
     "group_poll_votes",

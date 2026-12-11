@@ -1905,5 +1905,17 @@
     "note_placeholder": "Short review or what to order next time (optional)...",
     "saved_toast": "✓ Rated «{name}» {score}/10",
     "saved_offline": "Offline: saved {score}/10 rating for «{name}» to the sync queue."
+  },
+  "dishes": {
+    "title": "What to order",
+    "subtitle": "Top recommended dishes with quick +1 votes",
+    "loading": "Loading recommended dishes...",
+    "empty": "No standout dishes yet. Add the first one so you remember next time.",
+    "input_placeholder": "E.g. Steak tartare, Basque cheesecake...",
+    "add_btn": "Add",
+    "suggested_by": "Suggested by {name}",
+    "upvote_aria": "Upvote {name}",
+    "delete_title": "Remove dish",
+    "already_exists_upvoted": "This dish was already listed: added your +1 vote."
   }
 }
