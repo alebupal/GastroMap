@@ -26,6 +26,7 @@ export interface ExplorerFilterParams {
   textSearch: string;
   selectedOccasions: string[];
   selectedTags: string[];
+  selectedDishes?: string[];
   selectedPrices: string[];
   selectedCountries: string[];
   selectedCities: string[];
@@ -40,6 +41,7 @@ export interface ExplorerFilterParams {
   onlyAddedByMe: boolean;
   onlyGroupUntried: boolean;
   onlyGroupGems?: boolean;
+  onlyWithDishes?: boolean;
   showClosedPlaces: boolean;
   currentUserId: string;
   userLocation: GeoPoint | null;
@@ -94,6 +96,7 @@ export function buildSearchIndexMap(placesData: PlaceWithDetails[]): Map<string,
           p.createdByUsername ? `@${p.createdByUsername}` : "",
           ...p.tags,
           ...p.occasions,
+          ...(p.dishes || []).map((d) => d.name),
           ...(p.commentsTexts || []),
           ...(p.commentAuthors || []),
           ...(p.extraLocations || []).flatMap((loc) => [
@@ -119,6 +122,7 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     textSearch,
     selectedOccasions,
     selectedTags,
+    selectedDishes = [],
     selectedPrices,
     selectedCountries,
     selectedCities,
@@ -133,6 +137,7 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     onlyAddedByMe,
     onlyGroupUntried,
     onlyGroupGems = false,
+    onlyWithDishes = false,
     showClosedPlaces,
     currentUserId,
     userLocation,
@@ -305,6 +310,16 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
       if (iVisited) return false;
       return (p.highRatedUserIds || []).some((uid) => uid !== currentUserId);
     });
+  }
+  if (onlyWithDishes) {
+    result = result.filter((p) => (p.dishes?.length || 0) > 0);
+  }
+  if (selectedDishes.length > 0) {
+    result = result.filter((p) =>
+      selectedDishes.some((dishNorm) =>
+        (p.dishes || []).some((d) => d.normalizedName === dishNorm)
+      )
+    );
   }
 
   if (selectedFriendIds.length > 0) {

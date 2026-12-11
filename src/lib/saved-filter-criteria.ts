@@ -45,6 +45,7 @@ export interface SavedFilterCriteria {
   selectedTowns?: string[];
   selectedOccasions?: string[];
   selectedTags?: string[];
+  selectedDishes?: string[];
   selectedPrices?: string[];
   minRating?: number | null;
   experienceFilter?: SavedFilterExperience;
@@ -54,6 +55,7 @@ export interface SavedFilterCriteria {
   onlyAddedByMe?: boolean;
   onlyGroupUntried?: boolean;
   onlyGroupGems?: boolean;
+  onlyWithDishes?: boolean;
   selectedSpaceFilterIds?: string[];
   showClosedPlaces?: boolean;
   radiusKm?: number | null;
@@ -77,6 +79,7 @@ export interface NormalizedSavedFilterState {
   selectedTowns: string[];
   selectedOccasions: string[];
   selectedTags: string[];
+  selectedDishes: string[];
   selectedPrices: string[];
   minRating: number | null;
   experienceFilter: Exclude<SavedFilterExperience, "visited_by_others">;
@@ -86,6 +89,7 @@ export interface NormalizedSavedFilterState {
   onlyAddedByMe: boolean;
   onlyGroupUntried: boolean;
   onlyGroupGems: boolean;
+  onlyWithDishes: boolean;
   selectedSpaceFilterIds: string[];
   showClosedPlaces: boolean;
   radiusKm: number | null;
@@ -157,6 +161,7 @@ export const savedFilterCriteriaSchema = z.object({
   selectedTowns: limitedStringArraySchema,
   selectedOccasions: limitedStringArraySchema,
   selectedTags: limitedStringArraySchema,
+  selectedDishes: limitedStringArraySchema,
   selectedPrices: limitedStringArraySchema,
   minRating: z.number().min(0).max(10).nullable().optional(),
   experienceFilter: z
@@ -182,6 +187,7 @@ export const savedFilterCriteriaSchema = z.object({
   onlyAddedByMe: z.boolean().optional(),
   onlyGroupUntried: z.boolean().optional(),
   onlyGroupGems: z.boolean().optional(),
+  onlyWithDishes: z.boolean().optional(),
   selectedSpaceFilterIds: limitedStringArraySchema,
   showClosedPlaces: z.boolean().optional(),
   radiusKm: z.number().positive().max(20000).nullable().optional(),
@@ -246,6 +252,9 @@ export function buildSavedFilterCriteria(
   const tags = cleanStringList(state.selectedTags);
   if (tags.length > 0) criteria.selectedTags = tags;
 
+  const dishes = cleanStringList(state.selectedDishes);
+  if (dishes.length > 0) criteria.selectedDishes = dishes;
+
   const prices = cleanStringList(state.selectedPrices);
   if (prices.length > 0) criteria.selectedPrices = prices;
 
@@ -271,6 +280,7 @@ export function buildSavedFilterCriteria(
   if (state.onlyAddedByMe) criteria.onlyAddedByMe = true;
   if (state.onlyGroupUntried) criteria.onlyGroupUntried = true;
   if (state.onlyGroupGems) criteria.onlyGroupGems = true;
+  if (state.onlyWithDishes) criteria.onlyWithDishes = true;
 
   const spaceIds = cleanStringList(state.selectedSpaceFilterIds);
   if (spaceIds.length > 0) criteria.selectedSpaceFilterIds = spaceIds;
@@ -337,6 +347,7 @@ export function normalizeSavedFilterCriteria(
     selectedTowns: pickFirstStringList(source, ["selectedTowns", "towns", "town"]),
     selectedOccasions: pickFirstStringList(source, ["selectedOccasions", "occasions"]),
     selectedTags: pickFirstStringList(source, ["selectedTags", "tags"]),
+    selectedDishes: pickFirstStringList(source, ["selectedDishes", "dishes"]),
     selectedPrices: pickFirstStringList(source, ["selectedPrices", "prices"]),
     minRating,
     experienceFilter,
@@ -346,6 +357,7 @@ export function normalizeSavedFilterCriteria(
     onlyAddedByMe: Boolean(source.onlyAddedByMe),
     onlyGroupUntried: Boolean(source.onlyGroupUntried),
     onlyGroupGems: Boolean(source.onlyGroupGems),
+    onlyWithDishes: Boolean(source.onlyWithDishes),
     selectedSpaceFilterIds: cleanStringList(source.selectedSpaceFilterIds),
     showClosedPlaces: Boolean(source.showClosedPlaces),
     radiusKm,

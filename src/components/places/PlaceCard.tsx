@@ -1261,6 +1261,32 @@ function PlaceCardComponent({
           </div>
         )}
 
+        {/* Plato estrella («Qué pedir») */}
+        {place.dishes && place.dishes.length > 0 && (
+          <div className="mb-2 flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowComments(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[11px] font-bold transition cursor-pointer max-w-full"
+              title={t("dishes.title")}
+            >
+              <span className="leading-none shrink-0">🍽️</span>
+              <span className="truncate max-w-[200px]">{place.dishes[0].name}</span>
+              <span className="text-[10px] font-extrabold text-orange-600 dark:text-orange-400 shrink-0">
+                +{place.dishes[0].votesCount}
+              </span>
+              {place.dishes.length > 1 && (
+                <span className="text-[10px] text-slate-500 dark:text-slate-400 shrink-0">
+                  · +{place.dishes.length - 1}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
+
         {/* Notas públicas del creador */}
         {place.notes && (
           <p className="mt-2 text-xs text-slate-700 dark:text-slate-300 italic bg-amber-50/60 dark:bg-slate-800/40 p-2.5 rounded-xl border-l-2 border-orange-500/80">
