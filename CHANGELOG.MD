@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.2] - 2026-12-11
+
+### 🍽️ «What to order» (Standout Dishes, Votes & Filter)
+- **Structured dish picks per venue** (`place_dishes`, `place_dish_votes`, migration `0022_place_dishes.sql`, `PlaceDishesSection.tsx`): suggest signature dishes and upvote them with a visual `thumb_up` button to see what to order at a glance, with automatic normalized deduplication.
+- **Card badge (list & grid) and dish filter**: displays the top voted dish in `PlaceCard` across list, grid, and compact modes, indexes dish names in global search, adds the **«What to order (Dishes)»** selector + **«🍽️ With standout dishes»** toggle in `DecisionAssistantModal` (saved filter compatible), and seeds sample dishes in `demo-auto-reset.ts`.
+
+### 🔔 Native PWA Web Push Notifications (Self-Hosted VAPID)
+- **Zero-cost self-hosted Web Push** (`push_subscriptions`, migration `0023_web_push.sql`, `src/lib/push.ts`, `/api/push/*`, `public/sw.js`): automatically generates and stores VAPID keys in `app_settings` (or reads `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` from `.env`) with no third-party push providers.
+- **Group alerts & per-device controls**: notifies group members when a new venue is added or a live poll opens (auto-pruning `404`/`410` subscriptions), with per-device toggles and test alert button inside `EditProfileModal` (`PushNotificationCard.tsx`).
+
+### 📱 Mobile Experience
+- **Quick «For right now» chip on mobile**: added the time-aware **«For right now»** preset pill to `MobileFilterBar.tsx` matching the desktop bar.
+
 ## [0.5.1] - 2026-12-11
 
 ### 🚀 One-Click PaaS Deploy Readiness (Railway, Render, Zeabur)

@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.5.2] - 2026-12-11
+
+### 🍽️ «Qué pedir» (Platos estrella con votos y filtro)
+- **Bloque estructurado de platos recomendados por local** (`place_dishes`, `place_dish_votes`, migración `0022_place_dishes.sql`, `PlaceDishesSection.tsx`): añade platos estrella (*Croquetas de jamón ibérico*, *Tarta de queso*...) y vota con icono `thumb_up` para recordar al instante qué pedir en futuras visitas, con deduplicación automática por nombre normalizado.
+- **Píldora en tarjetas (lista y cuadrícula) y filtro dedicado**: muestra el plato más votado con sus votos en `PlaceCard` (modos lista, cuadrícula y compacto), indexa los platos en el buscador general, añade el bloque **«Qué pedir (Platos estrella)»** + toggle **«🍽️ Con platos estrella»** en `DecisionAssistantModal` (persistible en filtros guardados) y siembra platos demo en `demo-auto-reset.ts`.
+
+### 🔔 Notificaciones Web Push nativas (PWA) con VAPID propio
+- **Avisos 100 % autohospedados (0 €)** (`push_subscriptions`, migración `0023_web_push.sql`, `src/lib/push.ts`, `/api/push/*`, `public/sw.js`): generación y persistencia automática de claves VAPID en `app_settings` (o mediante `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` en `.env`) sin depender de servicios externos.
+- **Alertas en tiempo real y preferencias por dispositivo**: notifica a los miembros del grupo al añadir un nuevo local o abrir una votación «¿Dónde cenamos hoy?» (limpiando suscripciones `404`/`410`), con gestión por dispositivo y prueba instantánea desde `EditProfileModal` (`PushNotificationCard.tsx`).
+
+### 📱 Experiencia Móvil
+- **Acceso rápido «Para ahora» en móvil**: añadido el chip horario **«Para ahora»** en `MobileFilterBar.tsx` igualando la barra de escritorio.
+
 ## [0.5.1] - 2026-12-11
 
 ### 🚀 Preparación para Despliegue en 1 Clic (Railway, Render, Zeabur)
