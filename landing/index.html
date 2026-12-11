@@ -59,7 +59,7 @@
             "name": "GastroMap",
             "applicationCategory": "LifestyleApplication",
             "operatingSystem": "Web, Android, iOS, Linux (Docker)",
-            "softwareVersion": "0.5.0",
+            "softwareVersion": "0.5.1",
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "url": "https://gastromap.duckdns.org/",
             "sameAs": [
@@ -135,6 +135,38 @@
                   "@type": "Answer",
                   "text": "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox. Si pierdes tu clave administrativa, puedes ejecutar docker compose exec app node scripts/reset-admin-password.mjs."
                 }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo invito a mis amigos a un grupo si aún no tienen cuenta?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Con un único enlace de invitación de grupo (/groups/join/token), tus amigos pueden registrarse directamente (creando su cuenta y su Mapa Personal) y unirse en un paso, incluso con el registro público cerrado. Además, el enlace se invalida tras usarse."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Puedo compartir listas, rutas de viaje o tarjetas sin que la otra persona tenga cuenta?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sí. Puedes publicar cualquier lista para generar un enlace de solo lectura (/guide/slug) con mapa, itinerario por días y exportación PDF/ICS, o descargar tarjetas PNG de cualquier restaurante o plan listas para WhatsApp y Stories."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Cómo hago copias de seguridad o recupero un sitio borrado por error?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Desde /admin puedes exportar e importar copias completas de toda la base de datos en JSON. Además, cada grupo incluye una Papelera de 30 días para restaurar locales eliminados."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "GastroMap es 100 % autohospedado (Docker + PostgreSQL/PostGIS), sin anuncios, telemetría ni rastreo. Tus notas y valoraciones privadas solo las ves tú, y funciona cómodamente desde unos 512 MB de RAM."
+                }
               }
             ]
           }
@@ -170,6 +202,7 @@
 </head>
 
 <body>
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
   <a href="#main-content" class="skip-link" data-i18n="a11y.skip_main">Saltar al contenido principal</a>
   <!-- Cabecera fija -->
   <header class="navbar" id="top">
@@ -250,11 +283,13 @@
   <main id="main-content">
     <!-- Sección Hero con mini-explorador interactivo -->
     <section class="hero">
+      <div class="hero-orb hero-orb-1" aria-hidden="true"></div>
+      <div class="hero-orb hero-orb-2" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy reveal">
           <div class="hero-badge">
             <span class="badge-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.badge">v0.5.0 · Código abierto · GPL-3.0</span>
+            <span data-i18n="hero.badge">v0.5.1 · Código abierto · GPL-3.0</span>
           </div>
 
           <h1 data-i18n="hero.title">
@@ -506,19 +541,19 @@
         <div class="cards-grid">
           <article class="feature-card reveal">
             <div class="feature-icon">⚡</div>
-            <h3 data-i18n="features.f1_title">Alta ultrarrápida desde cualquier app</h3>
+            <h3 data-i18n="features.f1_title">Alta ultrarrápida e importación</h3>
             <p data-i18n="features.f1_desc">
-              Comparte directamente desde Google Maps, Apple Maps, Instagram o TikTok mediante Web Share Target o pega
-              coordenadas. Detecta duplicados antes de guardar.
+              Comparte desde Google Maps, Apple Maps, Instagram o TikTok, pega listas de WhatsApp/Notas o importa Google
+              Takeout (CSV, GeoJSON, KML, GPX) evitando duplicados.
             </p>
           </article>
 
           <article class="feature-card reveal">
             <div class="feature-icon">🗺️</div>
-            <h3 data-i18n="features.f2_title">Mapa Leaflet con modo oscuro</h3>
+            <h3 data-i18n="features.f2_title">Mapa Leaflet sin API key y oscuro</h3>
             <p data-i18n="features.f2_desc">
-              Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Incluye búsqueda en
-              zona, punto por radio sin GPS y clustering.
+              Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Búsqueda en zona,
+              radio sin GPS, clustering y múltiples sedes.
             </p>
           </article>
 
@@ -526,17 +561,17 @@
             <div class="feature-icon">🍻</div>
             <h3 data-i18n="features.f3_title">Grupos privados y Mapa Personal</h3>
             <p data-i18n="features.f3_desc">
-              Espacios completamente aislados con invitaciones por enlace o código QR, notas y valoraciones privadas o
-              compartidas, comentarios y panel de administración por grupo.
+              Espacios aislados con invitación única de un solo uso (registro y acceso en un paso), notas privadas,
+              comentarios y panel propio de grupo.
             </p>
           </article>
 
           <article class="feature-card reveal">
-            <div class="feature-icon">📦</div>
-            <h3 data-i18n="features.f4_title">Importación masiva y filtros rápidos</h3>
+            <div class="feature-icon">🔍</div>
+            <h3 data-i18n="features.f4_title">Filtros inteligentes y guardados</h3>
             <p data-i18n="features.f4_desc">
-              Trae tus listas de Google Takeout (CSV/GeoJSON), KML, GPX o pega decenas de enlaces a la vez. Filtra por
-              precio, ciudad, nota mínima o busca al vuelo con ⌘K.
+              Filtra por ubicación, precio o nota, usa «Para ahora» según la hora o «💎 Joyas del grupo», busca con ⌘K y
+              guarda tus combinaciones favoritas.
             </p>
           </article>
 
@@ -544,26 +579,26 @@
             <div class="feature-icon">🎲</div>
             <h3 data-i18n="features.f5_title">Decide en segundos qué hacer hoy</h3>
             <p data-i18n="features.f5_desc">
-              Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, votaciones en vivo, filtro «Plan
-              con amigos» y ordenación inteligente «Para ti».
+              Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, encuestas en vivo con el grupo
+              y ordenación inteligente «Para ti».
             </p>
           </article>
 
           <article class="feature-card reveal">
             <div class="feature-icon">🧳</div>
-            <h3 data-i18n="features.f6_title">Listas, Modo Viaje y Guías públicas</h3>
+            <h3 data-i18n="features.f6_title">Listas, Viajes y Explorar</h3>
             <p data-i18n="features.f6_desc">
-              Organiza rutas por días con ordenación automática por cercanía, autolistas por reglas, exportación en
-              PDF/GPX/KML/ICS y guías compartibles sin registro.
+              Rutas por días ordenadas por cercanía, autolistas dinámicas, exportación PDF/GPX/KML/ICS, guías públicas
+              y directorio Explorar con votos Up.
             </p>
           </article>
 
           <article class="feature-card reveal">
             <div class="feature-icon">📊</div>
-            <h3 data-i18n="features.f7_title">Pasaporte, Ranking y «Wrapped»</h3>
+            <h3 data-i18n="features.f7_title">Pasaporte, «Wrapped» y PNG</h3>
             <p data-i18n="features.f7_desc">
-              Consulta tu progreso por ciudades y países conquistados, el ranking amistoso del grupo y tu resumen
-              gastronómico anual interactivo.
+              Ciudades conquistadas, ranking amistoso, resumen anual interactivo y descarga de tarjetas PNG listas para
+              compartir en WhatsApp o Stories.
             </p>
           </article>
 
@@ -571,52 +606,181 @@
             <div class="feature-icon">📱</div>
             <h3 data-i18n="features.f8_title">PWA móvil, Offline y Backups</h3>
             <p data-i18n="features.f8_desc">
-              Instalable en iOS y Android con barra inferior nativa, caché offline, cola de mutaciones sin cobertura,
-              registro de auditoría y copias completas en JSON.
-            </p>
-          </article>
-
-          <article class="feature-card reveal">
-            <div class="feature-icon">🧭</div>
-            <h3 data-i18n="features.f9_title">Explorar: listas públicas con votos</h3>
-            <p data-i18n="features.f9_desc">
-              Descubre guías de la comunidad ordenadas por recientes, en tendencia o top con voto Up, y impórtalas
-              completas o sitio a sitio a tu mapa personal o a un grupo.
-            </p>
-          </article>
-
-          <article class="feature-card reveal">
-            <div class="feature-icon">💎</div>
-            <h3 data-i18n="features.f10_title">Filtros inteligentes y guardados</h3>
-            <p data-i18n="features.f10_desc">
-              «Para ahora» según la hora del día, «💎 Joyas del grupo» (nota 8+ de tus amigos que aún no has probado) y
-              filtros guardados que restauran país, ciudad, precio y más con un toque.
-            </p>
-          </article>
-
-          <article class="feature-card reveal">
-            <div class="feature-icon">🖼️</div>
-            <h3 data-i18n="features.f11_title">Comparte en imagen y WhatsApp</h3>
-            <p data-i18n="features.f11_desc">
-              Descarga una tarjeta PNG de cualquier sitio, del ganador de la ruleta o del plan completo de varias
-              paradas, lista para WhatsApp o Stories, o comparte un enlace público.
-            </p>
-          </article>
-
-          <article class="feature-card reveal">
-            <div class="feature-icon">💬</div>
-            <h3 data-i18n="features.f12_title">Importa desde chats y valora en 1 toque</h3>
-            <p data-i18n="features.f12_desc">
-              Pega mensajes o listas de WhatsApp y Notas con nombres, ciudades y enlaces mezclados, y puntúa tus
-              visitas del 1 al 10 con el recordatorio suave post-visita.
+              Instalable en iOS y Android con barra inferior, cola offline sin cobertura, valoración rápida post-visita,
+              auditoría y copias completas en JSON.
             </p>
           </article>
         </div>
       </div>
     </section>
 
+    <!-- Galería interactiva con pestañas -->
+    <section id="preview" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="preview.eyebrow">Vistas reales de la app</span>
+          <h2 data-i18n="preview.title">Un vistazo por dentro a cada modo</h2>
+          <p data-i18n="preview.subtitle">
+            Cambia de pestaña para ver cómo lucen el mapa con varias sedes, las rutas de viaje, tu Pasaporte y las
+            votaciones en vivo.
+          </p>
+        </div>
+
+        <div class="preview-shell reveal">
+          <div class="preview-tabs" role="tablist" aria-label="Vistas de GastroMap">
+            <button type="button" class="preview-tab active" role="tab" aria-selected="true" data-preview-tab="map"
+              data-i18n="preview.tab_map">
+              🗺️ Mapa y Sedes
+            </button>
+            <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview-tab="trips"
+              data-i18n="preview.tab_trips">
+              🧳 Viajes y Explorar
+            </button>
+            <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview-tab="stats"
+              data-i18n="preview.tab_stats">
+              📊 Pasaporte y Wrapped
+            </button>
+            <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview-tab="polls"
+              data-i18n="preview.tab_polls">
+              🗳️ Encuestas y Móvil
+            </button>
+          </div>
+
+          <div class="preview-stage">
+            <div class="preview-panel active" data-preview-panel="map">
+              <div class="pv-split">
+                <div class="pv-card">
+                  <div class="pv-head">
+                    <span class="pv-badge pv-badge-orange" data-i18n="preview.map_badge">📍 3 sedes agrupadas</span>
+                    <span class="pv-price">20–30 €</span>
+                  </div>
+                  <h3>Mostaza Green Burger</h3>
+                  <p class="pv-muted" data-i18n="preview.map_desc">
+                    Centro · La Zubia · Zona Norte — Mismas notas, comentarios y favoritos compartidos entre todas sus
+                    sucursales.
+                  </p>
+                  <div class="pv-chips">
+                    <span class="pv-chip">🍔 Tapear</span>
+                    <span class="pv-chip">#smash</span>
+                    <span class="pv-chip">★ 8.9</span>
+                  </div>
+                </div>
+                <div class="pv-card pv-dark-box">
+                  <div class="pv-mini-header" data-i18n="preview.map_dark_title">Capa oscura automática (sin API key)</div>
+                  <div class="pv-pins-row">
+                    <span class="pv-pin-pill">📍 Centro · 37.175, -3.601</span>
+                    <span class="pv-pin-pill">📍 La Zubia · 37.129, -3.585</span>
+                    <span class="pv-pin-pill">📍 Zona Norte · 37.196, -3.612</span>
+                  </div>
+                  <p class="pv-dark-note" data-i18n="preview.map_dark_note">
+                    Elige qué sede centrar en Leaflet o pulsa «Ver todas las sedes» para encuadrarlas a la vez.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-panel" data-preview-panel="trips" hidden>
+              <div class="pv-split">
+                <div class="pv-card">
+                  <div class="pv-head">
+                    <span class="pv-badge pv-badge-indigo" data-i18n="preview.trips_badge">Guía pública · 3 días</span>
+                    <span class="pv-upvote">▲ 24 Up</span>
+                  </div>
+                  <h3 data-i18n="preview.trips_title">Ruta Fin de Semana en Madrid</h3>
+                  <ul class="pv-itinerary">
+                    <li><strong>Día 1 · Centro:</strong> Taberna El Castizo → Casa Labra</li>
+                    <li><strong>Día 2 · Chamberí:</strong> Sala de Despiece → Mercado Vallehermoso</li>
+                  </ul>
+                </div>
+                <div class="pv-card">
+                  <div class="pv-head">
+                    <span class="pv-badge pv-badge-emerald" data-i18n="preview.trips_export_badge">Exportación y ruta</span>
+                  </div>
+                  <p class="pv-muted" data-i18n="preview.trips_export_desc">
+                    Ordena paradas por cercanía, marca tu checklist local sin registro y descarga la ruta en segundos.
+                  </p>
+                  <div class="pv-chips">
+                    <span class="pv-chip">📄 PDF</span>
+                    <span class="pv-chip">📅 Viaje .ICS</span>
+                    <span class="pv-chip">🧭 GPX / KML</span>
+                    <span class="pv-chip">🖼️ Tarjeta PNG</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-panel" data-preview-panel="stats" hidden>
+              <div class="pv-split">
+                <div class="pv-card">
+                  <div class="pv-kpis">
+                    <div class="pv-kpi">
+                      <strong>14</strong>
+                      <span data-i18n="preview.stats_cities">Ciudades</span>
+                    </div>
+                    <div class="pv-kpi">
+                      <strong>4</strong>
+                      <span data-i18n="preview.stats_countries">Países</span>
+                    </div>
+                    <div class="pv-kpi">
+                      <strong>68%</strong>
+                      <span data-i18n="preview.stats_visited">Visitados</span>
+                    </div>
+                  </div>
+                  <div class="pv-progress-bar">
+                    <span style="width: 68%"></span>
+                  </div>
+                  <p class="pv-muted" data-i18n="preview.stats_desc">
+                    Pasaporte geográfico, ranking amistoso del grupo y tarjetas Wrapped listas para compartir.
+                  </p>
+                </div>
+                <div class="pv-card pv-dark-box">
+                  <div class="pv-mini-header" data-i18n="preview.stats_rank_title">🏆 Ranking del grupo</div>
+                  <div class="pv-pins-row">
+                    <span class="pv-pin-pill">🥇 @ana · 42 sitios probados</span>
+                    <span class="pv-pin-pill">🥈 @luis · 36 sitios probados</span>
+                    <span class="pv-pin-pill">💎 9 joyas del grupo sin probar</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="preview-panel" data-preview-panel="polls" hidden>
+              <div class="pv-split">
+                <div class="pv-card">
+                  <div class="pv-head">
+                    <span class="pv-badge pv-badge-orange" data-i18n="preview.polls_badge">🗳️ Encuesta abierta</span>
+                    <span class="pv-price">3 votos</span>
+                  </div>
+                  <h3 data-i18n="preview.polls_title">¿Dónde cenamos este viernes?</h3>
+                  <div class="pv-poll-bars">
+                    <div class="pv-poll-row">
+                      <span>Kaisen Izakaya</span>
+                      <div class="pv-poll-track"><span style="width: 72%"></span></div>
+                    </div>
+                    <div class="pv-poll-row">
+                      <span>Forno Di Pietra</span>
+                      <div class="pv-poll-track"><span style="width: 45%"></span></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="pv-card">
+                  <div class="pv-head">
+                    <span class="pv-badge pv-badge-emerald" data-i18n="preview.polls_pwa_badge">PWA móvil + Offline</span>
+                  </div>
+                  <p class="pv-muted" data-i18n="preview.polls_pwa_desc">
+                    Comparte la encuesta al WhatsApp del grupo, desempata al azar si empatan y vota o puntúa del 1 al 10
+                    incluso sin cobertura.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Sección Cómo funciona -->
-    <section id="how-it-works" class="section section-alt">
+    <section id="how-it-works" class="section">
       <div class="container">
         <div class="section-head reveal">
           <span class="section-eyebrow" data-i18n="how.eyebrow">Flujo en 3 pasos</span>
@@ -650,6 +814,60 @@
               Maps o Waze.
             </p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparativa rápida -->
+    <section id="compare" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="compare.eyebrow">¿Por qué GastroMap?</span>
+          <h2 data-i18n="compare.title">Mucho más que listas sueltas en Google Maps o chats</h2>
+        </div>
+
+        <div class="compare-table-wrap reveal">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th data-i18n="compare.col_feat">Capacidad</th>
+                <th class="cmp-brand">GastroMap</th>
+                <th data-i18n="compare.col_other">Maps / Notas / Chats</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="compare.r1_label">Grupos privados aislados + Mapa Personal</td>
+                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
+                <td><span class="cmp-no" data-i18n="compare.r1_no">Listas mezcladas o difíciles de moderar</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="compare.r2_label">Votaciones en vivo, Ruleta y «Para ahora»</td>
+                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
+                <td><span class="cmp-no" data-i18n="compare.no">✕ No disponible</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="compare.r3_label">Sin API keys de pago ni rastreo publicitario</td>
+                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
+                <td><span class="cmp-no" data-i18n="compare.r3_no">Perfilado comercial y anuncios</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="compare.r4_label">Modo Viaje por días + PDF / GPX / KML / ICS</td>
+                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
+                <td><span class="cmp-no" data-i18n="compare.no">✕ No disponible</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="compare.r5_label">Cola offline sin cobertura (PWA)</td>
+                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
+                <td><span class="cmp-no" data-i18n="compare.r5_no">Limitado / solo lectura</span></td>
+              </tr>
+              <tr>
+                <td data-i18n="compare.r6_label">100 % autohospedado en Docker con backups JSON</td>
+                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
+                <td><span class="cmp-no" data-i18n="compare.r6_no">Dependiente de la nube del proveedor</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -751,6 +969,32 @@
       </div>
     </section>
 
+    <!-- Sección Apoya el proyecto / Donar -->
+    <section id="support" class="section support-section">
+      <div class="container">
+        <div class="support-card reveal">
+          <div class="support-copy">
+            <span class="section-eyebrow" data-i18n="support.eyebrow">Proyecto independiente y gratuito</span>
+            <h2 data-i18n="support.title">Apoya el desarrollo de GastroMap</h2>
+            <p data-i18n="support.desc">
+              GastroMap es software libre (GPL-3.0), sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar
+              sitios con tu gente, puedes contribuir con una pequeña donación para mantener el proyecto vivo.
+            </p>
+          </div>
+          <div class="support-actions">
+            <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate"
+              data-i18n="support.cta_paypal">
+              ♥ Invítanos a una tapa (PayPal)
+            </a>
+            <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
+              class="btn btn-secondary" data-i18n="support.cta_star">
+              ⭐ Dar estrella en GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Sección Despliegue Docker -->
     <section id="deploy" class="section section-alt">
       <div class="container deploy-grid">
@@ -790,6 +1034,24 @@
               Ver Releases ↗
             </a>
           </div>
+
+          <details class="env-details">
+            <summary data-i18n="deploy.env_summary">⚙️ Ver variables .env opcionales recomendadas</summary>
+            <div class="env-body">
+              <p data-i18n="deploy.env_desc">
+                Útil para configurar dominio detrás de proxy inverso o activar una demo pública auto-reiniciable
+                bloqueada:
+              </p>
+              <div class="cmd-box secondary">
+                <code>SERVER_ACTION_ALLOWED_ORIGINS=tu.dominio.com DEMO_AUTO_RESET_ENABLED=false</code>
+                <button type="button" class="copy-chip-btn"
+                  data-copy-text="SERVER_ACTION_ALLOWED_ORIGINS=tu.dominio.com&#10;DEMO_AUTO_RESET_ENABLED=true&#10;DEMO_AUTO_RESET_LOCKED=true&#10;DEMO_AUTO_RESET_INTERVAL_MINUTES=60"
+                  data-i18n="live_demo.copy">
+                  Copiar
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="code-window reveal">
@@ -973,31 +1235,60 @@ volumes:
               </p>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <!-- Sección Apoya el proyecto / Donar -->
-    <section id="support" class="section">
-      <div class="container">
-        <div class="support-card reveal">
-          <div class="support-copy">
-            <span class="section-eyebrow" data-i18n="support.eyebrow">Proyecto independiente y gratuito</span>
-            <h2 data-i18n="support.title">Apoya el desarrollo de GastroMap</h2>
-            <p data-i18n="support.desc">
-              GastroMap es software libre (GPL-3.0), sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar
-              sitios con tu gente, puedes contribuir con una pequeña donación para mantener el proyecto vivo.
-            </p>
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-7">
+              <span data-i18n="faq.q7">¿Cómo invito a mis amigos a un grupo si aún no tienen cuenta?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-7" class="faq-panel" hidden>
+              <p data-i18n="faq.a7">
+                Con un único enlace de invitación de grupo (/groups/join/…), tus amigos pueden registrarse directamente
+                creando su cuenta y su Mapa Personal y unirse en un paso, incluso si el registro público está cerrado. Por
+                defecto, cada enlace queda invalidado automáticamente tras usarse.
+              </p>
+            </div>
           </div>
-          <div class="support-actions">
-            <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate"
-              data-i18n="support.cta_paypal">
-              ♥ Invítanos a una tapa (PayPal)
-            </a>
-            <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
-              class="btn btn-secondary" data-i18n="support.cta_star">
-              ⭐ Dar estrella en GitHub
-            </a>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-8">
+              <span data-i18n="faq.q8">¿Puedo compartir listas o rutas con personas sin cuenta?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-8" class="faq-panel" hidden>
+              <p data-i18n="faq.a8">
+                Sí. Puedes marcar cualquier lista como pública para generar una guía de solo lectura (/guide/…) con mapa,
+                itinerario por días, checklist local y exportación en PDF/ICS, o descargar tarjetas PNG de cualquier local
+                o plan listas para enviar por WhatsApp o Stories.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-9">
+              <span data-i18n="faq.q9">¿Cómo hago copias de seguridad y qué pasa si borro algo por error?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-9" class="faq-panel" hidden>
+              <p data-i18n="faq.a9">
+                Desde /admin puedes descargar y restaurar copias completas de toda la base de datos en formato JSON en
+                cualquier momento. Además, cada grupo cuenta con una Papelera de 30 días para recuperar con un clic
+                cualquier sitio eliminado.
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-10">
+              <span data-i18n="faq.q10">¿Qué privacidad y requisitos necesita mi servidor Docker?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-10" class="faq-panel" hidden>
+              <p data-i18n="faq.a10">
+                GastroMap es 100 % autohospedado (Docker + PostgreSQL/PostGIS), sin anuncios, telemetría ni rastreo. Tus
+                notas y valoraciones privadas solo las ves tú, y funciona con soltura desde unos 512 MB de RAM.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -1017,7 +1308,7 @@ volumes:
         </svg>
         <div>
           <strong>GastroMap</strong>
-          <span class="footer-ver">v0.5.0 · GPL-3.0</span>
+          <span class="footer-ver">v0.5.1 · GPL-3.0</span>
         </div>
       </div>
 

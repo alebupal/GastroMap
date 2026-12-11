@@ -1,0 +1,18 @@
+# Render Blueprint para GastroMap
+# Requiere una base de datos PostgreSQL con PostGIS habilitado (por ejemplo Neon, Supabase o un contenedor postgis/postgis:16-3.4-alpine).
+services:
+  - type: web
+    name: gastromap
+    runtime: image
+    image:
+      url: docker.io/alebupal/gastromap:latest
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

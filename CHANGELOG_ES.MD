@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.5.1] - 2026-12-11
+
+### 🚀 Preparación para Despliegue en 1 Clic (Railway, Render, Zeabur)
+- **Orígenes PaaS automáticos en `next.config.ts`**: soporte automático para `RAILWAY_PUBLIC_DOMAIN`, `RAILWAY_STATIC_URL`, `RENDER_EXTERNAL_HOSTNAME`, `RENDER_EXTERNAL_URL`, `ZEABUR_WEB_DOMAIN` y `ZEABUR_PUBLIC_DOMAIN` en `serverActions.allowedOrigins`.
+- **Plantillas y guía de despliegue**: añadidos `render.yaml` (Render Blueprint con `generateValue: true` para `SESSION_SECRET` y healthcheck `/api/health`), `railway.toml` y la guía `docs/ONE_CLICK_DEPLOY.md` con la configuración completa de imagen + PostGIS.
+
+### 🔐 Registro Mejorado e Invitación de Grupo Unificada
+- **Validaciones claras e indicador de contraseña en registro**: unificada la validación en `src/lib/registration-validation.ts` (`PublicRegisterForm`, `RegisterInviteForm`, `JoinGroupClient` y `auth.ts`) mostrando requisitos en vivo (`mínimo 8 caracteres (X/8)` y coincidencia de contraseñas) y mensajes explícitos sin bloqueo silencioso del navegador.
+- **Un único enlace para invitar a un grupo y registrarse**: `/groups/join/[token]` ya no redirige a `/login` a usuarios sin cuenta; permite crear cuenta y unirse directamente al grupo (creando también su Mapa Personal) mediante `registerWithGroupInviteAction`, incluso cuando el registro público está desactivado.
+- **Invalidación automática tras el uso**: tanto los enlaces de registro (`/invite/[token]`) como las invitaciones de grupo (`/groups/join/[token]`, con límite por defecto de 1 uso) quedan invalidados inmediatamente después de ser utilizados.
+- **Recordatorio post-visita con botón «Omitir todos»**: cuando haya varios locales visitados sin puntuación, se muestra el botón **«Omitir todos»** en `PostVisitReminderCard` para ocultarlos de una sola vez.
+
 ## [0.5.0] - 2026-12-11
 
 ### 🌐 Landing actualizada

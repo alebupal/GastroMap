@@ -16,7 +16,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.5.0 · Código abierto · GPL-3.0",
+      "hero.badge": "v0.5.1 · Código abierto · GPL-3.0",
       "hero.title": "Nunca más vuelvas a preguntar «¿dónde vamos hoy?»",
       "hero.subtitle":
         "GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.",
@@ -58,42 +58,30 @@
       "features.title": "Diseñado para guardar rápido y decidir en equipo",
       "features.subtitle":
         "Desde que compartes un enlace en el móvil hasta que votáis en el grupo o planificáis una ruta de viaje por días.",
-      "features.f1_title": "Alta ultrarrápida desde cualquier app",
+      "features.f1_title": "Alta ultrarrápida e importación",
       "features.f1_desc":
-        "Comparte directamente desde Google Maps, Apple Maps, Instagram o TikTok mediante Web Share Target o pega coordenadas. Detecta duplicados antes de guardar.",
-      "features.f2_title": "Mapa Leaflet con modo oscuro",
+        "Comparte desde Google Maps, Apple Maps, Instagram o TikTok, pega listas de WhatsApp/Notas o importa Google Takeout (CSV, GeoJSON, KML, GPX) evitando duplicados.",
+      "features.f2_title": "Mapa Leaflet sin API key y oscuro",
       "features.f2_desc":
-        "Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Incluye búsqueda en zona, punto por radio sin GPS y clustering.",
+        "Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Búsqueda en zona, radio sin GPS, clustering y múltiples sedes.",
       "features.f3_title": "Grupos privados y Mapa Personal",
       "features.f3_desc":
-        "Espacios completamente aislados con invitaciones por enlace o código QR, notas y valoraciones privadas o compartidas, comentarios y panel de administración por grupo.",
-      "features.f4_title": "Importación masiva y filtros rápidos",
+        "Espacios aislados con invitación única de un solo uso (registro y acceso en un paso), notas privadas, comentarios y panel propio de grupo.",
+      "features.f4_title": "Filtros inteligentes y guardados",
       "features.f4_desc":
-        "Trae tus listas de Google Takeout (CSV/GeoJSON), KML, GPX o pega decenas de enlaces a la vez. Filtra por precio, ciudad, nota mínima o busca al vuelo con ⌘K.",
+        "Filtra por ubicación, precio o nota, usa «Para ahora» según la hora o «💎 Joyas del grupo», busca con ⌘K y guarda tus combinaciones favoritas.",
       "features.f5_title": "Decide en segundos qué hacer hoy",
       "features.f5_desc":
-        "Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, votaciones en vivo, filtro «Plan con amigos» y ordenación inteligente «Para ti».",
-      "features.f6_title": "Listas, Modo Viaje y Guías públicas",
+        "Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, encuestas en vivo con el grupo y ordenación inteligente «Para ti».",
+      "features.f6_title": "Listas, Viajes y Explorar",
       "features.f6_desc":
-        "Organiza rutas por días con ordenación automática por cercanía, autolistas por reglas, exportación en PDF/GPX/KML/ICS y guías compartibles sin registro.",
-      "features.f7_title": "Pasaporte, Ranking y «Wrapped»",
+        "Rutas por días ordenadas por cercanía, autolistas dinámicas, exportación PDF/GPX/KML/ICS, guías públicas y directorio Explorar con votos Up.",
+      "features.f7_title": "Pasaporte, «Wrapped» y PNG",
       "features.f7_desc":
-        "Consulta tu progreso por ciudades y países conquistados, el ranking amistoso del grupo y tu resumen gastronómico anual interactivo.",
+        "Ciudades conquistadas, ranking amistoso, resumen anual interactivo y descarga de tarjetas PNG listas para compartir en WhatsApp o Stories.",
       "features.f8_title": "PWA móvil, Offline y Backups",
       "features.f8_desc":
-        "Instalable en iOS y Android con barra inferior nativa, caché offline, cola de mutaciones sin cobertura, registro de auditoría y copias completas en JSON.",
-      "features.f9_title": "Explorar: listas públicas con votos",
-      "features.f9_desc":
-        "Descubre guías de la comunidad ordenadas por recientes, en tendencia o top con voto Up, y impórtalas completas o sitio a sitio a tu mapa personal o a un grupo.",
-      "features.f10_title": "Filtros inteligentes y guardados",
-      "features.f10_desc":
-        "«Para ahora» según la hora del día, «💎 Joyas del grupo» (nota 8+ de tus amigos que aún no has probado) y filtros guardados que restauran país, ciudad, precio y más con un toque.",
-      "features.f11_title": "Comparte en imagen y WhatsApp",
-      "features.f11_desc":
-        "Descarga una tarjeta PNG de cualquier sitio, del ganador de la ruleta o del plan completo de varias paradas, lista para WhatsApp o Stories, o comparte un enlace público.",
-      "features.f12_title": "Importa desde chats y valora en 1 toque",
-      "features.f12_desc":
-        "Pega mensajes o listas de WhatsApp y Notas con nombres, ciudades y enlaces mezclados, y puntúa tus visitas del 1 al 10 con el recordatorio suave post-visita.",
+        "Instalable en iOS y Android con barra inferior, cola offline sin cobertura, valoración rápida post-visita, auditoría y copias completas en JSON.",
       "how.eyebrow": "Flujo en 3 pasos",
       "how.title": "De la recomendación al plan cerrado en tres gestos",
       "how.s1_title": "Guarda al instante",
@@ -135,6 +123,55 @@
       "deploy.c3": "✓ Copias de seguridad completas descargables y recuperación CLI desde Docker.",
       "deploy.hub_btn": "Imagen en Docker Hub ↗",
       "deploy.releases_btn": "Ver Releases ↗",
+      "deploy.env_summary": "⚙️ Ver variables .env opcionales recomendadas",
+      "deploy.env_desc":
+        "Útil para configurar dominio detrás de proxy inverso o activar una demo pública auto-reiniciable bloqueada:",
+      "preview.eyebrow": "Vistas reales de la app",
+      "preview.title": "Un vistazo por dentro a cada modo",
+      "preview.subtitle":
+        "Cambia de pestaña para ver cómo lucen el mapa con varias sedes, las rutas de viaje, tu Pasaporte y las votaciones en vivo.",
+      "preview.tab_map": "🗺️ Mapa y Sedes",
+      "preview.tab_trips": "🧳 Viajes y Explorar",
+      "preview.tab_stats": "📊 Pasaporte y Wrapped",
+      "preview.tab_polls": "🗳️ Encuestas y Móvil",
+      "preview.map_badge": "📍 3 sedes agrupadas",
+      "preview.map_desc":
+        "Centro · La Zubia · Zona Norte — Mismas notas, comentarios y favoritos compartidos entre todas sus sucursales.",
+      "preview.map_dark_title": "Capa oscura automática (sin API key)",
+      "preview.map_dark_note":
+        "Elige qué sede centrar en Leaflet o pulsa «Ver todas las sedes» para encuadrarlas a la vez.",
+      "preview.trips_badge": "Guía pública · 3 días",
+      "preview.trips_title": "Ruta Fin de Semana en Madrid",
+      "preview.trips_export_badge": "Exportación y ruta",
+      "preview.trips_export_desc":
+        "Ordena paradas por cercanía, marca tu checklist local sin registro y descarga la ruta en segundos.",
+      "preview.stats_cities": "Ciudades",
+      "preview.stats_countries": "Países",
+      "preview.stats_visited": "Visitados",
+      "preview.stats_desc":
+        "Pasaporte geográfico, ranking amistoso del grupo y tarjetas Wrapped listas para compartir.",
+      "preview.stats_rank_title": "🏆 Ranking del grupo",
+      "preview.polls_badge": "🗳️ Encuesta abierta",
+      "preview.polls_title": "¿Dónde cenamos este viernes?",
+      "preview.polls_pwa_badge": "PWA móvil + Offline",
+      "preview.polls_pwa_desc":
+        "Comparte la encuesta al WhatsApp del grupo, desempata al azar si empatan y vota o puntúa del 1 al 10 incluso sin cobertura.",
+      "compare.eyebrow": "¿Por qué GastroMap?",
+      "compare.title": "Mucho más que listas sueltas en Google Maps o chats",
+      "compare.col_feat": "Capacidad",
+      "compare.col_other": "Maps / Notas / Chats",
+      "compare.yes": "✓ Incluido",
+      "compare.no": "✕ No disponible",
+      "compare.r1_label": "Grupos privados aislados + Mapa Personal",
+      "compare.r1_no": "Listas mezcladas o difíciles de moderar",
+      "compare.r2_label": "Votaciones en vivo, Ruleta y «Para ahora»",
+      "compare.r3_label": "Sin API keys de pago ni rastreo publicitario",
+      "compare.r3_no": "Perfilado comercial y anuncios",
+      "compare.r4_label": "Modo Viaje por días + PDF / GPX / KML / ICS",
+      "compare.r5_label": "Cola offline sin cobertura (PWA)",
+      "compare.r5_no": "Limitado / solo lectura",
+      "compare.r6_label": "100 % autohospedado en Docker con backups JSON",
+      "compare.r6_no": "Dependiente de la nube del proveedor",
       "deploy.copy": "Copiar YAML",
       "deploy.copied": "¡Copiado ✓!",
       "docs.eyebrow": "Centro de documentación",
@@ -171,6 +208,18 @@
       "faq.q6": "¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?",
       "faq.a6":
         "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI scripts/reset-admin-password.mjs en Docker.",
+      "faq.q7": "¿Cómo invito a mis amigos a un grupo si aún no tienen cuenta?",
+      "faq.a7":
+        "Con un único enlace de invitación de grupo (/groups/join/…), tus amigos pueden registrarse directamente creando su cuenta y su Mapa Personal y unirse en un paso, incluso si el registro público está cerrado. Por defecto, cada enlace queda invalidado automáticamente tras usarse.",
+      "faq.q8": "¿Puedo compartir listas o rutas con personas sin cuenta?",
+      "faq.a8":
+        "Sí. Puedes marcar cualquier lista como pública para generar una guía de solo lectura (/guide/…) con mapa, itinerario por días, checklist local y exportación en PDF/ICS, o descargar tarjetas PNG de cualquier local o plan listas para enviar por WhatsApp o Stories.",
+      "faq.q9": "¿Cómo hago copias de seguridad y qué pasa si borro algo por error?",
+      "faq.a9":
+        "Desde /admin puedes descargar y restaurar copias completas de toda la base de datos en formato JSON en cualquier momento. Además, cada grupo cuenta con una Papelera de 30 días para recuperar con un clic cualquier sitio eliminado.",
+      "faq.q10": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
+      "faq.a10":
+        "GastroMap es 100 % autohospedado (Docker + PostgreSQL/PostGIS), sin anuncios, telemetría ni rastreo. Tus notas y valoraciones privadas solo las ves tú, y funciona con soltura desde unos 512 MB de RAM.",
       "footer.demo": "Demo en vivo",
       "footer.docs": "Documentación",
       "footer.readme": "README",
@@ -194,7 +243,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.5.0 · Open Source · GPL-3.0",
+      "hero.badge": "v0.5.1 · Open Source · GPL-3.0",
       "hero.title": "Never ask \"where should we go today?\" again",
       "hero.subtitle":
         "GastroMap is your private self-hosted webApp to save recommended restaurants from Maps or social media, organize them with friends in isolated groups, and decide where to eat in seconds.",
@@ -235,42 +284,30 @@
       "features.title": "Built to save fast and decide together",
       "features.subtitle":
         "From sharing a link on your phone to voting in a friend group or planning a multi-day food itinerary.",
-      "features.f1_title": "Ultra-fast capture from any app",
+      "features.f1_title": "Ultra-fast capture & bulk import",
       "features.f1_desc":
-        "Share straight from Google Maps, Apple Maps, Instagram, or TikTok via Web Share Target or paste coordinates. Smart duplicate detection included.",
-      "features.f2_title": "Free Leaflet map with dark mode",
+        "Share from Google Maps, Apple Maps, Instagram, or TikTok, paste WhatsApp/Notes lists, or import Google Takeout (CSV, GeoJSON, KML, GPX) with duplicate detection.",
+      "features.f2_title": "Key-free Leaflet map & Dark mode",
       "features.f2_desc":
-        "Free OpenStreetMap tiles, Esri Satellite, and Dark Layer synced with your theme. Includes area search, pin radius without GPS, and clustering.",
+        "Free OpenStreetMap, Esri Satellite, and theme-synced Dark tiles. Viewport search, radius pin without GPS, clustering, and multi-branch support.",
       "features.f3_title": "Private groups & Personal Map",
       "features.f3_desc":
-        "Fully isolated workspaces with invite links or QR codes, personal ratings and private notes, collaborative comments, and per-group admin panels.",
-      "features.f4_title": "Bulk import & instant filters",
+        "Strictly isolated spaces with single-use invite links (signup & join in one step), private notes, comments, and dedicated group admin.",
+      "features.f4_title": "Smart & saved filters",
       "features.f4_desc":
-        "Bring your lists from Google Takeout (CSV/GeoJSON), KML, GPX, or paste dozens of map links at once. Filter by price, city, minimum rating, or jump anywhere with ⌘K.",
+        "Filter by location, price, or rating, use \"For right now\" by time of day or \"💎 Group gems\", search with ⌘K, and save favorite presets.",
       "features.f5_title": "Decide where to eat in seconds",
       "features.f5_desc":
-        "Guided wizard, random roulette, 1v1 tournament, side-by-side compare, live group polls, \"Plan with friends\" filter, and smart \"For you\" ranking.",
-      "features.f6_title": "Lists, Trip Mode & Public Guides",
+        "Guided wizard, random roulette, 1v1 tournament, side-by-side compare, live group polls, and smart \"For you\" ranking.",
+      "features.f6_title": "Lists, Trips & Explore directory",
       "features.f6_desc":
-        "Organize multi-day itineraries sorted by proximity, rule-based auto-lists, PDF/GPX/KML/ICS exports, and read-only public guide links.",
-      "features.f7_title": "Passport, Leaderboard & Wrapped",
+        "Day-by-day itineraries sorted by proximity, dynamic auto-lists, PDF/GPX/KML/ICS exports, public guides, and Explore with Up votes.",
+      "features.f7_title": "Passport, Wrapped & PNG cards",
       "features.f7_desc":
-        "Track conquered cities and countries, friendly group leaderboards, and your interactive annual food Wrapped summary.",
+        "Track conquered cities, friendly group leaderboards, interactive annual Wrapped, and downloadable PNG cards for WhatsApp or Stories.",
       "features.f8_title": "Mobile PWA, Offline & Backups",
       "features.f8_desc":
-        "Install on iOS and Android with bottom navigation, offline caching, offline write queue, audit log, and full JSON backup restore.",
-      "features.f9_title": "Explore: public lists with upvotes",
-      "features.f9_desc":
-        "Discover community guides sorted by recent, trending, or top with Up votes, then import them whole or place by place into your personal map or a group.",
-      "features.f10_title": "Smart & saved filters",
-      "features.f10_desc":
-        "\"For right now\" by time of day, \"💎 Group gems\" (8+ rated by friends that you haven't tried) and saved filters that restore country, city, price and more in one tap.",
-      "features.f11_title": "Share as image or on WhatsApp",
-      "features.f11_desc":
-        "Download a PNG card of any place, the roulette winner, or a multi-stop evening plan, ready for WhatsApp or Stories, or share a public link.",
-      "features.f12_title": "Import from chats & rate in 1 tap",
-      "features.f12_desc":
-        "Paste WhatsApp or Notes messages mixing names, cities and links, and score your visits 1–10 with the gentle post-visit reminder.",
+        "Install on iOS and Android with bottom nav, offline write queue, 1-tap post-visit rating reminder, audit log, and full JSON backups.",
       "how.eyebrow": "3-step workflow",
       "how.title": "From saved link to dinner plan in three steps",
       "how.s1_title": "Save in seconds",
@@ -291,6 +328,55 @@
       "deploy.c3": "✓ Full JSON database backups and Docker CLI admin password recovery.",
       "deploy.hub_btn": "Image on Docker Hub ↗",
       "deploy.releases_btn": "View Releases ↗",
+      "deploy.env_summary": "⚙️ Show recommended optional .env variables",
+      "deploy.env_desc":
+        "Useful when running behind a reverse proxy or enabling a tamper-locked public auto-resetting demo:",
+      "preview.eyebrow": "Inside the app",
+      "preview.title": "A closer look at every mode",
+      "preview.subtitle":
+        "Switch tabs to preview grouped multi-branch venues, day-by-day trip routes, your Passport, and live group polls.",
+      "preview.tab_map": "🗺️ Map & Branches",
+      "preview.tab_trips": "🧳 Trips & Explore",
+      "preview.tab_stats": "📊 Passport & Wrapped",
+      "preview.tab_polls": "🗳️ Polls & Mobile",
+      "preview.map_badge": "📍 3 grouped branches",
+      "preview.map_desc":
+        "Centro · La Zubia · Zona Norte — Shared notes, comments, and favorites synced across all locations.",
+      "preview.map_dark_title": "Auto Dark map layer (key-free)",
+      "preview.map_dark_note":
+        "Choose which branch to focus on Leaflet or click «View all locations» to frame them all.",
+      "preview.trips_badge": "Public guide · 3 days",
+      "preview.trips_title": "Weekend Food Route in Madrid",
+      "preview.trips_export_badge": "Export & routing",
+      "preview.trips_export_desc":
+        "Sort stops by proximity, check them off locally with zero login, and export the route in seconds.",
+      "preview.stats_cities": "Cities",
+      "preview.stats_countries": "Countries",
+      "preview.stats_visited": "Visited",
+      "preview.stats_desc":
+        "Geographic passport, friendly group leaderboard, and Wrapped cards ready to share.",
+      "preview.stats_rank_title": "🏆 Group leaderboard",
+      "preview.polls_badge": "🗳️ Open poll",
+      "preview.polls_title": "Where should we eat this Friday?",
+      "preview.polls_pwa_badge": "Mobile PWA + Offline",
+      "preview.polls_pwa_desc":
+        "Send polls to your group WhatsApp, break ties randomly, and vote or rate 1–10 even offline.",
+      "compare.eyebrow": "Why GastroMap?",
+      "compare.title": "Way beyond scattered Google Maps lists or chat threads",
+      "compare.col_feat": "Capability",
+      "compare.col_other": "Maps / Notes / Chats",
+      "compare.yes": "✓ Included",
+      "compare.no": "✕ Not available",
+      "compare.r1_label": "Isolated private groups + Personal Map",
+      "compare.r1_no": "Mixed lists, hard to moderate",
+      "compare.r2_label": "Live polls, Roulette & «For right now»",
+      "compare.r3_label": "Zero mandatory API fees or ad tracking",
+      "compare.r3_no": "Ad profiling & trackers",
+      "compare.r4_label": "Day-by-day Trip Mode + PDF / GPX / KML / ICS",
+      "compare.r5_label": "Offline write queue (PWA)",
+      "compare.r5_no": "Limited / read-only",
+      "compare.r6_label": "100% self-hosted in Docker with JSON backups",
+      "compare.r6_no": "Locked to provider cloud",
       "deploy.copy": "Copy YAML",
       "deploy.copied": "Copied ✓",
       "docs.eyebrow": "Documentation center",
@@ -327,6 +413,18 @@
       "faq.q6": "How do the auto-resetting demo and Docker admin password recovery work?",
       "faq.a6":
         "In /admin you can schedule automatic sandbox resets (every 30 min to 24 h) back to the demo showcase with admin/admin and demo/demo. On private servers, reset any lost admin password directly with scripts/reset-admin-password.mjs.",
+      "faq.q7": "How do I invite friends to a group if they don't have an account yet?",
+      "faq.a7":
+        "With a single group invite link (/groups/join/…), your friends can sign up directly—creating their account and Personal Map—and join the group in one step, even when public registration is disabled. By default, each invite link is automatically invalidated after use.",
+      "faq.q8": "Can I share lists or trip itineraries with people who don't have an account?",
+      "faq.a8":
+        "Yes. Toggle any list to Public to generate a read-only guide (/guide/…) with a route map, day-by-day schedule, local checklist, and PDF/ICS exports, or download ready-to-share PNG cards for WhatsApp and Stories.",
+      "faq.q9": "How do backups work and what if I delete a place by mistake?",
+      "faq.a9":
+        "In /admin you can export and restore full JSON backups of the entire database at any time. Every group also includes a 30-day Trash bin to restore deleted venues in one click.",
+      "faq.q10": "What about privacy and server requirements for Docker?",
+      "faq.a10":
+        "GastroMap is 100% self-hosted (Docker + PostgreSQL/PostGIS) with zero ads, telemetry, or tracking. Private notes and ratings stay strictly visible to you, and it runs smoothly on around 512 MB of RAM.",
       "footer.demo": "Live demo",
       "footer.docs": "Docs",
       "footer.readme": "README",
@@ -660,16 +758,82 @@
       });
     });
 
-    /* Botón flotante Volver arriba */
+    /* Pestañas de vista previa (#preview) */
+    var previewTabs = document.querySelectorAll(".preview-tab");
+    var previewPanels = document.querySelectorAll(".preview-panel");
+    previewTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var target = tab.getAttribute("data-preview-tab");
+        previewTabs.forEach(function (t) {
+          var active = t === tab;
+          t.classList.toggle("active", active);
+          t.setAttribute("aria-selected", String(active));
+        });
+        previewPanels.forEach(function (panel) {
+          var match = panel.getAttribute("data-preview-panel") === target;
+          panel.classList.toggle("active", match);
+          panel.hidden = !match;
+        });
+      });
+    });
+
+    /* Scroll-spy en enlaces de navegación */
+    var navAnchorLinks = document.querySelectorAll('.nav-links a[href^="#"], .mobile-link[href^="#"]');
+    var spySections = Array.from(document.querySelectorAll("main section[id]"));
+    var updateScrollSpy = function () {
+      if (spySections.length === 0) return;
+      var scrollPos = (window.scrollY || 0) + 140;
+      var currentId = "";
+      spySections.forEach(function (sec) {
+        if (sec.offsetTop <= scrollPos) {
+          currentId = sec.id;
+        }
+      });
+      navAnchorLinks.forEach(function (link) {
+        link.classList.toggle("active", link.getAttribute("href") === "#" + currentId);
+      });
+    };
+    window.addEventListener("scroll", updateScrollSpy, { passive: true });
+    updateScrollSpy();
+
+    /* Botón flotante Volver arriba y barra de progreso */
     var backToTopBtn = document.getElementById("back-to-top");
+    var scrollProgressBar = document.getElementById("scroll-progress");
+    var handleScrollVisuals = function () {
+      var scrollTop = window.scrollY || 0;
+      if (backToTopBtn) {
+        backToTopBtn.hidden = scrollTop < 360;
+      }
+      if (scrollProgressBar) {
+        var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        scrollProgressBar.style.width = pct.toFixed(1) + "%";
+      }
+    };
+    window.addEventListener("scroll", handleScrollVisuals, { passive: true });
+    handleScrollVisuals();
     if (backToTopBtn) {
-      var toggleBackToTop = function () {
-        backToTopBtn.hidden = window.scrollY < 360;
-      };
-      window.addEventListener("scroll", toggleBackToTop, { passive: true });
-      toggleBackToTop();
       backToTopBtn.addEventListener("click", function () {
         window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    /* Efecto spotlight radial en tarjetas al mover el ratón */
+    var reducedMotion =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reducedMotion) {
+      document.querySelectorAll(".feature-card, .step-card, .doc-card").forEach(function (card) {
+        card.addEventListener("mousemove", function (ev) {
+          var rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", ev.clientX - rect.left + "px");
+          card.style.setProperty("--my", ev.clientY - rect.top + "px");
+        });
+      });
+
+      document.querySelectorAll(".cards-grid, .steps-grid, .docs-grid").forEach(function (grid) {
+        Array.from(grid.querySelectorAll(".reveal")).forEach(function (el, idx) {
+          el.style.transitionDelay = Math.min(idx * 55, 330) + "ms";
+        });
       });
     }
 

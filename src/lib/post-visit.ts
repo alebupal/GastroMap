@@ -13,6 +13,24 @@ export interface PostVisitReminderSelection<T extends PostVisitCandidate> {
 }
 
 /**
+ * Devuelve todos los IDs candidatos para el recordatorio post-visita.
+ */
+export function getPostVisitReminderIds<T extends PostVisitCandidate>(
+  places: T[],
+  dismissedIds: Set<string>
+): string[] {
+  return places
+    .filter(
+      (p) =>
+        p.personalStatus === "visited" &&
+        !p.isClosed &&
+        (p.rating === null || p.rating === undefined || p.rating === 0) &&
+        !dismissedIds.has(p.id)
+    )
+    .map((p) => p.id);
+}
+
+/**
  * Selecciona el establecimiento visitado sin valoración al que mostrar el recordatorio suave
  * post-visita, priorizando el marcado recientemente en la sesión actual.
  */

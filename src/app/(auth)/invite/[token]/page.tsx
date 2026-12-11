@@ -30,7 +30,7 @@ export default async function InvitePage({ params }: InvitePageProps) {
 
   const invitation = rows[0];
   const isExpired = invitation ? invitation.expiresAt <= new Date() : false;
-  const isUsed = invitation ? invitation.email !== null && invitation.usedAt !== null : false;
+  const isUsed = invitation ? invitation.usedAt !== null : false;
 
   if (!invitation || isExpired || isUsed) {
     const reasonText = isUsed

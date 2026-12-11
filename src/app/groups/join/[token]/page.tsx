@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getGroupInviteInfoAction } from "@/lib/actions/groups";
@@ -17,10 +16,6 @@ export default async function JoinGroupPage({ params }: JoinGroupPageProps) {
   const { token } = await params;
   const currentUser = await getCurrentUser();
   const t = await getT();
-
-  if (!currentUser) {
-    redirect(`/login?callbackUrl=/groups/join/${token}`);
-  }
 
   const info = await getGroupInviteInfoAction(token);
 
@@ -109,6 +104,7 @@ export default async function JoinGroupPage({ params }: JoinGroupPageProps) {
           token={token}
           groupName={info.groupName || ""}
           isAlreadyMember={Boolean(info.isAlreadyMember)}
+          isAuthenticated={Boolean(currentUser)}
         />
       </div>
     </div>
