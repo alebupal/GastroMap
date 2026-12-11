@@ -23,6 +23,12 @@ interface DecisionAssistantModalProps {
   tags?: Array<{ id: string; name: string; placesCount: number }>;
   selectedTags?: string[];
   onSelectTags?: (tags: string[]) => void;
+  dishes?: Array<{ normalizedName: string; name: string; placesCount: number }>;
+  selectedDishes?: string[];
+  onSelectDishes?: (dishes: string[]) => void;
+  onlyWithDishes?: boolean;
+  withDishesCount?: number;
+  onToggleWithDishes?: (val: boolean) => void;
   selectedPrice: string | null;
   onSelectPrice: (price: string | null) => void;
   experienceFilter: "all" | "visited_by_me" | "untried" | "favorite" | "pending";
@@ -103,6 +109,12 @@ export function DecisionAssistantModal({
   tags = [],
   selectedTags = [],
   onSelectTags,
+  dishes = [],
+  selectedDishes = [],
+  onSelectDishes,
+  onlyWithDishes = false,
+  withDishesCount = 0,
+  onToggleWithDishes,
   selectedPrice,
   onSelectPrice,
   experienceFilter,
@@ -151,6 +163,8 @@ export function DecisionAssistantModal({
   const sheet = useSwipeToClose(onClose);
   const [tagQuery, setTagQuery] = useState("");
   const [showAllTags, setShowAllTags] = useState(false);
+  const [dishQuery, setDishQuery] = useState("");
+  const [showAllDishes, setShowAllDishes] = useState(false);
   const [availableLists, setAvailableLists] = useState<UserPlaceListSummary[]>([]);
   const [selectingListId, setSelectingListId] = useState<string | null>(null);
   const [listQuery, setListQuery] = useState("");
@@ -221,6 +235,12 @@ export function DecisionAssistantModal({
     return q || showAllTags ? list : list.slice(0, 14);
   }, [tags, tagQuery, showAllTags]);
 
+  const visibleDishes = useMemo(() => {
+    const q = normalizeSearchText(dishQuery);
+    const list = q ? dishes.filter((d) => normalizeSearchText(d.name).includes(q)) : dishes;
+    return q || showAllDishes ? list : list.slice(0, 12);
+  }, [dishes, dishQuery, showAllDishes]);
+
   if (!isOpen) return null;
 
   function toggleOccasion(id: string) {
@@ -237,6 +257,15 @@ export function DecisionAssistantModal({
       onSelectTags(selectedTags.filter((tg) => tg !== id));
     } else {
       onSelectTags([...selectedTags, id]);
+    }
+  }
+
+  function toggleDish(normalizedName: string) {
+    if (!onSelectDishes) return;
+    if (selectedDishes.includes(normalizedName)) {
+      onSelectDishes(selectedDishes.filter((d) => d !== normalizedName));
+    } else {
+      onSelectDishes([...selectedDishes, normalizedName]);
     }
   }
 
@@ -409,6 +438,122 @@ export function DecisionAssistantModal({
                   </button>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* 2b. Platos estrella («Qué pedir») */}
+          {(dishes.length > 0 || onToggleWithDishes) && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t("places.dishes_filter_title")} ({dishes.length})
+                </label>
+                {selectedDishes.length > 0 && onSelectDishes && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectDishes([])}
+                    className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                  >
+                    {t("common.clear")} ({selectedDishes.length})
+                  </button>
+                )}
+              </div>
+
+              {onToggleWithDishes && withDishesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onToggleWithDishes(!onlyWithDishes)}
+                  title={t("places.with_dishes_tooltip")}
+                  className={`w-full p-2.5 rounded-2xl border font-bold text-xs flex items-center justify-between gap-2 transition cursor-pointer ${
+                    onlyWithDishes
+                      ? "bg-orange-50 dark:bg-orange-950/50 border-orange-300 dark:border-orange-800 text-orange-800 dark:text-orange-200"
+                      : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <span className="leading-none">🍽️</span>
+                    <span>{t("places.with_dishes_btn")}</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                        onlyWithDishes
+                          ? "bg-orange-600 text-white"
+                          : "bg-orange-100 dark:bg-orange-900/60 text-orange-700 dark:text-orange-300"
+                      }`}
+                    >
+                      {withDishesCount}
+                    </span>
+                  </span>
+                  <span
+                    className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-black ${
+                      onlyWithDishes ? "bg-orange-600 text-white" : "bg-slate-200 dark:bg-slate-700 text-transparent"
+                    }`}
+                  >
+                    ✓
+                  </span>
+                </button>
+              )}
+
+              {dishes.length > 8 && onSelectDishes && (
+                <div className="relative">
+                  <span className="material-symbols-outlined text-sm text-slate-400 absolute left-3 top-2 pointer-events-none">
+                    search
+                  </span>
+                  <input
+                    type="text"
+                    value={dishQuery}
+                    onChange={(e) => setDishQuery(e.target.value)}
+                    placeholder={t("places.dishes_search_placeholder")}
+                    className="w-full pl-8 pr-8 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                  />
+                  {dishQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setDishQuery("")}
+                      className="absolute right-2.5 top-1.5 text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {dishes.length > 0 && onSelectDishes && (
+                <div className="flex flex-wrap gap-1.5">
+                  {visibleDishes.map((dish) => {
+                    const active = selectedDishes.includes(dish.normalizedName);
+                    return (
+                      <button
+                        key={dish.normalizedName}
+                        type="button"
+                        onClick={() => toggleDish(dish.normalizedName)}
+                        className={`px-3 py-1 rounded-full text-xs font-bold border transition cursor-pointer ${
+                          active
+                            ? "bg-orange-600 border-orange-600 text-white shadow-xs"
+                            : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-orange-300"
+                        }`}
+                      >
+                        🍽️ {dish.name}
+                        {dish.placesCount > 1 && (
+                          <span className={`ml-1 text-[10px] ${active ? "text-white/80" : "text-slate-400"}`}>
+                            ({dish.placesCount})
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {!dishQuery.trim() && dishes.length > 12 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllDishes((prev) => !prev)}
+                      className="px-3 py-1 rounded-full text-xs font-bold border border-dashed border-orange-400/70 text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/30 transition cursor-pointer"
+                    >
+                      {showAllDishes
+                        ? t("assistant.show_less")
+                        : `+${dishes.length - 12}`}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

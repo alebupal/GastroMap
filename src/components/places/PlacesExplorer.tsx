@@ -118,6 +118,7 @@ export function PlacesExplorer({
   // Filtros acumulables
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedDishes, setSelectedDishes] = useState<string[]>([]);
   const [selectedPrices, setSelectedPrices] = useState<string[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<string[]>([]);
   const [selectedCities, setSelectedCities] = useState<string[]>([]);
@@ -448,6 +449,7 @@ export function PlacesExplorer({
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
   const [onlyGroupUntried, setOnlyGroupUntried] = useState(false);
   const [onlyGroupGems, setOnlyGroupGems] = useState(false);
+  const [onlyWithDishes, setOnlyWithDishes] = useState(false);
   const [layoutMode, setLayoutMode] = useState<"list" | "grid">("list");
   const [compactView, setCompactView] = useState<boolean>(false);
   const [hideDesktopMap, setHideDesktopMap] = useState<boolean>(false);
@@ -820,6 +822,7 @@ export function PlacesExplorer({
       selectedTowns,
       selectedOccasions,
       selectedTags,
+      selectedDishes,
       selectedPrices,
       minRating,
       experienceFilter,
@@ -829,6 +832,7 @@ export function PlacesExplorer({
       onlyAddedByMe,
       onlyGroupUntried,
       onlyGroupGems,
+      onlyWithDishes,
       selectedSpaceFilterIds,
       showClosedPlaces,
       radiusKm,
@@ -853,6 +857,7 @@ export function PlacesExplorer({
     setSelectedTowns(next.selectedTowns);
     setSelectedOccasions(next.selectedOccasions);
     setSelectedTags(next.selectedTags);
+    setSelectedDishes(next.selectedDishes);
     setSelectedPrices(next.selectedPrices);
     setMinRating(next.minRating);
     setExperienceFilter(next.experienceFilter);
@@ -862,6 +867,7 @@ export function PlacesExplorer({
     setOnlyAddedByMe(next.onlyAddedByMe);
     setOnlyGroupUntried(next.onlyGroupUntried);
     setOnlyGroupGems(next.onlyGroupGems);
+    setOnlyWithDishes(next.onlyWithDishes);
     setSelectedSpaceFilterIds(next.selectedSpaceFilterIds);
     setShowClosedPlaces(next.showClosedPlaces);
     setSortBy(next.sortBy);
@@ -948,6 +954,7 @@ export function PlacesExplorer({
   function resetAllFilters() {
     setSelectedOccasions([]);
     setSelectedTags([]);
+    setSelectedDishes([]);
     setSelectedPrices([]);
     setSelectedCountries([]);
     setSelectedCities([]);
@@ -960,6 +967,7 @@ export function PlacesExplorer({
     setOnlyAddedByMe(false);
     setOnlyGroupUntried(false);
     setOnlyGroupGems(false);
+    setOnlyWithDishes(false);
     setSelectedSpaceFilterIds([]);
     setShowClosedPlaces(false);
     setTextSearch("");
@@ -1133,6 +1141,7 @@ export function PlacesExplorer({
         textSearch: deferredTextSearch,
         selectedOccasions,
         selectedTags,
+        selectedDishes,
         selectedPrices,
         selectedCountries,
         selectedCities,
@@ -1147,6 +1156,7 @@ export function PlacesExplorer({
         onlyAddedByMe,
         onlyGroupUntried,
         onlyGroupGems,
+        onlyWithDishes,
         showClosedPlaces,
         currentUserId,
         userLocation,
@@ -1163,6 +1173,7 @@ export function PlacesExplorer({
       deferredTextSearch,
       selectedOccasions,
       selectedTags,
+      selectedDishes,
       selectedPrices,
       selectedCountries,
       selectedCities,
@@ -1175,6 +1186,7 @@ export function PlacesExplorer({
       onlyAddedByMe,
       onlyGroupUntried,
       onlyGroupGems,
+      onlyWithDishes,
       showClosedPlaces,
       friendsFilterMode,
       includeMeWithFriends,
@@ -1378,9 +1390,38 @@ export function PlacesExplorer({
 
   const availableTagNames = useMemo(() => tagsList.map((t) => t.name), [tagsList]);
 
+  const dishesList = useMemo(() => {
+    const byNorm = new Map<string, { normalizedName: string; name: string; placesCount: number; totalVotes: number }>();
+    for (const p of placesData) {
+      for (const d of p.dishes || []) {
+        const cur = byNorm.get(d.normalizedName);
+        if (cur) {
+          cur.placesCount += 1;
+          cur.totalVotes += d.votesCount;
+        } else {
+          byNorm.set(d.normalizedName, {
+            normalizedName: d.normalizedName,
+            name: d.name,
+            placesCount: 1,
+            totalVotes: d.votesCount,
+          });
+        }
+      }
+    }
+    return Array.from(byNorm.values()).sort(
+      (a, b) => b.totalVotes - a.totalVotes || b.placesCount - a.placesCount || a.name.localeCompare(b.name)
+    );
+  }, [placesData]);
+
+  const withDishesCount = useMemo(
+    () => placesData.filter((p) => (p.dishes?.length || 0) > 0).length,
+    [placesData]
+  );
+
   const activeFiltersCount =
     selectedOccasions.length +
     selectedTags.length +
+    selectedDishes.length +
     selectedPrices.length +
     selectedCountries.length +
     selectedCities.length +
@@ -1391,6 +1432,7 @@ export function PlacesExplorer({
     (onlyAddedByMe ? 1 : 0) +
     (onlyGroupUntried ? 1 : 0) +
     (onlyGroupGems ? 1 : 0) +
+    (onlyWithDishes ? 1 : 0) +
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
@@ -3177,6 +3219,18 @@ export function PlacesExplorer({
           tags={sortedTags}
           selectedTags={selectedTags}
           onSelectTags={(tgs) => setSelectedTags(tgs)}
+          dishes={dishesList}
+          selectedDishes={selectedDishes}
+          onSelectDishes={(ds) => {
+            setSelectedDishes(ds);
+            setCurrentPage(1);
+          }}
+          onlyWithDishes={onlyWithDishes}
+          withDishesCount={withDishesCount}
+          onToggleWithDishes={(val) => {
+            setOnlyWithDishes(val);
+            setCurrentPage(1);
+          }}
           selectedPrice={selectedPrices[0] || null}
           onSelectPrice={(p) => setSelectedPrices(p ? [p] : [])}
           experienceFilter={experienceFilter}

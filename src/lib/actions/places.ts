@@ -17,6 +17,8 @@ import {
   users,
   userPlaces,
   placeComments,
+  placeDishes,
+  placeDishVotes,
   placeListItems,
   groupPollOptions,
   sharingGroups,
@@ -81,6 +83,7 @@ export interface PlaceWithDetails extends Place {
   commentsCount?: number;
   commentsTexts?: string[];
   commentAuthors?: string[];
+  dishes?: Array<{ id: string; name: string; normalizedName: string; votesCount: number }>;
   experienceStatus?: "visited_by_me" | "visited_by_others" | "untried";
   groupName?: string | null;
   groupIcon?: string | null;
@@ -1946,6 +1949,8 @@ export async function getAllPlaces(
     allTagRows,
     allCommentRows,
     allLocationRows,
+    allDishRows,
+    allDishVoteRows,
   ] = await Promise.all([
     db
       .select({
@@ -1987,7 +1992,47 @@ export async function getAllPlaces(
       .from(placeLocations)
       .where(inArray(placeLocations.placeId, placeIds))
       .orderBy(asc(placeLocations.createdAt)),
+    db
+      .select({
+        id: placeDishes.id,
+        placeId: placeDishes.placeId,
+        name: placeDishes.name,
+        normalizedName: placeDishes.normalizedName,
+        createdAt: placeDishes.createdAt,
+      })
+      .from(placeDishes)
+      .where(inArray(placeDishes.placeId, placeIds)),
+    db
+      .select({
+        dishId: placeDishVotes.dishId,
+      })
+      .from(placeDishVotes)
+      .innerJoin(placeDishes, eq(placeDishVotes.dishId, placeDishes.id))
+      .where(inArray(placeDishes.placeId, placeIds)),
   ]);
+
+  const dishVotesCountById = new Map<string, number>();
+  for (const v of allDishVoteRows) {
+    dishVotesCountById.set(v.dishId, (dishVotesCountById.get(v.dishId) || 0) + 1);
+  }
+
+  const dishesByPlace = new Map<
+    string,
+    Array<{ id: string; name: string; normalizedName: string; votesCount: number }>
+  >();
+  for (const d of allDishRows) {
+    const list = dishesByPlace.get(d.placeId) || [];
+    list.push({
+      id: d.id,
+      name: d.name,
+      normalizedName: d.normalizedName,
+      votesCount: dishVotesCountById.get(d.id) || 0,
+    });
+    dishesByPlace.set(d.placeId, list);
+  }
+  for (const [, list] of dishesByPlace) {
+    list.sort((a, b) => b.votesCount - a.votesCount || a.name.localeCompare(b.name));
+  }
 
   const pendingUsersByPlace = new Map<string, string[]>();
   const visitedUsersByPlace = new Map<string, string[]>();
@@ -2151,6 +2196,7 @@ export async function getAllPlaces(
         rating,
         privateNotes,
         commentsCount: comments.length,
+        dishes: dishesByPlace.get(place.id) || [],
         commentsTexts: comments.map((c) => c.content).filter(Boolean),
         commentAuthors: Array.from(
           new Set(
