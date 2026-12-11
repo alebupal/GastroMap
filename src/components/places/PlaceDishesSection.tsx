@@ -142,14 +142,19 @@ export function PlaceDishesSection({
                   onClick={() => handleToggleVote(dish.id)}
                   disabled={togglingId === dish.id}
                   aria-label={t("dishes.upvote_aria", { name: dish.name })}
-                  className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-extrabold transition cursor-pointer active:scale-95 disabled:opacity-50 ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition cursor-pointer active:scale-95 disabled:opacity-50 ${
                     dish.votedByMe
                       ? "bg-orange-600 text-white shadow-sm"
                       : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 border border-slate-200/80 dark:border-slate-700"
                   }`}
                 >
-                  <span>+1</span>
-                  <span className="opacity-80">· {dish.votesCount}</span>
+                  <span
+                    className="material-symbols-outlined text-[13px] leading-none"
+                    style={dish.votedByMe ? { fontVariationSettings: "'FILL' 1" } : undefined}
+                  >
+                    thumb_up
+                  </span>
+                  <span>{dish.votesCount}</span>
                 </button>
 
                 {canDelete && (

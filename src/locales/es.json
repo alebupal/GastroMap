@@ -1920,6 +1920,7 @@
     "suggested_by": "Sugerido por {name}",
     "upvote_aria": "Dar +1 a {name}",
     "delete_title": "Eliminar plato",
-    "already_exists_upvoted": "Este plato ya estaba en la lista: hemos sumado tu +1."
+    "already_exists_upvoted": "Este plato ya estaba en la lista: hemos sumado tu +1.",
+    "more_short": "más"
   }
 }
