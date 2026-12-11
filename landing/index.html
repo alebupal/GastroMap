@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GastroMap — Mapa gastronómico privado, colaborativo y autohospedado</title>
   <meta name="description"
-    content="Guarda, organiza y decide con tus amigos o familia dónde comer, tapear o cenar. Mapa Leaflet gratuito sin API key, grupos privados por QR, sedes agrupadas, listas de viaje y PWA offline con Docker." />
+    content="Guarda, organiza y decide con tus amigos o familia dónde comer, tapear o cenar. Mapa Leaflet gratuito sin API key, grupos privados por QR, listas públicas con votos, filtros inteligentes, listas de viaje y PWA offline con Docker." />
   <meta name="keywords"
     content="GastroMap, mapa gastronomico, guardar restaurantes, selfhosted docker, leaflet restaurantes, app donde comer amigos, listas de restaurantes, pwa offline comida, alternativo google maps listas" />
   <meta name="author" content="alebupal" />
@@ -59,7 +59,7 @@
             "name": "GastroMap",
             "applicationCategory": "LifestyleApplication",
             "operatingSystem": "Web, Android, iOS, Linux (Docker)",
-            "softwareVersion": "0.4.9",
+            "softwareVersion": "0.5.0",
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "url": "https://gastromap.duckdns.org/",
             "sameAs": [
@@ -78,6 +78,9 @@
               "Grupos privados aislados y Mapa Personal",
               "Agrupación de múltiples sucursales de un mismo restaurante",
               "Asistente de decisión, ruleta aleatoria y votaciones en vivo",
+              "Explorar listas públicas con votos Up e importación a tu grupo",
+              "Filtros inteligentes: Para ahora, Joyas del grupo y filtros guardados",
+              "Tarjetas PNG para compartir e importación desde WhatsApp o Notas",
               "Listas de viaje exportables en PDF, GPX, KML e ICS",
               "PWA instalable con cola offline en Docker"
             ]
@@ -251,7 +254,7 @@
         <div class="hero-copy reveal">
           <div class="hero-badge">
             <span class="badge-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.badge">v0.4.9 · Código abierto · GPL-3.0</span>
+            <span data-i18n="hero.badge">v0.5.0 · Código abierto · GPL-3.0</span>
           </div>
 
           <h1 data-i18n="hero.title">
@@ -572,6 +575,42 @@
               registro de auditoría y copias completas en JSON.
             </p>
           </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">🧭</div>
+            <h3 data-i18n="features.f9_title">Explorar: listas públicas con votos</h3>
+            <p data-i18n="features.f9_desc">
+              Descubre guías de la comunidad ordenadas por recientes, en tendencia o top con voto Up, y impórtalas
+              completas o sitio a sitio a tu mapa personal o a un grupo.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">💎</div>
+            <h3 data-i18n="features.f10_title">Filtros inteligentes y guardados</h3>
+            <p data-i18n="features.f10_desc">
+              «Para ahora» según la hora del día, «💎 Joyas del grupo» (nota 8+ de tus amigos que aún no has probado) y
+              filtros guardados que restauran país, ciudad, precio y más con un toque.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">🖼️</div>
+            <h3 data-i18n="features.f11_title">Comparte en imagen y WhatsApp</h3>
+            <p data-i18n="features.f11_desc">
+              Descarga una tarjeta PNG de cualquier sitio, del ganador de la ruleta o del plan completo de varias
+              paradas, lista para WhatsApp o Stories, o comparte un enlace público.
+            </p>
+          </article>
+
+          <article class="feature-card reveal">
+            <div class="feature-icon">💬</div>
+            <h3 data-i18n="features.f12_title">Importa desde chats y valora en 1 toque</h3>
+            <p data-i18n="features.f12_desc">
+              Pega mensajes o listas de WhatsApp y Notas con nombres, ciudades y enlaces mezclados, y puntúa tus
+              visitas del 1 al 10 con el recordatorio suave post-visita.
+            </p>
+          </article>
         </div>
       </div>
     </section>
@@ -607,8 +646,8 @@
             <span class="step-num">03</span>
             <h3 data-i18n="how.s3_title">Filtra, vota y ve</h3>
             <p data-i18n="how.s3_desc">
-              Combina cercanía, precio, nota o sitios pendientes para todo el grupo, lanza una votación rápida y abre la
-              ruta en Maps o Waze.
+              Combina «Para ahora», cercanía, nota o joyas del grupo, vota o genera una tarjeta PNG, y abre la ruta en
+              Maps o Waze.
             </p>
           </div>
         </div>
@@ -902,8 +941,8 @@ volumes:
             </button>
             <div id="faq-panel-4" class="faq-panel" hidden>
               <p data-i18n="faq.a4">
-                Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar varios enlaces de
-                golpe con vista previa y detección automática de duplicados.
+                Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar listas y mensajes
+                de WhatsApp o Notas con enlaces mezclados, con vista previa y detección automática de duplicados.
               </p>
             </div>
           </div>
@@ -978,7 +1017,7 @@ volumes:
         </svg>
         <div>
           <strong>GastroMap</strong>
-          <span class="footer-ver">v0.4.9 · GPL-3.0</span>
+          <span class="footer-ver">v0.5.0 · GPL-3.0</span>
         </div>
       </div>
 

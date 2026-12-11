@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
-import { countUsers, getCurrentUser } from "@/lib/auth";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { countUsers, getCurrentUser, verifyPassword } from "@/lib/auth";
 import { getAllPlaces, getDismissedPlaceMatchesForPlaces } from "@/lib/actions/places";
 import { getAllGroupsAdminAction } from "@/lib/actions/groups";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
@@ -57,6 +60,19 @@ export default async function AdminPage({
 
   const dismissedMatches = await getDismissedPlaceMatchesForPlaces(places.map((p) => p.id));
 
+  // Detectar si el usuario admin mantiene la contraseña por defecto fuera del modo demo
+  let hasDefaultAdminPassword = false;
+  if (!demoAutoResetConfig.enabled) {
+    const [defaultAdmin] = await db
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.username, "admin"))
+      .limit(1);
+    if (defaultAdmin?.passwordHash) {
+      hasDefaultAdminPassword = await verifyPassword(defaultAdmin.passwordHash, "admin");
+    }
+  }
+
   // Agregar taxonomías de todos los grupos (o del Mapa Personal si aún no hay grupos)
   const targetGroupIds = allGroups.length > 0 ? allGroups.slice(0, 20).map((g) => g.id) : [null];
   const [occGroups, tagGroups] = await Promise.all([
@@ -100,6 +116,7 @@ export default async function AdminPage({
       publicRegistrationEnabled={publicRegistrationEnabled}
       exploreListsEnabled={exploreListsEnabled}
       initialDemoAutoResetConfig={demoAutoResetConfig}
+      hasDefaultAdminPassword={hasDefaultAdminPassword}
       currentUser={currentUser}
       initialTab={initialTab}
     />

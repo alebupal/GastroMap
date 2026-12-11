@@ -8,8 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getActiveWorkspace } from "@/lib/workspace";
 
 import {
-  buildSavedFilterCriteria,
-  normalizeSavedFilterCriteria,
+  validateSavedFilterCriteria,
   type SavedFilterCriteria,
 } from "@/lib/saved-filter-criteria";
 
@@ -62,7 +61,11 @@ export async function createSavedFilterAction(
 
   const ws = await getActiveWorkspace();
   const groupId = ws?.mode === "group" ? ws.groupId : null;
-  const sanitizedCriteria = buildSavedFilterCriteria(normalizeSavedFilterCriteria(criteria));
+  const validated = validateSavedFilterCriteria(criteria);
+  if (!validated.success) {
+    return { error: validated.error };
+  }
+  const sanitizedCriteria = validated.criteria;
 
   const [created] = await db
     .insert(savedFilters)

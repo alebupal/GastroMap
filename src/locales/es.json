@@ -136,6 +136,12 @@
     "delete_filter_tooltip": "Eliminar filtro guardado",
     "clear_compare_tooltip": "Limpiar comparación",
     "share_view": "Compartir vista",
+    "for_now_btn": "Para ahora",
+    "for_now_tooltip": "Activa automáticamente las categorías acordes a la hora actual y oculta cerrados",
+    "for_now_toast": "⏰ Filtrado para ahora: {occasions}",
+    "for_now_empty_toast": "⏰ Mostrando locales abiertos recomendados para este momento",
+    "group_gems_btn": "Joyas del grupo",
+    "group_gems_tooltip": "Sitios con nota 8+ de otros miembros del grupo que aún no has probado",
     "share_view_copied": "Enlace con filtros copiado al portapapeles",
     "compare_counter": "Comparar ({count}/3)",
     "open_compare": "Abrir",
@@ -190,6 +196,8 @@
     "copied_place_toast": "Sitio copiado al portapapeles",
     "share_whatsapp": "WhatsApp",
     "share_native": "Más apps…",
+    "share_image_png": "Descargar imagen (PNG)",
+    "share_image_downloaded": "✓ Tarjeta PNG generada para compartir",
     "share_instagram": "Instagram",
     "instagram_copied_toast": "Datos copiados: pégalos en Instagram",
     "view_on_map": "Ver en mapa",
@@ -1163,6 +1171,9 @@
     "lock_pin_setup_desc": "Evita que visitantes que entren como admin / admin desactiven el auto-reinicio, borren la demo o reseteen la aplicación sin conocer tu PIN.",
     "lock_pin_new_placeholder": "PIN o clave maestra de bloqueo (mín. 4 caracteres)",
     "lock_pin_active_title": "Protección con PIN maestra activa",
+    "default_password_title": "⚠️ Seguridad crítica: la cuenta admin usa la contraseña por defecto (admin / admin)",
+    "default_password_desc": "El modo demo auto-reiniciable está desactivado, por lo que esta instancia queda expuesta con credenciales triviales. Cambia la contraseña del administrador cuanto antes.",
+    "default_password_cta": "Cambiar en Usuarios",
     "lock_pin_active_desc": "Para guardar cambios, desactivar el auto-reinicio, borrar la demo o desbloquear, introduce tu PIN maestro (o ejecuta --unlock-demo en Docker si lo olvidaste).",
     "lock_pin_verify_placeholder": "Introduce tu PIN maestro...",
     "lock_remove_btn": "Quitar PIN",
@@ -1875,5 +1886,16 @@
     "disabled_title": "La sección Explorar está desactivada",
     "disabled_desc": "El administrador ha ocultado el directorio público de listas porque esta instancia está pensada para pocos usuarios o uso privado.",
     "enable_in_admin": "Activar en Administración"
+  },
+  "post_visit": {
+    "title": "¿Qué tal estuvo «{name}»?",
+    "subtitle": "Ya lo marcaste como visitado. Valóralo del 1 al 10 en un toque.",
+    "view_place": "Ver ficha",
+    "dismiss": "Omitir recordatorio",
+    "rate_aria": "Valorar con un {score} sobre 10",
+    "add_note": "+ Nota rápida",
+    "note_placeholder": "Frase breve o qué pedir la próxima vez (opcional)...",
+    "saved_toast": "✓ Valorado «{name}» con {score}/10",
+    "saved_offline": "Sin cobertura: puntuación {score}/10 guardada para «{name}» en la cola offline."
   }
 }

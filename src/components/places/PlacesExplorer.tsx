@@ -21,6 +21,10 @@ import {
   buildSavedFilterCriteria,
   normalizeSavedFilterCriteria,
 } from "@/lib/saved-filter-criteria";
+import { buildSearchIndexMap, filterAndSortPlaces } from "@/lib/explorer-filters";
+import { countGroupGems, getTimeBasedOccasionIds } from "@/lib/smart-presets";
+import { pickPostVisitReminderPlace } from "@/lib/post-visit";
+import { PostVisitReminderCard } from "./PostVisitReminderCard";
 import { parseCityCountry, findCountry, resolveFilterCity } from "@/lib/location";
 import { MultiSearchableSelect } from "@/components/ui/MultiSearchableSelect";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
@@ -69,29 +73,6 @@ interface PlacesExplorerProps {
   activeSpaceName?: string | null;
   isSpaceAdmin?: boolean;
   availableSpaces?: CopyTargetSpaceOption[];
-}
-
-/**
- * Fórmula de Haversine para cálculo instantáneo de distancia en cliente
- */
-function calculateDistanceMeters(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number
-): number {
-  const R = 6371e3; // Radio de la Tierra en metros
-  const φ1 = (lat1 * Math.PI) / 180;
-  const φ2 = (lat2 * Math.PI) / 180;
-  const Δφ = ((lat2 - lat1) * Math.PI) / 180;
-  const Δλ = ((lon2 - lon1) * Math.PI) / 180;
-
-  const a =
-    Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
-    Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return Math.round(R * c);
 }
 
 const MOBILE_PIN_PRICE_LABELS: Record<string, string> = {
@@ -171,6 +152,8 @@ export function PlacesExplorer({
     placeIds: string[];
   } | null>(null);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
+  const [dismissedPostVisitIds, setDismissedPostVisitIds] = useState<Set<string>>(() => new Set());
+  const [recentVisitedPlaceId, setRecentVisitedPlaceId] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -178,10 +161,33 @@ export function PlacesExplorer({
       if (localStorage.getItem("gastromap_onboarding_dismissed") !== "1") {
         setShowOnboardingBanner(true);
       }
+      const rawDismissed = localStorage.getItem("gastromap_post_visit_dismissed_v1");
+      if (rawDismissed) {
+        const parsed = JSON.parse(rawDismissed);
+        if (Array.isArray(parsed)) {
+          setDismissedPostVisitIds(new Set(parsed.filter((id): id is string => typeof id === "string")));
+        }
+      }
     } catch {
       // Ignorar si localStorage no está disponible
     }
   }, []);
+
+  function handleDismissPostVisit(placeId: string) {
+    setDismissedPostVisitIds((prev) => {
+      const next = new Set(prev);
+      next.add(placeId);
+      try {
+        localStorage.setItem(
+          "gastromap_post_visit_dismissed_v1",
+          JSON.stringify(Array.from(next).slice(-100))
+        );
+      } catch {
+        // Silencioso
+      }
+      return next;
+    });
+  }
 
   function handleDismissOnboarding() {
     setShowOnboardingBanner(false);
@@ -202,6 +208,9 @@ export function PlacesExplorer({
         >
       >
     ) => {
+      if (patch.personalStatus === "visited") {
+        setRecentVisitedPlaceId(placeId);
+      }
       setPlacesData((prev) =>
         prev.map((p) => {
           if (p.id !== placeId) return p;
@@ -420,6 +429,7 @@ export function PlacesExplorer({
   const [includeMeWithFriends, setIncludeMeWithFriends] = useState(true);
   const [onlyAddedByMe, setOnlyAddedByMe] = useState(false);
   const [onlyGroupUntried, setOnlyGroupUntried] = useState(false);
+  const [onlyGroupGems, setOnlyGroupGems] = useState(false);
   const [layoutMode, setLayoutMode] = useState<"list" | "grid">("list");
   const [compactView, setCompactView] = useState<boolean>(false);
   const [hideDesktopMap, setHideDesktopMap] = useState<boolean>(false);
@@ -800,6 +810,7 @@ export function PlacesExplorer({
       includeMeWithFriends,
       onlyAddedByMe,
       onlyGroupUntried,
+      onlyGroupGems,
       selectedSpaceFilterIds,
       showClosedPlaces,
       radiusKm,
@@ -832,6 +843,7 @@ export function PlacesExplorer({
     setIncludeMeWithFriends(next.includeMeWithFriends);
     setOnlyAddedByMe(next.onlyAddedByMe);
     setOnlyGroupUntried(next.onlyGroupUntried);
+    setOnlyGroupGems(next.onlyGroupGems);
     setSelectedSpaceFilterIds(next.selectedSpaceFilterIds);
     setShowClosedPlaces(next.showClosedPlaces);
     setSortBy(next.sortBy);
@@ -929,6 +941,7 @@ export function PlacesExplorer({
     setIncludeMeWithFriends(true);
     setOnlyAddedByMe(false);
     setOnlyGroupUntried(false);
+    setOnlyGroupGems(false);
     setSelectedSpaceFilterIds([]);
     setShowClosedPlaces(false);
     setTextSearch("");
@@ -1060,351 +1073,103 @@ export function PlacesExplorer({
   }, [availableTowns]);
 
   // Pre-indexar texto normalizado una única vez cuando cambia el catálogo (búsqueda O(1) en CPU por tecla)
-  const searchIndexMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const p of placesData) {
-      map.set(
-        p.id,
-        normalizeSearchText(
-          [
-            p.name,
-            p.city || "",
-            p.address || "",
-            p.notes || "",
-            p.privateNotes || "",
-            p.createdByName || "",
-            p.createdByUsername || "",
-            p.createdByUsername ? `@${p.createdByUsername}` : "",
-            ...p.tags,
-            ...p.occasions,
-            ...(p.commentsTexts || []),
-            ...(p.commentAuthors || []),
-            ...(p.extraLocations || []).flatMap((loc) => [
-              loc.label || "",
-              loc.city || "",
-              loc.address || "",
-            ]),
-            p.groupName || "",
-          ].join(" ")
-        )
-      );
-    }
-    return map;
-  }, [placesData]);
+  const searchIndexMap = useMemo(() => buildSearchIndexMap(placesData), [placesData]);
 
   const closedPlacesCount = useMemo(
     () => placesData.filter((p) => p.isClosed).length,
     [placesData]
   );
 
+  const postVisitReminder = useMemo(
+    () => pickPostVisitReminderPlace(placesData, dismissedPostVisitIds, recentVisitedPlaceId),
+    [placesData, dismissedPostVisitIds, recentVisitedPlaceId]
+  );
+
+  const groupGemsCount = useMemo(
+    () => (workspaceMode === "personal" ? 0 : countGroupGems(placesData, currentUserId)),
+    [placesData, currentUserId, workspaceMode]
+  );
+
+  function handleApplyForNowPreset() {
+    const matchedIds = getTimeBasedOccasionIds(new Date().getHours(), occasionsList);
+    setSelectedOccasions(matchedIds);
+    setShowClosedPlaces(false);
+    setCurrentPage(1);
+    const matchedNames = occasionsList
+      .filter((o) => matchedIds.includes(o.id))
+      .map((o) => o.name);
+    toast(
+      matchedNames.length > 0
+        ? t("places.for_now_toast", { occasions: matchedNames.join(", ") })
+        : t("places.for_now_empty_toast"),
+      { kind: "info" }
+    );
+  }
+
   // Filtrado y cálculo de distancias
-  const filteredPlaces = useMemo(() => {
-    const refPoint = customMapPoint || userLocation;
-    let result = placesData.map((place) => {
-      let distanceMeters = place.distanceMeters ?? null;
-
-      if (refPoint) {
-        const candidates: Array<{ lat: number; lng: number }> = [];
-        if (place.latitude != null && place.longitude != null) {
-          candidates.push({ lat: place.latitude, lng: place.longitude });
-        }
-        for (const loc of place.extraLocations || []) {
-          if (loc.latitude != null && loc.longitude != null) {
-            candidates.push({ lat: loc.latitude, lng: loc.longitude });
-          }
-        }
-        if (candidates.length > 0) {
-          let bestDist = Infinity;
-          for (const c of candidates) {
-            const d = calculateDistanceMeters(refPoint.latitude, refPoint.longitude, c.lat, c.lng);
-            if (d < bestDist) bestDist = d;
-          }
-          distanceMeters = bestDist;
-        }
-      }
-
-      return {
-        ...place,
-        distanceMeters,
-      };
-    });
-
-    if (!showClosedPlaces) {
-      result = result.filter((p) => !p.isClosed);
-    }
-
-    // 0. Búsqueda por texto libre universal (diferida con useDeferredValue e índice precalculado)
-    if (deferredTextSearch.trim().length > 0) {
-      const q = normalizeSearchText(deferredTextSearch);
-      const tokens = q.split(/\s+/).filter(Boolean);
-      result = result.filter((p) => {
-        const searchableText = searchIndexMap.get(p.id) || "";
-
-        return (
-          searchableText.includes(q) ||
-          (tokens.length > 1 && tokens.every((tok) => searchableText.includes(tok)))
-        );
-      });
-    }
-
-    // 1. Filtro por Ocasiones acumulables (OR entre ocasiones seleccionadas)
-    if (selectedOccasions.length > 0) {
-      result = result.filter((p) =>
-        p.occasions.some((occ) => selectedOccasions.includes(occ))
-      );
-    }
-
-    // 2. Filtro por Etiquetas acumulables (AND entre etiquetas para refinar búsqueda)
-    if (selectedTags.length > 0) {
-      result = result.filter((p) =>
-        selectedTags.every((t) => p.tags.includes(t))
-      );
-    }
-
-    // 3. Filtro por Precios acumulables (OR entre precios seleccionados, ej. € y €€)
-    if (selectedPrices.length > 0) {
-      result = result.filter(
-        (p) => selectedPrices.includes(p.priceRange) || p.priceRange === "???"
-      );
-    }
-
-    // 4. Filtro por Experiencia / Colección Personal
-    if (experienceFilter === "favorite") {
-      result = result.filter((p) => p.isFavorite === true);
-    } else if (experienceFilter === "pending") {
-      result = result.filter((p) => p.personalStatus === "pending");
-    } else if (experienceFilter === "visited_by_me") {
-      result = result.filter(
-        (p) => p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0)
-      );
-    } else if (experienceFilter === "untried") {
-      result = result.filter(
-        (p) => p.personalStatus !== "visited" && (!p.rating || p.rating === 0)
-      );
-    }
-
-    // 4d. Filtro por lista seleccionada («Ver en el mapa»)
-    if (activeListFilter) {
-      const listIdSet = new Set(activeListFilter.placeIds);
-      result = result.filter((p) => listIdSet.has(p.id));
-    }
-
-    // 5. Filtro por Radio en Km (GPS o punto fijado en mapa)
-    if (refPoint && radiusKm && radiusKm > 0) {
-      const radiusMeters = radiusKm * 1000;
-      result = result.filter(
-        (p) => p.distanceMeters != null && p.distanceMeters <= radiusMeters
-      );
-    }
-
-    // 5b. Filtro por área visible del mapa («Buscar en esta zona»)
-    if (mapBoundsFilter) {
-      result = result.filter((p) => {
-        const coords = [
-          { lat: p.latitude, lng: p.longitude },
-          ...(p.extraLocations || []).map((loc) => ({ lat: loc.latitude, lng: loc.longitude })),
-        ];
-        return coords.some(
-          (c) =>
-            c.lat != null &&
-            c.lng != null &&
-            c.lat <= mapBoundsFilter.north &&
-            c.lat >= mapBoundsFilter.south &&
-            c.lng <= mapBoundsFilter.east &&
-            c.lng >= mapBoundsFilter.west
-        );
-      });
-    }
-
-    // 6. Filtro por Espacio (solo aplicable en vista combinada «Todos mis sitios»)
-    if (workspaceMode === "all" && selectedSpaceFilterIds.length > 0) {
-      result = result.filter((p) => {
-        const spaceId = p.groupId || "personal";
-        return selectedSpaceFilterIds.includes(spaceId);
-      });
-    }
-
-    // 7. Filtro multiselección por País
-    if (selectedCountries.length > 0) {
-      result = result.filter((p) => {
-        const locations = [
-          { city: p.city, address: p.address, country: p.country },
-          ...(p.extraLocations || []),
-        ];
-        return locations.some((loc) =>
-          selectedCountries.includes(loc.country || parseCityCountry(loc.city, loc.address).country)
-        );
-      });
-    }
-
-    // 8. Filtro multiselección por Ciudad / Provincia
-    if (selectedCities.length > 0) {
-      result = result.filter((p) => {
-        const locations = [
-          { city: p.city, address: p.address, country: p.country },
-          ...(p.extraLocations || []),
-        ];
-        return locations.some((loc) =>
-          selectedCities.includes(resolveFilterCity(loc.city, loc.address, loc.country))
-        );
-      });
-    }
-
-    // 8b. Filtro multiselección por Pueblos / Municipios (dentro de la provincia española)
-    if (selectedTowns.length > 0) {
-      result = result.filter((p) => {
-        const locations = [
-          { city: p.city, address: p.address },
-          ...(p.extraLocations || []),
-        ];
-        return locations.some((loc) =>
-          selectedTowns.includes(parseCityCountry(loc.city, loc.address).city.trim())
-        );
-      });
-    }
-
-    // 9. Filtro por Nota Mínima
-    if (minRating !== null) {
-      result = result.filter((p) => p.rating !== null && p.rating !== undefined && p.rating >= minRating);
-    }
-
-    // 10. Filtro «Plan con amigos» (pendientes o por descubrir para el grupo elegido)
-    if (onlyAddedByMe) {
-      result = result.filter((p) => p.createdById === currentUserId);
-    }
-    if (onlyGroupUntried) {
-      result = result.filter((p) => (p.visitedUserIds?.length || 0) === 0);
-    }
-
-    if (selectedFriendIds.length > 0) {
-      const targetUserIds = includeMeWithFriends
-        ? Array.from(new Set([currentUserId, ...selectedFriendIds]))
-        : selectedFriendIds;
-
-      result = result.filter((p) => {
-        const visited = p.visitedUserIds || [];
-        const pending = p.pendingUserIds || [];
-        const favorites = p.favoriteUserIds || [];
-        const highRated = p.highRatedUserIds || [];
-        if (friendsFilterMode === "pending_all") {
-          return targetUserIds.every((uid) => pending.includes(uid));
-        }
-        if (friendsFilterMode === "pending_any") {
-          return (
-            targetUserIds.some((uid) => pending.includes(uid)) &&
-            targetUserIds.every((uid) => !visited.includes(uid))
-          );
-        }
-        if (friendsFilterMode === "pending_any_even_visited") {
-          return targetUserIds.some((uid) => pending.includes(uid));
-        }
-        if (friendsFilterMode === "favorites_any") {
-          return targetUserIds.some((uid) => favorites.includes(uid));
-        }
-        if (friendsFilterMode === "favorites_all") {
-          return targetUserIds.every((uid) => favorites.includes(uid));
-        }
-        if (friendsFilterMode === "favorite_for_new") {
-          return (
-            targetUserIds.some((uid) => favorites.includes(uid)) &&
-            targetUserIds.some((uid) => !visited.includes(uid))
-          );
-        }
-        if (friendsFilterMode === "rated_high_any") {
-          return targetUserIds.some((uid) => highRated.includes(uid));
-        }
-        if (friendsFilterMode === "discover_for_some") {
-          return (
-            targetUserIds.some((uid) => visited.includes(uid)) &&
-            targetUserIds.some((uid) => !visited.includes(uid))
-          );
-        }
-        if (friendsFilterMode === "visited_all") {
-          return targetUserIds.every((uid) => visited.includes(uid));
-        }
-        if (friendsFilterMode === "added_by_group") {
-          return targetUserIds.includes(p.createdById);
-        }
-        // "untried_or_pending": ninguno de los seleccionados lo ha visitado todavía
-        return targetUserIds.every((uid) => !visited.includes(uid));
-      });
-    }
-
-    // Ordenación configurable por el usuario
-    const priceOrder: Record<string, number> = {
-      "€": 1,
-      "€€": 2,
-      "€€€": 3,
-      "€€€€": 4,
-      "???": 99,
-    };
-
-    if (sortBy === "distance" && (userLocation || customMapPoint)) {
-      result.sort((a, b) => {
-        if (a.distanceMeters == null) return 1;
-        if (b.distanceMeters == null) return -1;
-        return a.distanceMeters - b.distanceMeters;
-      });
-    } else if (sortBy === "name") {
-      result.sort((a, b) => a.name.localeCompare(b.name, "es"));
-    } else if (sortBy === "price_asc") {
-      result.sort((a, b) => (priceOrder[a.priceRange] ?? 99) - (priceOrder[b.priceRange] ?? 99));
-    } else if (sortBy === "price_desc") {
-      result.sort((a, b) => {
-        const pa = a.priceRange === "???" ? -1 : (priceOrder[a.priceRange] ?? -1);
-        const pb = b.priceRange === "???" ? -1 : (priceOrder[b.priceRange] ?? -1);
-        return pb - pa;
-      });
-    } else if (sortBy === "rating") {
-      result.sort((a, b) => {
-        const ra = a.rating ?? -1;
-        const rb = b.rating ?? -1;
-        if (rb !== ra) return rb - ra;
-        return a.name.localeCompare(b.name, "es");
-      });
-    } else if (sortBy === "for_you") {
-      result.sort((a, b) => {
-        const diff = scorePlaceByTaste(b, tasteProfile) - scorePlaceByTaste(a, tasteProfile);
-        if (Math.abs(diff) > 0.01) return diff;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      });
-    } else {
-      // 'recent': más recientes primero
-      result.sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
-    }
-
-    return result;
-  }, [
-    placesData,
-    searchIndexMap,
-    deferredTextSearch,
-    selectedOccasions,
-    selectedTags,
-    selectedPrices,
-    selectedCountries,
-    selectedCities,
-    selectedTowns,
-    workspaceMode,
-    selectedSpaceFilterIds,
-    experienceFilter,
-    minRating,
-    selectedFriendIds,
-    onlyAddedByMe,
-    onlyGroupUntried,
-    showClosedPlaces,
-    friendsFilterMode,
-    includeMeWithFriends,
-    currentUserId,
-    userLocation,
-    customMapPoint,
-    radiusKm,
-    mapBoundsFilter,
-    activeListFilter,
-    sortBy,
-    tasteProfile,
-  ]);
+  const filteredPlaces = useMemo(
+    () =>
+      filterAndSortPlaces({
+        placesData,
+        searchIndexMap,
+        textSearch: deferredTextSearch,
+        selectedOccasions,
+        selectedTags,
+        selectedPrices,
+        selectedCountries,
+        selectedCities,
+        selectedTowns,
+        workspaceMode,
+        selectedSpaceFilterIds,
+        experienceFilter,
+        minRating,
+        selectedFriendIds,
+        friendsFilterMode,
+        includeMeWithFriends,
+        onlyAddedByMe,
+        onlyGroupUntried,
+        onlyGroupGems,
+        showClosedPlaces,
+        currentUserId,
+        userLocation,
+        customMapPoint,
+        radiusKm,
+        mapBoundsFilter,
+        activeListPlaceIds: activeListFilter?.placeIds ?? null,
+        sortBy,
+        tasteProfile,
+      }),
+    [
+      placesData,
+      searchIndexMap,
+      deferredTextSearch,
+      selectedOccasions,
+      selectedTags,
+      selectedPrices,
+      selectedCountries,
+      selectedCities,
+      selectedTowns,
+      workspaceMode,
+      selectedSpaceFilterIds,
+      experienceFilter,
+      minRating,
+      selectedFriendIds,
+      onlyAddedByMe,
+      onlyGroupUntried,
+      onlyGroupGems,
+      showClosedPlaces,
+      friendsFilterMode,
+      includeMeWithFriends,
+      currentUserId,
+      userLocation,
+      customMapPoint,
+      radiusKm,
+      mapBoundsFilter,
+      activeListFilter,
+      sortBy,
+      tasteProfile,
+    ]
+  );
 
   // Al cambiar filtros, resetear a la primera página
   useEffect(() => {
@@ -1607,6 +1372,7 @@ export function PlacesExplorer({
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (onlyAddedByMe ? 1 : 0) +
     (onlyGroupUntried ? 1 : 0) +
+    (onlyGroupGems ? 1 : 0) +
     (userLocation ? 1 : 0) +
     (customMapPoint ? 1 : 0) +
     (mapBoundsFilter ? 1 : 0) +
@@ -1699,6 +1465,24 @@ export function PlacesExplorer({
             </button>
           </div>
         </div>
+      )}
+
+      {/* Recordatorio suave post-visita para valorar en 1 toque sitios ya visitados sin nota */}
+      {postVisitReminder && (
+        <PostVisitReminderCard
+          place={postVisitReminder.target}
+          remainingCount={postVisitReminder.remainingCount}
+          onRated={(placeId, score, notes) => {
+            handlePersonalUpdate(placeId, {
+              rating: score,
+              ...(notes !== undefined ? { privateNotes: notes } : {}),
+            });
+          }}
+          onDismiss={handleDismissPostVisit}
+          onFocusPlace={(placeId) => {
+            handleSelectInList(placeId);
+          }}
+        />
       )}
 
       {/* =========================================================================
@@ -2337,6 +2121,19 @@ export function PlacesExplorer({
                 </button>
               );
             })}
+
+            {/* Acceso rápido «Para ahora» según la hora del día */}
+            {occasionsList.length > 0 && (
+              <button
+                type="button"
+                onClick={handleApplyForNowPreset}
+                className="px-2.5 py-1 rounded-full text-xs font-bold shrink-0 transition cursor-pointer flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                title={t("places.for_now_tooltip")}
+              >
+                <span className="material-symbols-outlined text-[14px] leading-none">schedule</span>
+                <span>{t("places.for_now_btn")}</span>
+              </button>
+            )}
 
             {/* Categorías destacadas */}
             {occasionsList.slice(0, 2).map((occ) => {
@@ -3401,6 +3198,9 @@ export function PlacesExplorer({
           onToggleAddedByMe={setOnlyAddedByMe}
           onlyGroupUntried={onlyGroupUntried}
           onToggleGroupUntried={workspaceMode !== "personal" ? setOnlyGroupUntried : undefined}
+          onlyGroupGems={onlyGroupGems}
+          groupGemsCount={groupGemsCount}
+          onToggleGroupGems={workspaceMode !== "personal" ? setOnlyGroupGems : undefined}
           spaces={workspaceMode === "all" ? availableSpaces : []}
           selectedSpaceIds={selectedSpaceFilterIds}
           onToggleSpace={(sid) =>

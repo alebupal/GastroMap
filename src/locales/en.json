@@ -136,6 +136,12 @@
     "delete_filter_tooltip": "Delete saved filter",
     "clear_compare_tooltip": "Clear comparison",
     "share_view": "Share view",
+    "for_now_btn": "For right now",
+    "for_now_tooltip": "Automatically selects occasions matching the current time of day and hides closed places",
+    "for_now_toast": "⏰ Filtered for right now: {occasions}",
+    "for_now_empty_toast": "⏰ Showing open venues recommended for right now",
+    "group_gems_btn": "Group gems",
+    "group_gems_tooltip": "Places rated 8+ by other group members that you haven't tried yet",
     "share_view_copied": "Filtered view link copied to clipboard",
     "compare_counter": "Compare ({count}/3)",
     "open_compare": "Open",
@@ -190,6 +196,8 @@
     "copied_place_toast": "Place copied to clipboard",
     "share_whatsapp": "WhatsApp",
     "share_native": "More apps…",
+    "share_image_png": "Download image (PNG)",
+    "share_image_downloaded": "✓ PNG card ready to share",
     "share_instagram": "Instagram",
     "instagram_copied_toast": "Copied: paste it in Instagram",
     "view_on_map": "View on map",
@@ -1163,6 +1171,9 @@
     "lock_pin_setup_desc": "Prevents visitors signing in as admin / admin from disabling auto-reset, deleting demo data, or wiping the app without knowing your secret PIN.",
     "lock_pin_new_placeholder": "Master lock PIN or passphrase (min. 4 chars)",
     "lock_pin_active_title": "Master PIN protection active",
+    "default_password_title": "⚠️ Critical security notice: admin account still uses the default password (admin / admin)",
+    "default_password_desc": "Auto-resetting demo mode is disabled, leaving this instance exposed with trivial credentials. Change the administrator password immediately.",
+    "default_password_cta": "Change in Users",
     "lock_pin_active_desc": "Enter your Master PIN to save changes, disable auto-reset, delete demo data, or unlock (or run --unlock-demo via Docker CLI if forgotten).",
     "lock_pin_verify_placeholder": "Enter your Master PIN...",
     "lock_remove_btn": "Remove PIN",
@@ -1875,5 +1886,16 @@
     "disabled_title": "Explore section is disabled",
     "disabled_desc": "The administrator disabled the public list directory because this instance is tuned for private or small-group use.",
     "enable_in_admin": "Enable in Admin"
+  },
+  "post_visit": {
+    "title": "How was «{name}»?",
+    "subtitle": "You marked it as visited. Rate it from 1 to 10 in one tap.",
+    "view_place": "View card",
+    "dismiss": "Dismiss reminder",
+    "rate_aria": "Rate {score} out of 10",
+    "add_note": "+ Quick note",
+    "note_placeholder": "Short review or what to order next time (optional)...",
+    "saved_toast": "✓ Rated «{name}» {score}/10",
+    "saved_offline": "Offline: saved {score}/10 rating for «{name}» to the sync queue."
   }
 }
