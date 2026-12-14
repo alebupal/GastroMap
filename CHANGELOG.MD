@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.3] - 2026-12-14
+
+### 🎯 Combinable Experience Filters
+- **Combine *To discover*, *Want to go* & *Favorites* simultaneously** (`explorer-filters.ts`, `saved-filter-criteria.ts`, `DecisionAssistantModal.tsx`, `MobileFilterBar.tsx`, `PlacesExplorer.tsx`): *Favorites* (`onlyFavorites`) and *Want to go* (`onlyPending`) now work as independent toggles alongside *To discover* (`untried`) or *Visited* (`visited_by_me`) across desktop, mobile bar, and the filter assistant.
+- **URL & Saved Filter Persistence**: combined selections sync to query parameters (`?exp=untried&pending=1&fav=1`) and saved filters while staying backwards-compatible with legacy links and saved presets.
+
 ## [0.5.2] - 2026-12-11
 
 ### 🍽️ «What to order» (Standout Dishes, Votes & Filter)

@@ -5,6 +5,12 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.5.3] - 2026-12-14
+
+### 🎯 Filtros de Experiencia Combinables
+- **Combinación simultánea de *Por descubrir*, *Quiero ir* y *Favoritos*** (`explorer-filters.ts`, `saved-filter-criteria.ts`, `DecisionAssistantModal.tsx`, `MobileFilterBar.tsx`, `PlacesExplorer.tsx`): ahora puedes activar *Favoritos* (`onlyFavorites`) y *Quiero ir* (`onlyPending`) al mismo tiempo que *Por descubrir* (`untried`) o *Probado por mí* (`visited_by_me`) desde escritorio, barra móvil y asistente de filtros.
+- **Persistencia en URL y Filtros Guardados**: las combinaciones se sincronizan en la URL (`?exp=untried&pending=1&fav=1`) y se guardan en los filtros personalizados manteniendo retrocompatibilidad con filtros y enlaces anteriores.
+
 ## [0.5.2] - 2026-12-11
 
 ### 🍽️ «Qué pedir» (Platos estrella con votos y filtro)
