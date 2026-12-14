@@ -55,6 +55,8 @@ export interface SavedFilterCriteria {
   onlyAddedByMe?: boolean;
   onlyGroupUntried?: boolean;
   onlyGroupGems?: boolean;
+  onlyFavorites?: boolean;
+  onlyPending?: boolean;
   onlyWithDishes?: boolean;
   selectedSpaceFilterIds?: string[];
   showClosedPlaces?: boolean;
@@ -89,6 +91,8 @@ export interface NormalizedSavedFilterState {
   onlyAddedByMe: boolean;
   onlyGroupUntried: boolean;
   onlyGroupGems: boolean;
+  onlyFavorites: boolean;
+  onlyPending: boolean;
   onlyWithDishes: boolean;
   selectedSpaceFilterIds: string[];
   showClosedPlaces: boolean;
@@ -187,6 +191,8 @@ export const savedFilterCriteriaSchema = z.object({
   onlyAddedByMe: z.boolean().optional(),
   onlyGroupUntried: z.boolean().optional(),
   onlyGroupGems: z.boolean().optional(),
+  onlyFavorites: z.boolean().optional(),
+  onlyPending: z.boolean().optional(),
   onlyWithDishes: z.boolean().optional(),
   selectedSpaceFilterIds: limitedStringArraySchema,
   showClosedPlaces: z.boolean().optional(),
@@ -280,6 +286,8 @@ export function buildSavedFilterCriteria(
   if (state.onlyAddedByMe) criteria.onlyAddedByMe = true;
   if (state.onlyGroupUntried) criteria.onlyGroupUntried = true;
   if (state.onlyGroupGems) criteria.onlyGroupGems = true;
+  if (state.onlyFavorites) criteria.onlyFavorites = true;
+  if (state.onlyPending) criteria.onlyPending = true;
   if (state.onlyWithDishes) criteria.onlyWithDishes = true;
 
   const spaceIds = cleanStringList(state.selectedSpaceFilterIds);
@@ -312,6 +320,8 @@ export function normalizeSavedFilterCriteria(
     VALID_EXPERIENCE.has(source.experienceFilter as SavedFilterExperience)
       ? (source.experienceFilter as SavedFilterExperience)
       : "all";
+  const onlyFavorites = Boolean(source.onlyFavorites);
+  const onlyPending = Boolean(source.onlyPending);
   const experienceFilter = rawExp === "visited_by_others" ? "all" : rawExp;
 
   const sortBy =
@@ -357,6 +367,8 @@ export function normalizeSavedFilterCriteria(
     onlyAddedByMe: Boolean(source.onlyAddedByMe),
     onlyGroupUntried: Boolean(source.onlyGroupUntried),
     onlyGroupGems: Boolean(source.onlyGroupGems),
+    onlyFavorites,
+    onlyPending,
     onlyWithDishes: Boolean(source.onlyWithDishes),
     selectedSpaceFilterIds: cleanStringList(source.selectedSpaceFilterIds),
     showClosedPlaces: Boolean(source.showClosedPlaces),

@@ -33,6 +33,10 @@ interface DecisionAssistantModalProps {
   onSelectPrice: (price: string | null) => void;
   experienceFilter: "all" | "visited_by_me" | "untried" | "favorite" | "pending";
   onSelectExperience: (exp: "all" | "visited_by_me" | "untried" | "favorite" | "pending") => void;
+  onlyFavorites?: boolean;
+  onToggleFavorites?: (val: boolean) => void;
+  onlyPending?: boolean;
+  onTogglePending?: (val: boolean) => void;
   nearMeActive: boolean;
   onToggleNearMe: () => void;
   radiusKm: number;
@@ -119,6 +123,10 @@ export function DecisionAssistantModal({
   onSelectPrice,
   experienceFilter,
   onSelectExperience,
+  onlyFavorites = false,
+  onToggleFavorites,
+  onlyPending = false,
+  onTogglePending,
   nearMeActive,
   onToggleNearMe,
   radiusKm,
@@ -719,9 +727,13 @@ export function DecisionAssistantModal({
 
               <button
                 type="button"
-                onClick={() => onSelectExperience(experienceFilter === "favorite" ? "all" : "favorite")}
+                onClick={() =>
+                  onToggleFavorites
+                    ? onToggleFavorites(!onlyFavorites)
+                    : onSelectExperience(experienceFilter === "favorite" ? "all" : "favorite")
+                }
                 className={`p-2.5 rounded-2xl border font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                  experienceFilter === "favorite"
+                  onlyFavorites || experienceFilter === "favorite"
                     ? "bg-amber-500 border-amber-500 text-slate-950 shadow-xs"
                     : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300"
                 }`}
@@ -732,9 +744,13 @@ export function DecisionAssistantModal({
 
               <button
                 type="button"
-                onClick={() => onSelectExperience(experienceFilter === "pending" ? "all" : "pending")}
+                onClick={() =>
+                  onTogglePending
+                    ? onTogglePending(!onlyPending)
+                    : onSelectExperience(experienceFilter === "pending" ? "all" : "pending")
+                }
                 className={`p-2.5 rounded-2xl border font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                  experienceFilter === "pending"
+                  onlyPending || experienceFilter === "pending"
                     ? "bg-amber-500 border-amber-500 text-slate-950 shadow-xs"
                     : "bg-[#f8f9ff] dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-800 text-slate-700 dark:text-slate-300"
                 }`}
