@@ -101,7 +101,7 @@ Al acceder por primera vez a una instancia limpia:
   - `⭐ Favoritos`: Sitios marcados con estrella para acceso rápido.
   - `🕒 Quiero ir`: Establecimientos pendientes en tu lista de deseos.
   - `✅ Ya he ido`: Locales que ya has visitado.
-  - `✨ Por descubrir`: Locales del catálogo que aún no has visitado.
+  - `✨ Por descubrir`: Locales del catálogo que aún no has visitado. (Tanto *Por descubrir* como *Ya he ido* pueden combinarse simultáneamente con *⭐ Favoritos* y *🕒 Quiero ir* en escritorio, móvil y el Asistente).
   - Chip de filtro activo con eliminación directa (`✕`), botón **«Compartir vista»** (copia la URL sincronizada con los filtros activos `q`, `city`, `country`, `price`, `exp`, `occ`, `tag`) y botón `💾 Guardar`.
 - **Modo Offline con Cola de Escritura y Sincronización Automática**:
   - Si pierdes la cobertura mientras usas la app, puedes seguir marcando favoritos, cambiando estados personales (`Quiero ir` / `Ya he ido`) y guardando tu nota o puntuación privada.

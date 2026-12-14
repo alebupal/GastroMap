@@ -101,7 +101,7 @@ When launching on a clean database:
   - `⭐ Favorites`: Starred places for instant recall.
   - `🕒 Want to go`: Wishlist of restaurants to visit.
   - `✅ Visited`: Places you have already attended.
-  - `✨ To discover`: Places in the catalog you haven't visited yet.
+  - `✨ To discover`: Places in the catalog you haven't visited yet. (Both *To discover* and *Visited* can be combined simultaneously with *⭐ Favorites* and *🕒 Want to go* on desktop, mobile, and the Assistant).
   - Active filter chip with quick dismiss (`✕`), **«Share view»** button (copies the live URL synced with active filters `q`, `city`, `country`, `price`, `exp`, `occ`, `tag`), and `💾 Save` filter button.
 - **Offline Write Queue & Automatic Sync**:
   - When offline or on unstable connections, you can still toggle favorites, update personal statuses (`Want to go` / `Visited`), and save private ratings or notes.
