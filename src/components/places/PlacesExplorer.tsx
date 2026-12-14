@@ -394,8 +394,8 @@ export function PlacesExplorer({
   const [experienceFilter, setExperienceFilter] = useState<
     "all" | "visited_by_me" | "untried" | "favorite" | "pending"
   >("all");
-  const expTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [expIndicator, setExpIndicator] = useState<{ left: number; width: number } | null>(null);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [onlyPending, setOnlyPending] = useState(false);
 
   const experienceCounts = useMemo(() => {
     let favorites = 0;
@@ -412,23 +412,6 @@ export function PlacesExplorer({
     return { total: placesData.length, favorites, pending, visited, untried };
   }, [placesData]);
 
-  useEffect(() => {
-    const updateIndicator = () => {
-      const btn = expTabRefs.current[experienceFilter];
-      if (!btn || btn.offsetWidth === 0) return;
-      setExpIndicator({ left: btn.offsetLeft, width: btn.offsetWidth });
-    };
-    updateIndicator();
-    window.addEventListener("resize", updateIndicator);
-    return () => window.removeEventListener("resize", updateIndicator);
-  }, [
-    experienceFilter,
-    experienceCounts.total,
-    experienceCounts.favorites,
-    experienceCounts.pending,
-    experienceCounts.visited,
-    locale,
-  ]);
   const [minRating, setMinRating] = useState<number | null>(null);
   // Filtro «Plan con amigos» (usuarios con los que vas + modo de coincidencia)
   const [selectedFriendIds, setSelectedFriendIds] = useState<string[]>([]);
@@ -616,14 +599,15 @@ export function PlacesExplorer({
     if (city && city !== "all") setSelectedCities(city.split(",").filter(Boolean));
     if (country && country !== "all") setSelectedCountries(country.split(",").filter(Boolean));
     if (price) setSelectedPrices(price.split(",").filter(Boolean));
-    if (
-      exp === "visited_by_me" ||
-      exp === "untried" ||
-      exp === "favorite" ||
-      exp === "pending"
-    ) {
+    if (exp === "visited_by_me" || exp === "untried") {
       setExperienceFilter(exp);
+    } else if (exp === "favorite") {
+      setOnlyFavorites(true);
+    } else if (exp === "pending") {
+      setOnlyPending(true);
     }
+    if (params.get("fav") === "1") setOnlyFavorites(true);
+    if (params.get("pending") === "1") setOnlyPending(true);
     if (occ) setSelectedOccasions(occ.split(",").filter(Boolean));
     if (tag) setSelectedTags(tag.split(",").filter(Boolean));
     if (towns) setSelectedTowns(towns.split(",").filter(Boolean));
@@ -722,6 +706,8 @@ export function PlacesExplorer({
     if (selectedCountries.length > 0) params.set("country", selectedCountries.join(","));
     if (selectedPrices.length > 0) params.set("price", selectedPrices.join(","));
     if (experienceFilter !== "all") params.set("exp", experienceFilter);
+    if (onlyFavorites) params.set("fav", "1");
+    if (onlyPending) params.set("pending", "1");
     if (selectedOccasions.length > 0) params.set("occ", selectedOccasions.join(","));
     if (selectedTags.length > 0) params.set("tag", selectedTags.join(","));
     if (selectedTowns.length > 0) params.set("towns", selectedTowns.join(","));
@@ -745,6 +731,8 @@ export function PlacesExplorer({
     selectedCountries,
     selectedPrices,
     experienceFilter,
+    onlyFavorites,
+    onlyPending,
     selectedOccasions,
     selectedTags,
     selectedTowns,
@@ -826,6 +814,8 @@ export function PlacesExplorer({
       selectedPrices,
       minRating,
       experienceFilter,
+      onlyFavorites,
+      onlyPending,
       selectedFriendIds,
       friendsFilterMode,
       includeMeWithFriends,
@@ -861,6 +851,8 @@ export function PlacesExplorer({
     setSelectedPrices(next.selectedPrices);
     setMinRating(next.minRating);
     setExperienceFilter(next.experienceFilter);
+    setOnlyFavorites(next.onlyFavorites);
+    setOnlyPending(next.onlyPending);
     setSelectedFriendIds(next.selectedFriendIds);
     setFriendsFilterMode(next.friendsFilterMode);
     setIncludeMeWithFriends(next.includeMeWithFriends);
@@ -960,6 +952,8 @@ export function PlacesExplorer({
     setSelectedCities([]);
     setSelectedTowns([]);
     setExperienceFilter("all");
+    setOnlyFavorites(false);
+    setOnlyPending(false);
     setMinRating(null);
     setSelectedFriendIds([]);
     setFriendsFilterMode("untried_or_pending");
@@ -1149,6 +1143,8 @@ export function PlacesExplorer({
         workspaceMode,
         selectedSpaceFilterIds,
         experienceFilter,
+        onlyFavorites,
+        onlyPending,
         minRating,
         selectedFriendIds,
         friendsFilterMode,
@@ -1181,6 +1177,8 @@ export function PlacesExplorer({
       workspaceMode,
       selectedSpaceFilterIds,
       experienceFilter,
+      onlyFavorites,
+      onlyPending,
       minRating,
       selectedFriendIds,
       onlyAddedByMe,
@@ -1427,6 +1425,8 @@ export function PlacesExplorer({
     selectedCities.length +
     selectedTowns.length +
     (experienceFilter !== "all" ? 1 : 0) +
+    (onlyFavorites ? 1 : 0) +
+    (onlyPending ? 1 : 0) +
     (minRating !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (onlyAddedByMe ? 1 : 0) +
@@ -1564,6 +1564,16 @@ export function PlacesExplorer({
         experienceFilter={experienceFilter}
         onSelectExperience={(exp) => {
           setExperienceFilter(exp);
+          setCurrentPage(1);
+        }}
+        onlyFavorites={onlyFavorites}
+        onToggleFavorites={() => {
+          setOnlyFavorites((v) => !v);
+          setCurrentPage(1);
+        }}
+        onlyPending={onlyPending}
+        onTogglePending={() => {
+          setOnlyPending((v) => !v);
           setCurrentPage(1);
         }}
         sortedOccasions={sortedOccasions}
@@ -1829,20 +1839,6 @@ export function PlacesExplorer({
         {/* Fila 1: Píldoras de Experiencia / Colección + Filtros Guardados */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/60 pb-2">
           <div className="relative flex items-stretch gap-1 bg-[#f2f3ff] dark:bg-slate-800/70 p-1 rounded-full overflow-x-auto scrollbar-none text-xs font-semibold">
-            {expIndicator && (
-              <span
-                aria-hidden="true"
-                style={{
-                  transform: `translateX(${expIndicator.left}px)`,
-                  width: `${expIndicator.width}px`,
-                }}
-                className={`pointer-events-none absolute top-1 bottom-1 left-0 rounded-full shadow-xs transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  experienceFilter === "untried"
-                    ? "bg-[#ffddb8]"
-                    : "bg-slate-900 dark:bg-white"
-                }`}
-              />
-            )}
             {[
               { key: "all", icon: null, iconClass: "", label: `${t("places.all")} (${experienceCounts.total})` },
               { key: "favorite", icon: "star", iconClass: "text-amber-500", label: `${t("places.favorites")} (${experienceCounts.favorites})` },
@@ -1850,23 +1846,39 @@ export function PlacesExplorer({
               { key: "visited_by_me", icon: "check_circle", iconClass: "text-emerald-600 dark:text-emerald-400", label: `${t("places.visited")} (${experienceCounts.visited})` },
               { key: "untried", icon: "auto_awesome", iconClass: "text-amber-600 dark:text-amber-400", label: `${t("places.unexplored")} (${experienceCounts.untried})` },
             ].map((item) => {
-              const active = experienceFilter === item.key;
               const isUntried = item.key === "untried";
+              const active =
+                item.key === "all"
+                  ? experienceFilter === "all" && !onlyFavorites && !onlyPending
+                  : item.key === "favorite"
+                    ? onlyFavorites || experienceFilter === "favorite"
+                    : item.key === "pending"
+                      ? onlyPending || experienceFilter === "pending"
+                      : experienceFilter === item.key;
               return (
                 <button
                   key={item.key}
-                  ref={(el) => {
-                    expTabRefs.current[item.key] = el;
-                  }}
                   type="button"
                   onClick={() => {
-                    setExperienceFilter(active && item.key !== "all" ? "all" : (item.key as typeof experienceFilter));
+                    if (item.key === "all") {
+                      setExperienceFilter("all");
+                      setOnlyFavorites(false);
+                      setOnlyPending(false);
+                    } else if (item.key === "favorite") {
+                      setOnlyFavorites((v) => !v);
+                      if (experienceFilter === "favorite") setExperienceFilter("all");
+                    } else if (item.key === "pending") {
+                      setOnlyPending((v) => !v);
+                      if (experienceFilter === "pending") setExperienceFilter("all");
+                    } else {
+                      setExperienceFilter(active ? "all" : (item.key as typeof experienceFilter));
+                    }
                     setCurrentPage(1);
                   }}
                   className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full whitespace-nowrap transition-colors duration-200 cursor-pointer ${active
                     ? isUntried
-                      ? `${!expIndicator ? "bg-[#ffddb8] shadow-xs " : ""}text-[#684000] font-black`
-                      : `${!expIndicator ? "bg-slate-900 dark:bg-white shadow-xs " : ""}text-white dark:text-slate-900 font-bold`
+                      ? "bg-[#ffddb8] shadow-xs text-[#684000] font-black"
+                      : "bg-slate-900 dark:bg-white shadow-xs text-white dark:text-slate-900 font-bold"
                     : isUntried
                       ? "text-amber-800 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-950/40 hover:bg-amber-200/60 font-semibold"
                       : "text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 font-semibold"
@@ -2674,6 +2686,26 @@ export function PlacesExplorer({
                         <span className="material-symbols-outlined text-xs leading-none">close</span>
                       </button>
                     )}
+                    {onlyFavorites && (
+                      <button
+                        type="button"
+                        onClick={() => setOnlyFavorites(false)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 text-[11px] font-bold hover:bg-amber-100 transition active:scale-95 cursor-pointer"
+                      >
+                        <span>{t("places.favorites")}</span>
+                        <span className="material-symbols-outlined text-xs leading-none">close</span>
+                      </button>
+                    )}
+                    {onlyPending && (
+                      <button
+                        type="button"
+                        onClick={() => setOnlyPending(false)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[11px] font-bold hover:bg-orange-100 transition active:scale-95 cursor-pointer"
+                      >
+                        <span>{t("places.want_to_go")}</span>
+                        <span className="material-symbols-outlined text-xs leading-none">close</span>
+                      </button>
+                    )}
                     {selectedCountries.map((c) => (
                       <button
                         key={c}
@@ -3236,6 +3268,16 @@ export function PlacesExplorer({
           onSelectPrice={(p) => setSelectedPrices(p ? [p] : [])}
           experienceFilter={experienceFilter}
           onSelectExperience={(exp) => setExperienceFilter(exp)}
+          onlyFavorites={onlyFavorites}
+          onToggleFavorites={(val) => {
+            setOnlyFavorites(val);
+            setCurrentPage(1);
+          }}
+          onlyPending={onlyPending}
+          onTogglePending={(val) => {
+            setOnlyPending(val);
+            setCurrentPage(1);
+          }}
           nearMeActive={userLocation !== null}
           onToggleNearMe={() => {
             if (userLocation) handleDisableLocation();

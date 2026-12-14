@@ -41,6 +41,8 @@ export interface ExplorerFilterParams {
   onlyAddedByMe: boolean;
   onlyGroupUntried: boolean;
   onlyGroupGems?: boolean;
+  onlyFavorites?: boolean;
+  onlyPending?: boolean;
   onlyWithDishes?: boolean;
   showClosedPlaces: boolean;
   currentUserId: string;
@@ -137,6 +139,8 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     onlyAddedByMe,
     onlyGroupUntried,
     onlyGroupGems = false,
+    onlyFavorites = false,
+    onlyPending = false,
     onlyWithDishes = false,
     showClosedPlaces,
     currentUserId,
@@ -209,11 +213,7 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     );
   }
 
-  if (experienceFilter === "favorite") {
-    result = result.filter((p) => p.isFavorite === true);
-  } else if (experienceFilter === "pending") {
-    result = result.filter((p) => p.personalStatus === "pending");
-  } else if (experienceFilter === "visited_by_me") {
+  if (experienceFilter === "visited_by_me") {
     result = result.filter(
       (p) => p.personalStatus === "visited" || (p.rating !== null && (p.rating ?? 0) > 0)
     );
@@ -221,6 +221,12 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     result = result.filter(
       (p) => p.personalStatus !== "visited" && (!p.rating || p.rating === 0)
     );
+  }
+  if (experienceFilter === "favorite" || onlyFavorites) {
+    result = result.filter((p) => p.isFavorite === true);
+  }
+  if (experienceFilter === "pending" || onlyPending) {
+    result = result.filter((p) => p.personalStatus === "pending");
   }
 
   if (activeListPlaceIds) {

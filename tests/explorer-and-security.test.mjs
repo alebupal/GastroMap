@@ -195,3 +195,52 @@ test("Hardening CI, CSP Report-Only, aviso admin/admin y observabilidad configur
   assert.match(adminPage, /hasDefaultAdminPassword/);
   assert.match(instrumentation, /onRequestError/);
 });
+
+test("filterAndSortPlaces combina Por descubrir (untried) con Quiero ir (onlyPending) y Favoritos (onlyFavorites)", () => {
+  const sample = [
+    makePlace({ id: "untried-pending", personalStatus: "pending", rating: null, isFavorite: true }),
+    makePlace({ id: "untried-only", personalStatus: null, rating: null, isFavorite: false }),
+    makePlace({ id: "visited-pending", personalStatus: "visited", rating: 8.5, isFavorite: true }),
+  ];
+
+  const base = {
+    placesData: sample,
+    searchIndexMap: buildSearchIndexMap(sample),
+    textSearch: "",
+    selectedOccasions: [],
+    selectedTags: [],
+    selectedPrices: [],
+    selectedCountries: [],
+    selectedCities: [],
+    selectedTowns: [],
+    workspaceMode: "group",
+    selectedSpaceFilterIds: [],
+    experienceFilter: "untried",
+    onlyFavorites: false,
+    onlyPending: true,
+    minRating: null,
+    selectedFriendIds: [],
+    friendsFilterMode: "untried_or_pending",
+    includeMeWithFriends: true,
+    onlyAddedByMe: false,
+    onlyGroupUntried: false,
+    showClosedPlaces: true,
+    currentUserId: "u1",
+    userLocation: null,
+    customMapPoint: null,
+    radiusKm: null,
+    mapBoundsFilter: null,
+    activeListPlaceIds: null,
+    sortBy: "recent",
+    tasteProfile: { topOccasions: [], topTags: [], preferredPrice: null, ratedCount: 0 },
+  };
+
+  assert.deepEqual(
+    filterAndSortPlaces(base).map((p) => p.id),
+    ["untried-pending"]
+  );
+  assert.deepEqual(
+    filterAndSortPlaces({ ...base, onlyFavorites: true }).map((p) => p.id),
+    ["untried-pending"]
+  );
+});

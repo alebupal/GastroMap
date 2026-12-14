@@ -19,6 +19,10 @@ interface MobileFilterBarProps {
   onSelectExperience: (
     exp: "all" | "visited_by_me" | "untried" | "favorite" | "pending"
   ) => void;
+  onlyFavorites?: boolean;
+  onToggleFavorites?: () => void;
+  onlyPending?: boolean;
+  onTogglePending?: () => void;
   sortedOccasions: Array<{ id: string; name: string; icon: string; placesCount?: number }>;
   selectedOccasions: string[];
   onToggleOccasion: (occId: string) => void;
@@ -50,6 +54,10 @@ export function MobileFilterBar({
   filteredPlacesCount,
   experienceFilter,
   onSelectExperience,
+  onlyFavorites = false,
+  onToggleFavorites,
+  onlyPending = false,
+  onTogglePending,
   sortedOccasions,
   selectedOccasions,
   onToggleOccasion,
@@ -117,10 +125,12 @@ export function MobileFilterBar({
           type="button"
           onClick={() => {
             onSelectExperience("all");
+            if (onlyFavorites && onToggleFavorites) onToggleFavorites();
+            if (onlyPending && onTogglePending) onTogglePending();
             onClearOccasions();
           }}
           className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
-            experienceFilter === "all" && selectedOccasions.length === 0
+            experienceFilter === "all" && !onlyFavorites && !onlyPending && selectedOccasions.length === 0
               ? "bg-orange-600 text-white shadow-xs"
               : "bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
           }`}
@@ -160,17 +170,19 @@ export function MobileFilterBar({
         <button
           type="button"
           onClick={() =>
-            onSelectExperience(experienceFilter === "favorite" ? "all" : "favorite")
+            onToggleFavorites
+              ? onToggleFavorites()
+              : onSelectExperience(experienceFilter === "favorite" ? "all" : "favorite")
           }
           className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
-            experienceFilter === "favorite"
+            onlyFavorites || experienceFilter === "favorite"
               ? "bg-orange-600 text-white shadow-xs"
               : "bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
           }`}
         >
           <span
             className={`material-symbols-outlined text-[14px] leading-none ${
-              experienceFilter === "favorite" ? "text-white" : "text-amber-500"
+              onlyFavorites || experienceFilter === "favorite" ? "text-white" : "text-amber-500"
             }`}
           >
             star
@@ -184,17 +196,19 @@ export function MobileFilterBar({
         <button
           type="button"
           onClick={() =>
-            onSelectExperience(experienceFilter === "pending" ? "all" : "pending")
+            onTogglePending
+              ? onTogglePending()
+              : onSelectExperience(experienceFilter === "pending" ? "all" : "pending")
           }
           className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
-            experienceFilter === "pending"
+            onlyPending || experienceFilter === "pending"
               ? "bg-orange-600 text-white shadow-xs"
               : "bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
           }`}
         >
           <span
             className={`material-symbols-outlined text-[14px] leading-none ${
-              experienceFilter === "pending" ? "text-white" : "text-orange-600 dark:text-orange-400"
+              onlyPending || experienceFilter === "pending" ? "text-white" : "text-orange-600 dark:text-orange-400"
             }`}
           >
             schedule
