@@ -481,6 +481,8 @@
     "unexplored_count": "{count} to discover",
     "visited_pct": "{pct}% visited ({visited}/{total})",
     "top_countries": "Top countries",
+    "top_dishes_title": "Top standout dishes",
+    "top_dishes_subtitle": "Most upvoted in «What to order»",
     "passport_tab": "Passport",
     "passport_countries_label": "Countries conquered",
     "passport_cities_label": "Cities conquered",
