@@ -12,6 +12,7 @@ import {
   deleteEmptyOccasionsAction,
   renameTagAction,
   mergeTagsAction,
+  mergeTagsBatchAction,
   deleteTagAction,
   deleteMultipleTagsAction,
   deleteEmptyTagsAction,
@@ -24,6 +25,7 @@ import {
   OccasionIconPicker,
   formatOccasionOptionLabel,
 } from "@/components/ui/OccasionIcon";
+import { findSimilarTagClusters, type SimilarTagCluster } from "@/lib/taxonomy-merge";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 
@@ -243,6 +245,75 @@ export function TaxonomyManager({
   const emptyTags = useMemo(() => {
     return tagsList.filter((t) => t.placesCount === 0);
   }, [tagsList]);
+
+  const similarTagClusters = useMemo(() => findSimilarTagClusters(tagsList), [tagsList]);
+  const [bulkTagMergeOpen, setBulkTagMergeOpen] = useState(false);
+  const [bulkTagMergeTarget, setBulkTagMergeTarget] = useState("");
+  const [mergingClusterIdx, setMergingClusterIdx] = useState<number | null>(null);
+
+  async function handleMergeCluster(cluster: SimilarTagCluster, idx: number) {
+    if (loading || mergingClusterIdx !== null) return;
+    setMergingClusterIdx(idx);
+    setError(null);
+    const sourceIds = cluster.sources.map((s) => s.id);
+    const res = await mergeTagsBatchAction(sourceIds, cluster.suggestedTarget.id, explicitGroupId);
+    if (res.error) {
+      setError(res.error);
+    } else {
+      setTagsList((prev) => prev.filter((tg) => !sourceIds.includes(tg.id)));
+      setSelectedTagIds((prev) => {
+        const next = new Set(prev);
+        sourceIds.forEach((id) => next.delete(id));
+        return next;
+      });
+      toast(
+        t("admin_taxonomy.merge_batch_toast", {
+          count: String(sourceIds.length),
+          target: `#${cluster.suggestedTarget.name}`,
+        }),
+        { kind: "success" }
+      );
+      onChanged?.();
+      router.refresh();
+    }
+    setMergingClusterIdx(null);
+  }
+
+  function handleOpenBulkTagMerge() {
+    const selected = tagsList.filter((tg) => selectedTagIds.has(tg.id));
+    if (selected.length < 2) return;
+    const sorted = [...selected].sort((a, b) => b.placesCount - a.placesCount);
+    setBulkTagMergeTarget(sorted[0].id);
+    setBulkTagMergeOpen(true);
+  }
+
+  async function handleExecuteBulkTagMerge() {
+    const target = bulkTagMergeTarget.trim().toLowerCase().replace(/^#+/, "");
+    if (!target || selectedTagIds.size < 2) return;
+    const sourceIds = Array.from(selectedTagIds).filter((id) => id !== target);
+    if (sourceIds.length === 0) return;
+
+    setLoading(true);
+    setError(null);
+    const res = await mergeTagsBatchAction(sourceIds, target, explicitGroupId);
+    if (res.error) {
+      setError(res.error);
+    } else {
+      setTagsList((prev) => prev.filter((tg) => !sourceIds.includes(tg.id)));
+      setSelectedTagIds(new Set());
+      setBulkTagMergeOpen(false);
+      toast(
+        t("admin_taxonomy.merge_batch_toast", {
+          count: String(sourceIds.length),
+          target: `#${target}`,
+        }),
+        { kind: "success" }
+      );
+      onChanged?.();
+      router.refresh();
+    }
+    setLoading(false);
+  }
 
   // Manejadores de selección múltiple - Ocasiones
   function toggleOccasionSelection(id: string) {
@@ -685,6 +756,54 @@ export function TaxonomyManager({
                 </div>
               </div>
 
+              {/* Sugerencias de etiquetas similares o duplicadas */}
+              {similarTagClusters.length > 0 && (
+                <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
+                        auto_fix_high
+                      </span>
+                      <span>{t("admin_taxonomy.similar_tags_title", { count: String(similarTagClusters.length) })}</span>
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    {similarTagClusters.slice(0, 5).map((cluster, idx) => (
+                      <div
+                        key={cluster.suggestedTarget.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
+                      >
+                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                          {cluster.allTags.map((tg, tIdx) => (
+                            <span
+                              key={tg.id}
+                              className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                                tIdx === 0
+                                  ? "bg-indigo-600 text-white"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                              }`}
+                            >
+                              #{tg.name} ({tg.placesCount})
+                            </span>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={mergingClusterIdx === idx || loading}
+                          onClick={() => handleMergeCluster(cluster, idx)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          <span className="material-symbols-outlined text-xs leading-none">call_merge</span>
+                          <span>
+                            {t("admin_taxonomy.unify_into", { target: `#${cluster.suggestedTarget.name}` })}
+                          </span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Barra de selección masiva y ordenación */}
               {filteredOccasions.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-[11px] text-slate-500 font-medium border border-slate-200 dark:border-slate-800">
@@ -937,6 +1056,18 @@ export function TaxonomyManager({
                     <span>{t("admin_taxonomy.delete_empty", { count: String(emptyTags.length) })}</span>
                   </button>
 
+                  {/* Botón fusionar seleccionadas */}
+                  {selectedTagIds.size >= 2 && (
+                    <button
+                      type="button"
+                      onClick={handleOpenBulkTagMerge}
+                      className="flex-1 sm:flex-none justify-center px-3 py-2 sm:py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                    >
+                      <span className="material-symbols-outlined text-sm leading-none">call_merge</span>
+                      <span>{t("admin_taxonomy.merge_selected", { count: String(selectedTagIds.size) })}</span>
+                    </button>
+                  )}
+
                   {/* Botón eliminar seleccionadas */}
                   {selectedTagIds.size > 0 && (
                     <button
@@ -950,6 +1081,54 @@ export function TaxonomyManager({
                   )}
                 </div>
               </div>
+
+              {/* Sugerencias de etiquetas similares o duplicadas */}
+              {similarTagClusters.length > 0 && (
+                <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
+                        auto_fix_high
+                      </span>
+                      <span>{t("admin_taxonomy.similar_tags_title", { count: String(similarTagClusters.length) })}</span>
+                    </p>
+                  </div>
+                  <div className="space-y-1.5">
+                    {similarTagClusters.slice(0, 5).map((cluster, idx) => (
+                      <div
+                        key={cluster.suggestedTarget.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
+                      >
+                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                          {cluster.allTags.map((tg, tIdx) => (
+                            <span
+                              key={tg.id}
+                              className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
+                                tIdx === 0
+                                  ? "bg-indigo-600 text-white"
+                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                              }`}
+                            >
+                              #{tg.name} ({tg.placesCount})
+                            </span>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          disabled={mergingClusterIdx === idx || loading}
+                          onClick={() => handleMergeCluster(cluster, idx)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
+                        >
+                          <span className="material-symbols-outlined text-xs leading-none">call_merge</span>
+                          <span>
+                            {t("admin_taxonomy.unify_into", { target: `#${cluster.suggestedTarget.name}` })}
+                          </span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Barra de selección masiva y ordenación */}
               {filteredTags.length > 0 && (
@@ -1422,6 +1601,58 @@ export function TaxonomyManager({
                 className="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
               >
                 {loading ? t("admin_taxonomy.merging") : t("admin_taxonomy.confirm_merge_btn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL 4: FUSIÓN EN LOTE DE ETIQUETAS ==================== */}
+      {bulkTagMergeOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 gm-backdrop-in">
+          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-xl space-y-4 gm-modal-in">
+            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-base text-indigo-600">call_merge</span>
+              <span>{t("admin_taxonomy.merge_selected_title", { count: String(selectedTagIds.size) })}</span>
+            </h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {t("admin_taxonomy.merge_selected_desc")}
+            </p>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {t("admin_taxonomy.merge_target_label")}
+              </label>
+              <select
+                value={bulkTagMergeTarget}
+                onChange={(e) => setBulkTagMergeTarget(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+              >
+                {tagsList
+                  .filter((tg) => selectedTagIds.has(tg.id))
+                  .map((tg) => (
+                    <option key={tg.id} value={tg.id}>
+                      #{tg.name} ({tg.placesCount})
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setBulkTagMergeOpen(false)}
+                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={handleExecuteBulkTagMerge}
+                disabled={loading || !bulkTagMergeTarget}
+                className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+              >
+                {loading ? t("admin_taxonomy.saving") : t("admin_taxonomy.confirm_merge")}
               </button>
             </div>
           </div>

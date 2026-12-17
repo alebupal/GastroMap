@@ -582,6 +582,79 @@ export async function mergeTagsAction(
   return { success: true };
 }
 
+export async function mergeTagsBatchAction(
+  sourceTags: string[],
+  targetTag: string,
+  explicitGroupId?: string | null
+) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) return { error: "No autorizado." };
+
+  const scope = await resolveTaxonomyScope(explicitGroupId);
+  if (!scope || scope.mode === "all" || !scope.canManage) {
+    return { error: "No autorizado." };
+  }
+
+  const cleanTarget = targetTag.trim().toLowerCase().replace(/^#+/, "");
+  if (!cleanTarget) {
+    return { error: "La etiqueta destino no puede estar vacía." };
+  }
+
+  const uniqueSources = Array.from(
+    new Set(sourceTags.map((t) => t.trim()).filter((t) => t && t !== cleanTarget))
+  );
+  if (uniqueSources.length === 0) {
+    return { error: "Selecciona al menos una etiqueta origen distinta al destino." };
+  }
+
+  await db
+    .insert(tags)
+    .values({ scopeKey: scope.scopeKey, id: cleanTarget, name: cleanTarget })
+    .onConflictDoNothing();
+
+  const placeIds = await getPlaceIdsInScope(scope, currentUser.id);
+  if (placeIds.length > 0) {
+    const existingTargetPlaces = await db
+      .select({ placeId: placeTags.placeId })
+      .from(placeTags)
+      .where(and(inArray(placeTags.placeId, placeIds), eq(placeTags.tag, cleanTarget)));
+
+    const existingTargetSet = new Set(existingTargetPlaces.map((p) => p.placeId));
+
+    for (const sourceTag of uniqueSources) {
+      if (existingTargetSet.size > 0) {
+        await db
+          .delete(placeTags)
+          .where(
+            and(
+              eq(placeTags.tag, sourceTag),
+              inArray(placeTags.placeId, Array.from(existingTargetSet))
+            )
+          );
+      }
+
+      const moved = await db
+        .update(placeTags)
+        .set({ tag: cleanTarget })
+        .where(and(inArray(placeTags.placeId, placeIds), eq(placeTags.tag, sourceTag)))
+        .returning({ placeId: placeTags.placeId });
+
+      for (const row of moved) {
+        existingTargetSet.add(row.placeId);
+      }
+    }
+  }
+
+  await db
+    .delete(tags)
+    .where(and(eq(tags.scopeKey, scope.scopeKey), inArray(tags.id, uniqueSources)));
+
+  revalidatePath("/");
+  revalidatePath("/new");
+  revalidatePath("/admin");
+  return { success: true, mergedCount: uniqueSources.length, targetTag: cleanTarget };
+}
+
 export async function deleteTagAction(
   tag: string,
   replacementTag?: string,

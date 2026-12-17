@@ -1103,7 +1103,15 @@
     "new_name_label": "New name",
     "saving": "Saving...",
     "created_success_occasion": "Category created successfully.",
-    "deleting": "Deleting..."
+    "deleting": "Deleting...",
+    "merge_selected": "Merge ({count})",
+    "similar_tags_title": "Potential duplicate tags ({count})",
+    "unify_into": "Merge into {target}",
+    "merge_selected_title": "Merge {count} tags",
+    "merge_selected_desc": "All venues tagged with the selected tags will be reassigned to the chosen target tag:",
+    "merge_target_label": "Target tag:",
+    "confirm_merge": "Merge tags",
+    "merge_batch_toast": "✓ Merged {count} tag(s) into {target}"
   },
   "admin_audit": {
     "title": "Audit Log",
@@ -1501,7 +1509,15 @@
     "pdf_downloaded_toast": "List PDF downloaded",
     "duplicate_btn": "Duplicate list",
     "duplicated_toast": "List duplicated successfully",
-    "export_trip_ics_btn": "Trip .ics"
+    "export_trip_ics_btn": "Trip .ics",
+    "offline_badge": "Offline",
+    "offline_ready_tooltip": "Saved for offline access during trips",
+    "offline_prepare_btn": "Prepare list for offline",
+    "offline_remove_btn": "Remove offline copy",
+    "offline_saved_toast": "✓ Saved «{name}» for offline use ({count} stops)",
+    "offline_removed_toast": "Removed offline copy of «{name}»",
+    "offline_error_toast": "Could not save the list for offline use.",
+    "offline_fallback_banner": "Offline mode: showing lists previously saved for travel."
   },
   "friends_filter": {
     "title": "Dining with friends",
