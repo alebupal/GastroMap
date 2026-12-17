@@ -14,7 +14,6 @@ import {
 import { getCurrentUser } from "@/lib/auth";
 import { getActiveWorkspace, getGroupMembership } from "@/lib/workspace";
 import { logAudit } from "@/lib/audit";
-import { sendPushNotificationToGroup } from "@/lib/push";
 
 export interface GroupPollOptionDetail {
   id: string;
@@ -353,22 +352,6 @@ export async function createGroupPollAction(input: {
       title: cleanTitle,
       optionsCount: orderedValidIds.length,
     },
-  });
-
-  const [groupInfo] = await db
-    .select({ name: sharingGroups.name })
-    .from(sharingGroups)
-    .where(eq(sharingGroups.id, targetGroupId))
-    .limit(1);
-
-  void sendPushNotificationToGroup({
-    groupId: targetGroupId,
-    excludeUserId: currentUser.id,
-    eventType: "new_poll",
-    title: groupInfo?.name ? `🗳️ ${groupInfo.name}` : "🗳️ Nueva votación en GastroMap",
-    body: `${currentUser.name}: ${cleanTitle}`,
-    url: `/?focusPoll=${encodeURIComponent(created.id)}`,
-    tag: `poll-${created.id}`,
   });
 
   revalidatePath("/");

@@ -5,7 +5,6 @@ import { updateMyProfileAction } from "@/lib/actions/users";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
-import { PushNotificationCard } from "./PushNotificationCard";
 import type { Locale } from "@/lib/i18n/config";
 
 interface EditProfileModalProps {
@@ -262,8 +261,6 @@ export function EditProfileModal({
               </div>
             )}
           </div>
-
-          <PushNotificationCard />
         </form>
 
         <div className="px-4 sm:px-6 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">
