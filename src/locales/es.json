@@ -481,6 +481,8 @@
     "unexplored_count": "{count} por descubrir",
     "visited_pct": "{pct}% visitado ({visited}/{total})",
     "top_countries": "Top países",
+    "top_dishes_title": "Top platos estrella",
+    "top_dishes_subtitle": "Más votados en «Qué pedir»",
     "passport_tab": "Pasaporte",
     "passport_countries_label": "Países conquistados",
     "passport_cities_label": "Ciudades conquistadas",
