@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.4] - 2026-12-17
+
+### 🖼️ Open Graph Preview Cards for Invites & Shared Places
+- **Rich link previews in WhatsApp, Telegram & iMessage** (`src/app/groups/join/[token]/opengraph-image.tsx`, `src/app/groups/join/[token]/page.tsx`, `src/app/p/[id]/og/route.tsx`, `src/app/p/[id]/page.tsx`): sharing a group invite (`/groups/join/[token]`) or public place link (`/p/[id]`) now renders a dynamic `1200x630` card displaying the group name, inviter, member/place counts, or venue city and price tier (protected by HMAC `?s=` token and never exposing private notes or comments).
+
+### 📱 PWA App Shortcuts & Offline Travel Lists
+- **Home-screen quick shortcuts** (`public/manifest.json`, `PlacesExplorer.tsx`): long-press the installed GastroMap icon on Android or desktop to jump straight into **Add place** (`/new`), **Random roulette** (`/?random=1`), **Active polls** (`/?polls=1`), or **My lists**.
+- **Prepare list for offline travel** (`src/lib/offline-lists.ts`, `ListsModal.tsx`): pre-cache any trip itinerary or list in the browser with progress feedback so all stops remain accessible without mobile data or in airplane mode.
+
+### 📊 Top Dishes Ranking & Smart Tag Merging
+- **Top dishes in Stats** (`StatsModal.tsx`, `src/lib/actions/stats.ts`): new ranking section inside `📊 Stats` showing the highest-voted dishes in the current workspace and where to order them.
+- **Smart & batch tag merging** (`TaxonomyManager.tsx`, `src/lib/taxonomy-merge.ts`, `src/lib/actions/taxonomy.ts`): automatically detects duplicate tag clusters (e.g. `#tapas` / `#tapa`) and lets admins batch-merge multiple tags into a target tag while preserving all venue associations.
+
+### 🧹 PWA Simplification (Web Push Removed)
+- **Removed Web Push & VAPID system** (`drizzle/0024_drop_web_push.sql`): removed `push_subscriptions`, `/api/push/*`, `src/lib/push.ts`, `PushNotificationCard.tsx`, and the `web-push` dependency to keep the PWA lightweight and reliable across mobile platforms.
+
 ## [0.5.3] - 2026-12-14
 
 ### 🎯 Combinable Experience Filters
