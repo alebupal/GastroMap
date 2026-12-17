@@ -653,6 +653,72 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
                   topLabelClass="text-indigo-700 dark:text-indigo-400"
                 />
               )}
+
+              {stats.topDishes && stats.topDishes.length > 0 && (
+                <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200/70 dark:border-slate-800 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                      <span
+                        className="material-symbols-outlined text-orange-600 dark:text-orange-400 leading-none"
+                        style={{ fontSize: "16px" }}
+                      >
+                        restaurant_menu
+                      </span>
+                      <span>{t("stats.top_dishes_title")}</span>
+                    </h4>
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {t("stats.top_dishes_subtitle")}
+                    </span>
+                  </div>
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    {stats.topDishes.map((dish, idx) => (
+                      <button
+                        key={dish.id}
+                        type="button"
+                        onClick={() => {
+                          window.dispatchEvent(
+                            new CustomEvent("gastromap:focus-place", {
+                              detail: { placeId: dish.placeId },
+                            })
+                          );
+                          onClose();
+                        }}
+                        className="w-full py-2 px-1.5 -mx-1.5 rounded-xl hover:bg-orange-50/70 dark:hover:bg-slate-800/60 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className={`w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 ${
+                              idx === 0
+                                ? "bg-orange-600 text-white"
+                                : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            }`}
+                          >
+                            {idx + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                              {dish.name}
+                            </p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                              {dish.placeName}
+                              {dish.placeCity ? ` · ${dish.placeCity}` : ""}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 text-[11px] font-extrabold shrink-0">
+                          <span
+                            className="material-symbols-outlined leading-none"
+                            style={{ fontSize: "12px", fontVariationSettings: "'FILL' 1" }}
+                          >
+                            thumb_up
+                          </span>
+                          <span>{dish.votesCount}</span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </>
           ) : activeTab === "passport" ? (
             /* Pestaña Pasaporte Gastronómico y Ranking del Grupo */

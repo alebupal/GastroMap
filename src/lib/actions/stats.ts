@@ -7,6 +7,8 @@ import {
   places,
   userPlaces,
   placeComments,
+  placeDishes,
+  placeDishVotes,
   placeOccasions,
   placeTags,
   occasions,
@@ -27,6 +29,15 @@ export interface CountItem {
   label: string;
   count: number;
   icon?: string;
+}
+
+export interface TopDishStat {
+  id: string;
+  name: string;
+  votesCount: number;
+  placeId: string;
+  placeName: string;
+  placeCity: string | null;
 }
 
 export interface UserWrappedData {
@@ -102,6 +113,7 @@ export interface UserStatsData {
   topCountries: CountItem[];
   topOccasions: CountItem[];
   topTags: CountItem[];
+  topDishes: TopDishStat[];
   priceDistribution: CountItem[];
   availableSpaces: Array<{ id: string; name: string; icon: string }>;
   groupBreakdown: Array<{
@@ -673,6 +685,50 @@ export async function getUserStatsAction(
     }
   }
 
+  const scopePlaceIds = scopePlacesRows.map((p) => p.id);
+  const scopePlaceMap = new Map(scopePlacesRows.map((p) => [p.id, p]));
+  let topDishes: TopDishStat[] = [];
+  if (scopePlaceIds.length > 0) {
+    const [dishRows, dishVoteRows] = await Promise.all([
+      db
+        .select({
+          id: placeDishes.id,
+          name: placeDishes.name,
+          placeId: placeDishes.placeId,
+        })
+        .from(placeDishes)
+        .where(inArray(placeDishes.placeId, scopePlaceIds)),
+      db
+        .select({
+          dishId: placeDishVotes.dishId,
+        })
+        .from(placeDishVotes)
+        .innerJoin(placeDishes, eq(placeDishVotes.dishId, placeDishes.id))
+        .where(inArray(placeDishes.placeId, scopePlaceIds)),
+    ]);
+
+    const votesByDishId = new Map<string, number>();
+    for (const v of dishVoteRows) {
+      votesByDishId.set(v.dishId, (votesByDishId.get(v.dishId) || 0) + 1);
+    }
+
+    topDishes = dishRows
+      .map((d) => {
+        const placeInfo = scopePlaceMap.get(d.placeId);
+        return {
+          id: d.id,
+          name: d.name,
+          votesCount: votesByDishId.get(d.id) || 0,
+          placeId: d.placeId,
+          placeName: placeInfo?.name || "Establecimiento",
+          placeCity: placeInfo?.city || null,
+        };
+      })
+      .filter((d) => d.votesCount > 0)
+      .sort((a, b) => b.votesCount - a.votesCount || a.name.localeCompare(b.name, "es"))
+      .slice(0, 8);
+  }
+
   return {
     visitedCount,
     pendingCount,
@@ -686,6 +742,7 @@ export async function getUserStatsAction(
     topCountries: topEntries(countryCounts, 6),
     topOccasions,
     topTags: topEntries(tagCounts, 8),
+    topDishes,
     priceDistribution,
     availableSpaces,
     groupBreakdown,

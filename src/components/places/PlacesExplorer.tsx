@@ -618,6 +618,13 @@ export function PlacesExplorer({
     if (pollParam) {
       setInitialPollId(pollParam);
       setIsPollsOpen(true);
+    } else if (params.get("polls") === "1") {
+      setPollPreselectedIds([]);
+      setInitialPollId(null);
+      setIsPollsOpen(true);
+    }
+    if (params.get("random") === "1") {
+      setIsRandomModalOpen(true);
     }
     if (focus) setPendingFocusId(focus);
     if (pinLat && pinLng) {

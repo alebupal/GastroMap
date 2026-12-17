@@ -13,6 +13,47 @@
       "type": "image/svg+xml"
     }
   ],
+  "shortcuts": [
+    {
+      "name": "Añadir sitio",
+      "short_name": "Añadir",
+      "description": "Guardar un nuevo restaurante o bar",
+      "url": "/new",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Elegir al azar",
+      "short_name": "Al azar",
+      "description": "Abrir la ruleta para decidir dónde ir hoy",
+      "url": "/?random=1",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Votaciones del grupo",
+      "short_name": "Votar",
+      "description": "Ver o crear encuestas del grupo",
+      "url": "/?polls=1",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ],
   "share_target": {
     "action": "/new",
     "method": "GET",
