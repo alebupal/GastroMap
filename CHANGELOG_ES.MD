@@ -5,6 +5,22 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.5.4] - 2026-12-17
+
+### 🖼️ Tarjetas Open Graph para Invitaciones y Fichas Compartidas
+- **Previsualizaciones ricas en WhatsApp, Telegram e iMessage** (`src/app/groups/join/[token]/opengraph-image.tsx`, `src/app/groups/join/[token]/page.tsx`, `src/app/p/[id]/og/route.tsx`, `src/app/p/[id]/page.tsx`): al compartir una invitación de grupo (`/groups/join/[token]`) o una ficha pública de restaurante (`/p/[id]`), se genera automáticamente una tarjeta `1200x630` con el nombre del grupo, anfitrión, miembros/locales o ciudad y rango de precio (protegida con firma HMAC `?s=` y sin exponer notas privadas ni comentarios).
+
+### 📱 Atajos de PWA y Listas Offline para Viajes
+- **Atajos rápidos en el icono de la app instalada** (`public/manifest.json`, `PlacesExplorer.tsx`): mantén pulsado el icono de GastroMap en Android/escritorio para abrir directamente **Añadir sitio** (`/new`), **Ruleta aleatoria** (`/?random=1`), **Encuestas activas** (`/?polls=1`) o **Mis listas**.
+- **Preparar lista para viajar sin conexión** (`src/lib/offline-lists.ts`, `ListsModal.tsx`): descarga en la caché del navegador las fichas, detalles y páginas clave de cualquier lista o itinerario de viaje con barra de progreso para consultarlos en modo avión o sin cobertura.
+
+### 📊 Ranking de Platos Estrella y Limpieza de Etiquetas
+- **Top platos en Estadísticas** (`StatsModal.tsx`, `src/lib/actions/stats.ts`): nueva sección en `📊 Stats` con los platos más votados del espacio actual y sus locales asociados.
+- **Fusión inteligente y por lotes de etiquetas** (`TaxonomyManager.tsx`, `src/lib/taxonomy-merge.ts`, `src/lib/actions/taxonomy.ts`): detecta grupos de etiquetas duplicadas (p. ej. `#tapas` / `#tapa` / `#Tapa`) y permite seleccionar varias para unificarlas en una sola conservando todos los locales etiquetados.
+
+### 🧹 Simplificación PWA (Sin Web Push)
+- **Eliminación de Web Push y VAPID** (`drizzle/0024_drop_web_push.sql`): retirado el sistema de notificaciones Web Push (`push_subscriptions`, `/api/push/*`, `src/lib/push.ts`, `PushNotificationCard.tsx` y la dependencia `web-push`) para simplificar la configuración y evitar incompatibilidades en PWAs instaladas.
+
 ## [0.5.3] - 2026-12-14
 
 ### 🎯 Filtros de Experiencia Combinables

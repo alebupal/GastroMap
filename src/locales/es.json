@@ -481,6 +481,8 @@
     "unexplored_count": "{count} por descubrir",
     "visited_pct": "{pct}% visitado ({visited}/{total})",
     "top_countries": "Top países",
+    "top_dishes_title": "Top platos estrella",
+    "top_dishes_subtitle": "Más votados en «Qué pedir»",
     "passport_tab": "Pasaporte",
     "passport_countries_label": "Países conquistados",
     "passport_cities_label": "Ciudades conquistadas",
@@ -735,6 +737,11 @@
     "join_go_to_map": "Ir al mapa principal",
     "join_joining": "Uniéndote al grupo...",
     "join_invalid": "Invitación no válida o expirada",
+    "og_title": "Únete a «{group}» en GastroMap",
+    "og_description": "{owner} te invita a su grupo privado: {members} miembros y {places} sitios para decidir dónde comer juntos.",
+    "og_headline": "Te invitan a unirte al grupo",
+    "og_invalid_headline": "Invitación no válida o expirada",
+    "og_invited_by": "Invitación de {owner}",
     "invite_copied_banner": "¡Enlace de invitación generado y copiado al portapapeles! Ya puedes compartirlo.",
     "members_label": "MIEMBROS ({count}):",
     "owner_badge": "Creador",
@@ -1101,7 +1108,15 @@
     "new_name_label": "Nuevo nombre",
     "saving": "Guardando...",
     "created_success_occasion": "Categoría creada correctamente.",
-    "deleting": "Eliminando..."
+    "deleting": "Eliminando...",
+    "merge_selected": "Fusionar ({count})",
+    "similar_tags_title": "Posibles etiquetas duplicadas ({count})",
+    "unify_into": "Unificar en {target}",
+    "merge_selected_title": "Fusionar {count} etiquetas",
+    "merge_selected_desc": "Todas las apariciones de las etiquetas seleccionadas pasarán a la etiqueta destino elegida:",
+    "merge_target_label": "Etiqueta destino:",
+    "confirm_merge": "Unificar etiquetas",
+    "merge_batch_toast": "✓ {count} etiqueta(s) fusionadas en {target}"
   },
   "admin_audit": {
     "title": "Registro de Auditoría",
@@ -1499,7 +1514,15 @@
     "pdf_downloaded_toast": "PDF de la lista descargado",
     "duplicate_btn": "Duplicar lista",
     "duplicated_toast": "Lista duplicada correctamente",
-    "export_trip_ics_btn": "Viaje .ics"
+    "export_trip_ics_btn": "Viaje .ics",
+    "offline_badge": "Offline",
+    "offline_ready_tooltip": "Disponible sin conexión para consultar en viaje",
+    "offline_prepare_btn": "Preparar lista para offline",
+    "offline_remove_btn": "Quitar copia offline",
+    "offline_saved_toast": "✓ Lista «{name}» guardada offline ({count} paradas)",
+    "offline_removed_toast": "Copia offline de «{name}» eliminada",
+    "offline_error_toast": "No se pudo guardar la lista para uso offline.",
+    "offline_fallback_banner": "Sin conexión: mostrando tus listas guardadas previamente para consultar offline."
   },
   "friends_filter": {
     "title": "Plan con amigos",
@@ -1922,20 +1945,5 @@
     "delete_title": "Eliminar plato",
     "already_exists_upvoted": "Este plato ya estaba en la lista: hemos sumado tu +1.",
     "more_short": "más"
-  },
-  "push": {
-    "title": "Notificaciones Push (PWA)",
-    "subtitle": "Recibe avisos directos en este dispositivo cuando añadan un sitio o abran una encuesta en tu grupo.",
-    "enable_btn": "Activar avisos",
-    "disable_btn": "Desactivar",
-    "unsupported": "Este navegador no admite Web Push (en iPhone/iPad añade GastroMap a la pantalla de inicio).",
-    "permission_denied": "El permiso de notificaciones está bloqueado en el navegador. Actívalo en los ajustes del sitio.",
-    "pref_new_place": "Nuevo sitio añadido al grupo",
-    "pref_new_poll": "Nueva encuesta «¿Dónde cenamos hoy?»",
-    "test_btn": "Probar notificación",
-    "enabled_ok": "✓ Notificaciones Push activadas en este dispositivo.",
-    "disabled_ok": "Notificaciones Push desactivadas en este dispositivo.",
-    "test_sent": "✓ Notificación de prueba enviada.",
-    "error_generic": "No se pudo completar la operación push."
   }
 }

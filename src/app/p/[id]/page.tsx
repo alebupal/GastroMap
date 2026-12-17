@@ -81,6 +81,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     t("public_place.default_desc");
 
   const title = `${place.name}${location ? ` (${location})` : ""}${pricePart} — GastroMap`;
+  const imageUrl = `/p/${encodeURIComponent(id)}/og${s ? `?s=${encodeURIComponent(s)}` : ""}`;
 
   return {
     title,
@@ -89,11 +90,14 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       title,
       description,
       type: "website",
+      siteName: "GastroMap",
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: place.name }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
+      images: [imageUrl],
     },
   };
 }
