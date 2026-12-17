@@ -1101,7 +1101,15 @@
     "new_name_label": "Nuevo nombre",
     "saving": "Guardando...",
     "created_success_occasion": "Categoría creada correctamente.",
-    "deleting": "Eliminando..."
+    "deleting": "Eliminando...",
+    "merge_selected": "Fusionar ({count})",
+    "similar_tags_title": "Posibles etiquetas duplicadas ({count})",
+    "unify_into": "Unificar en {target}",
+    "merge_selected_title": "Fusionar {count} etiquetas",
+    "merge_selected_desc": "Todas las apariciones de las etiquetas seleccionadas pasarán a la etiqueta destino elegida:",
+    "merge_target_label": "Etiqueta destino:",
+    "confirm_merge": "Unificar etiquetas",
+    "merge_batch_toast": "✓ {count} etiqueta(s) fusionadas en {target}"
   },
   "admin_audit": {
     "title": "Registro de Auditoría",
@@ -1499,7 +1507,15 @@
     "pdf_downloaded_toast": "PDF de la lista descargado",
     "duplicate_btn": "Duplicar lista",
     "duplicated_toast": "Lista duplicada correctamente",
-    "export_trip_ics_btn": "Viaje .ics"
+    "export_trip_ics_btn": "Viaje .ics",
+    "offline_badge": "Offline",
+    "offline_ready_tooltip": "Disponible sin conexión para consultar en viaje",
+    "offline_prepare_btn": "Preparar lista para offline",
+    "offline_remove_btn": "Quitar copia offline",
+    "offline_saved_toast": "✓ Lista «{name}» guardada offline ({count} paradas)",
+    "offline_removed_toast": "Copia offline de «{name}» eliminada",
+    "offline_error_toast": "No se pudo guardar la lista para uso offline.",
+    "offline_fallback_banner": "Sin conexión: mostrando tus listas guardadas previamente para consultar offline."
   },
   "friends_filter": {
     "title": "Plan con amigos",
