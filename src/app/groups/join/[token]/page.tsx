@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getGroupInviteInfoAction } from "@/lib/actions/groups";
@@ -10,6 +11,30 @@ export const dynamic = "force-dynamic";
 
 interface JoinGroupPageProps {
   params: Promise<{ token: string }>;
+}
+
+export async function generateMetadata({ params }: JoinGroupPageProps): Promise<Metadata> {
+  const { token } = await params;
+  const [info, t] = await Promise.all([getGroupInviteInfoAction(token), getT()]);
+
+  if (info.error || info.isExpired || !info.groupName) {
+    const title = `${t("groups.join_invalid")} — GastroMap`;
+    return { title, openGraph: { title, siteName: "GastroMap", type: "website" } };
+  }
+
+  const title = t("groups.og_title", { group: info.groupName });
+  const description = t("groups.og_description", {
+    owner: info.ownerName || "",
+    members: String(info.membersCount ?? 0),
+    places: String(info.placesCount ?? 0),
+  });
+
+  return {
+    title,
+    description,
+    openGraph: { title, description, siteName: "GastroMap", type: "website" },
+    twitter: { card: "summary_large_image", title, description },
+  };
 }
 
 export default async function JoinGroupPage({ params }: JoinGroupPageProps) {
