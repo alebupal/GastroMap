@@ -28,6 +28,13 @@ import {
 } from "@/lib/list-filters";
 import { resolveFilterCity, parseCityCountry } from "@/lib/location";
 import { optimizeStopsByProximity, buildGoogleMapsRouteUrl } from "@/lib/route-order";
+import {
+  getOfflineListSnapshots,
+  precacheOfflineListRoutes,
+  removeOfflineListSnapshot,
+  saveOfflineListSnapshot,
+  type OfflineListSnapshot,
+} from "@/lib/offline-lists";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
@@ -98,14 +105,59 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     name: string;
     items: ListPlaceItemDetail[];
   } | null>(null);
+  const [offlineSnapshots, setOfflineSnapshots] = useState<Record<string, OfflineListSnapshot>>({});
+  const [isOfflineFallback, setIsOfflineFallback] = useState(false);
+  const [preparingOfflineId, setPreparingOfflineId] = useState<string | null>(null);
 
   async function loadLists() {
     setLoading(true);
+    const localSnaps = getOfflineListSnapshots();
+    setOfflineSnapshots(localSnaps);
     try {
       const data = await getMyListsAction();
       setLists(data);
+      setIsOfflineFallback(false);
+    } catch {
+      const fallbackLists = Object.values(localSnaps).map((s) => s.list);
+      const fallbackItems: Record<string, ListPlaceItemDetail[]> = {};
+      for (const snap of Object.values(localSnaps)) {
+        fallbackItems[snap.list.id] = snap.items;
+      }
+      setLists(fallbackLists);
+      setItemsByList((prev) => ({ ...prev, ...fallbackItems }));
+      setIsOfflineFallback(true);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleToggleOfflinePrepare(list: UserPlaceListSummary) {
+    if (preparingOfflineId) return;
+    if (offlineSnapshots[list.id]) {
+      removeOfflineListSnapshot(list.id);
+      setOfflineSnapshots(getOfflineListSnapshots());
+      toast(t("lists.offline_removed_toast", { name: list.name }), { kind: "info" });
+      return;
+    }
+
+    setPreparingOfflineId(list.id);
+    try {
+      const items = itemsByList[list.id] || (await getListItemsAction(list.id));
+      setItemsByList((prev) => ({ ...prev, [list.id]: items }));
+      saveOfflineListSnapshot(list, items);
+      await precacheOfflineListRoutes(list.shareSlug);
+      setOfflineSnapshots(getOfflineListSnapshots());
+      toast(
+        t("lists.offline_saved_toast", {
+          name: list.name,
+          count: String(items.length),
+        }),
+        { kind: "success" }
+      );
+    } catch {
+      toast(t("lists.offline_error_toast"), { kind: "error" });
+    } finally {
+      setPreparingOfflineId(null);
     }
   }
 
@@ -265,6 +317,19 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     try {
       const items = await getListItemsAction(listId);
       setItemsByList((prev) => ({ ...prev, [listId]: items }));
+      if (offlineSnapshots[listId]) {
+        const listObj = lists.find((l) => l.id === listId);
+        if (listObj) {
+          saveOfflineListSnapshot(listObj, items);
+          setOfflineSnapshots(getOfflineListSnapshots());
+        }
+      }
+    } catch {
+      const cached = offlineSnapshots[listId];
+      if (cached) {
+        setItemsByList((prev) => ({ ...prev, [listId]: cached.items }));
+        setIsOfflineFallback(true);
+      }
     } finally {
       setLoadingItemsId(null);
     }
@@ -695,6 +760,14 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
             </div>
           ) : (
             <div className="space-y-3">
+              {isOfflineFallback && (
+                <div className="px-3.5 py-2.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-xs font-semibold flex items-center gap-2">
+                  <span className="material-symbols-outlined text-base leading-none shrink-0">
+                    flight
+                  </span>
+                  <span>{t("lists.offline_fallback_banner")}</span>
+                </div>
+              )}
               {lists.map((l) => {
                 const isExpanded = expandedId === l.id;
                 const isEditing = editingId === l.id;
@@ -778,6 +851,20 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                   <span>{t("lists.auto_badge")}</span>
                                 </span>
                               )}
+                              {offlineSnapshots[l.id] && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold"
+                                  title={t("lists.offline_ready_tooltip")}
+                                >
+                                  <span
+                                    className="material-symbols-outlined leading-none"
+                                    style={{ fontSize: "11px" }}
+                                  >
+                                    offline_pin
+                                  </span>
+                                  <span>{t("lists.offline_badge")}</span>
+                                </span>
+                              )}
                               <span className="text-[11px] font-semibold text-slate-400">
                                 · {t("lists.places_count", { count: String(l.placesCount) })}
                               </span>
@@ -803,6 +890,25 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                         </button>
 
                         <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            disabled={preparingOfflineId === l.id}
+                            onClick={() => handleToggleOfflinePrepare(l)}
+                            className={`p-1.5 rounded-lg transition cursor-pointer disabled:opacity-40 ${
+                              offlineSnapshots[l.id]
+                                ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100"
+                                : "text-slate-400 hover:text-emerald-600 hover:bg-white dark:hover:bg-slate-900"
+                            }`}
+                            title={
+                              offlineSnapshots[l.id]
+                                ? t("lists.offline_remove_btn")
+                                : t("lists.offline_prepare_btn")
+                            }
+                          >
+                            <span className="material-symbols-outlined text-base leading-none">
+                              {offlineSnapshots[l.id] ? "offline_pin" : "download_for_offline"}
+                            </span>
+                          </button>
                           <button
                             type="button"
                             disabled={duplicatingId === l.id}
