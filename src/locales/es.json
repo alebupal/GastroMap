@@ -1922,20 +1922,5 @@
     "delete_title": "Eliminar plato",
     "already_exists_upvoted": "Este plato ya estaba en la lista: hemos sumado tu +1.",
     "more_short": "más"
-  },
-  "push": {
-    "title": "Notificaciones Push (PWA)",
-    "subtitle": "Recibe avisos directos en este dispositivo cuando añadan un sitio o abran una encuesta en tu grupo.",
-    "enable_btn": "Activar avisos",
-    "disable_btn": "Desactivar",
-    "unsupported": "Este navegador no admite Web Push (en iPhone/iPad añade GastroMap a la pantalla de inicio).",
-    "permission_denied": "El permiso de notificaciones está bloqueado en el navegador. Actívalo en los ajustes del sitio.",
-    "pref_new_place": "Nuevo sitio añadido al grupo",
-    "pref_new_poll": "Nueva encuesta «¿Dónde cenamos hoy?»",
-    "test_btn": "Probar notificación",
-    "enabled_ok": "✓ Notificaciones Push activadas en este dispositivo.",
-    "disabled_ok": "Notificaciones Push desactivadas en este dispositivo.",
-    "test_sent": "✓ Notificación de prueba enviada.",
-    "error_generic": "No se pudo completar la operación push."
   }
 }
