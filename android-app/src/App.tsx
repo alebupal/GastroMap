@@ -1,0 +1,317 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { I18nProvider } from "../../src/lib/i18n/client";
+import esMessages from "../../src/locales/es.json";
+import enMessages from "../../src/locales/en.json";
+import { ThemeProvider } from "../../src/components/theme/ThemeProvider";
+import { ToastProvider } from "../../src/components/ui/Toast";
+import { AppModeProvider } from "../../src/lib/app-mode";
+import {
+  normalizeServerUrl,
+  RUNTIME_MODE_STORAGE_KEY,
+  SERVER_URL_STORAGE_KEY,
+} from "../../src/lib/app-capabilities";
+import { GastroMapLogo } from "../../src/components/ui/GastroMapLogo";
+import { UserHeader } from "../../src/components/profile/UserHeader";
+import { PlacesExplorer } from "../../src/components/places/PlacesExplorer";
+import { NewPlaceForm } from "../../src/components/places/NewPlaceForm";
+import { MobileBottomNav } from "../../src/components/layout/MobileBottomNav";
+import {
+  getLocalOccasions,
+  getLocalPlaces,
+  getLocalSavedFilters,
+  getLocalTags,
+} from "./local/localStore";
+
+function ModeSelectorScreen({
+  onSelectLocal,
+  initialServerUrl,
+}: {
+  onSelectLocal: () => void;
+  initialServerUrl: string;
+}) {
+  const [urlInput, setUrlInput] = useState(initialServerUrl);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleConnect(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const normalized = normalizeServerUrl(urlInput);
+    if (!normalized) {
+      setError("Introduce una URL válida (https://...)");
+      return;
+    }
+    setChecking(true);
+    try {
+      const res = await fetch(`${normalized}/api/health`);
+      if (!res.ok) {
+        setError("No se pudo conectar con /api/health en ese servidor.");
+        return;
+      }
+      localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "server");
+      localStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
+      window.location.href = normalized;
+    } catch {
+      setError("No se pudo alcanzar ese servidor.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-5">
+        <div className="flex flex-col items-center text-center gap-2">
+          <GastroMapLogo size={52} />
+          <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+            GastroMap
+          </h1>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Elige cómo quieres usar la aplicación en tu dispositivo Android.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onSelectLocal}
+          className="w-full text-left p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-orange-500/70 hover:border-orange-600 shadow-sm transition space-y-1.5 cursor-pointer"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <span className="material-symbols-outlined text-orange-600">smartphone</span>
+              Usar en este dispositivo (Modo Local)
+            </span>
+            <span className="material-symbols-outlined text-orange-600 text-lg">arrow_forward</span>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            Tu Mapa Personal completo 100 % offline en el móvil (mapa Leaflet, filtros, listas,
+            platos y ruleta), sin cuenta ni servidor.
+          </p>
+        </button>
+
+        <form
+          onSubmit={handleConnect}
+          className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
+        >
+          <div className="space-y-1">
+            <div className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">dns</span>
+              Conectar a un servidor GastroMap
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Conecta tu instancia Docker/Railway para usar grupos privados, encuestas y guías públicas.
+            </p>
+          </div>
+          <input
+            type="url"
+            value={urlInput}
+            onChange={(e) => setUrlInput(e.target.value)}
+            placeholder="https://demo.gastromap.duckdns.org"
+            className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+            required
+          />
+          {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
+          <button
+            type="submit"
+            disabled={checking}
+            className="w-full py-2.5 px-4 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-bold text-xs transition cursor-pointer disabled:opacity-60"
+          >
+            {checking ? "Comprobando servidor..." : "Probar y conectar"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
+  const [route, setRoute] = useState<string>("/");
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    (window as unknown as { __gastromapAndroidRoute?: string }).__gastromapAndroidRoute = route;
+    const onNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href || "/";
+      (window as unknown as { __gastromapAndroidRoute?: string }).__gastromapAndroidRoute = href;
+      setRoute(href);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    const onUpdated = () => setRevision((r) => r + 1);
+    window.addEventListener("gastromap:android-navigate", onNav);
+    window.addEventListener("gastromap:local-updated", onUpdated);
+    return () => {
+      window.removeEventListener("gastromap:android-navigate", onNav);
+      window.removeEventListener("gastromap:local-updated", onUpdated);
+    };
+  }, [route]);
+
+  const places = useMemo(() => getLocalPlaces(), [revision]);
+  const occasions = useMemo(() => getLocalOccasions(), [revision]);
+  const tags = useMemo(() => {
+    const rawTags = getLocalTags();
+    return rawTags.map((t) => ({
+      ...t,
+      placesCount: places.filter((p) => p.tags.some((pt) => pt.id === t.id)).length,
+    }));
+  }, [places, revision]);
+  const savedFilters = useMemo(() => getLocalSavedFilters(), [revision]);
+
+  const occasionMap = useMemo(() => {
+    const map: Record<string, { name: string; icon: string }> = {};
+    for (const o of occasions) {
+      map[o.id] = { name: o.name, icon: o.icon };
+    }
+    return map;
+  }, [occasions]);
+
+  const occasionsList = useMemo(
+    () =>
+      occasions.map((o) => ({
+        ...o,
+        placesCount: places.filter((p) => p.occasions.some((po) => po.id === o.id)).length,
+      })),
+    [occasions, places]
+  );
+
+  const pathname = route.split("?")[0];
+  const query = route.includes("?") ? new URLSearchParams(route.slice(route.indexOf("?") + 1)) : null;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#faf8ff] dark:bg-slate-950 pb-20 lg:pb-6">
+      <UserHeader
+        currentUser={{
+          id: "local-user",
+          username: "local",
+          name: "Mi Mapa Local",
+          email: "local@gastromap.app",
+          role: "user",
+          locale: "es",
+        }}
+        workspace={{
+          mode: "personal",
+          groupId: null,
+          groupName: "Mi Mapa Personal (Local)",
+          groupIcon: "📱",
+          role: null,
+        }}
+        exploreListsEnabled={false}
+      />
+
+      <div className="px-4 pt-2 max-w-[1440px] w-full mx-auto flex justify-end">
+        <button
+          type="button"
+          onClick={onSwitchMode}
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:border-orange-400 transition cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-sm leading-none text-orange-600">
+            swap_horiz
+          </span>
+          <span>Modo Local · Conectar servidor</span>
+        </button>
+      </div>
+
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">
+        {pathname === "/new" ? (
+          <NewPlaceForm
+            currentUserId="local-user"
+            initialUrl={query?.get("url") || ""}
+            availableOccasions={occasions}
+            popularTags={tags.map((t) => t.name)}
+          />
+        ) : (
+          <PlacesExplorer
+            key={`local-rev-${revision}`}
+            initialPlaces={places}
+            occasionsList={occasionsList}
+            tagsList={tags}
+            currentUserId="local-user"
+            isAdmin={false}
+            occasionMap={occasionMap}
+            initialSavedFilters={savedFilters}
+            workspaceMode="personal"
+            activeSpaceName="Mi Mapa Personal (Local)"
+            isSpaceAdmin={false}
+          />
+        )}
+      </main>
+
+      <MobileBottomNav />
+    </div>
+  );
+}
+
+export function App() {
+  const [selectedMode, setSelectedMode] = useState<"selector" | "local">(() => {
+    try {
+      return localStorage.getItem(RUNTIME_MODE_STORAGE_KEY) === "local"
+        ? "local"
+        : "selector";
+    } catch {
+      return "selector";
+    }
+  });
+
+  const savedServerUrl = (() => {
+    try {
+      return localStorage.getItem(SERVER_URL_STORAGE_KEY) || "";
+    } catch {
+      return "";
+    }
+  })();
+
+  const locale = useMemo(() => {
+    try {
+      const saved = localStorage.getItem("gastromap_locale");
+      if (saved === "en" || saved === "es") return saved;
+    } catch {
+      /* Ignorar */
+    }
+    return navigator.language?.startsWith("en") ? "en" : "es";
+  }, []);
+
+  const messages = locale === "en" ? enMessages : esMessages;
+
+  useEffect(() => {
+    const bridge = (
+      window as unknown as {
+        GastroMapMonetization?: { bootstrap?: () => Promise<unknown> };
+      }
+    ).GastroMapMonetization;
+    bridge?.bootstrap?.();
+  }, []);
+
+  return (
+    <I18nProvider locale={locale} messages={messages as Record<string, unknown>}>
+      <ThemeProvider>
+        <AppModeProvider initialMode="local">
+          <ToastProvider>
+            {selectedMode === "selector" ? (
+              <ModeSelectorScreen
+                initialServerUrl={savedServerUrl}
+                onSelectLocal={() => {
+                  try {
+                    localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "local");
+                  } catch {
+                    /* Ignorar */
+                  }
+                  setSelectedMode("local");
+                }}
+              />
+            ) : (
+              <LocalGastroMapShell
+                onSwitchMode={() => {
+                  try {
+                    localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
+                  } catch {
+                    /* Ignorar */
+                  }
+                  setSelectedMode("selector");
+                }}
+              />
+            )}
+          </ToastProvider>
+        </AppModeProvider>
+      </ThemeProvider>
+    </I18nProvider>
+  );
+}

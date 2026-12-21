@@ -36,7 +36,8 @@ const runtimeConfig = {
     "ad_free",
 };
 
-const outPath = path.join(androidDir, "www", "runtime-config.js");
+const outPath = path.join(androidDir, "public", "runtime-config.js");
+fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(
   outPath,
   `window.GASTROMAP_ANDROID_CONFIG = ${JSON.stringify(runtimeConfig, null, 2)};\n`,

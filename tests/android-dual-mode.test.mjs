@@ -105,30 +105,20 @@ test("filterLocalPlacesByRadius calcula distancia Haversine y buildServerMigrati
   assert.equal(importItems[0].personalStatus, "visited");
 });
 
-test("esquema SQLite local y shell móvil en android-app/ están presentes", () => {
+test("esquema SQLite local y shell móvil con UI real en android-app/ están presentes", () => {
   assert.ok(LOCAL_SQLITE_SCHEMA_STATEMENTS.length >= 10);
   assert.ok(LOCAL_SQLITE_INDEX_STATEMENTS.length >= 3);
   const mobileHtml = fs.readFileSync(
     path.join(process.cwd(), "android-app", "www", "index.html"),
     "utf8"
   );
-  assert.match(mobileHtml, /id="mode-selector"/);
-  assert.match(mobileHtml, /id="local-workspace"/);
-  assert.match(mobileHtml, /id="local-map"/);
-  assert.match(mobileHtml, /id="filter-status"/);
-  assert.match(mobileHtml, /id="filter-price"/);
-  assert.match(mobileHtml, /id="filter-city"/);
-  assert.match(mobileHtml, /id="filter-fav"/);
-  assert.match(mobileHtml, /id="near-me-btn"/);
-  assert.match(mobileHtml, /id="import-json-input"/);
-  assert.match(mobileHtml, /id="migrate-server-btn"/);
-  assert.match(mobileHtml, /id="adfree-modal"/);
-  assert.match(mobileHtml, /id="place-detail-modal"/);
-  assert.match(mobileHtml, /id="local-lists-wrap"/);
+  assert.match(mobileHtml, /id="root"/);
+  assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", "vite.config.ts")));
+  assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", "src", "App.tsx")));
   assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", "package.json")));
   assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", ".env.android.example")));
   assert.ok(
-    fs.existsSync(path.join(process.cwd(), "android-app", "www", "monetization-bridge.js"))
+    fs.existsSync(path.join(process.cwd(), "android-app", "public", "monetization-bridge.js"))
   );
   assert.ok(
     fs.existsSync(
