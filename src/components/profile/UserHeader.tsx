@@ -305,8 +305,11 @@ export function UserHeader({
             <div className="relative min-w-0" ref={spaceMenuRef}>
               <button
                 type="button"
-                disabled={switchingSpace}
-                onClick={() => setIsSpaceMenuOpen((prev) => !prev)}
+                disabled={switchingSpace || !canUseGroups}
+                onClick={() => {
+                  if (!canUseGroups) return;
+                  setIsSpaceMenuOpen((prev) => !prev);
+                }}
                 aria-expanded={isSpaceMenuOpen}
                 className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition cursor-pointer max-w-[175px] sm:max-w-[240px] shadow-2xs"
                 title={t("spaces.switcher_tooltip")}
@@ -447,7 +450,7 @@ export function UserHeader({
                       )}
                     </button>
 
-                    {workspace.myGroups.length > 0 && (
+                    {(workspace.myGroups?.length ?? 0) > 0 && (
                       <button
                         type="button"
                         onClick={() => handleSelectSpace("all")}

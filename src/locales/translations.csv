@@ -1118,6 +1118,7 @@ https://maps.apple.com/...
 "help.empty_space_add","Añadir primer sitio","Add first place"
 "help.empty_space_desc","Añade tu primer restaurante, importa tus lugares guardados de Google Maps o cambia a otro espacio desde la cabecera.","Add your first restaurant, import saved places from Google Maps, or switch to another space in the top bar."
 "help.empty_space_import","Importar lugares","Import places"
+"help.empty_space_switch_hint","Puedes cambiar entre tu Mapa Personal y tus grupos desde el selector superior.","You can switch between your Personal Map and your groups from the top bar."
 "help.empty_space_title","Este espacio todavía no tiene sitios","This space has no places yet"
 "help.guide_decide_desc","Usa «✨ Para ti» para ordenar según tus favoritos y notas, «🎲 Al azar» si no te decides, o «Plan con amigos» en + Filtros para ver sitios pendientes para el grupo.","Use «✨ For you» to sort by your taste, «🎲 Random» for instant picks, or «Dining with friends» inside + Filters to match everyone's wishlist."
 "help.guide_decide_title","Decidir dónde ir hoy","Decide where to go"

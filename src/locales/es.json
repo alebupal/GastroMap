@@ -1637,6 +1637,7 @@
     "empty_space_desc": "Añade tu primer restaurante, importa tus lugares guardados de Google Maps o cambia a otro espacio desde la cabecera.",
     "empty_space_add": "Añadir primer sitio",
     "empty_space_import": "Importar lugares",
+    "empty_space_switch_hint": "Puedes cambiar entre tu Mapa Personal y tus grupos desde el selector superior.",
     "new_share_trick": "Truco móvil: en Google Maps, Google (share.google) o Instagram puedes pulsar «Compartir → GastroMap» para rellenar este formulario al instante."
   },
   "admin_groups": {

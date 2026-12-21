@@ -186,24 +186,29 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8ff] dark:bg-slate-950 pb-20 lg:pb-6">
-      <UserHeader
-        currentUser={{
-          id: "local-user",
-          username: "local",
-          name: "Mi Mapa Local",
-          email: "local@gastromap.app",
-          role: "user",
-          locale: "es",
-        }}
-        workspace={{
-          mode: "personal",
-          groupId: null,
-          groupName: "Mi Mapa Personal (Local)",
-          groupIcon: "📱",
-          role: null,
-        }}
-        exploreListsEnabled={false}
-      />
+      <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6">
+        <UserHeader
+          currentUser={{
+            id: "local-user",
+            username: "local",
+            name: "Mi Mapa Local",
+            email: "local@gastromap.app",
+            role: "user",
+            locale: "es",
+          }}
+          workspace={{
+            mode: "personal",
+            groupId: null,
+            groupName: "Mi Mapa Personal (Local)",
+            groupIcon: "📱",
+            role: null,
+            group: null,
+            isSpaceAdmin: false,
+            myGroups: [],
+          }}
+          exploreListsEnabled={false}
+        />
+      </div>
 
       <div className="px-4 pt-2 max-w-[1440px] w-full mx-auto flex justify-end">
         <button
