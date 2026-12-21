@@ -1945,5 +1945,21 @@
     "delete_title": "Remove dish",
     "already_exists_upvoted": "This dish was already listed: added your +1 vote.",
     "more_short": "more"
+  },
+  "android_mode": {
+    "title": "Application mode",
+    "subtitle": "Use GastroMap locally on this device or connect to your own server.",
+    "local_title": "Local Mode (this device)",
+    "local_desc": "100% offline Personal Map on your phone, no account or server required.",
+    "server_title": "Connect to a GastroMap server",
+    "server_desc": "Unlock private groups, live polls, public guides, and administration.",
+    "server_url_label": "GastroMap server URL",
+    "server_url_placeholder": "https://my-gastromap.duckdns.org",
+    "test_and_connect": "Test & connect",
+    "connecting": "Checking server...",
+    "use_local": "Use local mode",
+    "invalid_url": "Enter a valid URL (http:// or https://).",
+    "server_unreachable": "Could not reach /api/health on that server.",
+    "connected_toast": "Connected to server {url}"
   }
 }

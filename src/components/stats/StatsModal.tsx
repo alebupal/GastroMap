@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { getUserStatsAction, type UserStatsData, type CountItem } from "@/lib/actions/stats";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { AnimatedNumber } from "@/components/ui/AnimatedNumber";
@@ -103,6 +104,7 @@ function MiniBarList({
 
 export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
   const { t } = useT();
+  const { canUseGroups } = useAppMode();
   const sheet = useSwipeToClose(onClose);
   const [activeTab, setActiveTab] = useState<"overview" | "passport" | "wrapped">("overview");
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
@@ -838,7 +840,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
               )}
 
               {/* Ranking amistoso del grupo */}
-              {stats.groupLeaderboard && (
+              {canUseGroups && stats.groupLeaderboard && (
                 <div className="p-4 rounded-2xl bg-[#f4f5ff]/80 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-800 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <h4 className="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-1.5">

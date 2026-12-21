@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
+import { AppModeProvider } from "@/lib/app-mode";
 import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
@@ -145,19 +146,21 @@ export default async function RootLayout({
         </Script>
         <I18nProvider locale={locale} messages={messages}>
           <ThemeProvider>
-            <ToastProvider>
-              {impersonation && (
-                <ImpersonationBanner
-                  bannerText={translate(messages, "impersonation.banner_text", {
-                    user: impersonation.targetUsername
-                      ? `${impersonation.targetName} (@${impersonation.targetUsername})`
-                      : impersonation.targetName,
-                  })}
-                  stopLabel={translate(messages, "impersonation.stop_btn")}
-                />
-              )}
-              {children}
-            </ToastProvider>
+            <AppModeProvider>
+              <ToastProvider>
+                {impersonation && (
+                  <ImpersonationBanner
+                    bannerText={translate(messages, "impersonation.banner_text", {
+                      user: impersonation.targetUsername
+                        ? `${impersonation.targetName} (@${impersonation.targetUsername})`
+                        : impersonation.targetName,
+                    })}
+                    stopLabel={translate(messages, "impersonation.stop_btn")}
+                  />
+                )}
+                {children}
+              </ToastProvider>
+            </AppModeProvider>
           </ThemeProvider>
         </I18nProvider>
       </body>

@@ -1945,5 +1945,21 @@
     "delete_title": "Eliminar plato",
     "already_exists_upvoted": "Este plato ya estaba en la lista: hemos sumado tu +1.",
     "more_short": "más"
+  },
+  "android_mode": {
+    "title": "Modo de la aplicación",
+    "subtitle": "Usa GastroMap en local en este dispositivo o conéctate a tu propio servidor.",
+    "local_title": "Modo Local (este dispositivo)",
+    "local_desc": "Mapa Personal 100 % offline en tu móvil, sin cuenta ni servidor.",
+    "server_title": "Conectar a un servidor GastroMap",
+    "server_desc": "Desbloquea grupos privados, encuestas en vivo, guías públicas y administración.",
+    "server_url_label": "URL del servidor GastroMap",
+    "server_url_placeholder": "https://mi-gastromap.duckdns.org",
+    "test_and_connect": "Probar y conectar",
+    "connecting": "Comprobando servidor...",
+    "use_local": "Usar en modo local",
+    "invalid_url": "Introduce una URL válida (http:// o https://).",
+    "server_unreachable": "No se pudo conectar con /api/health en ese servidor.",
+    "connected_toast": "Conectado al servidor {url}"
   }
 }

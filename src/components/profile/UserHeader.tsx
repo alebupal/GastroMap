@@ -13,6 +13,7 @@ import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { clearAppOfflineCache } from "@/lib/cache";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import type { ActiveWorkspace } from "@/lib/workspace";
 
 const EditProfileModal = dynamic(() =>
@@ -58,6 +59,7 @@ export function UserHeader({
   exploreListsEnabled = false,
 }: UserHeaderProps) {
   const { t } = useT();
+  const { canUseGroups, canUseActivityFeed, canUseExplore, canUseAdmin } = useAppMode();
   const router = useRouter();
   const pathname = usePathname();
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -84,7 +86,7 @@ export function UserHeader({
 
   // Comprobar si hay actividad reciente sin leer en los grupos
   useEffect(() => {
-    if (!workspace || workspace.mode === "personal") {
+    if (!canUseActivityFeed || !workspace || workspace.mode === "personal") {
       setHasUnreadActivity(false);
       return;
     }
@@ -582,7 +584,7 @@ export function UserHeader({
           </div>
 
           {/* Enlace Explorar listas públicas (solo si está activado en /admin) */}
-          {exploreListsEnabled && (
+          {canUseExplore && exploreListsEnabled && (
             <Link
               href="/explore"
               className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition shadow-xs ${
@@ -600,7 +602,7 @@ export function UserHeader({
           )}
 
           {/* Botón Panel Admin */}
-          {currentUser.role === "admin" && (
+          {canUseAdmin && currentUser.role === "admin" && (
             <Link
               href="/admin"
               className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-600 hover:text-white text-orange-900 dark:text-orange-200 font-bold text-xs border border-orange-200/80 dark:border-orange-800/60 transition shadow-xs group"
@@ -688,7 +690,7 @@ export function UserHeader({
                   )}
 
                   {/* Panel Admin (accesible en móvil dentro del menú) */}
-                  {currentUser.role === "admin" && (
+                  {canUseAdmin && currentUser.role === "admin" && (
                     <Link
                       href="/admin"
                       onClick={() => setIsMenuOpen(false)}
@@ -715,7 +717,7 @@ export function UserHeader({
                       <span>{t("lists.menu_label")}</span>
                     </button>
 
-                    {exploreListsEnabled && (
+                    {canUseExplore && exploreListsEnabled && (
                       <Link
                         href="/explore"
                         onClick={() => setIsMenuOpen(false)}
@@ -728,21 +730,23 @@ export function UserHeader({
                       </Link>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setIsGroupsOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                    >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                        group
-                      </span>
-                      <span>{t("nav.my_groups")}</span>
-                    </button>
+                    {canUseGroups && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsGroupsOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                          group
+                        </span>
+                        <span>{t("nav.my_groups")}</span>
+                      </button>
+                    )}
 
-                    {workspace && workspace.mode !== "personal" && (
+                    {canUseActivityFeed && workspace && workspace.mode !== "personal" && (
                       <button
                         type="button"
                         onClick={() => {

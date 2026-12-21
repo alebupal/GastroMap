@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>GastroMap</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true">🍽️</span>
+          <div>
+            <h1>GastroMap</h1>
+            <p id="mode-subtitle">Modo Dual Android</p>
+          </div>
+        </div>
+        <button id="switch-mode-btn" type="button" class="btn-ghost" hidden>
+          Cambiar modo
+        </button>
+      </header>
+
+      <!-- Selector inicial: Local vs Servidor -->
+      <section id="mode-selector" class="card-stack">
+        <div class="card">
+          <h2>Usar en este dispositivo (Modo Local)</h2>
+          <p>
+            Tu Mapa Personal 100 % offline en el móvil, sin cuenta ni servidor.
+            Incluye filtros, ruleta y copia JSON para migrar a un servidor cuando quieras.
+          </p>
+          <button id="start-local-btn" type="button" class="btn-primary">
+            Entrar en Modo Local
+          </button>
+        </div>
+
+        <form id="server-form" class="card">
+          <h2>Conectar a un servidor GastroMap</h2>
+          <p>
+            Introduce la URL de tu servidor para usar grupos privados, encuestas en vivo,
+            guías públicas y administración.
+          </p>
+          <label for="server-url-input" class="field-label">URL del servidor</label>
+          <input
+            id="server-url-input"
+            type="url"
+            placeholder="https://demo.gastromap.duckdns.org"
+            required
+          />
+          <p id="server-error" class="error-text" hidden></p>
+          <button id="connect-server-btn" type="submit" class="btn-secondary">
+            Probar y conectar
+          </button>
+        </form>
+      </section>
+
+      <!-- Espacio Local Personal -->
+      <section id="local-workspace" class="card-stack" hidden>
+        <form id="add-place-form" class="card">
+          <h2>Añadir sitio local</h2>
+          <div class="grid-2">
+            <input id="place-name" type="text" placeholder="Nombre del sitio" required />
+            <input id="place-city" type="text" placeholder="Ciudad" />
+          </div>
+          <div class="grid-2">
+            <select id="place-price">
+              <option value="< 20 €">&lt; 20 €</option>
+              <option value="20-30 €">20-30 €</option>
+              <option value="30-40 €">30-40 €</option>
+              <option value="> 40 €">&gt; 40 €</option>
+            </select>
+            <select id="place-status">
+              <option value="pending">Quiero ir</option>
+              <option value="visited">Ya he ido</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-primary">Guardar en este dispositivo</button>
+        </form>
+
+        <div class="toolbar">
+          <input id="search-local" type="search" placeholder="Buscar por nombre o ciudad..." />
+          <button id="roulette-btn" type="button" class="btn-secondary">🎲 Ruleta</button>
+          <button id="export-json-btn" type="button" class="btn-ghost">Exportar JSON</button>
+        </div>
+
+        <p id="roulette-result" class="banner" hidden></p>
+        <ul id="places-list" class="places-list"></ul>
+      </section>
+    </main>
+    <script src="./app.js"></script>
+  </body>
+</html>

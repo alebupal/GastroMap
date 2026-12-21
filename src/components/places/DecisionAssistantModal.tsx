@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { MultiSearchableSelect, type MultiSelectOption } from "@/components/ui/MultiSearchableSelect";
@@ -168,6 +169,7 @@ export function DecisionAssistantModal({
   onReset,
 }: DecisionAssistantModalProps) {
   const { t } = useT();
+  const { canUseGroups } = useAppMode();
   const sheet = useSwipeToClose(onClose);
   const [tagQuery, setTagQuery] = useState("");
   const [showAllTags, setShowAllTags] = useState(false);
@@ -809,7 +811,7 @@ export function DecisionAssistantModal({
                 </span>
               </button>
             )}
-            {onToggleGroupGems && (
+            {canUseGroups && onToggleGroupGems && (
               <button
                 type="button"
                 onClick={() => onToggleGroupGems(!onlyGroupGems)}
@@ -879,7 +881,7 @@ export function DecisionAssistantModal({
           )}
 
           {/* 7. Plan con amigos (pendientes o por descubrir para los usuarios elegidos) */}
-          {friendOptions.length > 0 && onSelectFriends && (
+          {canUseGroups && friendOptions.length > 0 && onSelectFriends && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
