@@ -230,6 +230,20 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
   const pathname = route.split("?")[0];
   const query = route.includes("?") ? new URLSearchParams(route.slice(route.indexOf("?") + 1)) : null;
 
+  useEffect(() => {
+    const onSwitchReq = () => {
+      if (places.length > 0) {
+        setShowSwitchConfirm(true);
+      } else {
+        onSwitchMode();
+      }
+    };
+    window.addEventListener("gastromap:request-switch-mode", onSwitchReq);
+    return () => {
+      window.removeEventListener("gastromap:request-switch-mode", onSwitchReq);
+    };
+  }, [places.length, onSwitchMode]);
+
   function handleExportLocalJson() {
     const payload = {
       version: 1,
@@ -283,31 +297,6 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
           }}
           exploreListsEnabled={false}
         />
-      </div>
-
-      <div className="px-3 sm:px-6 pt-2 max-w-[1440px] w-full mx-auto">
-        <button
-          type="button"
-          onClick={() => {
-            if (places.length > 0) {
-              setShowSwitchConfirm(true);
-            } else {
-              onSwitchMode();
-            }
-          }}
-          className="w-full flex items-center justify-between gap-2 px-4 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-orange-400 transition cursor-pointer shadow-xs"
-        >
-          <span className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-base leading-none text-orange-600">
-              smartphone
-            </span>
-            <span>Modo Local activo</span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400">
-            <span>Conectar servidor</span>
-            <span className="material-symbols-outlined text-base leading-none">swap_horiz</span>
-          </span>
-        </button>
       </div>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">

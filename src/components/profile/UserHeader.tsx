@@ -860,7 +860,11 @@ export function UserHeader({
                         type="button"
                         onClick={() => {
                           setIsMenuOpen(false);
-                          window.location.href = "https://localhost/?switchMode=1";
+                          if (isLocal) {
+                            window.dispatchEvent(new Event("gastromap:request-switch-mode"));
+                          } else {
+                            window.location.href = "https://localhost/?switchMode=1";
+                          }
                         }}
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                       >
