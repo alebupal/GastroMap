@@ -11,6 +11,7 @@ import {
   SERVER_URL_STORAGE_KEY,
 } from "../../src/lib/app-capabilities";
 import { GastroMapLogo } from "../../src/components/ui/GastroMapLogo";
+import { navigateAndroidRoute } from "./shims/next/link";
 import { UserHeader } from "../../src/components/profile/UserHeader";
 import { PlacesExplorer } from "../../src/components/places/PlacesExplorer";
 import { NewPlaceForm } from "../../src/components/places/NewPlaceForm";
@@ -291,6 +292,40 @@ export function App() {
       }
     ).GastroMapMonetization;
     bridge?.bootstrap?.();
+
+    const processSharedText = (rawText?: string | null) => {
+      const text = rawText?.trim();
+      if (!text) return;
+      try {
+        const mode = localStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
+        const srv = localStorage.getItem(SERVER_URL_STORAGE_KEY);
+        if (mode === "server" && srv) {
+          window.location.href = `${srv}/new?url=${encodeURIComponent(text)}`;
+          return;
+        }
+        localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "local");
+      } catch {
+        /* Ignorar */
+      }
+      setSelectedMode("local");
+      setTimeout(() => {
+        navigateAndroidRoute(`/new?url=${encodeURIComponent(text)}`);
+      }, 80);
+    };
+
+    const win = window as unknown as { __gastromapPendingShare?: string };
+    if (win.__gastromapPendingShare) {
+      const pending = win.__gastromapPendingShare;
+      delete win.__gastromapPendingShare;
+      processSharedText(pending);
+    }
+
+    const onShareEvent = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string }>).detail?.text;
+      processSharedText(text);
+    };
+    window.addEventListener("gastromap:share-received", onShareEvent);
+    return () => window.removeEventListener("gastromap:share-received", onShareEvent);
   }, []);
 
   return (
