@@ -2,6 +2,8 @@
 
 Proyecto Capacitor aislado del servidor web/Docker de GastroMap.
 
+> **Licencia:** Esta carpeta (`android-app/`) y las compilaciones de Google Play están sujetas a [LICENSE](./LICENSE) (*All rights reserved*), fuera de la licencia GPL-3.0 del servidor.
+
 ## Estructura
 - `www/`: shell web dual (*Modo Local* sin servidor + *Modo Servidor* remoto).
 - `package.json`: plugins nativos (`@capacitor-community/sqlite`, `@capacitor-community/admob`, `@revenuecat/purchases-capacitor`, `@capacitor/geolocation`).

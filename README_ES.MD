@@ -257,4 +257,6 @@ Si GastroMap te resulta útil para descubrir y organizar tus sitios gastronómic
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia GNU GPL v3.0. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+Este proyecto (servidor web, Docker y landing) está bajo la Licencia GNU GPL v3.0. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+
+> La carpeta [android-app/](android-app/) y los binarios oficiales distribuidos para Google Play se rigen por su propia licencia propietaria en [android-app/LICENSE](android-app/LICENSE).

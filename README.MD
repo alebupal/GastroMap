@@ -255,4 +255,6 @@ If GastroMap helps you organize and discover delicious places, consider supporti
 
 ## 📄 License
 
-This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
+This project (web server, Docker, and landing page) is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
+
+> The [android-app/](android-app/) wrapper and official Google Play binary builds are governed by their own proprietary license in [android-app/LICENSE](android-app/LICENSE).

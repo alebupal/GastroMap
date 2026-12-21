@@ -2,6 +2,7 @@
   "name": "gastromap-android",
   "version": "0.6.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "GastroMap Android shell (Capacitor + SQLite local + AdMob + Play Billing)",
   "scripts": {
     "dev": "vite",
