@@ -190,6 +190,22 @@
       "docs.card_changelog_desc":
         "Historial detallado con todas las mejoras, correcciones y novedades publicadas en cada versión.",
       "docs.open_btn": "Abrir documento ↗",
+      "plans.eyebrow": "Transparente y sin sorpresas",
+      "plans.title": "Gratis en tu servidor, flexible en Android",
+      "plans.subtitle":
+        "La versión autohospedada en Docker siempre es 100 % gratuita y sin anuncios. En Google Play puedes usarla gratis o quitar los anuncios con el plan que prefieras.",
+      "plans.p1_title": "Self-Hosted (Web / Docker)",
+      "plans.p1_desc":
+        "0 € para siempre · GPL-3.0. Grupos ilimitados, encuestas, guías públicas, PWA y cero publicidad.",
+      "plans.p1_cta": "Desplegar gratis →",
+      "plans.p2_title": "App Android (Gratis)",
+      "plans.p2_desc":
+        "Modo Local offline + conexión a tu servidor GastroMap, con un banner discreto para sostener la app.",
+      "plans.p2_cta": "Descargar Android ↗",
+      "plans.p3_title": "Android Sin Anuncios",
+      "plans.p3_desc":
+        "Suscripción mensual, anual o pago único de por vida en Google Play para eliminar los anuncios y apoyar el proyecto.",
+      "plans.p3_cta": "Ver preguntas frecuentes →",
       "faq.eyebrow": "Preguntas frecuentes",
       "faq.title": "Dudas rápidas antes de empezar",
       "faq.q1": "¿Necesito una API key de pago de Google Maps?",
@@ -397,6 +413,22 @@
       "docs.card_changelog_desc":
         "Detailed version history covering every feature, refinement, and fix.",
       "docs.open_btn": "Open document ↗",
+      "plans.eyebrow": "Transparent & no surprises",
+      "plans.title": "Free on your server, flexible on Android",
+      "plans.subtitle":
+        "The self-hosted Docker edition is always 100% free and ad-free. On Google Play you can use it free with a discreet banner or remove ads with the plan you prefer.",
+      "plans.p1_title": "Self-Hosted (Web / Docker)",
+      "plans.p1_desc":
+        "$0 forever · GPL-3.0. Unlimited groups, live polls, public guides, PWA, and zero ads.",
+      "plans.p1_cta": "Deploy for free →",
+      "plans.p2_title": "Android App (Free)",
+      "plans.p2_desc":
+        "Offline Local Mode + connection to your GastroMap server, supported by a discreet banner.",
+      "plans.p2_cta": "Download Android ↗",
+      "plans.p3_title": "Ad-Free Android",
+      "plans.p3_desc":
+        "Monthly, annual subscription, or one-time lifetime unlock on Google Play to remove ads and support development.",
+      "plans.p3_cta": "View FAQ →",
       "faq.eyebrow": "FAQ",
       "faq.title": "Quick answers before you deploy",
       "faq.q1": "Do I need a paid Google Maps API key?",
