@@ -17,6 +17,22 @@ import { UserHeader } from "../../src/components/profile/UserHeader";
 import { PlacesExplorer } from "../../src/components/places/PlacesExplorer";
 import { NewPlaceForm } from "../../src/components/places/NewPlaceForm";
 import { MobileBottomNav } from "../../src/components/layout/MobileBottomNav";
+import DocsViewer from "../../src/components/docs/DocsViewer";
+import documentacionEs from "../../DOCUMENTACION.MD?raw";
+import documentationEn from "../../DOCUMENTATION.MD?raw";
+import changelogEs from "../../CHANGELOG_ES.MD?raw";
+import changelogEn from "../../CHANGELOG.MD?raw";
+import readmeEs from "../../README_ES.MD?raw";
+import readmeEn from "../../README.MD?raw";
+
+const LOCAL_DOCS = {
+  "docs:es": { filename: "DOCUMENTACION.MD", content: documentacionEs },
+  "docs:en": { filename: "DOCUMENTATION.MD", content: documentationEn },
+  "changelog:es": { filename: "CHANGELOG_ES.MD", content: changelogEs },
+  "changelog:en": { filename: "CHANGELOG.MD", content: changelogEn },
+  "readme:es": { filename: "README_ES.MD", content: readmeEs },
+  "readme:en": { filename: "README.MD", content: readmeEn },
+} as const;
 import {
   getLocalOccasions,
   getLocalPlaces,
@@ -138,6 +154,7 @@ function ModeSelectorScreen({
 function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
   const [route, setRoute] = useState<string>("/");
   const [revision, setRevision] = useState(0);
+  const [showSwitchConfirm, setShowSwitchConfirm] = useState(false);
 
   useEffect(() => {
     (window as unknown as { __gastromapAndroidRoute?: string }).__gastromapAndroidRoute = route;
@@ -153,6 +170,32 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
     return () => {
       window.removeEventListener("gastromap:android-navigate", onNav);
       window.removeEventListener("gastromap:local-updated", onUpdated);
+    };
+  }, [route]);
+
+  useEffect(() => {
+    const capApp = (window as unknown as {
+      Capacitor?: {
+        Plugins?: {
+          App?: {
+            addListener?: (
+              event: "backButton",
+              cb: () => void
+            ) => Promise<{ remove: () => void }> | { remove: () => void };
+          };
+        };
+      };
+    }).Capacitor?.Plugins?.App;
+    if (!capApp?.addListener) return;
+    const listenerPromise = Promise.resolve(
+      capApp.addListener("backButton", () => {
+        if (route !== "/") {
+          navigateAndroidRoute("/");
+        }
+      })
+    );
+    return () => {
+      listenerPromise.then((handle) => handle?.remove?.()).catch(() => {});
     };
   }, [route]);
 
@@ -187,6 +230,35 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
   const pathname = route.split("?")[0];
   const query = route.includes("?") ? new URLSearchParams(route.slice(route.indexOf("?") + 1)) : null;
 
+  function handleExportLocalJson() {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      source: "gastromap-android-local",
+      places: places.map((p) => ({
+        name: p.name,
+        city: p.city,
+        address: p.address,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        priceRange: p.priceRange,
+        googleMapsUrl: p.googleMapsUrl,
+        tags: p.tags,
+        personalStatus: p.personalStatus ?? "pending",
+        notes: p.privateNotes ?? null,
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `gastromap-local-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8ff] dark:bg-slate-950 pb-20 lg:pb-6">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6">
@@ -213,21 +285,33 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
         />
       </div>
 
-      <div className="px-4 pt-2 max-w-[1440px] w-full mx-auto flex justify-end">
+      <div className="px-3 sm:px-6 pt-2 max-w-[1440px] w-full mx-auto">
         <button
           type="button"
-          onClick={onSwitchMode}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:border-orange-400 transition cursor-pointer"
+          onClick={() => {
+            if (places.length > 0) {
+              setShowSwitchConfirm(true);
+            } else {
+              onSwitchMode();
+            }
+          }}
+          className="w-full flex items-center justify-between gap-2 px-4 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-orange-400 transition cursor-pointer shadow-xs"
         >
-          <span className="material-symbols-outlined text-sm leading-none text-orange-600">
-            swap_horiz
+          <span className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-base leading-none text-orange-600">
+              smartphone
+            </span>
+            <span>Modo Local activo</span>
           </span>
-          <span>Modo Local · Conectar servidor</span>
+          <span className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400">
+            <span>Conectar servidor</span>
+            <span className="material-symbols-outlined text-base leading-none">swap_horiz</span>
+          </span>
         </button>
       </div>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">
-        {pathname !== "/new" && places.length === 0 && (
+        {pathname !== "/new" && pathname !== "/docs" && places.length === 0 && (
           <div className="mb-3 p-3.5 rounded-2xl bg-orange-50/90 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-800/50 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold text-orange-900 dark:text-orange-200">
               ¿Quieres probar cómo queda el mapa y la ruleta con datos reales?
@@ -241,7 +325,19 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
             </button>
           </div>
         )}
-        {pathname === "/new" ? (
+        {pathname === "/docs" ? (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => navigateAndroidRoute("/")}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-orange-400 transition cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base leading-none">arrow_back</span>
+              <span>Volver al mapa</span>
+            </button>
+            <DocsViewer hasGlobalHeader localDocs={LOCAL_DOCS} />
+          </div>
+        ) : pathname === "/new" ? (
           <NewPlaceForm
             currentUserId="local-user"
             initialUrl={query?.get("url") || ""}
@@ -267,6 +363,49 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
       </main>
 
       <MobileBottomNav />
+
+      {showSwitchConfirm && (
+        <div className="fixed inset-0 z-[1300] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="material-symbols-outlined text-orange-600">backup</span>
+                ¿Exportar tus sitios antes de conectar?
+              </h2>
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Tienes <strong>{places.length}</strong> sitios guardados en este dispositivo. Tus datos locales no se borran si vuelves al Modo Local, pero no se suben automáticamente al servidor. Exporta una copia JSON para importarlos después en tu servidor.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={handleExportLocalJson}
+                className="w-full py-2.5 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span className="material-symbols-outlined text-base leading-none">download</span>
+                <span>Exportar mis {places.length} sitios (JSON)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSwitchConfirm(false);
+                  onSwitchMode();
+                }}
+                className="w-full py-2.5 px-4 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer"
+              >
+                Continuar y conectar al servidor
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowSwitchConfirm(false)}
+                className="w-full py-2 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

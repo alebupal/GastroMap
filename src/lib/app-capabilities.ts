@@ -118,3 +118,39 @@ export function extractSharedPlaceParts(rawText: string): {
   const title = remainingLines[0] || "";
   return { title, url: url || (title ? "" : trimmed) };
 }
+
+/**
+ * Detecta si la app se está ejecutando dentro del contenedor nativo Android (Capacitor).
+ */
+export function isNativeAndroidPlatform(): boolean {
+  if (typeof window === "undefined") return false;
+  const cap = (window as unknown as {
+    Capacitor?: { isNativePlatform?: () => boolean; getPlatform?: () => string };
+  }).Capacitor;
+  if (!cap?.isNativePlatform?.()) return false;
+  return typeof cap.getPlatform === "function" ? cap.getPlatform() === "android" : true;
+}
+
+/**
+ * Construye una URL `geo:` en Android nativo para abrir directamente Google Maps / Waze app,
+ * o devuelve la URL web de respaldo en navegador.
+ */
+export function buildNativeMapUrl(params: {
+  latitude?: number | null;
+  longitude?: number | null;
+  name?: string | null;
+  fallbackUrl?: string | null;
+}): string | null {
+  const { latitude, longitude, name, fallbackUrl } = params;
+  if (
+    isNativeAndroidPlatform() &&
+    typeof latitude === "number" &&
+    typeof longitude === "number" &&
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude)
+  ) {
+    const label = name ? `(${encodeURIComponent(name)})` : "";
+    return `geo:${latitude},${longitude}?q=${latitude},${longitude}${label}`;
+  }
+  return fallbackUrl ?? null;
+}

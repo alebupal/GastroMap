@@ -10,6 +10,7 @@ import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
+import { buildNativeMapUrl } from "@/lib/app-capabilities";
 import { normalizeSearchText } from "@/lib/search";
 import { buildTasteProfile, scorePlaceByTaste, getTasteSummary } from "@/lib/taste";
 import type { PlaceWithDetails, CommunityUserSummary } from "@/lib/actions/places";
@@ -3470,7 +3471,15 @@ export function PlacesExplorer({
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs">
             {selectedPlace.latitude != null && selectedPlace.longitude != null && (
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`}
+                href={
+                  buildNativeMapUrl({
+                    latitude: selectedPlace.latitude,
+                    longitude: selectedPlace.longitude,
+                    name: selectedPlace.name,
+                    fallbackUrl: `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`,
+                  }) ||
+                  `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold text-center border border-blue-200 dark:border-blue-900/40"
