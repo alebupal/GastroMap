@@ -11,14 +11,17 @@ export type { PlaceDishItem };
 
 function syncPlaceDishSummary(placeId: string, dishes: PlaceDishItem[]) {
   const sorted = [...dishes].sort((a, b) => b.votesCount - a.votesCount);
-  const top = sorted[0];
   saveLocalPlaces(
     getLocalPlaces().map((p) =>
       p.id === placeId
         ? {
             ...p,
-            dishesCount: dishes.length,
-            topDish: top ? { name: top.name, votesCount: top.votesCount } : null,
+            dishes: sorted.map((d) => ({
+              id: d.id,
+              name: d.name,
+              normalizedName: d.normalizedName,
+              votesCount: d.votesCount,
+            })),
           }
         : p
     )

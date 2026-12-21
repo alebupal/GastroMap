@@ -104,7 +104,48 @@ export function saveLocalTags(tags: LocalTag[]) {
 }
 
 export function getLocalPlaces(): PlaceWithDetails[] {
-  return readJson<PlaceWithDetails[]>(STORAGE_KEYS.PLACES, []);
+  const raw = readJson<Array<Record<string, unknown>>>(STORAGE_KEYS.PLACES, []);
+  const dishesMap = getLocalDishesMap();
+  return raw.map((item) => {
+    const p = item as unknown as PlaceWithDetails & {
+      myStatus?: "pending" | "visited" | null;
+      myRating?: number | null;
+      myPrivateNotes?: string | null;
+    };
+    const rawOccs = Array.isArray(p.occasions) ? (p.occasions as unknown[]) : [];
+    const occasions = rawOccs
+      .map((o) => (typeof o === "string" ? o : (o as { id?: string })?.id || ""))
+      .filter(Boolean);
+    const rawTags = Array.isArray(p.tags) ? (p.tags as unknown[]) : [];
+    const tags = rawTags
+      .map((t) => (typeof t === "string" ? t : (t as { name?: string })?.name || ""))
+      .filter(Boolean);
+    const personalStatus = p.personalStatus ?? p.myStatus ?? "pending";
+    const localDishes = dishesMap[p.id];
+    const dishes = Array.isArray(p.dishes)
+      ? p.dishes
+      : Array.isArray(localDishes)
+        ? localDishes.map((d) => ({
+            id: d.id,
+            name: d.name,
+            normalizedName: d.normalizedName,
+            votesCount: d.votesCount,
+          }))
+        : [];
+    return {
+      ...p,
+      occasions,
+      tags,
+      personalStatus,
+      rating: p.rating ?? p.myRating ?? null,
+      privateNotes: p.privateNotes ?? p.myPrivateNotes ?? null,
+      experienceStatus:
+        p.experienceStatus ?? (personalStatus === "visited" ? "visited_by_me" : "untried"),
+      dishes,
+      canEdit: p.canEdit ?? true,
+      canDelete: p.canDelete ?? true,
+    };
+  });
 }
 
 export function saveLocalPlaces(places: PlaceWithDetails[]) {
@@ -179,7 +220,7 @@ export function seedLocalDemoPlaces(): number {
   if (existing.length > 0) return 0;
 
   const occasions = getLocalOccasions();
-  const pickOcc = (id: string) => occasions.filter((o) => o.id === id);
+  const validOccIds = new Set(occasions.map((o) => o.id));
 
   const demoData: Array<{
     name: string;
@@ -278,18 +319,16 @@ export function seedLocalDemoPlaces(): number {
   const dishesMap = { ...getLocalDishesMap() };
   const createdPlaces: PlaceWithDetails[] = demoData.map((d) => {
     const id = newLocalId();
-    const placeTags = d.tags.map((name) => {
-      let found = createdTags.find((t) => t.name === name);
-      if (!found) {
-        found = { id: newLocalId(), name };
-        createdTags.push(found);
+    for (const name of d.tags) {
+      if (!createdTags.some((t) => t.name === name)) {
+        createdTags.push({ id: newLocalId(), name });
       }
-      return found;
-    });
+    }
+    const dishId = d.dish ? newLocalId() : "";
     if (d.dish) {
       dishesMap[id] = [
         {
-          id: newLocalId(),
+          id: dishId,
           placeId: id,
           name: d.dish,
           normalizedName: d.dish.toLowerCase(),
@@ -320,18 +359,29 @@ export function seedLocalDemoPlaces(): number {
       groupName: null,
       groupIcon: null,
       createdAt: new Date(),
-      occasions: pickOcc(d.occ),
-      tags: placeTags,
+      occasions: validOccIds.has(d.occ) ? [d.occ] : [],
+      tags: d.tags,
       extraLocations: [],
-      myStatus: d.status,
-      myRating: d.rating,
-      myPrivateNotes: d.note ?? null,
+      personalStatus: d.status,
+      rating: d.rating,
+      privateNotes: d.note ?? null,
+      experienceStatus: d.status === "visited" ? "visited_by_me" : "untried",
       isFavorite: d.fav,
-      groupAvgRating: null,
+      groupRatingAvg: null,
       groupRatingsCount: 0,
       commentsCount: 0,
-      dishesCount: d.dish ? 1 : 0,
-      topDish: d.dish ? { name: d.dish, votesCount: 1 } : null,
+      dishes: d.dish
+        ? [
+            {
+              id: dishId,
+              name: d.dish,
+              normalizedName: d.dish.toLowerCase(),
+              votesCount: 1,
+            },
+          ]
+        : [],
+      canEdit: true,
+      canDelete: true,
     };
   });
 

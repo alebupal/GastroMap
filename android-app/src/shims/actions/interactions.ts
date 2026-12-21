@@ -30,17 +30,21 @@ export async function setPersonalStatusAction(
   placeId: string,
   status: "pending" | "visited" | null
 ) {
-  mutatePlace(placeId, (p) => ({ ...p, myStatus: status }));
+  mutatePlace(placeId, (p) => ({
+    ...p,
+    personalStatus: status,
+    experienceStatus: status === "visited" ? "visited_by_me" : "untried",
+  }));
   return { success: true };
 }
 
 export async function setPersonalRatingAction(placeId: string, rating: number | null) {
-  mutatePlace(placeId, (p) => ({ ...p, myRating: rating }));
+  mutatePlace(placeId, (p) => ({ ...p, rating }));
   return { success: true };
 }
 
 export async function savePrivateNotesAction(placeId: string, privateNotes: string) {
-  mutatePlace(placeId, (p) => ({ ...p, myPrivateNotes: privateNotes.trim() || null }));
+  mutatePlace(placeId, (p) => ({ ...p, privateNotes: privateNotes.trim() || null }));
   return { success: true };
 }
 

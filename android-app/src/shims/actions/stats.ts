@@ -5,7 +5,7 @@ import type {
   TopDishStat,
   UserStatsData,
 } from "../../../../../src/lib/actions/stats";
-import { getLocalDishesMap, getLocalPlaces } from "../../local/localStore";
+import { getLocalDishesMap, getLocalOccasions, getLocalPlaces } from "../../local/localStore";
 
 export type { AdminStatsData, CountItem, GroupStatsData, UserStatsData };
 
@@ -19,14 +19,16 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
   const places = getLocalPlaces();
   const dishesMap = getLocalDishesMap();
 
-  const visited = places.filter((p) => p.myStatus === "visited");
-  const pending = places.filter((p) => p.myStatus === "pending");
+  const occasionById = new Map(getLocalOccasions().map((o) => [o.id, o]));
+
+  const visited = places.filter((p) => p.personalStatus === "visited");
+  const pending = places.filter((p) => p.personalStatus === "pending");
   const favorites = places.filter((p) => p.isFavorite);
-  const rated = places.filter((p) => typeof p.myRating === "number");
+  const rated = places.filter((p) => typeof p.rating === "number");
   const averageRating =
     rated.length > 0
       ? Number(
-          (rated.reduce((acc, p) => acc + (p.myRating ?? 0), 0) / rated.length).toFixed(1)
+          (rated.reduce((acc, p) => acc + (p.rating ?? 0), 0) / rated.length).toFixed(1)
         )
       : null;
 
@@ -49,7 +51,7 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
         pending: 0,
       };
       prev.total += 1;
-      if (p.myStatus === "visited") prev.visited += 1;
+      if (p.personalStatus === "visited") prev.visited += 1;
       else prev.pending += 1;
       cityPassport.set(p.city, prev);
     }
@@ -57,18 +59,20 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
       countries.set(p.country, { count: (countries.get(p.country)?.count ?? 0) + 1 });
       const prev = countryPassport.get(p.country) ?? { total: 0, visited: 0, pending: 0 };
       prev.total += 1;
-      if (p.myStatus === "visited") prev.visited += 1;
+      if (p.personalStatus === "visited") prev.visited += 1;
       else prev.pending += 1;
       countryPassport.set(p.country, prev);
     }
     prices.set(p.priceRange, { count: (prices.get(p.priceRange)?.count ?? 0) + 1 });
-    for (const o of p.occasions) {
-      const prev = occasions.get(o.name) ?? { count: 0, icon: o.icon };
+    for (const occId of p.occasions) {
+      const occ = occasionById.get(occId);
+      const occName = occ?.name ?? occId;
+      const prev = occasions.get(occName) ?? { count: 0, icon: occ?.icon };
       prev.count += 1;
-      occasions.set(o.name, prev);
+      occasions.set(occName, prev);
     }
-    for (const t of p.tags) {
-      tags.set(t.name, { count: (tags.get(t.name)?.count ?? 0) + 1 });
+    for (const tagName of p.tags) {
+      tags.set(tagName, { count: (tags.get(tagName)?.count ?? 0) + 1 });
     }
   }
 
@@ -92,7 +96,7 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
 
   const topOcc = toCountItems(occasions)[0];
   const topTag = toCountItems(tags)[0];
-  const topRated = [...rated].sort((a, b) => (b.myRating ?? 0) - (a.myRating ?? 0))[0];
+  const topRated = [...rated].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
 
   return {
     visitedCount: visited.length,
@@ -136,7 +140,7 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
       commentsPosted: 0,
       ratingsCount: rated.length,
       topRatedPlace: topRated
-        ? { name: topRated.name, city: topRated.city, rating: topRated.myRating ?? 0 }
+        ? { name: topRated.name, city: topRated.city, rating: topRated.rating ?? 0 }
         : null,
       topCity: toCountItems(cities)[0]?.label ?? null,
       topOccasion: topOcc ? { name: topOcc.label, icon: topOcc.icon || "🍽️", count: topOcc.count } : null,

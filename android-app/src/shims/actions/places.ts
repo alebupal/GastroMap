@@ -45,17 +45,22 @@ function parseFormArray(formData: FormData, key: string): string[] {
   return all;
 }
 
-function resolveOccasionsByIds(ids: string[]) {
+function resolveOccasionsByIds(ids: string[]): string[] {
   const all = getLocalOccasions();
-  return ids
-    .map((id) => all.find((o) => o.id === id || o.name === id))
-    .filter((o): o is NonNullable<typeof o> => Boolean(o));
+  const resolved: string[] = [];
+  for (const id of ids) {
+    const found = all.find((o) => o.id === id || o.name === id);
+    if (found && !resolved.includes(found.id)) {
+      resolved.push(found.id);
+    }
+  }
+  return resolved;
 }
 
-function resolveTagsByNamesOrIds(namesOrIds: string[]) {
+function resolveTagsByNamesOrIds(namesOrIds: string[]): string[] {
   const existing = getLocalTags();
   const nextTags = [...existing];
-  const resolved: Array<{ id: string; name: string }> = [];
+  const resolved: string[] = [];
   for (const raw of namesOrIds) {
     const clean = raw.trim().replace(/^#/, "");
     if (!clean) continue;
@@ -66,7 +71,9 @@ function resolveTagsByNamesOrIds(namesOrIds: string[]) {
       found = { id: newLocalId(), name: clean };
       nextTags.push(found);
     }
-    resolved.push(found);
+    if (!resolved.includes(found.name)) {
+      resolved.push(found.name);
+    }
   }
   saveLocalTags(nextTags);
   return resolved;
@@ -173,15 +180,17 @@ export async function createPlaceAction(formData: FormData) {
     occasions: resolveOccasionsByIds(occIds),
     tags: resolveTagsByNamesOrIds(tagValues),
     extraLocations: [],
-    myStatus: statusRaw === "visited" ? "visited" : "pending",
-    myRating: rating && rating >= 1 && rating <= 10 ? rating : null,
-    myPrivateNotes: String(formData.get("privateNotes") || "").trim() || null,
+    personalStatus: statusRaw === "visited" ? "visited" : "pending",
+    rating: rating && rating >= 1 && rating <= 10 ? rating : null,
+    privateNotes: String(formData.get("privateNotes") || "").trim() || null,
+    experienceStatus: statusRaw === "visited" ? "visited_by_me" : "untried",
     isFavorite: false,
-    groupAvgRating: null,
+    groupRatingAvg: null,
     groupRatingsCount: 0,
     commentsCount: 0,
-    dishesCount: 0,
-    topDish: null,
+    dishes: [],
+    canEdit: true,
+    canDelete: true,
   };
 
   saveLocalPlaces([newPlace, ...getLocalPlaces()]);

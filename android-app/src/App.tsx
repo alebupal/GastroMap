@@ -162,7 +162,7 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
     const rawTags = getLocalTags();
     return rawTags.map((t) => ({
       ...t,
-      placesCount: places.filter((p) => p.tags.some((pt) => pt.id === t.id)).length,
+      placesCount: places.filter((p) => p.tags.includes(t.name)).length,
     }));
   }, [places, revision]);
   const savedFilters = useMemo(() => getLocalSavedFilters(), [revision]);
@@ -179,7 +179,7 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
     () =>
       occasions.map((o) => ({
         ...o,
-        placesCount: places.filter((p) => p.occasions.some((po) => po.id === o.id)).length,
+        placesCount: places.filter((p) => p.occasions.includes(o.id)).length,
       })),
     [occasions, places]
   );
