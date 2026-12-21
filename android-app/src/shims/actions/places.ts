@@ -8,7 +8,8 @@ import type {
   DuplicateConflictInfo,
   PotentialDuplicate,
   TrashPlaceItem,
-} from "../../../../../src/lib/actions/places";
+} from "../../../../src/lib/actions/places";
+import { looksLikeStreetAddress } from "../../../../src/lib/maps";
 import {
   getLocalOccasions,
   getLocalPlaces,
@@ -149,13 +150,50 @@ function extractMetaContent(html: string, propertyName: string): string | null {
   return isGenericGoogleTitle(cleaned) ? null : cleaned;
 }
 
+function splitNameAndAddress(
+  rawTitle: string | null,
+  existingAddress: string | null
+): { name: string | null; address: string | null } {
+  if (!rawTitle) return { name: null, address: existingAddress };
+  const clean = rawTitle.trim();
+  if (!clean) return { name: null, address: existingAddress };
+
+  if (clean.includes(" · ")) {
+    const parts = clean.split(" · ").map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      const first = parts[0];
+      const rest = parts.slice(1).join(" · ");
+      if (!looksLikeStreetAddress(first)) {
+        return { name: first, address: existingAddress || rest };
+      }
+      return { name: null, address: existingAddress || clean };
+    }
+  }
+
+  const commaParts = clean.split(",").map((s) => s.trim()).filter(Boolean);
+  if (commaParts.length >= 2 && (/\b\d{4,5}\b/.test(clean) || commaParts.length >= 3)) {
+    const first = commaParts[0];
+    const rest = commaParts.slice(1).join(", ");
+    if (!looksLikeStreetAddress(first)) {
+      return { name: first, address: existingAddress || rest };
+    }
+    return { name: null, address: existingAddress || clean };
+  }
+
+  if (looksLikeStreetAddress(clean)) {
+    return { name: null, address: existingAddress || clean };
+  }
+
+  return { name: clean, address: existingAddress };
+}
+
 export async function parseUrlAction(rawUrl: string) {
   const trimmed = (rawUrl || "").trim();
   const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
 
   let resolvedUrl = httpUrl ? unwrapGoogleConsentUrl(httpUrl) : null;
   let coords = extractCoordsFromText(trimmed);
-  let name = resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null;
+  let rawName = resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null;
   let address: string | null = null;
   let locationDetails: {
     city?: string | null;
@@ -164,7 +202,7 @@ export async function parseUrlAction(rawUrl: string) {
     postcode?: string | null;
   } | null = null;
 
-  if (resolvedUrl && (!coords || !name)) {
+  if (resolvedUrl && (!coords || !rawName)) {
     try {
       const capHttp = (window as unknown as {
         Capacitor?: {
@@ -204,8 +242,8 @@ export async function parseUrlAction(rawUrl: string) {
           coords ||
           (resolvedUrl ? extractCoordsFromText(resolvedUrl) : null) ||
           (html ? extractCoordsFromText(html) : null);
-        name =
-          name ||
+        rawName =
+          rawName ||
           (resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null) ||
           (html ? extractMetaContent(html, "og:title") : null);
         if (html && !address) {
@@ -220,6 +258,10 @@ export async function parseUrlAction(rawUrl: string) {
     }
   }
 
+  const split = splitNameAndAddress(rawName, address);
+  const name = split.name;
+  address = split.address;
+
   if (coords && (!address || !locationDetails)) {
     try {
       const rev = await fetch(
@@ -230,21 +272,25 @@ export async function parseUrlAction(rawUrl: string) {
           display_name?: string;
           address?: Record<string, string>;
         };
-        if (!address && data.display_name) {
-          address = data.display_name;
-        }
         if (data.address) {
-          locationDetails = {
-            city:
-              data.address.city ||
-              data.address.town ||
-              data.address.village ||
-              data.address.municipality ||
-              null,
-            country: data.address.country || null,
-            road: data.address.road || null,
-            postcode: data.address.postcode || null,
-          };
+          const road = data.address.road || null;
+          const house = data.address.house_number || null;
+          const postcode = data.address.postcode || null;
+          const city =
+            data.address.city ||
+            data.address.town ||
+            data.address.village ||
+            data.address.municipality ||
+            null;
+          const country = data.address.country || null;
+          locationDetails = { city, country, road, postcode };
+          if (!address) {
+            const street = [road, house].filter(Boolean).join(", ");
+            const shortAddr = [street, postcode, city].filter(Boolean).join(", ");
+            address = shortAddr || data.display_name || null;
+          }
+        } else if (!address && data.display_name) {
+          address = data.display_name;
         }
       }
     } catch {
