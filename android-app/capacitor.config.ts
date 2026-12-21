@@ -4,6 +4,7 @@ const config = {
   webDir: "www",
   server: {
     androidScheme: "https",
+    allowNavigation: ["*"],
   },
   plugins: {
     AdMob: {
