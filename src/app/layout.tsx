@@ -33,7 +33,6 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
-  manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
@@ -71,11 +70,9 @@ export default async function RootLayout({
     getImpersonationState(),
   ]);
   const messages = getMessages(locale);
-  const isProd = process.env.NODE_ENV === "production";
-  const swUrl = `/sw.js?v=${encodeURIComponent(APP_VERSION)}`;
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-app-version={APP_VERSION} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -119,27 +116,14 @@ export default async function RootLayout({
 
             if ('serviceWorker' in navigator) {
               window.addEventListener('load', function() {
-                ${
-                  isProd
-                    ? `var hadController = Boolean(navigator.serviceWorker.controller);
-                var reloadingOnUpdate = false;
-                navigator.serviceWorker.addEventListener('controllerchange', function() {
-                  if (!hadController || reloadingOnUpdate) return;
-                  reloadingOnUpdate = true;
-                  window.location.reload();
-                });
-                navigator.serviceWorker.register('${swUrl}', { updateViaCache: 'none' }).then(function(reg) {
-                  try { reg.update(); } catch (_) {}
-                }).catch(function() {});`
-                    : `navigator.serviceWorker.getRegistrations().then(function(regs) {
+                navigator.serviceWorker.getRegistrations().then(function(regs) {
                   return Promise.all(regs.map(function(r) { return r.unregister(); }));
                 }).then(function() {
                   if (!('caches' in window)) return;
                   return caches.keys().then(function(keys) {
                     return Promise.all(keys.filter(function(k) { return k.indexOf('gastromap-') === 0; }).map(function(k) { return caches.delete(k); }));
                   });
-                }).catch(function() {});`
-                }
+                }).catch(function() {});
               });
             }
           `}

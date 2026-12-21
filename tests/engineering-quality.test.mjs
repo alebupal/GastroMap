@@ -56,8 +56,8 @@ test("Service Worker y caché: versionado por APP_VERSION, no-store en sw.js y a
   assert.ok(sw.includes('cache: "no-cache"'));
 
   assert.ok(layout.includes("APP_VERSION"));
-  assert.ok(layout.includes("updateViaCache: 'none'"));
   assert.ok(layout.includes(".unregister()"));
+  assert.equal(layout.includes('manifest: "/manifest.json"'), false);
 
   assert.equal(explorer.includes('serviceWorker.register("/sw.js")'), false);
 

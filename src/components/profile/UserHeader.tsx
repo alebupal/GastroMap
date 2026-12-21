@@ -40,11 +40,6 @@ const AdFreeSubscriptionModal = dynamic(() =>
   )
 );
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
 interface UserHeaderProps {
   currentUser: {
     id: string;
@@ -88,7 +83,6 @@ export function UserHeader({
   const [spaceSearch, setSpaceSearch] = useState("");
   const [switchingSpace, setSwitchingSpace] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [updateInfo, setUpdateInfo] = useState<{
     hasUpdate: boolean;
     latestVersion: string;
@@ -173,39 +167,13 @@ export function UserHeader({
     return () => window.removeEventListener("gastromap:open-quick-guide", onOpenGuide);
   }, []);
 
-  // Capturar el evento nativo de instalación PWA (solo cuando no está ya instalada)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (isStandalone) return;
-
-    function handleBeforeInstallPrompt(e: Event) {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    }
-
-    function handleAppInstalled() {
-      setInstallPrompt(null);
-    }
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleAppInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", handleAppInstalled);
-    };
-  }, []);
-
-  async function handleInstallPwa() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
-    if (outcome === "accepted") {
-      setInstallPrompt(null);
-    }
-  }
+  const [isAndroidBrowser] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+      .Capacitor;
+    if (cap?.isNativePlatform?.()) return false;
+    return /Android/i.test(navigator.userAgent);
+  });
 
   // Escuchar eventos de la barra inferior móvil (Estadísticas y Menú) y ?openLists=1
   useEffect(() => {
@@ -276,18 +244,20 @@ export function UserHeader({
 
   return (
     <>
-      {/* Botón de instalación PWA solo visible en móviles cuando es instalable */}
-      {installPrompt && (
+      {/* Enlace a la App Android cuando se visita desde navegador Android */}
+      {isAndroidBrowser && (
         <div className="sm:hidden w-full mb-2">
-          <button
-            type="button"
-            onClick={handleInstallPwa}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 text-xs font-extrabold shadow-xs cursor-pointer active:scale-[0.99] transition"
-            title="Instalar GastroMap como aplicación"
+          <a
+            href="https://github.com/alebupal/GastroMap/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 text-xs font-extrabold shadow-xs transition"
           >
-            <span className="material-symbols-outlined text-base leading-none text-orange-600">install_mobile</span>
-            <span>Instalar App</span>
-          </button>
+            <span className="material-symbols-outlined text-base leading-none text-orange-600">
+              android
+            </span>
+            <span>{t("nav.get_android_app")}</span>
+          </a>
         </div>
       )}
 
