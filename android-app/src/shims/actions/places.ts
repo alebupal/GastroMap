@@ -113,6 +113,26 @@ function extractPlaceNameFromMapsUrl(url: string): string | null {
   }
 }
 
+function unwrapGoogleConsentUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (/^consent\.google\./i.test(parsed.hostname)) {
+      const cont = parsed.searchParams.get("continue");
+      if (cont && /^https?:\/\//i.test(cont)) {
+        return cont;
+      }
+    }
+  } catch {
+    /* Ignorar URL malformada */
+  }
+  return url;
+}
+
+function isGenericGoogleTitle(title: string | null): boolean {
+  if (!title) return true;
+  return /^(google maps|antes de ir a google|before you continue|consent)$/i.test(title.trim());
+}
+
 function extractMetaContent(html: string, propertyName: string): string | null {
   const regex = new RegExp(
     `<meta[^>]+(?:property|name)=["']${propertyName}["'][^>]+content=["']([^"']+)["']`,
@@ -120,21 +140,22 @@ function extractMetaContent(html: string, propertyName: string): string | null {
   );
   const m = html.match(regex);
   if (!m?.[1]) return null;
-  return m[1]
+  const cleaned = m[1]
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/\s*[-·|]\s*Google Maps\s*$/i, "")
-    .trim() || null;
+    .trim();
+  return isGenericGoogleTitle(cleaned) ? null : cleaned;
 }
 
 export async function parseUrlAction(rawUrl: string) {
   const trimmed = (rawUrl || "").trim();
   const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
 
-  let resolvedUrl = httpUrl;
+  let resolvedUrl = httpUrl ? unwrapGoogleConsentUrl(httpUrl) : null;
   let coords = extractCoordsFromText(trimmed);
-  let name = httpUrl ? extractPlaceNameFromMapsUrl(httpUrl) : null;
+  let name = resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null;
   let address: string | null = null;
   let locationDetails: {
     city?: string | null;
@@ -143,7 +164,7 @@ export async function parseUrlAction(rawUrl: string) {
     postcode?: string | null;
   } | null = null;
 
-  if (httpUrl && (!coords || !name)) {
+  if (resolvedUrl && (!coords || !name)) {
     try {
       const capHttp = (window as unknown as {
         Capacitor?: {
@@ -159,16 +180,24 @@ export async function parseUrlAction(rawUrl: string) {
       }).Capacitor?.Plugins?.CapacitorHttp;
 
       if (capHttp?.get) {
-        const res = await capHttp.get({
-          url: httpUrl,
-          headers: {
-            "User-Agent":
-              "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
-            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-          },
-        });
+        const headers = {
+          "User-Agent":
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+          "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+          Cookie:
+            "SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQ0EaAmVzIAEaBgiA_LyaBg; CONSENT=YES+cb.20210328-17-p0.es+FX+999",
+        };
+        let res = await capHttp.get({ url: resolvedUrl, headers });
         if (res?.url && /^https?:\/\//i.test(res.url)) {
-          resolvedUrl = res.url;
+          const unwrapped = unwrapGoogleConsentUrl(res.url);
+          const wasConsent = unwrapped !== res.url;
+          resolvedUrl = unwrapped;
+          if (wasConsent) {
+            res = await capHttp.get({ url: resolvedUrl, headers });
+            if (res?.url && /^https?:\/\//i.test(res.url)) {
+              resolvedUrl = unwrapGoogleConsentUrl(res.url);
+            }
+          }
         }
         const html = typeof res?.data === "string" ? res.data : "";
         coords =
