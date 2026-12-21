@@ -1961,5 +1961,24 @@
     "invalid_url": "Enter a valid URL (http:// or https://).",
     "server_unreachable": "Could not reach /api/health on that server.",
     "connected_toast": "Connected to server {url}"
+  },
+  "monetization": {
+    "title": "Ad-Free GastroMap",
+    "subtitle": "Remove ads on Android and support ongoing development.",
+    "active_badge": "✓ Ad-free experience is active on this device.",
+    "plan_monthly_title": "Monthly subscription",
+    "plan_monthly_desc": "Ad-free on Android · Cancel anytime on Google Play.",
+    "plan_monthly_cta": "Subscribe",
+    "plan_yearly_title": "Annual subscription",
+    "plan_yearly_desc": "Best value vs monthly · Ad-free all year.",
+    "plan_yearly_cta": "Go annual",
+    "plan_lifetime_title": "One-time purchase (Lifetime)",
+    "plan_lifetime_desc": "Pay once on Google Play, no recurring renewals.",
+    "plan_lifetime_cta": "Unlock",
+    "restore_btn": "Restore Google Play purchases",
+    "play_store_only": "Available exclusively in the Google Play Android app.",
+    "activated_toast": "✓ Ads disabled. Thank you for supporting GastroMap!",
+    "restored_toast": "✓ Purchases restored successfully.",
+    "nothing_to_restore": "No active subscriptions found on this account."
   }
 }

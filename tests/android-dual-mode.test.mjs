@@ -16,6 +16,10 @@ import {
   LOCAL_SQLITE_INDEX_STATEMENTS,
   LOCAL_SQLITE_SCHEMA_STATEMENTS,
 } from "../src/lib/local-db/sqlite-schema.ts";
+import {
+  hasActiveAdFreeEntitlement,
+  resolveMonetizationState,
+} from "../src/lib/monetization.ts";
 
 test("app-capabilities separa correctamente las funciones de modo local y servidor", () => {
   assert.equal(resolveRuntimeMode(undefined), "server");
@@ -95,13 +99,44 @@ test("filterLocalPlacesByRadius calcula distancia Haversine y buildServerMigrati
   assert.equal(payload.places.length, 2);
 });
 
-test("esquema SQLite local y shell móvil para apk-builder están presentes", () => {
+test("esquema SQLite local y shell móvil en android-app/ están presentes", () => {
   assert.ok(LOCAL_SQLITE_SCHEMA_STATEMENTS.length >= 10);
   assert.ok(LOCAL_SQLITE_INDEX_STATEMENTS.length >= 3);
   const mobileHtml = fs.readFileSync(
-    path.join(process.cwd(), "mobile", "index.html"),
+    path.join(process.cwd(), "android-app", "www", "index.html"),
     "utf8"
   );
   assert.match(mobileHtml, /id="mode-selector"/);
   assert.match(mobileHtml, /id="local-workspace"/);
+  assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", "package.json")));
+  assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", ".env.android.example")));
+});
+
+test("monetization nunca muestra anuncios en web y respeta suscripción ad_free en Android", () => {
+  const webState = resolveMonetizationState({
+    isNativeAndroid: false,
+    isAdFree: false,
+    bannerId: "ca-app-pub-123/456",
+  });
+  assert.equal(webState.shouldShowAds, false);
+
+  const androidFree = resolveMonetizationState({
+    isNativeAndroid: true,
+    isAdFree: false,
+    bannerId: "ca-app-pub-123/456",
+  });
+  assert.equal(androidFree.shouldShowAds, true);
+  assert.equal(androidFree.bannerId, "ca-app-pub-123/456");
+
+  const androidSubscribed = resolveMonetizationState({
+    isNativeAndroid: true,
+    isAdFree: true,
+    bannerId: "ca-app-pub-123/456",
+    activePlan: "yearly",
+  });
+  assert.equal(androidSubscribed.shouldShowAds, false);
+  assert.equal(androidSubscribed.activePlan, "yearly");
+
+  assert.equal(hasActiveAdFreeEntitlement({ ad_free: { isActive: true } }), true);
+  assert.equal(hasActiveAdFreeEntitlement({ ad_free: { isActive: false } }), false);
 });

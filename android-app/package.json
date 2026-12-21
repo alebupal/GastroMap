@@ -1,0 +1,22 @@
+{
+  "name": "gastromap-android",
+  "version": "0.6.0",
+  "private": true,
+  "description": "GastroMap Android shell (Capacitor + SQLite local + AdMob + Play Billing)",
+  "scripts": {
+    "sync": "npx cap sync android",
+    "open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^7.0.0",
+    "@capacitor-community/sqlite": "^7.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/geolocation": "^7.0.0",
+    "@revenuecat/purchases-capacitor": "^10.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0"
+  }
+}
