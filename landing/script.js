@@ -24,6 +24,7 @@
       "hero.cta_deploy": "Desplegar con Docker",
       "hero.cta_github": "Explorar en GitHub ↗",
       "hero.cta_docker": "Docker Hub",
+      "hero.cta_android": "📱 App Android ↗",
       "hero.footnote":
         "Sin anuncios, sin rastreo y sin cuotas obligatorias de APIs. Tus datos siempre en tu servidor PostgreSQL.",
       "demo.group_name": "Grupo Tapeo",
@@ -123,6 +124,7 @@
       "deploy.c3": "✓ Copias de seguridad completas descargables y recuperación CLI desde Docker.",
       "deploy.hub_btn": "Imagen en Docker Hub ↗",
       "deploy.releases_btn": "Ver Releases ↗",
+      "deploy.android_btn": "📱 Descargar App Android ↗",
       "deploy.env_summary": "⚙️ Ver variables .env opcionales recomendadas",
       "deploy.env_desc":
         "Útil para configurar dominio detrás de proxy inverso o activar una demo pública auto-reiniciable bloqueada:",
@@ -250,6 +252,7 @@
       "hero.cta_deploy": "Deploy with Docker",
       "hero.cta_github": "Explore on GitHub ↗",
       "hero.cta_docker": "Docker Hub",
+      "hero.cta_android": "📱 Android App ↗",
       "hero.footnote":
         "No ads, no tracking, and no mandatory API fees. Your data always stays in your own PostgreSQL database.",
       "demo.group_name": "Tapas Crew",
@@ -328,6 +331,7 @@
       "deploy.c3": "✓ Full JSON database backups and Docker CLI admin password recovery.",
       "deploy.hub_btn": "Image on Docker Hub ↗",
       "deploy.releases_btn": "View Releases ↗",
+      "deploy.android_btn": "📱 Download Android App ↗",
       "deploy.env_summary": "⚙️ Show recommended optional .env variables",
       "deploy.env_desc":
         "Useful when running behind a reverse proxy or enabling a tamper-locked public auto-resetting demo:",
