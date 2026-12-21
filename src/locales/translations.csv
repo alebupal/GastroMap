@@ -457,6 +457,7 @@
 "admin_users.username_placeholder","usuario","username"
 "android_mode.connected_toast","Conectado al servidor {url}","Connected to server {url}"
 "android_mode.connecting","Comprobando servidor...","Checking server..."
+"android_mode.export_backup_btn","Exportar copia / Subir a servidor","Export backup / Upload to server"
 "android_mode.invalid_url","Introduce una URL válida (http:// o https://).","Enter a valid URL (http:// or https://)."
 "android_mode.local_desc","Mapa Personal 100 % offline en tu móvil, sin cuenta ni servidor.","100% offline Personal Map on your phone, no account or server required."
 "android_mode.local_title","Modo Local (este dispositivo)","Local Mode (this device)"

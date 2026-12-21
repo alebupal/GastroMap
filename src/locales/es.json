@@ -1962,7 +1962,8 @@
     "invalid_url": "Introduce una URL válida (http:// o https://).",
     "server_unreachable": "No se pudo conectar con /api/health en ese servidor.",
     "connected_toast": "Conectado al servidor {url}",
-    "switch_mode_btn": "Cambiar modo o servidor"
+    "switch_mode_btn": "Cambiar modo o servidor",
+    "export_backup_btn": "Exportar copia / Subir a servidor"
   },
   "monetization": {
     "title": "GastroMap Sin Anuncios",

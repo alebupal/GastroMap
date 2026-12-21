@@ -173,3 +173,170 @@ export function resolveListDetailItems(list: LocalListRecord): ListPlaceItemDeta
   });
   return result;
 }
+
+export function seedLocalDemoPlaces(): number {
+  const existing = getLocalPlaces();
+  if (existing.length > 0) return 0;
+
+  const occasions = getLocalOccasions();
+  const pickOcc = (id: string) => occasions.filter((o) => o.id === id);
+
+  const demoData: Array<{
+    name: string;
+    city: string;
+    country: string;
+    address: string;
+    lat: number;
+    lng: number;
+    price: PlaceWithDetails["priceRange"];
+    occ: string;
+    tags: string[];
+    status: "pending" | "visited";
+    rating: number | null;
+    fav: boolean;
+    dish?: string;
+    note?: string;
+  }> = [
+    {
+      name: "Brasa del Norte (Ejemplo)",
+      city: "Madrid",
+      country: "España",
+      address: "Paseo de la Castellana, 74",
+      lat: 40.4392,
+      lng: -3.6908,
+      price: "30-40 €",
+      occ: "comer",
+      tags: ["parrilla", "vinos"],
+      status: "visited",
+      rating: 9,
+      fav: true,
+      dish: "Chuletón de vaca madurada",
+      note: "Reservar mesa junto a la ventana.",
+    },
+    {
+      name: "La Barra del Puerto (Ejemplo)",
+      city: "San Sebastián",
+      country: "España",
+      address: "Calle Fermín Calbetón, 24",
+      lat: 43.3228,
+      lng: -1.9845,
+      price: "< 20 €",
+      occ: "tapear",
+      tags: ["pintxos", "barra"],
+      status: "visited",
+      rating: 8,
+      fav: false,
+      dish: "Gilda tradicional y txangurro",
+    },
+    {
+      name: "Obrador Mañana (Ejemplo)",
+      city: "Barcelona",
+      country: "España",
+      address: "Carrer d'Enric Granados, 51",
+      lat: 41.3906,
+      lng: 2.1566,
+      price: "< 20 €",
+      occ: "desayuno",
+      tags: ["brunch", "cafe"],
+      status: "pending",
+      rating: null,
+      fav: true,
+      dish: "Croissant de pistacho",
+    },
+    {
+      name: "Arrocería El Palmar (Ejemplo)",
+      city: "Valencia",
+      country: "España",
+      address: "Plaza del Ayuntamiento, 12",
+      lat: 39.4699,
+      lng: -0.3763,
+      price: "20-30 €",
+      occ: "grupos",
+      tags: ["arroz", "terraza"],
+      status: "pending",
+      rating: null,
+      fav: false,
+    },
+    {
+      name: "Patio de los Naranjos (Ejemplo)",
+      city: "Sevilla",
+      country: "España",
+      address: "Calle Mateos Gago, 18",
+      lat: 37.3861,
+      lng: -5.9912,
+      price: "20-30 €",
+      occ: "cita",
+      tags: ["patio", "tapas"],
+      status: "visited",
+      rating: 9,
+      fav: true,
+      dish: "Salmorejo con jamón ibérico",
+    },
+  ];
+
+  const createdTags = [...getLocalTags()];
+  const dishesMap = { ...getLocalDishesMap() };
+  const createdPlaces: PlaceWithDetails[] = demoData.map((d) => {
+    const id = newLocalId();
+    const placeTags = d.tags.map((name) => {
+      let found = createdTags.find((t) => t.name === name);
+      if (!found) {
+        found = { id: newLocalId(), name };
+        createdTags.push(found);
+      }
+      return found;
+    });
+    if (d.dish) {
+      dishesMap[id] = [
+        {
+          id: newLocalId(),
+          placeId: id,
+          name: d.dish,
+          normalizedName: d.dish.toLowerCase(),
+          createdById: "local-user",
+          createdByName: "Yo (Local)",
+          createdAt: new Date().toISOString(),
+          votesCount: 1,
+          hasMyVote: true,
+        },
+      ];
+    }
+    return {
+      id,
+      name: d.name,
+      description: null,
+      address: d.address,
+      city: d.city,
+      country: d.country,
+      latitude: d.lat,
+      longitude: d.lng,
+      priceRange: d.price,
+      googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`,
+      isClosed: false,
+      createdById: "local-user",
+      createdByName: "Yo (Local)",
+      createdByUsername: "local",
+      groupId: null,
+      groupName: null,
+      groupIcon: null,
+      createdAt: new Date(),
+      occasions: pickOcc(d.occ),
+      tags: placeTags,
+      extraLocations: [],
+      myStatus: d.status,
+      myRating: d.rating,
+      myPrivateNotes: d.note ?? null,
+      isFavorite: d.fav,
+      groupAvgRating: null,
+      groupRatingsCount: 0,
+      commentsCount: 0,
+      dishesCount: d.dish ? 1 : 0,
+      topDish: d.dish ? { name: d.dish, votesCount: 1 } : null,
+    };
+  });
+
+  saveLocalTags(createdTags);
+  saveLocalDishesMap(dishesMap);
+  saveLocalPlaces(createdPlaces);
+  return createdPlaces.length;
+}

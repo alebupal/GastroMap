@@ -1962,7 +1962,8 @@
     "invalid_url": "Enter a valid URL (http:// or https://).",
     "server_unreachable": "Could not reach /api/health on that server.",
     "connected_toast": "Connected to server {url}",
-    "switch_mode_btn": "Switch mode or server"
+    "switch_mode_btn": "Switch mode or server",
+    "export_backup_btn": "Export backup / Upload to server"
   },
   "monetization": {
     "title": "Ad-Free GastroMap",

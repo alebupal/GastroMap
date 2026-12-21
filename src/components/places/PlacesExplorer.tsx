@@ -695,13 +695,18 @@ export function PlacesExplorer({
     } catch {
       // Silencioso
     }
+    const onOpenExportImport = () => {
+      setIsExportImportOpen(true);
+    };
     window.addEventListener("gastromap:open-poll", onOpenPoll);
     window.addEventListener("gastromap:focus-place", onFocusPlace);
     window.addEventListener("gastromap:filter-list", onFilterList);
+    window.addEventListener("gastromap:open-export-import", onOpenExportImport);
     return () => {
       window.removeEventListener("gastromap:open-poll", onOpenPoll);
       window.removeEventListener("gastromap:focus-place", onFocusPlace);
       window.removeEventListener("gastromap:filter-list", onFilterList);
+      window.removeEventListener("gastromap:open-export-import", onOpenExportImport);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

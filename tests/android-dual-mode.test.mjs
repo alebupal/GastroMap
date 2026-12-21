@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  extractSharedPlaceParts,
   getAppCapabilities,
   isFeatureAvailableInMode,
   normalizeServerUrl,
@@ -52,6 +53,12 @@ test("normalizeServerUrl normaliza protocolos y rechaza URLs inválidas", () => 
   assert.equal(normalizeServerUrl("http://192.168.1.10:3000/"), "http://192.168.1.10:3000");
   assert.equal(normalizeServerUrl("ftp://invalid.local"), null);
   assert.equal(normalizeServerUrl("   "), null);
+
+  const shared = extractSharedPlaceParts(
+    "Restaurante Casa Pepe\nCompartido desde Google Maps\nhttps://maps.app.goo.gl/abc123"
+  );
+  assert.equal(shared.title, "Restaurante Casa Pepe");
+  assert.equal(shared.url, "https://maps.app.goo.gl/abc123");
 });
 
 test("filterLocalPlacesByRadius calcula distancia Haversine y buildServerMigrationPayload excluye borrados", () => {

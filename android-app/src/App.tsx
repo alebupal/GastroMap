@@ -6,6 +6,7 @@ import { ThemeProvider } from "../../src/components/theme/ThemeProvider";
 import { ToastProvider } from "../../src/components/ui/Toast";
 import { AppModeProvider } from "../../src/lib/app-mode";
 import {
+  extractSharedPlaceParts,
   normalizeServerUrl,
   RUNTIME_MODE_STORAGE_KEY,
   SERVER_URL_STORAGE_KEY,
@@ -21,6 +22,7 @@ import {
   getLocalPlaces,
   getLocalSavedFilters,
   getLocalTags,
+  seedLocalDemoPlaces,
 } from "./local/localStore";
 
 function ModeSelectorScreen({
@@ -225,10 +227,25 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
       </div>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">
+        {pathname !== "/new" && places.length === 0 && (
+          <div className="mb-3 p-3.5 rounded-2xl bg-orange-50/90 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-800/50 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-orange-900 dark:text-orange-200">
+              ¿Quieres probar cómo queda el mapa y la ruleta con datos reales?
+            </p>
+            <button
+              type="button"
+              onClick={() => seedLocalDemoPlaces()}
+              className="px-3.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              Cargar 5 sitios de ejemplo
+            </button>
+          </div>
+        )}
         {pathname === "/new" ? (
           <NewPlaceForm
             currentUserId="local-user"
             initialUrl={query?.get("url") || ""}
+            initialTitle={query?.get("title") || ""}
             availableOccasions={occasions}
             popularTags={tags.map((t) => t.name)}
           />
@@ -383,8 +400,12 @@ export function App() {
         /* Ignorar */
       }
       setSelectedMode("local");
+      const parts = extractSharedPlaceParts(text);
+      const search = new URLSearchParams();
+      if (parts.url) search.set("url", parts.url);
+      if (parts.title) search.set("title", parts.title);
       setTimeout(() => {
-        navigateAndroidRoute(`/new?url=${encodeURIComponent(text)}`);
+        navigateAndroidRoute(`/new?${search.toString()}`);
       }, 80);
     };
 

@@ -91,3 +91,30 @@ export function normalizeServerUrl(rawUrl: string): string | null {
     return null;
   }
 }
+
+/**
+ * Extrae título y URL/coordenadas desde un texto compartido (p. ej. Google Maps).
+ */
+export function extractSharedPlaceParts(rawText: string): {
+  title: string;
+  url: string;
+} {
+  const trimmed = (rawText || "").trim();
+  if (!trimmed) return { title: "", url: "" };
+
+  const urlMatch = trimmed.match(/https?:\/\/\S+/i);
+  const url = urlMatch ? urlMatch[0].replace(/[),.;]+$/, "") : "";
+
+  const remainingLines = trimmed
+    .replace(urlMatch ? urlMatch[0] : "", "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        Boolean(line) &&
+        !/^(compartido desde|shared (?:via|from)|google maps)/i.test(line)
+    );
+
+  const title = remainingLines[0] || "";
+  return { title, url: url || (title ? "" : trimmed) };
+}
