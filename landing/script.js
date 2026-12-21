@@ -79,9 +79,9 @@
       "features.f7_title": "Pasaporte, «Wrapped» y PNG",
       "features.f7_desc":
         "Ciudades conquistadas, ranking amistoso, resumen anual interactivo y descarga de tarjetas PNG listas para compartir en WhatsApp o Stories.",
-      "features.f8_title": "PWA móvil, Offline y Backups",
+      "features.f8_title": "App Android Dual, PWA y Offline",
       "features.f8_desc":
-        "Instalable en iOS y Android con barra inferior, cola offline sin cobertura, valoración rápida post-visita, auditoría y copias completas en JSON.",
+        "Úsala en local en Android sin servidor (mapa, listas, platos y copias JSON) o conéctate a tu servidor Docker/PWA con cola offline sin cobertura y valoración en un toque.",
       "how.eyebrow": "Flujo en 3 pasos",
       "how.title": "De la recomendación al plan cerrado en tres gestos",
       "how.s1_title": "Guarda al instante",
@@ -195,7 +195,7 @@
         "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places API (New) con cupos mensuales configurables.",
       "faq.q2": "¿Se puede usar en el móvil como una app nativa?",
       "faq.a2":
-        "Sí. GastroMap es una Progressive Web App instalable en iOS y Android, admite compartir enlaces directamente desde Google Maps o redes sociales y guarda favoritos, estados y notas en cola si te quedas sin cobertura.",
+        "Sí. GastroMap es una PWA instalable en iOS y Android (con Web Share Target y cola offline) y cuenta además con modo dual Android para guardar tu mapa personal 100 % en local en el teléfono o conectarte a tu propio servidor cuando quieras.",
       "faq.q3": "¿Mis sitios personales se mezclan con los de mis grupos?",
       "faq.a3":
         "Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas, planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos mis sitios».",
@@ -305,9 +305,9 @@
       "features.f7_title": "Passport, Wrapped & PNG cards",
       "features.f7_desc":
         "Track conquered cities, friendly group leaderboards, interactive annual Wrapped, and downloadable PNG cards for WhatsApp or Stories.",
-      "features.f8_title": "Mobile PWA, Offline & Backups",
+      "features.f8_title": "Dual Android App, PWA & Offline",
       "features.f8_desc":
-        "Install on iOS and Android with bottom nav, offline write queue, 1-tap post-visit rating reminder, audit log, and full JSON backups.",
+        "Run your Personal Map 100% locally on Android with no server (map, lists, dishes & JSON backups) or connect to your Docker/PWA server with offline sync and 1-tap ratings.",
       "how.eyebrow": "3-step workflow",
       "how.title": "From saved link to dinner plan in three steps",
       "how.s1_title": "Save in seconds",
@@ -400,7 +400,7 @@
         "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode) plus free OpenStreetMap/Open Graph lookup. You can optionally add a Google Places API (New) key with monthly quotas.",
       "faq.q2": "Can I use it like a native app on mobile?",
       "faq.a2":
-        "Yes. GastroMap is an installable PWA on iOS and Android, accepts links shared from Maps or social apps, and queues favorites, statuses, and private notes when offline.",
+        "Yes. GastroMap works as an installable PWA on iOS and Android (with Web Share Target and offline queue) plus a dual Android mode to keep your Personal Map 100% local on your phone or connect to your own server anytime.",
       "faq.q3": "Will my personal places mix with group places?",
       "faq.a3":
         "Never. Each group and your Personal Map are strictly isolated with their own venues, tags, occasions, and lists, while letting you switch spaces from the header.",
