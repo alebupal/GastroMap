@@ -254,6 +254,43 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
   );
 }
 
+class AndroidErrorBoundary extends React.Component<
+  { children: React.ReactNode; onReset: () => void },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode; onReset: () => void }) {
+    super(props);
+    this.state = { hasError: false, message: "" };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || "Error inesperado" };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center gap-4">
+          <GastroMapLogo size={48} />
+          <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+            Algo ha fallado al cargar esta vista
+          </p>
+          <p className="text-xs text-slate-500 max-w-xs">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ hasError: false, message: "" });
+              this.props.onReset();
+            }}
+            className="px-4 py-2 rounded-full bg-orange-600 text-white text-xs font-bold"
+          >
+            Volver al inicio
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export function App() {
   const savedServerUrl = (() => {
     try {
@@ -377,16 +414,18 @@ export function App() {
                 }}
               />
             ) : (
-              <LocalGastroMapShell
-                onSwitchMode={() => {
-                  try {
-                    localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
-                  } catch {
-                    /* Ignorar */
-                  }
-                  setSelectedMode("selector");
-                }}
-              />
+              <AndroidErrorBoundary onReset={() => navigateAndroidRoute("/")}>
+                <LocalGastroMapShell
+                  onSwitchMode={() => {
+                    try {
+                      localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
+                    } catch {
+                      /* Ignorar */
+                    }
+                    setSelectedMode("selector");
+                  }}
+                />
+              </AndroidErrorBoundary>
             )}
           </ToastProvider>
         </AppModeProvider>

@@ -82,16 +82,28 @@ export async function parseUrlAction(rawUrl: string) {
   const lng = match ? parseFloat(match[2]) : null;
   const valid =
     lat !== null && lng !== null && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+  const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
 
   return {
     success: true,
     latitude: valid ? lat : null,
     longitude: valid ? lng : null,
-    googleMapsUrl: /^https?:\/\//i.test(trimmed) ? trimmed : null,
-    name: null,
-    city: null,
-    country: null,
-    address: null,
+    canonicalMapsUrl: httpUrl,
+    resolvedUrl: httpUrl,
+    quotaExceeded: false,
+    googleMapsUrl: httpUrl,
+    googlePlaceId: null as string | null,
+    name: null as string | null,
+    description: null as string | null,
+    priceRange: null as string | null,
+    suggestedOccasions: [] as string[],
+    address: null as string | null,
+    locationDetails: null as {
+      city?: string | null;
+      country?: string | null;
+      road?: string | null;
+      postcode?: string | null;
+    } | null,
   };
 }
 
@@ -267,7 +279,10 @@ export async function getPlaceShareLinkAction() {
   return { error: "Disponible conectando un servidor GastroMap." };
 }
 export async function checkPlaceAcrossSpacesAction() {
-  return [] as CrossSpaceMatch[];
+  return {
+    inOtherSpaces: [] as CrossSpaceMatch[],
+    inTargetSpace: [] as CrossSpaceMatch[],
+  };
 }
 export async function findPotentialDuplicatesAction() {
   return [] as PotentialDuplicate[];
