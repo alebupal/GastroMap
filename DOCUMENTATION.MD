@@ -280,3 +280,8 @@ Change `"version"` in [package.json](package.json). Header, footer, API, and ser
 
 ### How can I add a new language?
 Run `npm run i18n:export`, add a new column to `translations.csv`, run `npm run i18n:import`, and register the locale code in `src/lib/i18n/config.ts`.
+
+### How does the Android app work in Local Mode vs. Server Mode?
+- **Local Mode (offline)**: all your places, lists, standout dishes, and filters are stored directly on your device with no account or server required. Pasting or sharing Google Maps shortlinks (`maps.app.goo.gl`) resolves the name, address, coordinates, province, city, and suggested occasion with no API key needed. You can save or share a `.json` backup at any time (with a gentle reminder every 5 new places).
+- **Server Mode**: from the avatar menu, connect the app to your self-hosted GastroMap server to unlock private groups, polls, activity feed, and public guides. Before switching, the app offers to export your local places as `.json` so you can import them later on the server.
+- **Offline docs & native maps**: the full documentation (`/docs`) is bundled offline inside the app, and directions links open Google Maps or Waze natively on Android.

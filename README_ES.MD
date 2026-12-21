@@ -77,6 +77,10 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
   * **Landing estática en `/landing`**: Página de presentación responsive con mini-explorador interactivo, guía de despliegue en Docker y visor de documentación propio (`/landing/docs.html`) para Docs, README y Changelog.
   * **Aviso automático de actualizaciones**: Comprueba GitHub Releases en segundo plano y muestra una píldora interactiva en la cabecera cuando hay una nueva versión disponible, además de botón de comprobación manual en `/admin > Configuración`.
 
+* **📱 App Android Dual (Modo Local Offline y Servidor Propio):**
+  * **Modo Local 100 % offline**: Usa tu Mapa Personal completo en el móvil (mapa interactivo, filtros, platos «Qué pedir», listas y ruleta) sin cuenta ni servidor, con copias de seguridad JSON compartibles y resolución gratuita de enlaces de Google Maps.
+  * **Conexión a tu servidor**: En cualquier momento puedes cambiar desde el menú de usuario para conectarte a tu instancia Docker/Railway y disfrutar de grupos, encuestas y guías públicas.
+
 * **🛠️ Panel de Administración y Limpieza:**
   * Gestión completa de usuarios: alta directa manual, edición exhaustiva de perfiles (nombre, @username, email, rol, estado), restablecimiento instantáneo de contraseñas y modo **«Entrar como usuario»** (con alerta superior y retorno en un clic al panel admin).
   * Registro integral de invitaciones privadas: listado con estados en tiempo real (Activa 🟢, Usada ✓, Caducada ⏳), copia de enlaces al portapapeles y revocación anticipada antes de caducar.

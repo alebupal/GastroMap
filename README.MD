@@ -79,6 +79,10 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Static Landing Page at `/landing`**: Responsive showcase page with an interactive mini-explorer, Docker Compose deployment guide, and its own standalone documentation viewer (`/landing/docs.html`) for Docs, README, and Changelog.
   * **Automatic update alerts**: Checks GitHub Releases in the background and displays an interactive header pill whenever a newer version is published, plus a manual check button in `/admin > Settings`.
 
+* **📱 Dual Android App (Offline Local Mode & Self-Hosted Server):**
+  * **100% offline Local Mode**: Use your complete Personal Map on mobile (interactive map, filters, standout dishes, lists, and roulette) with no account or server required, shareable JSON backups, and keyless Google Maps link parsing.
+  * **Connect to your server**: Switch anytime from the user menu to connect to your Docker/Railway instance for groups, polls, and public guides.
+
 * **🛠️ Admin Dashboard & Database Integrity:**
   * Complete user management: create users directly, edit profile fields (name, @username, email, role, status), perform instant password resets, and use **«Log in as user»** (with a persistent top alert banner and one-click return to admin).
   * Advanced invitation registry: list all issued tokens with real-time status (Active 🟢, Used ✓, Expired ⏳), copy links on demand, and revoke invitations before their expiration date.

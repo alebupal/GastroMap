@@ -187,6 +187,54 @@ function splitNameAndAddress(
   return { name: clean, address: existingAddress };
 }
 
+function suggestOccasionIdsFromText(text: string): string[] {
+  const norm = text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!norm.trim()) return [];
+
+  const validIds = new Set(getLocalOccasions().map((o) => o.id));
+  const rules: Array<{ id: string; pattern: RegExp }> = [
+    {
+      id: "desayuno",
+      pattern: /\b(desayun\w*|brunch|panaderia|bakery|obrador|churreria|pasteleria|croissant|tostada)\b/,
+    },
+    {
+      id: "cafe",
+      pattern: /\b(cafe\w*|coffee|specialty|teteria|heladeria|gelato|creperia|merienda)\b/,
+    },
+    {
+      id: "tapear",
+      pattern: /\b(tapas?|tapear|pintxos?|pinchos?|taberna|tasca|bodega|vermut\w*|raciones?)\b/,
+    },
+    {
+      id: "copas",
+      pattern: /\b(coctel\w*|cocktails?|pub|copas|vinoteca|wine\s*bar|cerveceria|brewery|rooftop|gin)\b/,
+    },
+    {
+      id: "informal",
+      pattern: /\b(burger|hamburgues\w*|pizz\w*|kebab|kebap|tacos?|mexican\w*|ramen|noodles?|poke|bocata\w*|bocadillo\w*|sandwich\w*|street\s*food)\b/,
+    },
+    {
+      id: "grupos",
+      pattern: /\b(arroceria|chiringuito|sidreria|buffet)\b/,
+    },
+    {
+      id: "comer",
+      pattern: /\b(restaurante|asador|brasa|parrilla|marisqueria|trattoria|osteria|sushi|japon\w*|bistro|meson|freiduria|abaceria)\b/,
+    },
+  ];
+
+  const matched: string[] = [];
+  for (const rule of rules) {
+    if (validIds.has(rule.id) && rule.pattern.test(norm) && !matched.includes(rule.id)) {
+      matched.push(rule.id);
+    }
+  }
+  return matched.slice(0, 3);
+}
+
 export async function parseUrlAction(rawUrl: string) {
   const trimmed = (rawUrl || "").trim();
   const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
@@ -346,6 +394,8 @@ export async function parseUrlAction(rawUrl: string) {
     }
   }
 
+  const suggestedOccasions = suggestOccasionIdsFromText([name, address].filter(Boolean).join(" "));
+
   return {
     success: true,
     latitude: coords?.lat ?? null,
@@ -358,42 +408,59 @@ export async function parseUrlAction(rawUrl: string) {
     name,
     description: null as string | null,
     priceRange: null as string | null,
-    suggestedOccasions: [] as string[],
+    suggestedOccasions,
     address,
     locationDetails,
   };
 }
 
+function normalizeAddressQuery(q: string): string {
+  return q
+    .replace(/\bC\/\s*/gi, "Calle ")
+    .replace(/\bC\.\s*/gi, "Calle ")
+    .replace(/\bAvda?\.?\s*/gi, "Avenida ")
+    .replace(/\bPza\.?\s*/gi, "Plaza ")
+    .replace(/\bPº\.?\s*/gi, "Paseo ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export async function searchAddressAction(query: string) {
   const q = query.trim();
   if (q.length < 3) return [];
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&q=${encodeURIComponent(q)}`
-    );
-    if (!res.ok) return [];
-    const data = (await res.json()) as Array<{
-      display_name: string;
-      lat: string;
-      lon: string;
-      address?: Record<string, string>;
-    }>;
-    return data.map((item) => ({
-      displayName: item.display_name,
-      lat: parseFloat(item.lat),
-      lng: parseFloat(item.lon),
-      city:
-        item.address?.city ||
-        item.address?.town ||
-        item.address?.village ||
-        item.address?.municipality ||
-        null,
-      country: item.address?.country || null,
-      road: item.address?.road || null,
-    }));
-  } catch {
-    return [];
+  const normalized = normalizeAddressQuery(q);
+  const candidates = Array.from(new Set([q, normalized].filter((s) => s.length >= 3)));
+  for (const term of candidates) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&q=${encodeURIComponent(term)}`
+      );
+      if (!res.ok) continue;
+      const data = (await res.json()) as Array<{
+        display_name: string;
+        lat: string;
+        lon: string;
+        address?: Record<string, string>;
+      }>;
+      if (data.length === 0) continue;
+      return data.map((item) => ({
+        displayName: item.display_name,
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.lon),
+        city:
+          item.address?.city ||
+          item.address?.town ||
+          item.address?.village ||
+          item.address?.municipality ||
+          null,
+        country: item.address?.country || null,
+        road: item.address?.road || null,
+      }));
+    } catch {
+      /* Probar siguiente variante */
+    }
   }
+  return [];
 }
 
 export async function createPlaceAction(formData: FormData) {

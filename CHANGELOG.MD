@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-21 *(in progress)*
+
+### 📱 Dual Android App (Offline Local Mode + Connect to Server)
+- **Full GastroMap UI on Android (`android-app/`)**: Vite + React + Capacitor mobile shell reusing the real web components (`PlacesExplorer`, `PlaceCard`, `MapView`, `NewPlaceForm`, `ListsModal`, `StatsModal`, `RandomPickerModal`, `DocsViewer`) running 100% offline with local storage.
+- **Mode capability gating (`app-capabilities.ts`, `app-mode.tsx`)**: Local Mode unlocks the complete Personal Map (Leaflet map, filters, standout dishes, lists, and roulette) while gating server-only features (groups, polls, activity feed, Explore, and admin), with a switch-to-server option inside the user menu.
+- **Keyless Google Maps shortlink resolution (`android-app/src/shims/actions/places.ts`)**: native resolution via `CapacitorHttp` bypassing `consent.google.com`, clean splitting of place name vs. street/postcode/city, forward and reverse geocoding via Nominatim (OpenStreetMap), abbreviation cleanup (`C.`, `C/`, `Avda.`, `Pza.`), and keyword-based occasion auto-detection.
+- **Native maps navigation & local backups**: launches Google Maps (`geo:`) and Waze natively on Android, hardware back-button support, offline `/docs` viewer, pre-switch export prompt, native Web Share API JSON backup export, and a gentle backup reminder every 5 new places.
+- **Optional Android monetization & split licensing (`android-app/LICENSE`)**: native-only AdMob + RevenueCat Play Billing layer (never shown on web/Docker) and proprietary licensing for `android-app/` while keeping the server under `GPL-3.0`.
+- **Disabled installable web PWA**: removed the installable web manifest in favor of the Android app, adding an Android app link on mobile Android browsers and updated CTAs/plans on the landing page (`landing/index.html`).
+
 ## [0.5.4] - 2026-12-17
 
 ### 🖼️ Open Graph Preview Cards for Invites & Shared Places

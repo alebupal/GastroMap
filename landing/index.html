@@ -82,7 +82,7 @@
               "Filtros inteligentes: Para ahora, Joyas del grupo y filtros guardados",
               "Tarjetas PNG para compartir e importación desde WhatsApp o Notas",
               "Listas de viaje exportables en PDF, GPX, KML e ICS",
-              "PWA instalable con cola offline en Docker"
+              "App Android Dual: Modo Local offline sin API Key + Servidor Docker"
             ]
           },
           {
@@ -98,10 +98,10 @@
               },
               {
                 "@type": "Question",
-                "name": "¿Se puede usar en el móvil como una app nativa?",
+                "name": "¿Cómo funciona la App Android Dual?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Sí. GastroMap funciona como PWA instalable en iOS/Android y también como app Android dual: puedes usar tu Mapa Personal 100 % en local en el móvil sin servidor, o conectarte a tu instancia Docker para grupos y encuestas."
+                  "text": "En Modo Local funciona 100 % offline en tu móvil (mapa, filtros, platos, docs offline, enlaces cortos sin API Key y copias JSON compartibles). Desde el menú puedes conectar tu servidor Docker (con aviso previo para exportar tus sitios)."
                 }
               },
               {
@@ -289,7 +289,7 @@
         <div class="hero-copy reveal">
           <div class="hero-badge">
             <span class="badge-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.badge">v0.5.4 · Código abierto · GPL-3.0</span>
+            <span data-i18n="hero.badge">v0.6.0 (próximamente) · Web GPL-3.0 + App Android Dual</span>
           </div>
 
           <h1 data-i18n="hero.title">
@@ -324,7 +324,7 @@
           </div>
 
           <p class="hero-footnote" data-i18n="hero.footnote">
-            Sin anuncios, sin rastreo y sin cuotas obligatorias de APIs. Tus datos siempre en tu servidor PostgreSQL.
+            100 % sin anuncios en tu servidor Docker. En Android, Modo Local offline gratuito (o sin anuncios con suscripción en Google Play).
           </p>
         </div>
 
@@ -517,7 +517,7 @@
         </div>
         <div class="highlight-item">
           <span class="highlight-icon" aria-hidden="true">📱</span>
-          <span data-i18n="highlights.pwa">PWA instalable + cola Offline</span>
+          <span data-i18n="highlights.pwa">App Android Dual (Local + Servidor)</span>
         </div>
         <div class="highlight-item">
           <span class="highlight-icon" aria-hidden="true">🍻</span>
@@ -861,7 +861,7 @@
                 <td><span class="cmp-no" data-i18n="compare.no">✕ No disponible</span></td>
               </tr>
               <tr>
-                <td data-i18n="compare.r5_label">Cola offline sin cobertura (PWA)</td>
+                <td data-i18n="compare.r5_label">App Android offline + copias JSON compartibles</td>
                 <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
                 <td><span class="cmp-no" data-i18n="compare.r5_no">Limitado / solo lectura</span></td>
               </tr>
@@ -981,8 +981,9 @@
             <span class="section-eyebrow" data-i18n="support.eyebrow">Proyecto independiente y gratuito</span>
             <h2 data-i18n="support.title">Apoya el desarrollo de GastroMap</h2>
             <p data-i18n="support.desc">
-              GastroMap es software libre (GPL-3.0), sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar
-              sitios con tu gente, puedes contribuir con una pequeña donación para mantener el proyecto vivo.
+              La versión web y Docker de GastroMap es software libre (GPL-3.0), 100 % sin anuncios ni suscripciones. Si
+              te ayuda a descubrir y organizar sitios con tu gente, puedes apoyar el proyecto con una donación o con la
+              app Android.
             </p>
           </div>
           <div class="support-actions">
@@ -1305,7 +1306,7 @@ volumes:
         </svg>
         <div>
           <strong>GastroMap</strong>
-          <span class="footer-ver">v0.5.4 · GPL-3.0</span>
+          <span class="footer-ver">v0.6.0 (dev) · Web GPL-3.0</span>
         </div>
       </div>
 

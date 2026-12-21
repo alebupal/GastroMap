@@ -34,6 +34,7 @@ const LOCAL_DOCS = {
   "readme:en": { filename: "README.MD", content: readmeEn },
 } as const;
 import {
+  getLocalDishesMap,
   getLocalOccasions,
   getLocalPlaces,
   getLocalSavedFilters,
@@ -151,10 +152,27 @@ function ModeSelectorScreen({
   );
 }
 
+const LAST_BACKUP_COUNT_KEY = "gastromap_local_last_backup_count";
+const BACKUP_DISMISSED_COUNT_KEY = "gastromap_local_backup_dismissed_count";
+
 function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
   const [route, setRoute] = useState<string>("/");
   const [revision, setRevision] = useState(0);
   const [showSwitchConfirm, setShowSwitchConfirm] = useState(false);
+  const [backupDismissedAt, setBackupDismissedAt] = useState<number>(() => {
+    try {
+      return parseInt(localStorage.getItem(BACKUP_DISMISSED_COUNT_KEY) || "0", 10) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [lastBackupCount, setLastBackupCount] = useState<number>(() => {
+    try {
+      return parseInt(localStorage.getItem(LAST_BACKUP_COUNT_KEY) || "0", 10) || 0;
+    } catch {
+      return 0;
+    }
+  });
 
   useEffect(() => {
     (window as unknown as { __gastromapAndroidRoute?: string }).__gastromapAndroidRoute = route;
@@ -244,34 +262,82 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
     };
   }, [places.length, onSwitchMode]);
 
-  function handleExportLocalJson() {
+  async function handleExportLocalJson() {
+    const dishesMap = getLocalDishesMap();
     const payload = {
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       source: "gastromap-android-local",
       places: places.map((p) => ({
         name: p.name,
         city: p.city,
+        country: p.country,
         address: p.address,
         latitude: p.latitude,
         longitude: p.longitude,
         priceRange: p.priceRange,
         googleMapsUrl: p.googleMapsUrl,
+        occasions: p.occasions,
         tags: p.tags,
         personalStatus: p.personalStatus ?? "pending",
+        rating: p.rating ?? null,
+        isFavorite: Boolean(p.isFavorite),
         notes: p.privateNotes ?? null,
+        dishes: (dishesMap[p.id] ?? p.dishes ?? []).map((d) => ({
+          name: d.name,
+          votesCount: d.votesCount ?? 1,
+        })),
       })),
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gastromap-local-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    const jsonText = JSON.stringify(payload, null, 2);
+    const fileName = `gastromap-local-${new Date().toISOString().slice(0, 10)}.json`;
+    const blob = new Blob([jsonText], { type: "application/json" });
+
+    let shared = false;
+    try {
+      if (typeof File !== "undefined" && typeof navigator !== "undefined" && navigator.share) {
+        const file = new File([blob], fileName, { type: "application/json" });
+        if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: "Copia de seguridad GastroMap",
+            text: `Backup local con ${places.length} sitios de GastroMap`,
+          });
+          shared = true;
+        }
+      }
+    } catch (err) {
+      // Si el usuario cancela el sheet nativo, no forzamos descarga duplicada
+      if ((err as { name?: string })?.name === "AbortError") {
+        shared = true;
+      }
+    }
+
+    if (!shared) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    try {
+      localStorage.setItem(LAST_BACKUP_COUNT_KEY, String(places.length));
+    } catch {
+      /* Ignorar */
+    }
+    setLastBackupCount(places.length);
   }
+
+  const shouldShowBackupReminder =
+    pathname !== "/new" &&
+    pathname !== "/docs" &&
+    places.length >= 5 &&
+    places.length - lastBackupCount >= 5 &&
+    places.length !== backupDismissedAt;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf8ff] dark:bg-slate-950 pb-20 lg:pb-6">
@@ -300,6 +366,42 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
       </div>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">
+        {shouldShowBackupReminder && (
+          <div className="mb-3 p-3 rounded-2xl bg-sky-50/90 dark:bg-sky-950/30 border border-sky-200/80 dark:border-sky-800/50 flex flex-wrap items-center justify-between gap-2.5">
+            <p className="text-xs font-semibold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-base leading-none text-sky-600 dark:text-sky-400">
+                cloud_upload
+              </span>
+              <span>
+                Tienes {places.length} sitios guardados solo en este móvil. Haz una copia para no perderlos.
+              </span>
+            </p>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleExportLocalJson()}
+                className="px-3 py-1.5 rounded-full bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer"
+              >
+                Guardar copia
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    localStorage.setItem(BACKUP_DISMISSED_COUNT_KEY, String(places.length));
+                  } catch {
+                    /* Ignorar */
+                  }
+                  setBackupDismissedAt(places.length);
+                }}
+                aria-label="Cerrar recordatorio"
+                className="p-1 rounded-full text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-base leading-none">close</span>
+              </button>
+            </div>
+          </div>
+        )}
         {pathname !== "/new" && pathname !== "/docs" && places.length === 0 && (
           <div className="mb-3 p-3.5 rounded-2xl bg-orange-50/90 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-800/50 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs font-semibold text-orange-900 dark:text-orange-200">
