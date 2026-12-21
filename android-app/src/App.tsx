@@ -255,16 +255,6 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
 }
 
 export function App() {
-  const [selectedMode, setSelectedMode] = useState<"selector" | "local">(() => {
-    try {
-      return localStorage.getItem(RUNTIME_MODE_STORAGE_KEY) === "local"
-        ? "local"
-        : "selector";
-    } catch {
-      return "selector";
-    }
-  });
-
   const savedServerUrl = (() => {
     try {
       return localStorage.getItem(SERVER_URL_STORAGE_KEY) || "";
@@ -272,6 +262,26 @@ export function App() {
       return "";
     }
   })();
+
+  const [selectedMode, setSelectedMode] = useState<"selector" | "local" | "connecting">(() => {
+    try {
+      const m = localStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
+      if (m === "local") return "local";
+      if (m === "server" && localStorage.getItem(SERVER_URL_STORAGE_KEY)) return "connecting";
+      return "selector";
+    } catch {
+      return "selector";
+    }
+  });
+
+  useEffect(() => {
+    if (selectedMode === "connecting" && savedServerUrl) {
+      const timer = setTimeout(() => {
+        window.location.replace(savedServerUrl);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [selectedMode, savedServerUrl]);
 
   const locale = useMemo(() => {
     try {
@@ -333,7 +343,28 @@ export function App() {
       <ThemeProvider>
         <AppModeProvider initialMode="local">
           <ToastProvider>
-            {selectedMode === "selector" ? (
+            {selectedMode === "connecting" ? (
+              <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center gap-4">
+                <GastroMapLogo size={52} />
+                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                  Conectando con tu servidor GastroMap…
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
+                    } catch {
+                      /* Ignorar */
+                    }
+                    setSelectedMode("selector");
+                  }}
+                  className="px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
+                >
+                  Cambiar modo o servidor
+                </button>
+              </div>
+            ) : selectedMode === "selector" ? (
               <ModeSelectorScreen
                 initialServerUrl={savedServerUrl}
                 onSelectLocal={() => {
