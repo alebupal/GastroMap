@@ -43,16 +43,24 @@ function ModeSelectorScreen({
     }
     setChecking(true);
     try {
-      const res = await fetch(`${normalized}/api/health`);
-      if (!res.ok) {
-        setError("No se pudo conectar con /api/health en ese servidor.");
+      let reachable = false;
+      try {
+        const res = await fetch(`${normalized}/api/health`);
+        reachable = res.ok;
+      } catch {
+        // Fallback no-cors para servidores v0.5.x que aún no envían cabecera CORS en /api/health
+        const opaqueRes = await fetch(`${normalized}/api/health`, { mode: "no-cors" });
+        reachable = opaqueRes.type === "opaque" || opaqueRes.ok;
+      }
+      if (!reachable) {
+        setError("El servidor respondió con error en /api/health.");
         return;
       }
       localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "server");
       localStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
       window.location.href = normalized;
     } catch {
-      setError("No se pudo alcanzar ese servidor.");
+      setError("No se pudo alcanzar ese servidor. Revisa la URL o tu conexión.");
     } finally {
       setChecking(false);
     }
