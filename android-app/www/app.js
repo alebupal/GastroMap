@@ -647,4 +647,65 @@
   } else if (savedMode === "server" && savedServer) {
     serverInput.value = savedServer;
   }
+
+  var adFreeOpenBtn = document.getElementById("adfree-open-btn");
+  var adFreeModal = document.getElementById("adfree-modal");
+  var adFreeCloseBtn = document.getElementById("adfree-close-btn");
+  var adFreeStatusText = document.getElementById("adfree-status-text");
+  var adFreePlansEl = document.getElementById("adfree-plans");
+  var adFreeRestoreBtn = document.getElementById("adfree-restore-btn");
+
+  function syncMonetizationUi() {
+    if (!window.GastroMapMonetization) return;
+    var mState = window.GastroMapMonetization.getState();
+    adFreeOpenBtn.hidden = !mState.isNative;
+    if (mState.isAdFree) {
+      adFreeOpenBtn.textContent = "✓ Sin anuncios";
+      adFreeStatusText.textContent = "✓ Tienes activa la experiencia sin anuncios en este dispositivo.";
+      adFreePlansEl.hidden = true;
+    } else {
+      adFreeOpenBtn.textContent = "✨ Sin anuncios";
+      adFreeStatusText.textContent = "Elimina los banners en Android y apoya el desarrollo de GastroMap.";
+      adFreePlansEl.hidden = false;
+    }
+  }
+
+  if (adFreeOpenBtn && adFreeModal) {
+    adFreeOpenBtn.addEventListener("click", function () {
+      syncMonetizationUi();
+      adFreeModal.hidden = false;
+    });
+    adFreeCloseBtn.addEventListener("click", function () {
+      adFreeModal.hidden = true;
+    });
+    adFreePlansEl.querySelectorAll("[data-plan]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var planId = btn.getAttribute("data-plan");
+        window.GastroMapMonetization.purchasePlan(planId).then(function (res) {
+          syncMonetizationUi();
+          if (res && res.ok) {
+            adFreeModal.hidden = true;
+            showBanner("✓ Anuncios desactivados. ¡Gracias por apoyar GastroMap!");
+          } else {
+            showBanner("Disponible únicamente en la app Android de Google Play.");
+          }
+        });
+      });
+    });
+    adFreeRestoreBtn.addEventListener("click", function () {
+      window.GastroMapMonetization.restorePurchases().then(function (res) {
+        syncMonetizationUi();
+        if (res && res.restored) {
+          adFreeModal.hidden = true;
+          showBanner("✓ Compras restauradas correctamente.");
+        } else {
+          showBanner("No se encontraron suscripciones activas en esta cuenta.");
+        }
+      });
+    });
+  }
+
+  if (window.GastroMapMonetization) {
+    window.GastroMapMonetization.bootstrap().then(syncMonetizationUi);
+  }
 })();

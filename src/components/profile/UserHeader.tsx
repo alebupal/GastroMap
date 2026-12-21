@@ -34,6 +34,11 @@ const QuickGuideModal = dynamic(() =>
 const GroupActivityModal = dynamic(() =>
   import("@/components/groups/GroupActivityModal").then((m) => m.GroupActivityModal)
 );
+const AdFreeSubscriptionModal = dynamic(() =>
+  import("@/components/mobile/AdFreeSubscriptionModal").then(
+    (m) => m.AdFreeSubscriptionModal
+  )
+);
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -68,6 +73,14 @@ export function UserHeader({
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
   const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [isAdFreeModalOpen, setIsAdFreeModalOpen] = useState(false);
+  const [isNativeAndroid] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+      .Capacitor;
+    return Boolean(cap?.isNativePlatform?.());
+  });
+  const [isAdFree, setIsAdFree] = useState(false);
   const [hasUnreadActivity, setHasUnreadActivity] = useState(false);
   const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -837,6 +850,22 @@ export function UserHeader({
                       <span>{t("nav.profile")}</span>
                     </button>
 
+                    {isNativeAndroid && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsAdFreeModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                          workspace_premium
+                        </span>
+                        <span>{t("monetization.title")}</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       disabled={clearingCache}
@@ -913,6 +942,40 @@ export function UserHeader({
         <QuickGuideModal
           isOpen={isQuickGuideOpen}
           onClose={() => setIsQuickGuideOpen(false)}
+        />
+      )}
+
+      {isAdFreeModalOpen && (
+        <AdFreeSubscriptionModal
+          isOpen={isAdFreeModalOpen}
+          onClose={() => setIsAdFreeModalOpen(false)}
+          isAdFree={isAdFree}
+          onPurchasePlan={async (planId) => {
+            const bridge = (
+              window as unknown as {
+                GastroMapMonetization?: {
+                  purchasePlan?: (id: string) => Promise<{ ok: boolean }>;
+                };
+              }
+            ).GastroMapMonetization;
+            if (!bridge?.purchasePlan) return false;
+            const res = await bridge.purchasePlan(planId);
+            if (res.ok) setIsAdFree(true);
+            return Boolean(res.ok);
+          }}
+          onRestorePurchases={async () => {
+            const bridge = (
+              window as unknown as {
+                GastroMapMonetization?: {
+                  restorePurchases?: () => Promise<{ restored: boolean }>;
+                };
+              }
+            ).GastroMapMonetization;
+            if (!bridge?.restorePurchases) return false;
+            const res = await bridge.restorePurchases();
+            if (res.restored) setIsAdFree(true);
+            return Boolean(res.restored);
+          }}
         />
       )}
 

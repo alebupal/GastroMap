@@ -46,6 +46,7 @@ screenshots/
 # Android / Capacitor (claves y binarios locales)
 .env.android
 android-app/.env.android
+android-app/www/runtime-config.js
 android-app/node_modules/
 android-app/android/
 android-app/google-services.json

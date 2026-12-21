@@ -122,8 +122,17 @@ test("esquema SQLite local y shell móvil en android-app/ están presentes", () 
   assert.match(mobileHtml, /id="near-me-btn"/);
   assert.match(mobileHtml, /id="import-json-input"/);
   assert.match(mobileHtml, /id="migrate-server-btn"/);
+  assert.match(mobileHtml, /id="adfree-modal"/);
   assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", "package.json")));
   assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", ".env.android.example")));
+  assert.ok(
+    fs.existsSync(path.join(process.cwd(), "android-app", "www", "monetization-bridge.js"))
+  );
+  assert.ok(
+    fs.existsSync(
+      path.join(process.cwd(), "android-app", "scripts", "generate-runtime-config.mjs")
+    )
+  );
 });
 
 test("monetization nunca muestra anuncios en web y respeta suscripción ad_free en Android", () => {

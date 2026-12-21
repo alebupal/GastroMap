@@ -4,7 +4,8 @@
   "private": true,
   "description": "GastroMap Android shell (Capacitor + SQLite local + AdMob + Play Billing)",
   "scripts": {
-    "sync": "npx cap sync android",
+    "prepare:config": "node scripts/generate-runtime-config.mjs",
+    "sync": "npm run prepare:config && npx cap sync android",
     "open": "npx cap open android"
   },
   "dependencies": {

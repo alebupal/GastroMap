@@ -1,0 +1,45 @@
+#!/usr/bin/env node
+import fs from "node:fs";
+import path from "node:path";
+
+const androidDir = path.resolve(import.meta.dirname, "..");
+const repoRoot = path.resolve(androidDir, "..");
+const candidates = [
+  path.join(androidDir, ".env.android"),
+  path.join(repoRoot, ".env.android"),
+];
+
+const envValues = {};
+for (const filePath of candidates) {
+  if (!fs.existsSync(filePath)) continue;
+  const content = fs.readFileSync(filePath, "utf8");
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) continue;
+    const eqIndex = line.indexOf("=");
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    const value = line.slice(eqIndex + 1).trim().replace(/^['"]|['"]$/g, "");
+    envValues[key] = value;
+  }
+  break;
+}
+
+const runtimeConfig = {
+  admobAppId: envValues.ADMOB_APP_ID || process.env.ADMOB_APP_ID || "",
+  admobBannerId: envValues.ADMOB_BANNER_ID || process.env.ADMOB_BANNER_ID || "",
+  revenueCatAndroidKey:
+    envValues.REVENUECAT_ANDROID_API_KEY || process.env.REVENUECAT_ANDROID_API_KEY || "",
+  entitlementId:
+    envValues.GASTROMAP_AD_FREE_ENTITLEMENT ||
+    process.env.GASTROMAP_AD_FREE_ENTITLEMENT ||
+    "ad_free",
+};
+
+const outPath = path.join(androidDir, "www", "runtime-config.js");
+fs.writeFileSync(
+  outPath,
+  `window.GASTROMAP_ANDROID_CONFIG = ${JSON.stringify(runtimeConfig, null, 2)};\n`,
+  "utf8"
+);
+console.log(`✔ Configuración Android generada en ${outPath}`);
