@@ -466,6 +466,7 @@
 "android_mode.server_url_label","URL del servidor GastroMap","GastroMap server URL"
 "android_mode.server_url_placeholder","https://mi-gastromap.duckdns.org","https://my-gastromap.duckdns.org"
 "android_mode.subtitle","Usa GastroMap en local en este dispositivo o conéctate a tu propio servidor.","Use GastroMap locally on this device or connect to your own server."
+"android_mode.switch_mode_btn","Cambiar modo o servidor","Switch mode or server"
 "android_mode.test_and_connect","Probar y conectar","Test & connect"
 "android_mode.title","Modo de la aplicación","Application mode"
 "android_mode.use_local","Usar en modo local","Use local mode"

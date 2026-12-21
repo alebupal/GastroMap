@@ -854,19 +854,34 @@ export function UserHeader({
                     </button>
 
                     {isNativeAndroid && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          setIsAdFreeModalOpen(true);
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
-                      >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
-                          workspace_premium
-                        </span>
-                        <span>{t("monetization.title")}</span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setIsAdFreeModalOpen(true);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
+                        >
+                          <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                            workspace_premium
+                          </span>
+                          <span>{t("monetization.title")}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            window.location.href = "https://localhost/?switchMode=1";
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                        >
+                          <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                            swap_horiz
+                          </span>
+                          <span>{t("android_mode.switch_mode_btn")}</span>
+                        </button>
+                      </>
                     )}
 
                     <button

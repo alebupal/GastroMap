@@ -302,6 +302,11 @@ export function App() {
 
   const [selectedMode, setSelectedMode] = useState<"selector" | "local" | "connecting">(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("switchMode") === "1") {
+        localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
+        return "selector";
+      }
       const m = localStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
       if (m === "local") return "local";
       if (m === "server" && localStorage.getItem(SERVER_URL_STORAGE_KEY)) return "connecting";
@@ -312,12 +317,35 @@ export function App() {
   });
 
   useEffect(() => {
-    if (selectedMode === "connecting" && savedServerUrl) {
-      const timer = setTimeout(() => {
-        window.location.replace(savedServerUrl);
-      }, 150);
-      return () => clearTimeout(timer);
-    }
+    if (selectedMode !== "connecting" || !savedServerUrl) return;
+    let cancelled = false;
+    const controller = new AbortController();
+    const abortTimer = setTimeout(() => controller.abort(), 3500);
+    const navTimer = setTimeout(() => {
+      fetch(`${savedServerUrl}/api/health`, {
+        mode: "no-cors",
+        signal: controller.signal,
+      })
+        .then(() => {
+          if (!cancelled) window.location.replace(savedServerUrl);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          try {
+            localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
+          } catch {
+            /* Ignorar */
+          }
+          setSelectedMode("selector");
+        });
+    }, 900);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(abortTimer);
+      clearTimeout(navTimer);
+      controller.abort();
+    };
   }, [selectedMode, savedServerUrl]);
 
   const locale = useMemo(() => {

@@ -1961,7 +1961,8 @@
     "use_local": "Usar en modo local",
     "invalid_url": "Introduce una URL válida (http:// o https://).",
     "server_unreachable": "No se pudo conectar con /api/health en ese servidor.",
-    "connected_toast": "Conectado al servidor {url}"
+    "connected_toast": "Conectado al servidor {url}",
+    "switch_mode_btn": "Cambiar modo o servidor"
   },
   "monetization": {
     "title": "GastroMap Sin Anuncios",
