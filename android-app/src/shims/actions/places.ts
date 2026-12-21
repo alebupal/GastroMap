@@ -79,38 +79,165 @@ function resolveTagsByNamesOrIds(namesOrIds: string[]): string[] {
   return resolved;
 }
 
+function extractCoordsFromText(text: string): { lat: number; lng: number } | null {
+  const pinMatch = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  const urlMatch = text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const qMatch = text.match(/[?&](?:q|ll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const rawMatch = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  const match = pinMatch || urlMatch || qMatch || rawMatch;
+  if (!match) return null;
+  const lat = parseFloat(match[1]);
+  const lng = parseFloat(match[2]);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return null;
+  }
+  return { lat, lng };
+}
+
+function extractPlaceNameFromMapsUrl(url: string): string | null {
+  const m = url.match(/\/maps\/place\/([^/@?]+)/i);
+  if (!m?.[1]) return null;
+  try {
+    const decoded = decodeURIComponent(m[1].replace(/\+/g, " ")).trim();
+    if (!decoded || /^-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?$/.test(decoded)) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function extractMetaContent(html: string, propertyName: string): string | null {
+  const regex = new RegExp(
+    `<meta[^>]+(?:property|name)=["']${propertyName}["'][^>]+content=["']([^"']+)["']`,
+    "i"
+  );
+  const m = html.match(regex);
+  if (!m?.[1]) return null;
+  return m[1]
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s*[-·|]\s*Google Maps\s*$/i, "")
+    .trim() || null;
+}
+
 export async function parseUrlAction(rawUrl: string) {
   const trimmed = (rawUrl || "").trim();
-  const urlMatch = trimmed.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-  const qMatch = trimmed.match(/[?&](?:q|ll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
-  const rawMatch = trimmed.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
-  const match = urlMatch || qMatch || rawMatch;
-  const lat = match ? parseFloat(match[1]) : null;
-  const lng = match ? parseFloat(match[2]) : null;
-  const valid =
-    lat !== null && lng !== null && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
   const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
+
+  let resolvedUrl = httpUrl;
+  let coords = extractCoordsFromText(trimmed);
+  let name = httpUrl ? extractPlaceNameFromMapsUrl(httpUrl) : null;
+  let address: string | null = null;
+  let locationDetails: {
+    city?: string | null;
+    country?: string | null;
+    road?: string | null;
+    postcode?: string | null;
+  } | null = null;
+
+  if (httpUrl && (!coords || !name)) {
+    try {
+      const capHttp = (window as unknown as {
+        Capacitor?: {
+          Plugins?: {
+            CapacitorHttp?: {
+              get?: (opts: {
+                url: string;
+                headers?: Record<string, string>;
+              }) => Promise<{ url?: string; status?: number; data?: unknown }>;
+            };
+          };
+        };
+      }).Capacitor?.Plugins?.CapacitorHttp;
+
+      if (capHttp?.get) {
+        const res = await capHttp.get({
+          url: httpUrl,
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+          },
+        });
+        if (res?.url && /^https?:\/\//i.test(res.url)) {
+          resolvedUrl = res.url;
+        }
+        const html = typeof res?.data === "string" ? res.data : "";
+        coords =
+          coords ||
+          (resolvedUrl ? extractCoordsFromText(resolvedUrl) : null) ||
+          (html ? extractCoordsFromText(html) : null);
+        name =
+          name ||
+          (resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null) ||
+          (html ? extractMetaContent(html, "og:title") : null);
+        if (html && !address) {
+          const ogDesc = extractMetaContent(html, "og:description");
+          if (ogDesc && !/^★/.test(ogDesc) && ogDesc.length < 180) {
+            address = ogDesc;
+          }
+        }
+      }
+    } catch {
+      /* Sin conexión o error de resolución; seguimos con datos locales */
+    }
+  }
+
+  if (coords && (!address || !locationDetails)) {
+    try {
+      const rev = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lng}&addressdetails=1`
+      );
+      if (rev.ok) {
+        const data = (await rev.json()) as {
+          display_name?: string;
+          address?: Record<string, string>;
+        };
+        if (!address && data.display_name) {
+          address = data.display_name;
+        }
+        if (data.address) {
+          locationDetails = {
+            city:
+              data.address.city ||
+              data.address.town ||
+              data.address.village ||
+              data.address.municipality ||
+              null,
+            country: data.address.country || null,
+            road: data.address.road || null,
+            postcode: data.address.postcode || null,
+          };
+        }
+      }
+    } catch {
+      /* Reverse geocoding opcional */
+    }
+  }
 
   return {
     success: true,
-    latitude: valid ? lat : null,
-    longitude: valid ? lng : null,
-    canonicalMapsUrl: httpUrl,
-    resolvedUrl: httpUrl,
+    latitude: coords?.lat ?? null,
+    longitude: coords?.lng ?? null,
+    canonicalMapsUrl: resolvedUrl,
+    resolvedUrl,
     quotaExceeded: false,
-    googleMapsUrl: httpUrl,
+    googleMapsUrl: resolvedUrl,
     googlePlaceId: null as string | null,
-    name: null as string | null,
+    name,
     description: null as string | null,
     priceRange: null as string | null,
     suggestedOccasions: [] as string[],
-    address: null as string | null,
-    locationDetails: null as {
-      city?: string | null;
-      country?: string | null;
-      road?: string | null;
-      postcode?: string | null;
-    } | null,
+    address,
+    locationDetails,
   };
 }
 
