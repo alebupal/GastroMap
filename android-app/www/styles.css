@@ -99,7 +99,8 @@ body {
 }
 
 input,
-select {
+select,
+textarea {
   width: 100%;
   padding: 9px 12px;
   border-radius: 12px;
@@ -107,6 +108,7 @@ select {
   background: var(--bg);
   color: var(--text);
   font-size: 13px;
+  font-family: inherit;
 }
 
 .grid-2 {
@@ -285,5 +287,17 @@ button,
 
 .modal-card {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
+}
+
+.modal-scroll {
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.rating-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
 }
