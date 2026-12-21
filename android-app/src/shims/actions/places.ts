@@ -262,6 +262,54 @@ export async function parseUrlAction(rawUrl: string) {
   const name = split.name;
   address = split.address;
 
+  // Si aún no tenemos coordenadas pero sí dirección o nombre, geocodificar con Nominatim (sin API Key)
+  if (!coords && (address || name)) {
+    const rawQuery = [name, address].filter(Boolean).join(", ");
+    const cleanAddr = (address || name || "")
+      .replace(/\bC\/\s*/gi, "Calle ")
+      .replace(/\bC\.\s*/gi, "Calle ")
+      .replace(/\bAvda?\.?\s*/gi, "Avenida ");
+    const candidates = Array.from(
+      new Set([address, cleanAddr, rawQuery].map((s) => (s || "").trim()).filter((s) => s.length >= 3))
+    );
+    for (const q of candidates) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q=${encodeURIComponent(q)}`
+        );
+        if (!res.ok) continue;
+        const results = (await res.json()) as Array<{
+          lat: string;
+          lon: string;
+          display_name?: string;
+          address?: Record<string, string>;
+        }>;
+        const first = results[0];
+        if (!first) continue;
+        const lat = parseFloat(first.lat);
+        const lng = parseFloat(first.lon);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          coords = { lat, lng };
+          if (first.address) {
+            const road = first.address.road || null;
+            const postcode = first.address.postcode || null;
+            const city =
+              first.address.city ||
+              first.address.town ||
+              first.address.village ||
+              first.address.municipality ||
+              null;
+            const country = first.address.country || null;
+            locationDetails = { city, country, road, postcode };
+          }
+          break;
+        }
+      } catch {
+        /* Intentar siguiente candidato */
+      }
+    }
+  }
+
   if (coords && (!address || !locationDetails)) {
     try {
       const rev = await fetch(
