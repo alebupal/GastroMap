@@ -211,33 +211,21 @@
       "faq.q1": "¿Necesito una API key de pago de Google Maps?",
       "faq.a1":
         "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places API (New) con cupos mensuales configurables.",
-      "faq.q2": "¿Se puede usar en el móvil como una app nativa?",
+      "faq.q2": "¿Cómo funciona en el móvil (PWA y App Android Dual)?",
       "faq.a2":
-        "Sí. GastroMap es una PWA instalable en iOS y Android (con Web Share Target y cola offline) y cuenta además con modo dual Android para guardar tu mapa personal 100 % en local en el teléfono o conectarte a tu propio servidor cuando quieras.",
-      "faq.q3": "¿Mis sitios personales se mezclan con los de mis grupos?",
+        "Puedes instalar la PWA en iOS y Android o usar la App Android en Modo Local (100 % offline en tu dispositivo, sin servidor) o Modo Servidor (conectada a tu instancia Docker para grupos y encuestas), migrando tus sitios cuando quieras.",
+      "faq.q3": "¿La versión self-hosted tiene anuncios o coste?",
       "faq.a3":
-        "Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas, planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos mis sitios».",
-      "faq.q4": "¿Puedo importar sitios que ya tengo guardados en Google Maps?",
+        "No. La edición web/Docker es 100 % gratuita y sin anuncios para siempre. Solo la app Android incluye un banner discreto opcional que puedes quitar con una suscripción o pago único desde Google Play.",
+      "faq.q4": "¿Cómo funcionan los grupos privados y las invitaciones?",
       "faq.a4":
-        "Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar listas y mensajes de WhatsApp o Notas con enlaces mezclados, con vista previa y detección automática de duplicados.",
-      "faq.q5": "¿Cómo se agrupan restaurantes con varias sedes?",
+        "Cada grupo y tu Mapa Personal están completamente aislados. Con un único enlace de invitación (/groups/join/…), tus amigos pueden registrarse y unirse en un paso, incluso si el registro público está cerrado.",
+      "faq.q5": "¿Puedo importar mis sitios de Google Maps y compartir guías?",
       "faq.a5":
-        "Al añadir un local coincidente o desde «Salud de datos» puedes agrupar varias sucursales dentro de una misma ficha, compartiendo notas y comentarios y eligiendo exactamente qué sede centrar al pulsar Mapa.",
-      "faq.q6": "¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?",
+        "Sí. Importa Google Takeout (CSV/GeoJSON), KML, GPX, JSON o listas pegadas de WhatsApp, y comparte guías públicas (/guide/…) con mapa, exportación PDF/ICS/GPX o tarjetas PNG para WhatsApp.",
+      "faq.q6": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
       "faq.a6":
-        "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI scripts/reset-admin-password.mjs en Docker.",
-      "faq.q7": "¿Cómo invito a mis amigos a un grupo si aún no tienen cuenta?",
-      "faq.a7":
-        "Con un único enlace de invitación de grupo (/groups/join/…), tus amigos pueden registrarse directamente creando su cuenta y su Mapa Personal y unirse en un paso, incluso si el registro público está cerrado. Por defecto, cada enlace queda invalidado automáticamente tras usarse.",
-      "faq.q8": "¿Puedo compartir listas o rutas con personas sin cuenta?",
-      "faq.a8":
-        "Sí. Puedes marcar cualquier lista como pública para generar una guía de solo lectura (/guide/…) con mapa, itinerario por días, checklist local y exportación en PDF/ICS, o descargar tarjetas PNG de cualquier local o plan listas para enviar por WhatsApp o Stories.",
-      "faq.q9": "¿Cómo hago copias de seguridad y qué pasa si borro algo por error?",
-      "faq.a9":
-        "Desde /admin puedes descargar y restaurar copias completas de toda la base de datos en formato JSON en cualquier momento. Además, cada grupo cuenta con una Papelera de 30 días para recuperar con un clic cualquier sitio eliminado.",
-      "faq.q10": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
-      "faq.a10":
-        "GastroMap es 100 % autohospedado (Docker + PostgreSQL/PostGIS), sin anuncios, telemetría ni rastreo. Tus notas y valoraciones privadas solo las ves tú, y funciona con soltura desde unos 512 MB de RAM.",
+        "100 % autohospedado (Docker + PostgreSQL/PostGIS), sin telemetría ni rastreo. Incluye copias completas en JSON, papelera de 30 días y funciona con soltura desde unos 512 MB de RAM.",
       "footer.demo": "Demo en vivo",
       "footer.docs": "Documentación",
       "footer.readme": "README",
@@ -434,33 +422,21 @@
       "faq.q1": "Do I need a paid Google Maps API key?",
       "faq.a1":
         "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode) plus free OpenStreetMap/Open Graph lookup. You can optionally add a Google Places API (New) key with monthly quotas.",
-      "faq.q2": "Can I use it like a native app on mobile?",
+      "faq.q2": "How does it work on mobile (PWA & Dual Android App)?",
       "faq.a2":
-        "Yes. GastroMap works as an installable PWA on iOS and Android (with Web Share Target and offline queue) plus a dual Android mode to keep your Personal Map 100% local on your phone or connect to your own server anytime.",
-      "faq.q3": "Will my personal places mix with group places?",
+        "You can install the PWA on iOS/Android or use the Dual Android App in Local Mode (100% offline on your device, no server needed) or Server Mode (connected to your Docker instance for groups and polls), migrating your places anytime.",
+      "faq.q3": "Does the self-hosted edition have ads or fees?",
       "faq.a3":
-        "Never. Each group and your Personal Map are strictly isolated with their own venues, tags, occasions, and lists, while letting you switch spaces from the header.",
-      "faq.q4": "Can I import places I already saved in Google Maps?",
+        "No. The web/Docker edition is 100% free and ad-free forever. Only the Android app includes an optional discreet banner that you can remove via subscription or one-time purchase on Google Play.",
+      "faq.q4": "How do private groups and invitations work?",
       "faq.a4":
-        "Yes. You can import Google Takeout (CSV or GeoJSON), KML, GPX, JSON, or paste WhatsApp/Notes lists and mixed map links at once with preview and automatic deduplication.",
-      "faq.q5": "How does multi-branch grouping work?",
+        "Every group and your Personal Map are strictly isolated. With a single invite link (/groups/join/…), friends can sign up and join in one step, even when public registration is closed.",
+      "faq.q5": "Can I import Google Maps places and share guides?",
       "faq.a5":
-        "When adding a matching place or from Data Health, you can group multiple branches into a single card sharing notes and comments while picking which specific location to focus on the map.",
-      "faq.q6": "How do the auto-resetting demo and Docker admin password recovery work?",
+        "Yes. Import Google Takeout (CSV/GeoJSON), KML, GPX, JSON, or pasted WhatsApp lists, and share public guides (/guide/…) with route maps, PDF/ICS/GPX exports, or PNG cards.",
+      "faq.q6": "What about privacy and Docker server requirements?",
       "faq.a6":
-        "In /admin you can schedule automatic sandbox resets (every 30 min to 24 h) back to the demo showcase with admin/admin and demo/demo. On private servers, reset any lost admin password directly with scripts/reset-admin-password.mjs.",
-      "faq.q7": "How do I invite friends to a group if they don't have an account yet?",
-      "faq.a7":
-        "With a single group invite link (/groups/join/…), your friends can sign up directly—creating their account and Personal Map—and join the group in one step, even when public registration is disabled. By default, each invite link is automatically invalidated after use.",
-      "faq.q8": "Can I share lists or trip itineraries with people who don't have an account?",
-      "faq.a8":
-        "Yes. Toggle any list to Public to generate a read-only guide (/guide/…) with a route map, day-by-day schedule, local checklist, and PDF/ICS exports, or download ready-to-share PNG cards for WhatsApp and Stories.",
-      "faq.q9": "How do backups work and what if I delete a place by mistake?",
-      "faq.a9":
-        "In /admin you can export and restore full JSON backups of the entire database at any time. Every group also includes a 30-day Trash bin to restore deleted venues in one click.",
-      "faq.q10": "What about privacy and server requirements for Docker?",
-      "faq.a10":
-        "GastroMap is 100% self-hosted (Docker + PostgreSQL/PostGIS) with zero ads, telemetry, or tracking. Private notes and ratings stay strictly visible to you, and it runs smoothly on around 512 MB of RAM.",
+        "100% self-hosted (Docker + PostgreSQL/PostGIS), with zero telemetry or tracking. Includes full JSON backups, a 30-day Trash bin, and runs smoothly from ~512 MB RAM.",
       "footer.demo": "Live demo",
       "footer.docs": "Docs",
       "footer.readme": "README",

@@ -1223,123 +1223,67 @@ volumes:
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
-              <span data-i18n="faq.q2">¿Se puede usar en el móvil como una app nativa?</span>
+              <span data-i18n="faq.q2">¿Cómo funciona en el móvil (PWA y App Android Dual)?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-2" class="faq-panel" hidden>
               <p data-i18n="faq.a2">
-                Sí. GastroMap es una PWA instalable en iOS y Android (con Web Share Target y cola offline) y cuenta
-                además con modo dual Android para guardar tu mapa personal 100 % en local en el teléfono o conectarte a
-                tu propio servidor cuando quieras.
+                Puedes instalar la PWA en iOS y Android o usar la App Android en Modo Local (100 % offline en tu
+                dispositivo, sin servidor) o Modo Servidor (conectada a tu instancia Docker para grupos y encuestas),
+                migrando tus sitios cuando quieras.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
-              <span data-i18n="faq.q3">¿Mis sitios personales se mezclan con los de mis grupos?</span>
+              <span data-i18n="faq.q3">¿La versión self-hosted tiene anuncios o coste?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-3" class="faq-panel" hidden>
               <p data-i18n="faq.a3">
-                Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas,
-                planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos
-                mis sitios».
+                No. La edición web/Docker es 100 % gratuita y sin anuncios para siempre. Solo la app Android incluye un
+                banner discreto opcional que puedes quitar con una suscripción o pago único desde Google Play.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4">
-              <span data-i18n="faq.q4">¿Puedo importar sitios que ya tengo guardados en Google Maps?</span>
+              <span data-i18n="faq.q4">¿Cómo funcionan los grupos privados y las invitaciones?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-4" class="faq-panel" hidden>
               <p data-i18n="faq.a4">
-                Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar listas y mensajes
-                de WhatsApp o Notas con enlaces mezclados, con vista previa y detección automática de duplicados.
+                Cada grupo y tu Mapa Personal están completamente aislados. Con un único enlace de invitación
+                (/groups/join/…), tus amigos pueden registrarse y unirse en un paso, incluso si el registro público está
+                cerrado.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5">
-              <span data-i18n="faq.q5">¿Cómo se agrupan restaurantes con varias sedes?</span>
+              <span data-i18n="faq.q5">¿Puedo importar mis sitios de Google Maps y compartir guías?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-5" class="faq-panel" hidden>
               <p data-i18n="faq.a5">
-                Al añadir un local coincidente o desde «Salud de datos» puedes agrupar varias sucursales dentro de una
-                misma ficha, compartiendo notas y comentarios y eligiendo exactamente qué sede centrar al pulsar Mapa.
+                Sí. Importa Google Takeout (CSV/GeoJSON), KML, GPX, JSON o listas pegadas de WhatsApp, y comparte guías
+                públicas (/guide/…) con mapa, exportación PDF/ICS/GPX o tarjetas PNG para WhatsApp.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-6">
-              <span data-i18n="faq.q6">¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?</span>
+              <span data-i18n="faq.q6">¿Qué privacidad y requisitos necesita mi servidor Docker?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-6" class="faq-panel" hidden>
               <p data-i18n="faq.a6">
-                Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia
-                sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI
-                scripts/reset-admin-password.mjs en Docker.
-              </p>
-            </div>
-          </div>
-
-          <div class="faq-item reveal">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-7">
-              <span data-i18n="faq.q7">¿Cómo invito a mis amigos a un grupo si aún no tienen cuenta?</span>
-              <span class="faq-chevron" aria-hidden="true">+</span>
-            </button>
-            <div id="faq-panel-7" class="faq-panel" hidden>
-              <p data-i18n="faq.a7">
-                Con un único enlace de invitación de grupo (/groups/join/…), tus amigos pueden registrarse directamente
-                creando su cuenta y su Mapa Personal y unirse en un paso, incluso si el registro público está cerrado. Por
-                defecto, cada enlace queda invalidado automáticamente tras usarse.
-              </p>
-            </div>
-          </div>
-
-          <div class="faq-item reveal">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-8">
-              <span data-i18n="faq.q8">¿Puedo compartir listas o rutas con personas sin cuenta?</span>
-              <span class="faq-chevron" aria-hidden="true">+</span>
-            </button>
-            <div id="faq-panel-8" class="faq-panel" hidden>
-              <p data-i18n="faq.a8">
-                Sí. Puedes marcar cualquier lista como pública para generar una guía de solo lectura (/guide/…) con mapa,
-                itinerario por días, checklist local y exportación en PDF/ICS, o descargar tarjetas PNG de cualquier local
-                o plan listas para enviar por WhatsApp o Stories.
-              </p>
-            </div>
-          </div>
-
-          <div class="faq-item reveal">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-9">
-              <span data-i18n="faq.q9">¿Cómo hago copias de seguridad y qué pasa si borro algo por error?</span>
-              <span class="faq-chevron" aria-hidden="true">+</span>
-            </button>
-            <div id="faq-panel-9" class="faq-panel" hidden>
-              <p data-i18n="faq.a9">
-                Desde /admin puedes descargar y restaurar copias completas de toda la base de datos en formato JSON en
-                cualquier momento. Además, cada grupo cuenta con una Papelera de 30 días para recuperar con un clic
-                cualquier sitio eliminado.
-              </p>
-            </div>
-          </div>
-
-          <div class="faq-item reveal">
-            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-10">
-              <span data-i18n="faq.q10">¿Qué privacidad y requisitos necesita mi servidor Docker?</span>
-              <span class="faq-chevron" aria-hidden="true">+</span>
-            </button>
-            <div id="faq-panel-10" class="faq-panel" hidden>
-              <p data-i18n="faq.a10">
-                GastroMap es 100 % autohospedado (Docker + PostgreSQL/PostGIS), sin anuncios, telemetría ni rastreo. Tus
-                notas y valoraciones privadas solo las ves tú, y funciona con soltura desde unos 512 MB de RAM.
+                100 % autohospedado (Docker + PostgreSQL/PostGIS), sin telemetría ni rastreo. Incluye copias completas en
+                JSON, papelera de 30 días y funciona con soltura desde unos 512 MB de RAM.
               </p>
             </div>
           </div>
