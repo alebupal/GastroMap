@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>GastroMap</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -27,7 +32,7 @@
           <h2>Usar en este dispositivo (Modo Local)</h2>
           <p>
             Tu Mapa Personal 100 % offline en el móvil, sin cuenta ni servidor.
-            Incluye filtros, ruleta y copia JSON para migrar a un servidor cuando quieras.
+            Incluye mapa Leaflet, filtros completos, ruleta y migración a servidor cuando quieras.
           </p>
           <button id="start-local-btn" type="button" class="btn-primary">
             Entrar en Modo Local
@@ -60,9 +65,17 @@
           <h2>Añadir sitio local</h2>
           <div class="grid-2">
             <input id="place-name" type="text" placeholder="Nombre del sitio" required />
-            <input id="place-city" type="text" placeholder="Ciudad" />
+            <input id="place-city" type="text" placeholder="Ciudad (ej. Madrid)" />
           </div>
           <div class="grid-2">
+            <input id="place-address" type="text" placeholder="Dirección (opcional)" />
+            <input
+              id="place-coords-or-url"
+              type="text"
+              placeholder="Enlace Maps o lat, lng (ej. 40.4168,-3.7038)"
+            />
+          </div>
+          <div class="grid-3">
             <select id="place-price">
               <option value="< 20 €">&lt; 20 €</option>
               <option value="20-30 €">20-30 €</option>
@@ -73,20 +86,98 @@
               <option value="pending">Quiero ir</option>
               <option value="visited">Ya he ido</option>
             </select>
+            <input id="place-tags" type="text" placeholder="#tapas, #terraza" />
           </div>
           <button type="submit" class="btn-primary">Guardar en este dispositivo</button>
         </form>
 
-        <div class="toolbar">
-          <input id="search-local" type="search" placeholder="Buscar por nombre o ciudad..." />
-          <button id="roulette-btn" type="button" class="btn-secondary">🎲 Ruleta</button>
-          <button id="export-json-btn" type="button" class="btn-ghost">Exportar JSON</button>
+        <!-- Barra de vista y filtros completos -->
+        <div class="card filters-card">
+          <div class="toolbar">
+            <input
+              id="search-local"
+              type="search"
+              placeholder="Buscar por nombre, ciudad, dirección o #tag..."
+            />
+            <div class="segmented">
+              <button id="view-list-btn" type="button" class="seg-btn active">📋 Lista</button>
+              <button id="view-map-btn" type="button" class="seg-btn">🗺️ Mapa</button>
+            </div>
+          </div>
+
+          <div class="filters-grid">
+            <select id="filter-status" aria-label="Filtrar por estado">
+              <option value="all">Todos los estados</option>
+              <option value="pending">Quiero ir</option>
+              <option value="visited">Ya he ido</option>
+            </select>
+            <select id="filter-price" aria-label="Filtrar por precio">
+              <option value="all">Todos los precios</option>
+              <option value="< 20 €">&lt; 20 €</option>
+              <option value="20-30 €">20-30 €</option>
+              <option value="30-40 €">30-40 €</option>
+              <option value="> 40 €">&gt; 40 €</option>
+            </select>
+            <select id="filter-city" aria-label="Filtrar por ciudad">
+              <option value="all">Todas las ciudades</option>
+            </select>
+            <button id="filter-fav" type="button" class="btn-ghost" aria-pressed="false">
+              ♥ Favoritos
+            </button>
+          </div>
+
+          <div class="toolbar">
+            <button id="near-me-btn" type="button" class="btn-ghost" aria-pressed="false">
+              📍 Cerca de mí
+            </button>
+            <select id="near-me-radius" aria-label="Radio en km" hidden>
+              <option value="2">2 km</option>
+              <option value="5" selected>5 km</option>
+              <option value="10">10 km</option>
+              <option value="25">25 km</option>
+            </select>
+            <button id="roulette-btn" type="button" class="btn-secondary">🎲 Ruleta</button>
+            <span id="results-count" class="count-pill">0 sitios</span>
+          </div>
         </div>
 
-        <p id="roulette-result" class="banner" hidden></p>
+        <p id="status-banner" class="banner" hidden></p>
+
+        <!-- Mapa Leaflet Local -->
+        <div id="local-map-wrap" class="card map-card" hidden>
+          <div id="local-map" class="local-map"></div>
+          <p id="map-empty-hint" class="place-meta" hidden>
+            Añade coordenadas o enlaces de Google Maps a tus sitios para verlos en el mapa.
+          </p>
+        </div>
+
+        <!-- Lista de sitios -->
         <ul id="places-list" class="places-list"></ul>
+
+        <!-- Portabilidad y migración directa a servidor -->
+        <div class="card">
+          <h2>Copia de seguridad y migración</h2>
+          <p>
+            Exporta tu mapa local o súbelo a tu servidor GastroMap cuando quieras compartirlo en grupos.
+          </p>
+          <div class="toolbar">
+            <button id="export-json-btn" type="button" class="btn-ghost">Exportar JSON</button>
+            <label class="btn-ghost file-label">
+              Importar JSON
+              <input id="import-json-input" type="file" accept=".json,application/json" hidden />
+            </label>
+            <button id="migrate-server-btn" type="button" class="btn-primary">
+              🚀 Subir a servidor
+            </button>
+          </div>
+        </div>
       </section>
     </main>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin=""
+    ></script>
     <script src="./app.js"></script>
   </body>
 </html>

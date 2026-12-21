@@ -11,6 +11,7 @@ import {
 import {
   buildServerMigrationPayload,
   filterLocalPlacesByRadius,
+  mapLocalPlacesToImportPayload,
 } from "../src/lib/local-db/local-store.ts";
 import {
   LOCAL_SQLITE_INDEX_STATEMENTS,
@@ -97,6 +98,11 @@ test("filterLocalPlacesByRadius calcula distancia Haversine y buildServerMigrati
   const payload = buildServerMigrationPayload(places);
   assert.equal(payload.source, "android-local");
   assert.equal(payload.places.length, 2);
+
+  const importItems = mapLocalPlacesToImportPayload(places);
+  assert.equal(importItems.length, 2);
+  assert.equal(importItems[0].latitude, 40.4168);
+  assert.equal(importItems[0].personalStatus, "visited");
 });
 
 test("esquema SQLite local y shell móvil en android-app/ están presentes", () => {
@@ -108,6 +114,14 @@ test("esquema SQLite local y shell móvil en android-app/ están presentes", () 
   );
   assert.match(mobileHtml, /id="mode-selector"/);
   assert.match(mobileHtml, /id="local-workspace"/);
+  assert.match(mobileHtml, /id="local-map"/);
+  assert.match(mobileHtml, /id="filter-status"/);
+  assert.match(mobileHtml, /id="filter-price"/);
+  assert.match(mobileHtml, /id="filter-city"/);
+  assert.match(mobileHtml, /id="filter-fav"/);
+  assert.match(mobileHtml, /id="near-me-btn"/);
+  assert.match(mobileHtml, /id="import-json-input"/);
+  assert.match(mobileHtml, /id="migrate-server-btn"/);
   assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", "package.json")));
   assert.ok(fs.existsSync(path.join(process.cwd(), "android-app", ".env.android.example")));
 });

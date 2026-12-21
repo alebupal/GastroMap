@@ -125,3 +125,24 @@ export function buildServerMigrationPayload(
     lists,
   };
 }
+
+/**
+ * Convierte registros locales al formato ImportPlacePayload esperado por importPlacesAction.
+ */
+export function mapLocalPlacesToImportPayload(places: LocalPlaceRecord[]) {
+  return places
+    .filter((p) => !p.deletedAt && Boolean(p.name?.trim()))
+    .map((p) => ({
+      name: p.name.trim(),
+      city: p.city ?? null,
+      address: p.address ?? null,
+      latitude: Number.isFinite(p.lat) ? p.lat : null,
+      longitude: Number.isFinite(p.lng) ? p.lng : null,
+      priceRange: p.priceRange ?? undefined,
+      googleMapsUrl: p.googleMapsUrl ?? null,
+      notes: p.privateNotes ?? p.description ?? null,
+      occasions: p.occasions ?? [],
+      tags: p.tags ?? [],
+      personalStatus: p.status,
+    }));
+}
