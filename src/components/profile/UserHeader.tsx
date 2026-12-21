@@ -925,7 +925,7 @@ export function UserHeader({
         />
       )}
 
-      {isGroupsOpen && (
+      {canUseGroups && isGroupsOpen && (
         <GroupsModal
           isOpen={isGroupsOpen}
           onClose={() => setIsGroupsOpen(false)}
@@ -982,7 +982,7 @@ export function UserHeader({
         />
       )}
 
-      {isActivityOpen && (
+      {canUseActivityFeed && isActivityOpen && (
         <GroupActivityModal
           isOpen={isActivityOpen}
           onClose={() => setIsActivityOpen(false)}

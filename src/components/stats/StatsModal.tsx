@@ -365,7 +365,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
             </button>
           </div>
 
-          {stats && stats.availableSpaces.length > 0 && (
+          {canUseGroups && stats && stats.availableSpaces.length > 0 && (
             <div className="mt-2.5 flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 shrink-0">
                 {t("stats.space_filter_label")}
@@ -547,7 +547,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
               </div>
 
               {/* Desglose por grupos (colapsable por defecto) */}
-              {spaceFilter === "all" && stats.groupBreakdown.length > 0 && (
+              {canUseGroups && spaceFilter === "all" && stats.groupBreakdown.length > 0 && (
                 <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f4f5ff] dark:bg-slate-800/50 border border-slate-200/50 dark:border-slate-800 space-y-2.5">
                   <button
                     type="button"

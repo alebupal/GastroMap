@@ -9,6 +9,7 @@ import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { normalizeSearchText } from "@/lib/search";
 import { buildTasteProfile, scorePlaceByTaste, getTasteSummary } from "@/lib/taste";
 import type { PlaceWithDetails, CommunityUserSummary } from "@/lib/actions/places";
@@ -106,6 +107,7 @@ export function PlacesExplorer({
   availableSpaces = [],
 }: PlacesExplorerProps) {
   const { t, locale } = useT();
+  const { canUsePolls } = useAppMode();
   const { toast } = useToast();
   // Catálogo local sincronizado para reflejar micro-interacciones en 0 ms sin revalidatePath("/")
   const [placesData, setPlacesData] = useState<PlaceWithDetails[]>(initialPlaces);
@@ -1597,7 +1599,7 @@ export function PlacesExplorer({
         onOpenBulkAddToList={() => setIsBulkAddListOpen(true)}
         isSaveFilterOpen={isSaveFilterOpen}
         onToggleSaveFilter={() => setIsSaveFilterOpen((v) => !v)}
-        showPolls={workspaceMode !== "personal"}
+        showPolls={canUsePolls && workspaceMode !== "personal"}
         openPollsCount={openPollsCount}
         onOpenPolls={() => {
           setPollPreselectedIds([]);
@@ -3393,7 +3395,7 @@ export function PlacesExplorer({
         />
       )}
 
-      {isPollsOpen && (
+      {canUsePolls && isPollsOpen && (
         <GroupPollsModal
           isOpen={isPollsOpen}
           onClose={() => setIsPollsOpen(false)}

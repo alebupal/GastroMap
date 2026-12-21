@@ -16,6 +16,7 @@ import {
 } from "@/lib/actions/interactions";
 import { enqueueOfflineMutation } from "@/lib/offlineQueue";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { useToast } from "@/components/ui/Toast";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -176,6 +177,7 @@ function PlaceCardComponent({
   onFindNearby,
 }: PlaceCardProps) {
   const { t } = useT();
+  const { canSharePublicLinks } = useAppMode();
   const { toast } = useToast();
   const isDense = compact || gridMode;
   const isGridCompact = gridMode && compact;
@@ -2056,6 +2058,7 @@ function PlaceCardComponent({
                     <span className="material-symbols-outlined text-base leading-none shrink-0">download</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_image_png")}</span>
                   </button>
+                  {canSharePublicLinks && (
                   <button
                     type="button"
                     onClick={handleCopyPublicLink}
@@ -2064,6 +2067,7 @@ function PlaceCardComponent({
                     <span className="material-symbols-outlined text-base leading-none shrink-0">link</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_public_link")}</span>
                   </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleCopyPlace}
