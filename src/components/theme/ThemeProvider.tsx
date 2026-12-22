@@ -33,6 +33,10 @@ function syncStatusBarTheme(t: Theme) {
     meta.setAttribute("content", color);
     document.head.appendChild(meta);
   }
+  const nativeBars = (window as unknown as {
+    GastroMapStatusBar?: { setSystemBars?: (hexColor: string, isLight: boolean) => void };
+  }).GastroMapStatusBar;
+  nativeBars?.setSystemBars?.(color, t === "light");
 }
 
 function applyThemeClass(t: Theme) {

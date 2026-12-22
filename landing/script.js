@@ -16,16 +16,17 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.5.4 · Código abierto · GPL-3.0",
+      "hero.badge": "v0.6.1 · Web GPL-3.0 + App Android Dual",
       "hero.title": "Nunca más vuelvas a preguntar «¿dónde vamos hoy?»",
       "hero.subtitle":
-        "GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.",
+        "GastroMap es tu webApp autohospedada y app Android dual para guardar sitios desde Maps o redes sociales, anotar qué pedir, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.",
       "hero.cta_demo": "Probar Demo en vivo ↗",
       "hero.cta_deploy": "Desplegar con Docker",
       "hero.cta_github": "Explorar en GitHub ↗",
       "hero.cta_docker": "Docker Hub",
+      "hero.cta_android": "📱 App Android ↗",
       "hero.footnote":
-        "Sin anuncios, sin rastreo y sin cuotas obligatorias de APIs. Tus datos siempre en tu servidor PostgreSQL.",
+        "100 % sin anuncios en tu servidor Docker. En Android, Modo Local offline gratuito (o sin anuncios con suscripción en Google Play).",
       "demo.group_name": "Grupo Tapeo",
       "demo.random_btn": "¿Dónde vamos hoy?",
       "demo.filter_all": "Todos",
@@ -51,37 +52,37 @@
       "demo.random_pick": "🎲 Plan sugerido:",
       "highlights.selfhosted": "100 % Autohospedado en Docker",
       "highlights.no_api": "Mapa Leaflet gratuito sin API key",
-      "highlights.pwa": "PWA instalable + cola Offline",
+      "highlights.pwa": "App Android Dual (Local + Servidor)",
       "highlights.spaces": "Mapa Personal y Grupos aislados",
       "highlights.i18n": "Multi-idioma (ES / EN)",
       "features.eyebrow": "Todo lo que incluye",
       "features.title": "Diseñado para guardar rápido y decidir en equipo",
       "features.subtitle":
         "Desde que compartes un enlace en el móvil hasta que votáis en el grupo o planificáis una ruta de viaje por días.",
-      "features.f1_title": "Alta ultrarrápida e importación",
+      "features.f1_title": "Alta ultrarrápida sin API Key",
       "features.f1_desc":
-        "Comparte desde Google Maps, Apple Maps, Instagram o TikTok, pega listas de WhatsApp/Notas o importa Google Takeout (CSV, GeoJSON, KML, GPX) evitando duplicados.",
+        "Comparte desde Google Maps (incl. enlaces cortos maps.app.goo.gl sin API Key), Apple Maps, Instagram o TikTok, pega listas de WhatsApp o importa Google Takeout evitando duplicados.",
       "features.f2_title": "Mapa Leaflet sin API key y oscuro",
       "features.f2_desc":
         "Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Búsqueda en zona, radio sin GPS, clustering y múltiples sedes.",
       "features.f3_title": "Grupos privados y Mapa Personal",
       "features.f3_desc":
         "Espacios aislados con invitación única de un solo uso (registro y acceso en un paso), notas privadas, comentarios y panel propio de grupo.",
-      "features.f4_title": "Filtros inteligentes y guardados",
+      "features.f4_title": "Filtros combinables y platos «Qué pedir»",
       "features.f4_desc":
-        "Filtra por ubicación, precio o nota, usa «Para ahora» según la hora o «💎 Joyas del grupo», busca con ⌘K y guarda tus combinaciones favoritas.",
+        "Combina «Por descubrir», «Quiero ir» y Favoritos, vota platos estrella con ranking, usa «Para ahora» o «💎 Joyas del grupo» y guarda tus filtros favoritos.",
       "features.f5_title": "Decide en segundos qué hacer hoy",
       "features.f5_desc":
         "Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, encuestas en vivo con el grupo y ordenación inteligente «Para ti».",
-      "features.f6_title": "Listas, Viajes y Explorar",
+      "features.f6_title": "Listas, Viajes y Tarjetas Open Graph",
       "features.f6_desc":
-        "Rutas por días ordenadas por cercanía, autolistas dinámicas, exportación PDF/GPX/KML/ICS, guías públicas y directorio Explorar con votos Up.",
+        "Rutas por días ordenadas por cercanía, autolistas dinámicas, exportación PDF/GPX/KML/ICS, previsualizaciones ricas en WhatsApp/Telegram y directorio Explorar.",
       "features.f7_title": "Pasaporte, «Wrapped» y PNG",
       "features.f7_desc":
         "Ciudades conquistadas, ranking amistoso, resumen anual interactivo y descarga de tarjetas PNG listas para compartir en WhatsApp o Stories.",
-      "features.f8_title": "PWA móvil, Offline y Backups",
+      "features.f8_title": "App Android Dual (Offline y Servidor)",
       "features.f8_desc":
-        "Instalable en iOS y Android con barra inferior, cola offline sin cobertura, valoración rápida post-visita, auditoría y copias completas en JSON.",
+        "Úsala en local en Android sin servidor (mapa, filtros, platos, docs offline, copias JSON compartibles y mapas nativos Google Maps/Waze) o conéctate a tu instancia Docker.",
       "how.eyebrow": "Flujo en 3 pasos",
       "how.title": "De la recomendación al plan cerrado en tres gestos",
       "how.s1_title": "Guarda al instante",
@@ -123,6 +124,7 @@
       "deploy.c3": "✓ Copias de seguridad completas descargables y recuperación CLI desde Docker.",
       "deploy.hub_btn": "Imagen en Docker Hub ↗",
       "deploy.releases_btn": "Ver Releases ↗",
+      "deploy.android_btn": "📱 Descargar App Android ↗",
       "deploy.env_summary": "⚙️ Ver variables .env opcionales recomendadas",
       "deploy.env_desc":
         "Útil para configurar dominio detrás de proxy inverso o activar una demo pública auto-reiniciable bloqueada:",
@@ -168,8 +170,8 @@
       "compare.r3_label": "Sin API keys de pago ni rastreo publicitario",
       "compare.r3_no": "Perfilado comercial y anuncios",
       "compare.r4_label": "Modo Viaje por días + PDF / GPX / KML / ICS",
-      "compare.r5_label": "Cola offline sin cobertura (PWA)",
-      "compare.r5_no": "Limitado / solo lectura",
+      "compare.r5_label": "App Android offline + copias JSON compartibles",
+      "compare.r5_no": "Limitado / requiere conexión",
       "compare.r6_label": "100 % autohospedado en Docker con backups JSON",
       "compare.r6_no": "Dependiente de la nube del proveedor",
       "deploy.copy": "Copiar YAML",
@@ -188,47 +190,53 @@
       "docs.card_changelog_desc":
         "Historial detallado con todas las mejoras, correcciones y novedades publicadas en cada versión.",
       "docs.open_btn": "Abrir documento ↗",
+      "plans.eyebrow": "Transparente y sin sorpresas",
+      "plans.title": "Gratis en tu servidor, flexible en Android",
+      "plans.subtitle":
+        "La versión autohospedada en Docker siempre es 100 % gratuita y sin anuncios. En Google Play puedes usarla gratis o quitar los anuncios con el plan que prefieras.",
+      "plans.p1_title": "Self-Hosted (Web / Docker)",
+      "plans.p1_desc":
+        "0 € para siempre · GPL-3.0. Grupos ilimitados, encuestas, platos «Qué pedir», guías públicas y cero publicidad.",
+      "plans.p1_cta": "Desplegar gratis →",
+      "plans.p2_title": "App Android (Gratis)",
+      "plans.p2_desc":
+        "Modo Local 100 % offline sin API Key + mapas nativos + conexión a tu servidor GastroMap, con un banner discreto.",
+      "plans.p2_cta": "Descargar Android ↗",
+      "plans.p3_title": "Android Sin Anuncios",
+      "plans.p3_desc":
+        "Suscripción mensual, anual o pago único de por vida en Google Play para eliminar los anuncios y apoyar el proyecto.",
+      "plans.p3_cta": "Ver preguntas frecuentes →",
       "faq.eyebrow": "Preguntas frecuentes",
       "faq.title": "Dudas rápidas antes de empezar",
       "faq.q1": "¿Necesito una API key de pago de Google Maps?",
       "faq.a1":
         "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places API (New) con cupos mensuales configurables.",
-      "faq.q2": "¿Se puede usar en el móvil como una app nativa?",
+      "faq.q2": "¿Cómo funciona la App Android Dual?",
       "faq.a2":
-        "Sí. GastroMap es una Progressive Web App instalable en iOS y Android, admite compartir enlaces directamente desde Google Maps o redes sociales y guarda favoritos, estados y notas en cola si te quedas sin cobertura.",
-      "faq.q3": "¿Mis sitios personales se mezclan con los de mis grupos?",
+        "En Modo Local funciona 100 % offline en tu móvil (mapa, filtros, platos, docs offline, resolución de enlaces cortos sin API Key y copias JSON compartibles). Desde el menú puedes conectar tu servidor Docker (con aviso previo para exportar tus sitios).",
+      "faq.q3": "¿La versión self-hosted tiene anuncios o coste?",
       "faq.a3":
-        "Nunca. Cada grupo y tu Mapa Personal están completamente aislados con sus propios locales, etiquetas, planes y listas, aunque tú puedes cambiar de espacio desde la cabecera o usar la vista combinada «Todos mis sitios».",
-      "faq.q4": "¿Puedo importar sitios que ya tengo guardados en Google Maps?",
+        "No. La edición web/Docker es 100 % gratuita y sin anuncios para siempre. Solo la app Android incluye un banner discreto opcional que puedes quitar con una suscripción o pago único desde Google Play.",
+      "faq.q4": "¿Cómo funcionan los grupos privados y las invitaciones?",
       "faq.a4":
-        "Sí. Puedes importar archivos de Google Takeout (CSV o GeoJSON), KML, GPX, JSON o pegar listas y mensajes de WhatsApp o Notas con enlaces mezclados, con vista previa y detección automática de duplicados.",
-      "faq.q5": "¿Cómo se agrupan restaurantes con varias sedes?",
+        "Cada grupo y tu Mapa Personal están completamente aislados. Con un único enlace de invitación (/groups/join/…), tus amigos pueden registrarse y unirse en un paso, incluso si el registro público está cerrado.",
+      "faq.q5": "¿Puedo importar mis sitios de Google Maps y compartir guías?",
       "faq.a5":
-        "Al añadir un local coincidente o desde «Salud de datos» puedes agrupar varias sucursales dentro de una misma ficha, compartiendo notas y comentarios y eligiendo exactamente qué sede centrar al pulsar Mapa.",
-      "faq.q6": "¿Cómo funciona la demo auto-reiniciable o recuperar clave admin?",
+        "Sí. Importa Google Takeout (CSV/GeoJSON), KML, GPX, JSON o listas pegadas de WhatsApp, y comparte guías públicas (/guide/…) con mapa, exportación PDF/ICS/GPX o tarjetas PNG para WhatsApp.",
+      "faq.q6": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
       "faq.a6":
-        "Desde /admin puedes activar el reinicio automático (cada 30 min a 24 h) para restaurar toda la instancia sandbox con admin/admin y demo/demo. Si olvidas la clave en un servidor privado, ejecutas el script CLI scripts/reset-admin-password.mjs en Docker.",
-      "faq.q7": "¿Cómo invito a mis amigos a un grupo si aún no tienen cuenta?",
-      "faq.a7":
-        "Con un único enlace de invitación de grupo (/groups/join/…), tus amigos pueden registrarse directamente creando su cuenta y su Mapa Personal y unirse en un paso, incluso si el registro público está cerrado. Por defecto, cada enlace queda invalidado automáticamente tras usarse.",
-      "faq.q8": "¿Puedo compartir listas o rutas con personas sin cuenta?",
-      "faq.a8":
-        "Sí. Puedes marcar cualquier lista como pública para generar una guía de solo lectura (/guide/…) con mapa, itinerario por días, checklist local y exportación en PDF/ICS, o descargar tarjetas PNG de cualquier local o plan listas para enviar por WhatsApp o Stories.",
-      "faq.q9": "¿Cómo hago copias de seguridad y qué pasa si borro algo por error?",
-      "faq.a9":
-        "Desde /admin puedes descargar y restaurar copias completas de toda la base de datos en formato JSON en cualquier momento. Además, cada grupo cuenta con una Papelera de 30 días para recuperar con un clic cualquier sitio eliminado.",
-      "faq.q10": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
-      "faq.a10":
-        "GastroMap es 100 % autohospedado (Docker + PostgreSQL/PostGIS), sin anuncios, telemetría ni rastreo. Tus notas y valoraciones privadas solo las ves tú, y funciona con soltura desde unos 512 MB de RAM.",
+        "100 % autohospedado (Docker + PostgreSQL/PostGIS), sin telemetría ni rastreo. Incluye copias completas en JSON, papelera de 30 días y funciona con soltura desde unos 512 MB de RAM.",
       "footer.demo": "Demo en vivo",
       "footer.docs": "Documentación",
       "footer.readme": "README",
       "footer.changelog": "Changelog",
+      "footer.privacy": "Privacidad",
+      "footer.terms": "Términos",
       "footer.donate": "Donar ♥",
       "support.eyebrow": "Proyecto independiente y gratuito",
       "support.title": "Apoya el desarrollo de GastroMap",
       "support.desc":
-        "GastroMap es software libre (GPL-3.0), sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar sitios con tu gente, puedes contribuir con una pequeña donación para mantener el proyecto vivo.",
+        "La versión web y Docker de GastroMap es software libre (GPL-3.0), 100 % sin anuncios ni suscripciones. Si te ayuda a descubrir y organizar sitios con tu gente, puedes apoyar el proyecto con una donación o con la app Android.",
       "support.cta_paypal": "♥ Invítanos a una tapa (PayPal)",
       "support.cta_star": "⭐ Dar estrella en GitHub",
     },
@@ -243,15 +251,16 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.5.4 · Open Source · GPL-3.0",
+      "hero.badge": "v0.6.1 · Web GPL-3.0 + Dual Android App",
       "hero.title": "Never ask \"where should we go today?\" again",
       "hero.subtitle":
-        "GastroMap is your private self-hosted webApp to save recommended restaurants from Maps or social media, organize them with friends in isolated groups, and decide where to eat in seconds.",
+        "GastroMap is your self-hosted webApp and dual Android app to save spots from Maps or social media, note what to order, organize them in isolated groups, and decide where to eat in seconds.",
       "hero.cta_deploy": "Deploy with Docker",
       "hero.cta_github": "Explore on GitHub ↗",
       "hero.cta_docker": "Docker Hub",
+      "hero.cta_android": "📱 Android App ↗",
       "hero.footnote":
-        "No ads, no tracking, and no mandatory API fees. Your data always stays in your own PostgreSQL database.",
+        "100% ad-free on your Docker server. On Android, free offline Local Mode (or ad-free via Google Play).",
       "demo.group_name": "Tapas Crew",
       "demo.random_btn": "Where to go?",
       "demo.filter_all": "All",
@@ -277,37 +286,37 @@
       "demo.random_pick": "🎲 Tonight's pick:",
       "highlights.selfhosted": "100% Self-Hosted in Docker",
       "highlights.no_api": "Free Leaflet map without API keys",
-      "highlights.pwa": "Installable PWA + Offline queue",
+      "highlights.pwa": "Dual Android App (Local + Server)",
       "highlights.spaces": "Personal Map & isolated Groups",
       "highlights.i18n": "Multi-language (ES / EN)",
       "features.eyebrow": "Everything included",
       "features.title": "Built to save fast and decide together",
       "features.subtitle":
         "From sharing a link on your phone to voting in a friend group or planning a multi-day food itinerary.",
-      "features.f1_title": "Ultra-fast capture & bulk import",
+      "features.f1_title": "Ultra-fast capture, no API key",
       "features.f1_desc":
-        "Share from Google Maps, Apple Maps, Instagram, or TikTok, paste WhatsApp/Notes lists, or import Google Takeout (CSV, GeoJSON, KML, GPX) with duplicate detection.",
+        "Share from Google Maps (incl. maps.app.goo.gl shortlinks with no API key), Apple Maps, Instagram, or TikTok, paste WhatsApp lists, or import Google Takeout without duplicates.",
       "features.f2_title": "Key-free Leaflet map & Dark mode",
       "features.f2_desc":
         "Free OpenStreetMap, Esri Satellite, and theme-synced Dark tiles. Viewport search, radius pin without GPS, clustering, and multi-branch support.",
       "features.f3_title": "Private groups & Personal Map",
       "features.f3_desc":
         "Strictly isolated spaces with single-use invite links (signup & join in one step), private notes, comments, and dedicated group admin.",
-      "features.f4_title": "Smart & saved filters",
+      "features.f4_title": "Combinable filters & «What to order»",
       "features.f4_desc":
-        "Filter by location, price, or rating, use \"For right now\" by time of day or \"💎 Group gems\", search with ⌘K, and save favorite presets.",
+        "Combine \"To discover\", \"Want to go\" and Favorites, upvote standout dishes with ranking, use \"For right now\" or \"💎 Group gems\", and save your presets.",
       "features.f5_title": "Decide where to eat in seconds",
       "features.f5_desc":
         "Guided wizard, random roulette, 1v1 tournament, side-by-side compare, live group polls, and smart \"For you\" ranking.",
-      "features.f6_title": "Lists, Trips & Explore directory",
+      "features.f6_title": "Lists, Trips & Open Graph Cards",
       "features.f6_desc":
-        "Day-by-day itineraries sorted by proximity, dynamic auto-lists, PDF/GPX/KML/ICS exports, public guides, and Explore with Up votes.",
+        "Day-by-day itineraries sorted by proximity, dynamic auto-lists, PDF/GPX/KML/ICS exports, rich WhatsApp/Telegram previews, and the Explore directory.",
       "features.f7_title": "Passport, Wrapped & PNG cards",
       "features.f7_desc":
         "Track conquered cities, friendly group leaderboards, interactive annual Wrapped, and downloadable PNG cards for WhatsApp or Stories.",
-      "features.f8_title": "Mobile PWA, Offline & Backups",
+      "features.f8_title": "Dual Android App (Offline & Server)",
       "features.f8_desc":
-        "Install on iOS and Android with bottom nav, offline write queue, 1-tap post-visit rating reminder, audit log, and full JSON backups.",
+        "Run locally on Android with no server (map, filters, dishes, offline docs, shareable JSON backups, and native Google Maps/Waze launch) or connect to your Docker instance.",
       "how.eyebrow": "3-step workflow",
       "how.title": "From saved link to dinner plan in three steps",
       "how.s1_title": "Save in seconds",
@@ -328,6 +337,7 @@
       "deploy.c3": "✓ Full JSON database backups and Docker CLI admin password recovery.",
       "deploy.hub_btn": "Image on Docker Hub ↗",
       "deploy.releases_btn": "View Releases ↗",
+      "deploy.android_btn": "📱 Download Android App ↗",
       "deploy.env_summary": "⚙️ Show recommended optional .env variables",
       "deploy.env_desc":
         "Useful when running behind a reverse proxy or enabling a tamper-locked public auto-resetting demo:",
@@ -373,8 +383,8 @@
       "compare.r3_label": "Zero mandatory API fees or ad tracking",
       "compare.r3_no": "Ad profiling & trackers",
       "compare.r4_label": "Day-by-day Trip Mode + PDF / GPX / KML / ICS",
-      "compare.r5_label": "Offline write queue (PWA)",
-      "compare.r5_no": "Limited / read-only",
+      "compare.r5_label": "Offline Android app + shareable JSON backups",
+      "compare.r5_no": "Limited / requires connection",
       "compare.r6_label": "100% self-hosted in Docker with JSON backups",
       "compare.r6_no": "Locked to provider cloud",
       "deploy.copy": "Copy YAML",
@@ -393,42 +403,48 @@
       "docs.card_changelog_desc":
         "Detailed version history covering every feature, refinement, and fix.",
       "docs.open_btn": "Open document ↗",
+      "plans.eyebrow": "Transparent & no surprises",
+      "plans.title": "Free on your server, flexible on Android",
+      "plans.subtitle":
+        "The self-hosted Docker edition is always 100% free and ad-free. On Google Play you can use it free with a discreet banner or remove ads with the plan you prefer.",
+      "plans.p1_title": "Self-Hosted (Web / Docker)",
+      "plans.p1_desc":
+        "$0 forever · GPL-3.0. Unlimited groups, live polls, standout dishes, public guides, and zero ads.",
+      "plans.p1_cta": "Deploy for free →",
+      "plans.p2_title": "Android App (Free)",
+      "plans.p2_desc":
+        "100% offline Local Mode with no API key + native maps + connection to your GastroMap server, supported by a discreet banner.",
+      "plans.p2_cta": "Download Android ↗",
+      "plans.p3_title": "Ad-Free Android",
+      "plans.p3_desc":
+        "Monthly, annual subscription, or one-time lifetime unlock on Google Play to remove ads and support development.",
+      "plans.p3_cta": "View FAQ →",
       "faq.eyebrow": "FAQ",
       "faq.title": "Quick answers before you deploy",
       "faq.q1": "Do I need a paid Google Maps API key?",
       "faq.a1":
         "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode) plus free OpenStreetMap/Open Graph lookup. You can optionally add a Google Places API (New) key with monthly quotas.",
-      "faq.q2": "Can I use it like a native app on mobile?",
+      "faq.q2": "How does the Dual Android App work?",
       "faq.a2":
-        "Yes. GastroMap is an installable PWA on iOS and Android, accepts links shared from Maps or social apps, and queues favorites, statuses, and private notes when offline.",
-      "faq.q3": "Will my personal places mix with group places?",
+        "In Local Mode it runs 100% offline on your phone (map, filters, dishes, offline docs, keyless shortlink parsing, and shareable JSON backups). Switch to your Docker server anytime from the menu (with an export prompt before switching).",
+      "faq.q3": "Does the self-hosted edition have ads or fees?",
       "faq.a3":
-        "Never. Each group and your Personal Map are strictly isolated with their own venues, tags, occasions, and lists, while letting you switch spaces from the header.",
-      "faq.q4": "Can I import places I already saved in Google Maps?",
+        "No. The web/Docker edition is 100% free and ad-free forever. Only the Android app includes an optional discreet banner that you can remove via subscription or one-time purchase on Google Play.",
+      "faq.q4": "How do private groups and invitations work?",
       "faq.a4":
-        "Yes. You can import Google Takeout (CSV or GeoJSON), KML, GPX, JSON, or paste WhatsApp/Notes lists and mixed map links at once with preview and automatic deduplication.",
-      "faq.q5": "How does multi-branch grouping work?",
+        "Every group and your Personal Map are strictly isolated. With a single invite link (/groups/join/…), friends can sign up and join in one step, even when public registration is closed.",
+      "faq.q5": "Can I import Google Maps places and share guides?",
       "faq.a5":
-        "When adding a matching place or from Data Health, you can group multiple branches into a single card sharing notes and comments while picking which specific location to focus on the map.",
-      "faq.q6": "How do the auto-resetting demo and Docker admin password recovery work?",
+        "Yes. Import Google Takeout (CSV/GeoJSON), KML, GPX, JSON, or pasted WhatsApp lists, and share public guides (/guide/…) with route maps, PDF/ICS/GPX exports, or PNG cards.",
+      "faq.q6": "What about privacy and Docker server requirements?",
       "faq.a6":
-        "In /admin you can schedule automatic sandbox resets (every 30 min to 24 h) back to the demo showcase with admin/admin and demo/demo. On private servers, reset any lost admin password directly with scripts/reset-admin-password.mjs.",
-      "faq.q7": "How do I invite friends to a group if they don't have an account yet?",
-      "faq.a7":
-        "With a single group invite link (/groups/join/…), your friends can sign up directly—creating their account and Personal Map—and join the group in one step, even when public registration is disabled. By default, each invite link is automatically invalidated after use.",
-      "faq.q8": "Can I share lists or trip itineraries with people who don't have an account?",
-      "faq.a8":
-        "Yes. Toggle any list to Public to generate a read-only guide (/guide/…) with a route map, day-by-day schedule, local checklist, and PDF/ICS exports, or download ready-to-share PNG cards for WhatsApp and Stories.",
-      "faq.q9": "How do backups work and what if I delete a place by mistake?",
-      "faq.a9":
-        "In /admin you can export and restore full JSON backups of the entire database at any time. Every group also includes a 30-day Trash bin to restore deleted venues in one click.",
-      "faq.q10": "What about privacy and server requirements for Docker?",
-      "faq.a10":
-        "GastroMap is 100% self-hosted (Docker + PostgreSQL/PostGIS) with zero ads, telemetry, or tracking. Private notes and ratings stay strictly visible to you, and it runs smoothly on around 512 MB of RAM.",
+        "100% self-hosted (Docker + PostgreSQL/PostGIS), with zero telemetry or tracking. Includes full JSON backups, a 30-day Trash bin, and runs smoothly from ~512 MB RAM.",
       "footer.demo": "Live demo",
       "footer.docs": "Docs",
       "footer.readme": "README",
       "footer.changelog": "Changelog",
+      "footer.privacy": "Privacy",
+      "footer.terms": "Terms",
       "footer.donate": "Donate ♥",
       "nav.live_demo": "Live demo",
       "nav.demo_btn": "Live demo ↗",
@@ -457,7 +473,7 @@
       "support.eyebrow": "Independent & free open-source project",
       "support.title": "Support GastroMap development",
       "support.desc":
-        "GastroMap is free open-source software (GPL-3.0) with no ads or subscriptions. If it helps you save and pick great food spots with friends, consider buying us a tapa to keep the project going.",
+        "The web and Docker edition of GastroMap is free open-source software (GPL-3.0) with zero ads or subscriptions. If it helps you save and pick great food spots with friends, you can support us with a donation or via the Android app.",
       "support.cta_paypal": "♥ Buy us a tapa (PayPal)",
       "support.cta_star": "⭐ Star on GitHub",
     },

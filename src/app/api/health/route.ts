@@ -4,6 +4,15 @@ import { db } from "@/db";
 
 export const dynamic = "force-dynamic";
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+};
+
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function GET() {
   try {
     // Verificamos conectividad con la base de datos y versión de PostGIS
@@ -13,12 +22,15 @@ export async function GET() {
         postgis_full_version() as postgis_version
     `);
 
-    return NextResponse.json({
-      status: "ok",
-      timestamp: new Date().toISOString(),
-      database: "connected",
-      details: result[0],
-    });
+    return NextResponse.json(
+      {
+        status: "ok",
+        timestamp: new Date().toISOString(),
+        database: "connected",
+        details: result[0],
+      },
+      { headers: CORS_HEADERS }
+    );
   } catch (error) {
     return NextResponse.json(
       {
@@ -27,7 +39,7 @@ export async function GET() {
         database: "disconnected",
         error: error instanceof Error ? error.message : "Unknown error",
       },
-      { status: 503 }
+      { status: 503, headers: CORS_HEADERS }
     );
   }
 }

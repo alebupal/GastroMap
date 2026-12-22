@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { ToastProvider } from "@/components/ui/Toast";
+import { AppModeProvider } from "@/lib/app-mode";
 import { ImpersonationBanner } from "@/components/layout/ImpersonationBanner";
 import { I18nProvider } from "@/lib/i18n/client";
 import { getLocale } from "@/lib/i18n/server";
@@ -32,7 +33,6 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
-  manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
@@ -70,11 +70,9 @@ export default async function RootLayout({
     getImpersonationState(),
   ]);
   const messages = getMessages(locale);
-  const isProd = process.env.NODE_ENV === "production";
-  const swUrl = `/sw.js?v=${encodeURIComponent(APP_VERSION)}`;
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-app-version={APP_VERSION} suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -118,46 +116,35 @@ export default async function RootLayout({
 
             if ('serviceWorker' in navigator) {
               window.addEventListener('load', function() {
-                ${
-                  isProd
-                    ? `var hadController = Boolean(navigator.serviceWorker.controller);
-                var reloadingOnUpdate = false;
-                navigator.serviceWorker.addEventListener('controllerchange', function() {
-                  if (!hadController || reloadingOnUpdate) return;
-                  reloadingOnUpdate = true;
-                  window.location.reload();
-                });
-                navigator.serviceWorker.register('${swUrl}', { updateViaCache: 'none' }).then(function(reg) {
-                  try { reg.update(); } catch (_) {}
-                }).catch(function() {});`
-                    : `navigator.serviceWorker.getRegistrations().then(function(regs) {
+                navigator.serviceWorker.getRegistrations().then(function(regs) {
                   return Promise.all(regs.map(function(r) { return r.unregister(); }));
                 }).then(function() {
                   if (!('caches' in window)) return;
                   return caches.keys().then(function(keys) {
                     return Promise.all(keys.filter(function(k) { return k.indexOf('gastromap-') === 0; }).map(function(k) { return caches.delete(k); }));
                   });
-                }).catch(function() {});`
-                }
+                }).catch(function() {});
               });
             }
           `}
         </Script>
         <I18nProvider locale={locale} messages={messages}>
           <ThemeProvider>
-            <ToastProvider>
-              {impersonation && (
-                <ImpersonationBanner
-                  bannerText={translate(messages, "impersonation.banner_text", {
-                    user: impersonation.targetUsername
-                      ? `${impersonation.targetName} (@${impersonation.targetUsername})`
-                      : impersonation.targetName,
-                  })}
-                  stopLabel={translate(messages, "impersonation.stop_btn")}
-                />
-              )}
-              {children}
-            </ToastProvider>
+            <AppModeProvider>
+              <ToastProvider>
+                {impersonation && (
+                  <ImpersonationBanner
+                    bannerText={translate(messages, "impersonation.banner_text", {
+                      user: impersonation.targetUsername
+                        ? `${impersonation.targetName} (@${impersonation.targetUsername})`
+                        : impersonation.targetName,
+                    })}
+                    stopLabel={translate(messages, "impersonation.stop_btn")}
+                  />
+                )}
+                {children}
+              </ToastProvider>
+            </AppModeProvider>
           </ThemeProvider>
         </I18nProvider>
       </body>

@@ -7,6 +7,8 @@ export const dynamic = "force-dynamic";
 type LandingFilename =
   | "index.html"
   | "docs.html"
+  | "privacy.html"
+  | "terms.html"
   | "styles.css"
   | "script.js"
   | "docs.js"
@@ -27,6 +29,26 @@ const ALLOWED_ASSETS: Record<
   },
   "docs.html": {
     filename: "docs.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  "privacy.html": {
+    filename: "privacy.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  privacy: {
+    filename: "privacy.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  "terms.html": {
+    filename: "terms.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  terms: {
+    filename: "terms.html",
     contentType: "text/html; charset=utf-8",
     isHtml: true,
   },
@@ -140,7 +162,10 @@ export async function GET(
   let content = fs.readFileSync(/*turbopackIgnore: true*/ filePath, "utf-8");
   if (entry.isHtml) {
     if (isLandingHost) {
-      content = content.replaceAll('href="index.html"', 'href="/"');
+      content = content
+        .replaceAll('href="index.html"', 'href="/"')
+        .replaceAll('href="privacy.html"', 'href="/privacy"')
+        .replaceAll('href="terms.html"', 'href="/terms"');
     } else {
       content = content
         .replaceAll('href="styles.css"', 'href="/landing/styles.css"')
@@ -150,7 +175,9 @@ export async function GET(
         .replaceAll('href="og-image.png"', 'href="/landing/og-image.png"')
         .replaceAll('href="og-image.svg"', 'href="/landing/og-image.svg"')
         .replaceAll('href="index.html"', 'href="/landing"')
-        .replaceAll('href="docs.html', 'href="/landing/docs.html');
+        .replaceAll('href="docs.html', 'href="/landing/docs.html')
+        .replaceAll('href="privacy.html"', 'href="/landing/privacy"')
+        .replaceAll('href="terms.html"', 'href="/landing/terms"');
     }
   }
 

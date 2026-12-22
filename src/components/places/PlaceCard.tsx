@@ -16,6 +16,8 @@ import {
 } from "@/lib/actions/interactions";
 import { enqueueOfflineMutation } from "@/lib/offlineQueue";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
+import { buildNativeMapUrl, isNativeAndroidPlatform } from "@/lib/app-capabilities";
 import { useToast } from "@/components/ui/Toast";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -176,6 +178,7 @@ function PlaceCardComponent({
   onFindNearby,
 }: PlaceCardProps) {
   const { t } = useT();
+  const { canSharePublicLinks } = useAppMode();
   const { toast } = useToast();
   const isDense = compact || gridMode;
   const isGridCompact = gridMode && compact;
@@ -1890,7 +1893,14 @@ function PlaceCardComponent({
                       )}
                       {effectiveMapsHref && (
                         <a
-                          href={effectiveMapsHref}
+                          href={
+                            buildNativeMapUrl({
+                              latitude: activeNavBranch.latitude,
+                              longitude: activeNavBranch.longitude,
+                              name: place.name,
+                              fallbackUrl: effectiveMapsHref,
+                            }) || effectiveMapsHref
+                          }
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => setShowNavigateMenu(false)}
@@ -1902,16 +1912,18 @@ function PlaceCardComponent({
                       )}
                       {branchHasCoords && (
                         <>
-                          <a
-                            href={`https://maps.apple.com/?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&q=${encodeURIComponent(place.name)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => setShowNavigateMenu(false)}
-                            className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
-                          >
-                            <span className="material-symbols-outlined text-base leading-none text-blue-600 shrink-0">explore</span>
-                            <span className="whitespace-nowrap truncate">{t("cards.apple_maps")}</span>
-                          </a>
+                          {!isNativeAndroidPlatform() && (
+                            <a
+                              href={`https://maps.apple.com/?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&q=${encodeURIComponent(place.name)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => setShowNavigateMenu(false)}
+                              className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition text-left"
+                            >
+                              <span className="material-symbols-outlined text-base leading-none text-blue-600 shrink-0">explore</span>
+                              <span className="whitespace-nowrap truncate">{t("cards.apple_maps")}</span>
+                            </a>
+                          )}
                           <a
                             href={`https://waze.com/ul?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&navigate=yes`}
                             target="_blank"
@@ -2056,6 +2068,7 @@ function PlaceCardComponent({
                     <span className="material-symbols-outlined text-base leading-none shrink-0">download</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_image_png")}</span>
                   </button>
+                  {canSharePublicLinks && (
                   <button
                     type="button"
                     onClick={handleCopyPublicLink}
@@ -2064,6 +2077,7 @@ function PlaceCardComponent({
                     <span className="material-symbols-outlined text-base leading-none shrink-0">link</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_public_link")}</span>
                   </button>
+                  )}
                   <button
                     type="button"
                     onClick={handleCopyPlace}

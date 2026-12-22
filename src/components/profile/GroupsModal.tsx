@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { InviteQrModal } from "@/components/ui/InviteQrModal";
@@ -32,6 +33,7 @@ interface GroupsModalProps {
 
 export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps) {
   const { t, locale } = useT();
+  const { canUseGroups } = useAppMode();
   const router = useRouter();
   const sheet = useSwipeToClose(onClose);
   const [groups, setGroups] = useState<SharingGroupWithMembers[]>([]);
@@ -151,7 +153,7 @@ export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps
     });
   }
 
-  if (!isOpen) return null;
+  if (!canUseGroups || !isOpen) return null;
 
   async function handleCreateGroup(e: React.FormEvent) {
     e.preventDefault();

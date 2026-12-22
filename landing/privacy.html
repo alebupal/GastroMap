@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GastroMap — Política de Privacidad / Privacy Policy</title>
+    <meta
+      name="description"
+      content="Política de privacidad oficial de GastroMap (App Android y versión web autohospedada)."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#f8f9ff" />
+    <link rel="canonical" href="https://gastromap.duckdns.org/privacy.html" />
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
+    <link rel="apple-touch-icon" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("gastromap_landing_theme");
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .privacy-main {
+        padding: 40px 0 80px;
+      }
+      .privacy-card {
+        max-width: 860px;
+        margin: 0 auto;
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 24px;
+        padding: 36px 32px;
+        box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+      }
+      .privacy-card h1 {
+        font-size: clamp(1.65rem, 3vw, 2.2rem);
+        margin: 0 0 8px;
+        letter-spacing: -0.02em;
+      }
+      .privacy-meta {
+        font-size: 0.9rem;
+        color: var(--muted, #64748b);
+        margin-bottom: 24px;
+      }
+      .privacy-card h2 {
+        font-size: 1.15rem;
+        margin: 26px 0 10px;
+        color: var(--text, #0f172a);
+      }
+      .privacy-card p,
+      .privacy-card li {
+        font-size: 0.96rem;
+        line-height: 1.65;
+        color: var(--text-soft, #334155);
+      }
+      .privacy-card ul {
+        padding-left: 20px;
+        margin: 8px 0 12px;
+      }
+      .privacy-card a {
+        color: #ea580c;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .privacy-switch {
+        display: inline-flex;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.14);
+        margin-bottom: 20px;
+      }
+      .privacy-switch button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .privacy-switch button.active {
+        background: #ea580c;
+        color: #ffffff;
+      }
+      [data-theme="dark"] .privacy-card {
+        background: #0f172a;
+        border-color: #1e293b;
+      }
+      [data-theme="dark"] .privacy-card h2 {
+        color: #f8fafc;
+      }
+      [data-theme="dark"] .privacy-card p,
+      [data-theme="dark"] .privacy-card li {
+        color: #cbd5e1;
+      }
+      @media (max-width: 640px) {
+        .privacy-card {
+          padding: 24px 18px;
+          border-radius: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="index.html" class="brand" aria-label="GastroMap">
+          <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="#ea580c" />
+            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+          </svg>
+          <span class="brand-name">Gastro<span class="brand-accent">Map</span></span>
+        </a>
+        <div class="nav-actions">
+          <a href="index.html" class="btn btn-secondary btn-sm">← Volver</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="privacy-main">
+      <div class="container">
+        <article class="privacy-card">
+          <div class="privacy-switch" role="tablist" aria-label="Idioma / Language">
+            <button type="button" id="btn-es" class="active" role="tab" aria-selected="true">Español</button>
+            <button type="button" id="btn-en" role="tab" aria-selected="false">English</button>
+          </div>
+
+          <section id="policy-es">
+            <h1>Política de Privacidad de GastroMap</h1>
+            <p class="privacy-meta">Última actualización: 22 de diciembre de 2026 · Responsable: Alejandro Bueno Palma (alebupal)</p>
+
+            <p>
+              Esta política de privacidad explica cómo la aplicación móvil <strong>GastroMap</strong>
+              (<code>com.alebupal.gastromap</code>) y el sitio web oficial tratan los datos de los usuarios.
+            </p>
+
+            <h2>1. Modo Local (offline en el dispositivo)</h2>
+            <ul>
+              <li>Todos los sitios, listas, etiquetas, platos recomendados («Qué pedir»), valoraciones y notas privadas se almacenan <strong>únicamente en tu dispositivo</strong>.</li>
+              <li>No enviamos ni guardamos tu mapa personal en servidores propios ni vendemos tus datos.</li>
+              <li>Puedes exportar o borrar tus datos en cualquier momento desde la propia aplicación o desinstalándola.</li>
+            </ul>
+
+            <h2>2. Permisos opcionales</h2>
+            <ul>
+              <li><strong>Ubicación (aproximada/precisa):</strong> solo se solicita cuando pulsas funciones como «Cerca de mí» o «Usar mi ubicación» para centrar el mapa o calcular distancias. No se rastrea tu ubicación en segundo plano ni se almacena en nuestros servidores.</li>
+              <li><strong>Internet:</strong> se utiliza para cargar teselas del mapa, resolver enlaces de Google Maps que decidas analizar, buscar direcciones, conectar con tu servidor propio (si eliges el Modo Servidor), mostrar anuncios (si no tienes suscripción sin anuncios) y gestionar compras de Google Play.</li>
+            </ul>
+
+            <h2>3. Servicios de terceros utilizados en la app Android</h2>
+            <ul>
+              <li><strong>Google AdMob:</strong> la versión gratuita de la app Android puede mostrar un banner publicitario. AdMob puede recoger identificadores del dispositivo (como el ID de publicidad de Android) y datos técnicos de uso para mostrar y medir anuncios, conforme a la <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Política de Privacidad de Google</a>.</li>
+              <li><strong>RevenueCat y Google Play Billing:</strong> si adquieres la suscripción mensual, anual o el pago único para eliminar anuncios, los pagos se procesan íntegramente por Google Play y el estado de la suscripción se valida mediante RevenueCat (<a href="https://www.revenuecat.com/privacy/" target="_blank" rel="noopener noreferrer">Política de Privacidad de RevenueCat</a>). GastroMap no tiene acceso a tus datos bancarios ni de tarjeta.</li>
+              <li><strong>OpenStreetMap / Nominatim:</strong> se utiliza para mostrar el mapa base y convertir direcciones o coordenadas. Las consultas se realizan de forma anónima bajo la <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">Política de Privacidad de OSMF</a>.</li>
+              <li><strong>Resolución de enlaces de mapas:</strong> cuando pegas o compartes un enlace corto (p. ej. <code>maps.app.goo.gl</code>), tu dispositivo resuelve directamente el enlace público para extraer nombre, dirección y coordenadas.</li>
+            </ul>
+
+            <h2>4. Modo Servidor (instancia autohospedada)</h2>
+            <p>
+              Si decides conectar la app a un servidor propio de GastroMap (Docker/Railway), tus datos se gestionan exclusivamente en ese servidor bajo el control de su administrador. GastroMap no tiene acceso a los datos de instancias autohospedadas de terceros.
+            </p>
+
+            <h2>5. Privacidad de menores</h2>
+            <p>
+              GastroMap no está dirigida específicamente a menores de 13 años y no recopilamos de forma consciente información personal de menores.
+            </p>
+
+            <h2>6. Eliminación de datos y derechos</h2>
+            <p>
+              En Modo Local puedes eliminar cualquier establecimiento o borrar todos los datos desde los ajustes de Android o desinstalando la app. En Modo Servidor, puedes eliminar tu cuenta o solicitarlo al administrador de la instancia. Para cualquier consulta sobre privacidad o para ejercer tus derechos, escríbenos a:
+              <a href="mailto:alebupal@gmail.com">alebupal@gmail.com</a>.
+            </p>
+          </section>
+
+          <section id="policy-en" hidden>
+            <h1>GastroMap Privacy Policy</h1>
+            <p class="privacy-meta">Last updated: December 22, 2026 · Controller: Alejandro Bueno Palma (alebupal)</p>
+
+            <p>
+              This privacy policy explains how the <strong>GastroMap</strong> mobile application
+              (<code>com.alebupal.gastromap</code>) and official website handle user data.
+            </p>
+
+            <h2>1. Local Mode (offline on device)</h2>
+            <ul>
+              <li>All saved places, lists, tags, standout dishes, ratings, and private notes are stored <strong>locally on your device only</strong>.</li>
+              <li>We do not upload your personal map to our own servers and we do not sell your data.</li>
+              <li>You can export or delete your data at any time from within the app or by uninstalling it.</li>
+            </ul>
+
+            <h2>2. Optional permissions</h2>
+            <ul>
+              <li><strong>Location (approximate/precise):</strong> requested only when you actively use features such as “Near me” or “Use my location” to center the map or compute distances. Location is never tracked in the background or stored on our servers.</li>
+              <li><strong>Internet:</strong> used to load map tiles, resolve map links you choose to import, search addresses, connect to your self-hosted server (if you use Server Mode), serve ads (unless subscribed to ad-free), and verify Google Play purchases.</li>
+            </ul>
+
+            <h2>3. Third-party services used in the Android app</h2>
+            <ul>
+              <li><strong>Google AdMob:</strong> the free Android edition may display a banner ad. AdMob may collect device identifiers (such as the Android Advertising ID) and technical usage data to serve and measure ads in accordance with the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.</li>
+              <li><strong>RevenueCat &amp; Google Play Billing:</strong> if you purchase a monthly, yearly, or lifetime ad-free unlock, payments are processed directly by Google Play and entitlement status is validated via RevenueCat (<a href="https://www.revenuecat.com/privacy/" target="_blank" rel="noopener noreferrer">RevenueCat Privacy Policy</a>). GastroMap never receives your card or banking details.</li>
+              <li><strong>OpenStreetMap / Nominatim:</strong> used to display map tiles and geocode addresses or coordinates under the <a href="https://wiki.osmfoundation.org/wiki/Privacy_Policy" target="_blank" rel="noopener noreferrer">OSMF Privacy Policy</a>.</li>
+              <li><strong>Map link resolution:</strong> when you paste or share a short map link (e.g., <code>maps.app.goo.gl</code>), your device resolves the public link directly to extract the place name, address, and coordinates.</li>
+            </ul>
+
+            <h2>4. Server Mode (self-hosted instance)</h2>
+            <p>
+              If you choose to connect the app to a self-hosted GastroMap server (Docker/Railway), your data is stored and managed solely by that server's administrator. GastroMap has no access to third-party self-hosted instances.
+            </p>
+
+            <h2>5. Children's privacy</h2>
+            <p>
+              GastroMap is not directed at children under 13 and we do not knowingly collect personal information from children.
+            </p>
+
+            <h2>6. Data deletion &amp; contact</h2>
+            <p>
+              In Local Mode, you can delete any place or clear all data via Android app settings or by uninstalling the app. In Server Mode, you can delete your account directly or contact the instance administrator. For any privacy inquiry, email us at:
+              <a href="mailto:alebupal@gmail.com">alebupal@gmail.com</a>.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var btnEs = document.getElementById("btn-es");
+        var btnEn = document.getElementById("btn-en");
+        var secEs = document.getElementById("policy-es");
+        var secEn = document.getElementById("policy-en");
+        function setLang(lang) {
+          var isEn = lang === "en";
+          secEs.hidden = isEn;
+          secEn.hidden = !isEn;
+          btnEs.classList.toggle("active", !isEn);
+          btnEn.classList.toggle("active", isEn);
+          btnEs.setAttribute("aria-selected", String(!isEn));
+          btnEn.setAttribute("aria-selected", String(isEn));
+          document.documentElement.lang = isEn ? "en" : "es";
+        }
+        btnEs.addEventListener("click", function () { setLang("es"); });
+        btnEn.addEventListener("click", function () { setLang("en"); });
+        if (new URLSearchParams(window.location.search).get("lang") === "en") {
+          setLang("en");
+        }
+      })();
+    </script>
+  </body>
+</html>

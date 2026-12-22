@@ -5,6 +5,21 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.6.1] - 2026-12-22
+
+### 🐛 Correcciones en Landing y Rutas Legales
+- **Rutas limpias `/privacy` y `/terms`** (`src/app/privacy/route.ts`, `src/app/terms/route.ts`, `src/app/landing/[asset]/route.ts`): añadidas `privacy.html` y `terms.html` a la lista blanca `ALLOWED_ASSETS`, soporte con y sin extensión `.html`, y reescritura automática de enlaces internos.
+
+## [0.6.0] - 2026-12-22
+
+### 📱 App Android Dual (Modo Local Offline + Conectar a Servidor)
+- **Misma interfaz completa en Android (`android-app/`)**: shell móvil con Vite + React + Capacitor que reutiliza los componentes reales de GastroMap (`PlacesExplorer`, `PlaceCard`, `MapView`, `NewPlaceForm`, `ListsModal`, `StatsModal`, `RandomPickerModal`, `DocsViewer`) funcionando 100 % offline con almacenamiento local.
+- **Separación de capacidades (`app-capabilities.ts`, `app-mode.tsx`)**: en Modo Local se habilita todo el Mapa Personal (mapa Leaflet, filtros, platos «Qué pedir», listas y ruleta) y se limitan las funciones exclusivas de servidor (grupos, encuestas, actividad, explorar y administración), con opción de conectar a un servidor propio desde el menú de usuario.
+- **Enlaces cortos de Google Maps sin API Key (`android-app/src/shims/actions/places.ts`)**: resolución nativa vía `CapacitorHttp` saltando `consent.google.com`, separación automática entre nombre y dirección/CP/ciudad, geocodificación directa e inversa con Nominatim (OpenStreetMap), limpieza de abreviaturas (`C.`, `C/`, `Avda.`, `Pza.`) y autodetección de ocasiones por palabras clave.
+- **Navegación nativa y backups locales**: apertura directa de Google Maps (`geo:`) y Waze en Android, botón atrás nativo, visor de documentación offline (`/docs`), aviso para exportar sitios antes de cambiar a servidor, compartición directa del backup JSON mediante Web Share API y recordatorio discreto cada 5 sitios nuevos.
+- **Capa de monetización opcional y licencia separada (`android-app/LICENSE`)**: integración preparada de AdMob + RevenueCat Play Billing exclusiva para la app Android (nunca en la web/Docker) y licencia propietaria para `android-app/` manteniendo el servidor bajo `GPL-3.0`.
+- **Desactivación de PWA instalable en web**: retirado el manifiesto instalable en favor de la app Android nativa, con enlace directo de descarga desde navegadores Android y actualización de la landing (`landing/index.html`).
+
 ## [0.5.4] - 2026-12-17
 
 ### 🖼️ Tarjetas Open Graph para Invitaciones y Fichas Compartidas

@@ -38,6 +38,7 @@ import {
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { useToast } from "@/components/ui/Toast";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { HelpTip } from "@/components/ui/HelpTip";
@@ -51,6 +52,7 @@ const PRICE_OPTIONS = ["€", "€€", "€€€", "€€€€"];
 
 export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const { t } = useT();
+  const { canSharePublicLinks } = useAppMode();
   const { toast } = useToast();
   const router = useRouter();
   const sheet = useSwipeToClose(onClose);
@@ -986,6 +988,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                     )}
 
                     {/* Barra de acciones públicas / enlace */}
+                    {canSharePublicLinks && (
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/50">
                       <button
                         type="button"
@@ -1041,6 +1044,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                         </div>
                       )}
                     </div>
+                    )}
 
                     {/* Paradas y herramientas avanzadas desplegadas */}
                     {isExpanded && (

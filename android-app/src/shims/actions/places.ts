@@ -1,0 +1,639 @@
+import type {
+  PlaceWithDetails,
+  CommunityUserSummary,
+  CopyConflictPreview,
+  CopyTargetSpaceOption,
+  CrossSpaceMatch,
+  DismissedPlaceMatch,
+  DuplicateConflictInfo,
+  PotentialDuplicate,
+  TrashPlaceItem,
+} from "../../../../src/lib/actions/places";
+import { looksLikeStreetAddress } from "../../../../src/lib/maps";
+import {
+  getLocalOccasions,
+  getLocalPlaces,
+  getLocalTags,
+  getLocalTrash,
+  newLocalId,
+  saveLocalPlaces,
+  saveLocalTags,
+  saveLocalTrash,
+} from "../../local/localStore";
+
+export type {
+  PlaceWithDetails,
+  CommunityUserSummary,
+  CopyConflictPreview,
+  CopyTargetSpaceOption,
+  CrossSpaceMatch,
+  DismissedPlaceMatch,
+  DuplicateConflictInfo,
+  PotentialDuplicate,
+  TrashPlaceItem,
+};
+
+function parseFormArray(formData: FormData, key: string): string[] {
+  const all = formData.getAll(key).map((v) => String(v).trim()).filter(Boolean);
+  if (all.length === 1 && all[0].startsWith("[")) {
+    try {
+      const parsed = JSON.parse(all[0]);
+      if (Array.isArray(parsed)) return parsed.map(String);
+    } catch {
+      /* Ignorar */
+    }
+  }
+  return all;
+}
+
+function resolveOccasionsByIds(ids: string[]): string[] {
+  const all = getLocalOccasions();
+  const resolved: string[] = [];
+  for (const id of ids) {
+    const found = all.find((o) => o.id === id || o.name === id);
+    if (found && !resolved.includes(found.id)) {
+      resolved.push(found.id);
+    }
+  }
+  return resolved;
+}
+
+function resolveTagsByNamesOrIds(namesOrIds: string[]): string[] {
+  const existing = getLocalTags();
+  const nextTags = [...existing];
+  const resolved: string[] = [];
+  for (const raw of namesOrIds) {
+    const clean = raw.trim().replace(/^#/, "");
+    if (!clean) continue;
+    let found = nextTags.find(
+      (t) => t.id === clean || t.name.toLowerCase() === clean.toLowerCase()
+    );
+    if (!found) {
+      found = { id: newLocalId(), name: clean };
+      nextTags.push(found);
+    }
+    if (!resolved.includes(found.name)) {
+      resolved.push(found.name);
+    }
+  }
+  saveLocalTags(nextTags);
+  return resolved;
+}
+
+function extractCoordsFromText(text: string): { lat: number; lng: number } | null {
+  const pinMatch = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/);
+  const urlMatch = text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const qMatch = text.match(/[?&](?:q|ll)=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
+  const rawMatch = text.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+  const match = pinMatch || urlMatch || qMatch || rawMatch;
+  if (!match) return null;
+  const lat = parseFloat(match[1]);
+  const lng = parseFloat(match[2]);
+  if (
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return null;
+  }
+  return { lat, lng };
+}
+
+function extractPlaceNameFromMapsUrl(url: string): string | null {
+  const m = url.match(/\/maps\/place\/([^/@?]+)/i);
+  if (!m?.[1]) return null;
+  try {
+    const decoded = decodeURIComponent(m[1].replace(/\+/g, " ")).trim();
+    if (!decoded || /^-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?$/.test(decoded)) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+function unwrapGoogleConsentUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (/^consent\.google\./i.test(parsed.hostname)) {
+      const cont = parsed.searchParams.get("continue");
+      if (cont && /^https?:\/\//i.test(cont)) {
+        return cont;
+      }
+    }
+  } catch {
+    /* Ignorar URL malformada */
+  }
+  return url;
+}
+
+function isGenericGoogleTitle(title: string | null): boolean {
+  if (!title) return true;
+  return /^(google maps|antes de ir a google|before you continue|consent)$/i.test(title.trim());
+}
+
+function extractMetaContent(html: string, propertyName: string): string | null {
+  const regex = new RegExp(
+    `<meta[^>]+(?:property|name)=["']${propertyName}["'][^>]+content=["']([^"']+)["']`,
+    "i"
+  );
+  const m = html.match(regex);
+  if (!m?.[1]) return null;
+  const cleaned = m[1]
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s*[-·|]\s*Google Maps\s*$/i, "")
+    .trim();
+  return isGenericGoogleTitle(cleaned) ? null : cleaned;
+}
+
+function splitNameAndAddress(
+  rawTitle: string | null,
+  existingAddress: string | null
+): { name: string | null; address: string | null } {
+  if (!rawTitle) return { name: null, address: existingAddress };
+  const clean = rawTitle.trim();
+  if (!clean) return { name: null, address: existingAddress };
+
+  if (clean.includes(" · ")) {
+    const parts = clean.split(" · ").map((s) => s.trim()).filter(Boolean);
+    if (parts.length >= 2) {
+      const first = parts[0];
+      const rest = parts.slice(1).join(" · ");
+      if (!looksLikeStreetAddress(first)) {
+        return { name: first, address: existingAddress || rest };
+      }
+      return { name: null, address: existingAddress || clean };
+    }
+  }
+
+  const commaParts = clean.split(",").map((s) => s.trim()).filter(Boolean);
+  if (commaParts.length >= 2 && (/\b\d{4,5}\b/.test(clean) || commaParts.length >= 3)) {
+    const first = commaParts[0];
+    const rest = commaParts.slice(1).join(", ");
+    if (!looksLikeStreetAddress(first)) {
+      return { name: first, address: existingAddress || rest };
+    }
+    return { name: null, address: existingAddress || clean };
+  }
+
+  if (looksLikeStreetAddress(clean)) {
+    return { name: null, address: existingAddress || clean };
+  }
+
+  return { name: clean, address: existingAddress };
+}
+
+function suggestOccasionIdsFromText(text: string): string[] {
+  const norm = text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (!norm.trim()) return [];
+
+  const validIds = new Set(getLocalOccasions().map((o) => o.id));
+  const rules: Array<{ id: string; pattern: RegExp }> = [
+    {
+      id: "desayuno",
+      pattern: /\b(desayun\w*|brunch|panaderia|bakery|obrador|churreria|pasteleria|croissant|tostada)\b/,
+    },
+    {
+      id: "cafe",
+      pattern: /\b(cafe\w*|coffee|specialty|teteria|heladeria|gelato|creperia|merienda)\b/,
+    },
+    {
+      id: "tapear",
+      pattern: /\b(tapas?|tapear|pintxos?|pinchos?|taberna|tasca|bodega|vermut\w*|raciones?)\b/,
+    },
+    {
+      id: "copas",
+      pattern: /\b(coctel\w*|cocktails?|pub|copas|vinoteca|wine\s*bar|cerveceria|brewery|rooftop|gin)\b/,
+    },
+    {
+      id: "informal",
+      pattern: /\b(burger|hamburgues\w*|pizz\w*|kebab|kebap|tacos?|mexican\w*|ramen|noodles?|poke|bocata\w*|bocadillo\w*|sandwich\w*|street\s*food)\b/,
+    },
+    {
+      id: "grupos",
+      pattern: /\b(arroceria|chiringuito|sidreria|buffet)\b/,
+    },
+    {
+      id: "comer",
+      pattern: /\b(restaurante|asador|brasa|parrilla|marisqueria|trattoria|osteria|sushi|japon\w*|bistro|meson|freiduria|abaceria)\b/,
+    },
+  ];
+
+  const matched: string[] = [];
+  for (const rule of rules) {
+    if (validIds.has(rule.id) && rule.pattern.test(norm) && !matched.includes(rule.id)) {
+      matched.push(rule.id);
+    }
+  }
+  return matched.slice(0, 3);
+}
+
+export async function parseUrlAction(rawUrl: string) {
+  const trimmed = (rawUrl || "").trim();
+  const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
+
+  let resolvedUrl = httpUrl ? unwrapGoogleConsentUrl(httpUrl) : null;
+  let coords = extractCoordsFromText(trimmed);
+  let rawName = resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null;
+  let address: string | null = null;
+  let locationDetails: {
+    city?: string | null;
+    country?: string | null;
+    road?: string | null;
+    postcode?: string | null;
+  } | null = null;
+
+  if (resolvedUrl && (!coords || !rawName)) {
+    try {
+      const capHttp = (window as unknown as {
+        Capacitor?: {
+          Plugins?: {
+            CapacitorHttp?: {
+              get?: (opts: {
+                url: string;
+                headers?: Record<string, string>;
+              }) => Promise<{ url?: string; status?: number; data?: unknown }>;
+            };
+          };
+        };
+      }).Capacitor?.Plugins?.CapacitorHttp;
+
+      if (capHttp?.get) {
+        const headers = {
+          "User-Agent":
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36",
+          "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+          Cookie:
+            "SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQ0EaAmVzIAEaBgiA_LyaBg; CONSENT=YES+cb.20210328-17-p0.es+FX+999",
+        };
+        let res = await capHttp.get({ url: resolvedUrl, headers });
+        if (res?.url && /^https?:\/\//i.test(res.url)) {
+          const unwrapped = unwrapGoogleConsentUrl(res.url);
+          const wasConsent = unwrapped !== res.url;
+          resolvedUrl = unwrapped;
+          if (wasConsent) {
+            res = await capHttp.get({ url: resolvedUrl, headers });
+            if (res?.url && /^https?:\/\//i.test(res.url)) {
+              resolvedUrl = unwrapGoogleConsentUrl(res.url);
+            }
+          }
+        }
+        const html = typeof res?.data === "string" ? res.data : "";
+        coords =
+          coords ||
+          (resolvedUrl ? extractCoordsFromText(resolvedUrl) : null) ||
+          (html ? extractCoordsFromText(html) : null);
+        rawName =
+          rawName ||
+          (resolvedUrl ? extractPlaceNameFromMapsUrl(resolvedUrl) : null) ||
+          (html ? extractMetaContent(html, "og:title") : null);
+        if (html && !address) {
+          const ogDesc = extractMetaContent(html, "og:description");
+          if (ogDesc && !/^★/.test(ogDesc) && ogDesc.length < 180) {
+            address = ogDesc;
+          }
+        }
+      }
+    } catch {
+      /* Sin conexión o error de resolución; seguimos con datos locales */
+    }
+  }
+
+  const split = splitNameAndAddress(rawName, address);
+  const name = split.name;
+  address = split.address;
+
+  // Si aún no tenemos coordenadas pero sí dirección o nombre, geocodificar con Nominatim (sin API Key)
+  if (!coords && (address || name)) {
+    const rawQuery = [name, address].filter(Boolean).join(", ");
+    const cleanAddr = (address || name || "")
+      .replace(/\bC\/\s*/gi, "Calle ")
+      .replace(/\bC\.\s*/gi, "Calle ")
+      .replace(/\bAvda?\.?\s*/gi, "Avenida ");
+    const candidates = Array.from(
+      new Set([address, cleanAddr, rawQuery].map((s) => (s || "").trim()).filter((s) => s.length >= 3))
+    );
+    for (const q of candidates) {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&q=${encodeURIComponent(q)}`
+        );
+        if (!res.ok) continue;
+        const results = (await res.json()) as Array<{
+          lat: string;
+          lon: string;
+          display_name?: string;
+          address?: Record<string, string>;
+        }>;
+        const first = results[0];
+        if (!first) continue;
+        const lat = parseFloat(first.lat);
+        const lng = parseFloat(first.lon);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          coords = { lat, lng };
+          if (first.address) {
+            const road = first.address.road || null;
+            const postcode = first.address.postcode || null;
+            const city =
+              first.address.city ||
+              first.address.town ||
+              first.address.village ||
+              first.address.municipality ||
+              null;
+            const country = first.address.country || null;
+            locationDetails = { city, country, road, postcode };
+          }
+          break;
+        }
+      } catch {
+        /* Intentar siguiente candidato */
+      }
+    }
+  }
+
+  if (coords && (!address || !locationDetails)) {
+    try {
+      const rev = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lng}&addressdetails=1`
+      );
+      if (rev.ok) {
+        const data = (await rev.json()) as {
+          display_name?: string;
+          address?: Record<string, string>;
+        };
+        if (data.address) {
+          const road = data.address.road || null;
+          const house = data.address.house_number || null;
+          const postcode = data.address.postcode || null;
+          const city =
+            data.address.city ||
+            data.address.town ||
+            data.address.village ||
+            data.address.municipality ||
+            null;
+          const country = data.address.country || null;
+          locationDetails = { city, country, road, postcode };
+          if (!address) {
+            const street = [road, house].filter(Boolean).join(", ");
+            const shortAddr = [street, postcode, city].filter(Boolean).join(", ");
+            address = shortAddr || data.display_name || null;
+          }
+        } else if (!address && data.display_name) {
+          address = data.display_name;
+        }
+      }
+    } catch {
+      /* Reverse geocoding opcional */
+    }
+  }
+
+  const suggestedOccasions = suggestOccasionIdsFromText([name, address].filter(Boolean).join(" "));
+
+  return {
+    success: true,
+    latitude: coords?.lat ?? null,
+    longitude: coords?.lng ?? null,
+    canonicalMapsUrl: resolvedUrl,
+    resolvedUrl,
+    quotaExceeded: false,
+    googleMapsUrl: resolvedUrl,
+    googlePlaceId: null as string | null,
+    name,
+    description: null as string | null,
+    priceRange: null as string | null,
+    suggestedOccasions,
+    address,
+    locationDetails,
+  };
+}
+
+function normalizeAddressQuery(q: string): string {
+  return q
+    .replace(/\bC\/\s*/gi, "Calle ")
+    .replace(/\bC\.\s*/gi, "Calle ")
+    .replace(/\bAvda?\.?\s*/gi, "Avenida ")
+    .replace(/\bPza\.?\s*/gi, "Plaza ")
+    .replace(/\bPº\.?\s*/gi, "Paseo ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function searchAddressAction(query: string) {
+  const q = query.trim();
+  if (q.length < 3) return [];
+  const normalized = normalizeAddressQuery(q);
+  const candidates = Array.from(new Set([q, normalized].filter((s) => s.length >= 3)));
+  for (const term of candidates) {
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&q=${encodeURIComponent(term)}`
+      );
+      if (!res.ok) continue;
+      const data = (await res.json()) as Array<{
+        display_name: string;
+        lat: string;
+        lon: string;
+        address?: Record<string, string>;
+      }>;
+      if (data.length === 0) continue;
+      return data.map((item) => ({
+        displayName: item.display_name,
+        lat: parseFloat(item.lat),
+        lng: parseFloat(item.lon),
+        city:
+          item.address?.city ||
+          item.address?.town ||
+          item.address?.village ||
+          item.address?.municipality ||
+          null,
+        country: item.address?.country || null,
+        road: item.address?.road || null,
+      }));
+    } catch {
+      /* Probar siguiente variante */
+    }
+  }
+  return [];
+}
+
+export async function createPlaceAction(formData: FormData) {
+  const name = String(formData.get("name") || "").trim();
+  if (!name) return { error: "El nombre es obligatorio." };
+
+  const lat = parseFloat(String(formData.get("latitude") || "0")) || 0;
+  const lng = parseFloat(String(formData.get("longitude") || "0")) || 0;
+  const occIds = parseFormArray(formData, "occasionIds");
+  const tagValues = parseFormArray(formData, "tags");
+  const statusRaw = String(formData.get("personalStatus") || "pending");
+  const ratingRaw = formData.get("personalRating");
+  const rating = ratingRaw ? parseInt(String(ratingRaw), 10) : null;
+
+  const newPlace: PlaceWithDetails = {
+    id: newLocalId(),
+    name,
+    description: String(formData.get("description") || "").trim() || null,
+    address: String(formData.get("address") || "").trim() || null,
+    city: String(formData.get("city") || "").trim() || null,
+    country: String(formData.get("country") || "").trim() || null,
+    latitude: lat,
+    longitude: lng,
+    priceRange: (String(formData.get("priceRange") || "< 20 €") as PlaceWithDetails["priceRange"]),
+    googleMapsUrl: String(formData.get("googleMapsUrl") || "").trim() || null,
+    isClosed: false,
+    createdById: "local-user",
+    createdByName: "Yo (Local)",
+    createdByUsername: "local",
+    groupId: null,
+    groupName: null,
+    groupIcon: null,
+    createdAt: new Date(),
+    occasions: resolveOccasionsByIds(occIds),
+    tags: resolveTagsByNamesOrIds(tagValues),
+    extraLocations: [],
+    personalStatus: statusRaw === "visited" ? "visited" : "pending",
+    rating: rating && rating >= 1 && rating <= 10 ? rating : null,
+    privateNotes: String(formData.get("privateNotes") || "").trim() || null,
+    experienceStatus: statusRaw === "visited" ? "visited_by_me" : "untried",
+    isFavorite: false,
+    groupRatingAvg: null,
+    groupRatingsCount: 0,
+    commentsCount: 0,
+    dishes: [],
+    canEdit: true,
+    canDelete: true,
+  };
+
+  saveLocalPlaces([newPlace, ...getLocalPlaces()]);
+  return { success: true, placeId: newPlace.id };
+}
+
+export async function updatePlaceAction(placeId: string, formData: FormData) {
+  const places = getLocalPlaces();
+  const idx = places.findIndex((p) => p.id === placeId);
+  if (idx === -1) return { error: "Establecimiento no encontrado." };
+
+  const current = places[idx];
+  const name = String(formData.get("name") || current.name).trim();
+  const lat = parseFloat(String(formData.get("latitude") ?? current.latitude));
+  const lng = parseFloat(String(formData.get("longitude") ?? current.longitude));
+  const occIds = parseFormArray(formData, "occasionIds");
+  const tagValues = parseFormArray(formData, "tags");
+
+  const updated: PlaceWithDetails = {
+    ...current,
+    name: name || current.name,
+    description: formData.has("description")
+      ? String(formData.get("description") || "").trim() || null
+      : current.description,
+    address: formData.has("address")
+      ? String(formData.get("address") || "").trim() || null
+      : current.address,
+    city: formData.has("city")
+      ? String(formData.get("city") || "").trim() || null
+      : current.city,
+    country: formData.has("country")
+      ? String(formData.get("country") || "").trim() || null
+      : current.country,
+    latitude: Number.isFinite(lat) ? lat : current.latitude,
+    longitude: Number.isFinite(lng) ? lng : current.longitude,
+    priceRange: formData.has("priceRange")
+      ? (String(formData.get("priceRange")) as PlaceWithDetails["priceRange"])
+      : current.priceRange,
+    googleMapsUrl: formData.has("googleMapsUrl")
+      ? String(formData.get("googleMapsUrl") || "").trim() || null
+      : current.googleMapsUrl,
+    occasions: occIds.length > 0 ? resolveOccasionsByIds(occIds) : current.occasions,
+    tags: tagValues.length > 0 ? resolveTagsByNamesOrIds(tagValues) : current.tags,
+  };
+
+  places[idx] = updated;
+  saveLocalPlaces(places);
+  return { success: true };
+}
+
+export async function deletePlaceAction(placeId: string) {
+  const places = getLocalPlaces();
+  const target = places.find((p) => p.id === placeId);
+  if (!target) return { error: "No encontrado" };
+  saveLocalPlaces(places.filter((p) => p.id !== placeId));
+  saveLocalTrash([
+    { ...target, deletedAt: new Date().toISOString() },
+    ...getLocalTrash(),
+  ]);
+  return { success: true };
+}
+
+export async function togglePlaceClosedAction(placeId: string, isClosed: boolean) {
+  const places = getLocalPlaces().map((p) => (p.id === placeId ? { ...p, isClosed } : p));
+  saveLocalPlaces(places);
+  return { success: true };
+}
+
+export async function addPlaceLocationAction() {
+  return { error: "Multisede no disponible en modo local básico." };
+}
+export async function deletePlaceLocationAction() {
+  return { success: true };
+}
+export async function promotePlaceLocationAction() {
+  return { success: true };
+}
+export async function getTrashPlacesAction(): Promise<TrashPlaceItem[]> {
+  return [];
+}
+export async function restorePlaceAction(placeId: string) {
+  const trash = getLocalTrash();
+  const item = trash.find((t) => t.id === placeId);
+  if (!item) return { error: "No encontrado" };
+  const { deletedAt: _, ...place } = item;
+  saveLocalTrash(trash.filter((t) => t.id !== placeId));
+  saveLocalPlaces([place, ...getLocalPlaces()]);
+  return { success: true };
+}
+export async function purgePlaceAction(placeId: string) {
+  saveLocalTrash(getLocalTrash().filter((t) => t.id !== placeId));
+  return { success: true };
+}
+export async function getPlaceShareLinkAction() {
+  return { error: "Disponible conectando un servidor GastroMap." };
+}
+export async function checkPlaceAcrossSpacesAction() {
+  return {
+    inOtherSpaces: [] as CrossSpaceMatch[],
+    inTargetSpace: [] as CrossSpaceMatch[],
+  };
+}
+export async function findPotentialDuplicatesAction() {
+  return [] as PotentialDuplicate[];
+}
+export async function dismissPlaceHealthMatchesAction() {
+  return { success: true };
+}
+export async function restorePlaceHealthMatchAction() {
+  return { success: true };
+}
+export async function mergeMultiplePlacesAction() {
+  return { error: "Solo en servidor" };
+}
+export async function getCopyTargetSpacesAction() {
+  return [] as CopyTargetSpaceOption[];
+}
+export async function previewCopyPlacesAction() {
+  return [] as CopyConflictPreview[];
+}
+export async function bulkCopyPlacesAction() {
+  return { success: true, copiedCount: 0 };
+}
+export async function bulkDeletePlacesAction() {
+  return { success: true };
+}
+export async function undoBulkCopyAction() {
+  return { success: true };
+}

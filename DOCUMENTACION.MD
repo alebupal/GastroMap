@@ -313,3 +313,8 @@ Solo necesitas cambiar el campo `"version"` en [package.json](package.json). La 
 
 ### ¿Se pueden exportar e importar las rutas gastronómicas a dispositivos GPS?
 Sí. El sistema soporta el estándar GPX (`.gpx`) tanto en exportación como en importación, permitiendo cargar tus sitios directamente en relojes deportivos, GPS de coche o aplicaciones como OsmAnd.
+
+### ¿Cómo funciona la app Android en Modo Local frente al Modo Servidor?
+- **Modo Local (offline)**: todos tus sitios, listas, platos y filtros se guardan directamente en tu móvil, sin cuenta ni servidor. Puedes pegar o compartir enlaces cortos de Google Maps (`maps.app.goo.gl`) y la app rellena nombre, dirección, coordenadas, provincia, municipio y categoría sugerida sin usar ninguna API Key. Además puedes guardar o compartir una copia `.json` en cualquier momento (y la app te lo recuerda cada 5 sitios nuevos).
+- **Modo Servidor**: desde el menú del avatar puedes conectar la app a tu propio servidor GastroMap para usar grupos privados, encuestas, feed de actividad y guías públicas. Antes de cambiar, la app te ofrece exportar tus sitios locales en `.json` para poder importarlos después en el servidor.
+- **Documentación y mapas nativos**: la guía completa (`/docs`) está disponible offline dentro de la propia app, y el botón «Cómo llegar» abre directamente Google Maps o Waze en Android.

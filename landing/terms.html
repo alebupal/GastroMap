@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GastroMap — Términos del Servicio / Terms of Service</title>
+    <meta
+      name="description"
+      content="Términos del servicio oficiales de GastroMap (App Android y compras dentro de la aplicación)."
+    />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#f8f9ff" />
+    <link rel="canonical" href="https://gastromap.duckdns.org/terms.html" />
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
+    <link rel="apple-touch-icon" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("gastromap_landing_theme");
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .privacy-main {
+        padding: 40px 0 80px;
+      }
+      .privacy-card {
+        max-width: 860px;
+        margin: 0 auto;
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 24px;
+        padding: 36px 32px;
+        box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+      }
+      .privacy-card h1 {
+        font-size: clamp(1.65rem, 3vw, 2.2rem);
+        margin: 0 0 8px;
+        letter-spacing: -0.02em;
+      }
+      .privacy-meta {
+        font-size: 0.9rem;
+        color: var(--muted, #64748b);
+        margin-bottom: 24px;
+      }
+      .privacy-card h2 {
+        font-size: 1.15rem;
+        margin: 26px 0 10px;
+        color: var(--text, #0f172a);
+      }
+      .privacy-card p,
+      .privacy-card li {
+        font-size: 0.96rem;
+        line-height: 1.65;
+        color: var(--text-soft, #334155);
+      }
+      .privacy-card ul {
+        padding-left: 20px;
+        margin: 8px 0 12px;
+      }
+      .privacy-card a {
+        color: #ea580c;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+      .privacy-switch {
+        display: inline-flex;
+        gap: 6px;
+        padding: 4px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.14);
+        margin-bottom: 20px;
+      }
+      .privacy-switch button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        padding: 6px 14px;
+        border-radius: 999px;
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .privacy-switch button.active {
+        background: #ea580c;
+        color: #ffffff;
+      }
+      [data-theme="dark"] .privacy-card {
+        background: #0f172a;
+        border-color: #1e293b;
+      }
+      [data-theme="dark"] .privacy-card h2 {
+        color: #f8fafc;
+      }
+      [data-theme="dark"] .privacy-card p,
+      [data-theme="dark"] .privacy-card li {
+        color: #cbd5e1;
+      }
+      @media (max-width: 640px) {
+        .privacy-card {
+          padding: 24px 18px;
+          border-radius: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="index.html" class="brand" aria-label="GastroMap">
+          <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="#ea580c" />
+            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+          </svg>
+          <span class="brand-name">Gastro<span class="brand-accent">Map</span></span>
+        </a>
+        <div class="nav-actions">
+          <a href="index.html" class="btn btn-secondary btn-sm">← Volver</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="privacy-main">
+      <div class="container">
+        <article class="privacy-card">
+          <div class="privacy-switch" role="tablist" aria-label="Idioma / Language">
+            <button type="button" id="btn-es" class="active" role="tab" aria-selected="true">Español</button>
+            <button type="button" id="btn-en" role="tab" aria-selected="false">English</button>
+          </div>
+
+          <section id="terms-es">
+            <h1>Términos del Servicio de GastroMap</h1>
+            <p class="privacy-meta">Última actualización: 22 de diciembre de 2026 · Responsable: Alejandro Bueno Palma (alebupal)</p>
+
+            <p>
+              Al descargar o utilizar la aplicación móvil <strong>GastroMap</strong>
+              (<code>com.alebupal.gastromap</code>), aceptas estos términos del servicio.
+            </p>
+
+            <h2>1. Descripción y licencias</h2>
+            <ul>
+              <li>La aplicación Android <strong>GastroMap</strong> se distribuye bajo licencia propietaria con todos los derechos reservados para su uso personal.</li>
+              <li>La edición web y de servidor autohospedado de GastroMap se publica como software libre bajo licencia <code>GPL-3.0</code> en su repositorio oficial.</li>
+            </ul>
+
+            <h2>2. Uso de la aplicación y datos locales</h2>
+            <ul>
+              <li>En <strong>Modo Local</strong>, los datos que guardes (sitios, listas, notas, platos) permanecen en tu dispositivo. Eres responsable de realizar copias de seguridad periódicas en JSON si deseas conservarlos ante pérdida o desinstalación.</li>
+              <li>En <strong>Modo Servidor</strong>, el uso de una instancia autohospedada depende de las normas y disponibilidad del administrador de dicho servidor.</li>
+              <li>No puedes utilizar la aplicación con fines ilícitos ni intentar vulnerar su funcionamiento o servicios de terceros vinculados.</li>
+            </ul>
+
+            <h2>3. Anuncios, suscripciones y compras integradas</h2>
+            <ul>
+              <li>La versión gratuita de la app Android puede mostrar anuncios proporcionados por <strong>Google AdMob</strong>.</li>
+              <li>Ofrecemos opciones de pago a través de <strong>Google Play Billing</strong> para eliminar los anuncios: suscripción mensual (<code>gastromap_plus_monthly</code>), suscripción anual (<code>gastromap_plus_yearly</code>) y compra única vitalicia (<code>gastromap_plus_lifetime</code>).</li>
+              <li>Las suscripciones se renuevan automáticamente salvo que las canceles desde tu cuenta de Google Play antes del final del periodo vigente. Los reembolsos y la gestión de pagos se rigen por las políticas de Google Play.</li>
+            </ul>
+
+            <h2>4. Disponibilidad y exención de garantías</h2>
+            <p>
+              GastroMap se ofrece «tal cual», sin garantías de disponibilidad ininterrumpida de servicios externos (como mapas base de OpenStreetMap, geocodificación Nominatim o enlaces de Google Maps).
+            </p>
+
+            <h2>5. Cambios y contacto</h2>
+            <p>
+              Podemos actualizar estos términos para reflejar cambios funcionales o legales. Puedes consultar nuestra <a href="privacy.html">Política de Privacidad</a> en cualquier momento. Para cualquier duda, contáctanos en <a href="mailto:alebupal@gmail.com">alebupal@gmail.com</a>.
+            </p>
+          </section>
+
+          <section id="terms-en" hidden>
+            <h1>GastroMap Terms of Service</h1>
+            <p class="privacy-meta">Last updated: December 22, 2026 · Operator: Alejandro Bueno Palma (alebupal)</p>
+
+            <p>
+              By downloading or using the <strong>GastroMap</strong> mobile application
+              (<code>com.alebupal.gastromap</code>), you agree to these terms of service.
+            </p>
+
+            <h2>1. Description &amp; licenses</h2>
+            <ul>
+              <li>The <strong>GastroMap</strong> Android app is distributed under a proprietary license with all rights reserved for personal use.</li>
+              <li>The self-hosted web and server edition of GastroMap is published as open-source software under the <code>GPL-3.0</code> license in its official repository.</li>
+            </ul>
+
+            <h2>2. App usage &amp; local data</h2>
+            <ul>
+              <li>In <strong>Local Mode</strong>, the data you save (places, lists, notes, dishes) remains on your device. You are responsible for keeping periodic JSON backups to avoid data loss upon uninstall or device replacement.</li>
+              <li>In <strong>Server Mode</strong>, usage of a self-hosted instance is governed by that server administrator's availability and policies.</li>
+              <li>You may not use the app for unlawful purposes or attempt to disrupt its operation or linked third-party services.</li>
+            </ul>
+
+            <h2>3. Ads, subscriptions &amp; in-app purchases</h2>
+            <ul>
+              <li>The free Android version may display ads provided by <strong>Google AdMob</strong>.</li>
+              <li>Optional ad-free plans are processed via <strong>Google Play Billing</strong>: monthly subscription (<code>gastromap_plus_monthly</code>), yearly subscription (<code>gastromap_plus_yearly</code>), and one-time lifetime unlock (<code>gastromap_plus_lifetime</code>).</li>
+              <li>Subscriptions renew automatically unless canceled through your Google Play account before the end of the current billing period. Billing management and refunds are handled according to Google Play policies.</li>
+            </ul>
+
+            <h2>4. Availability &amp; disclaimer</h2>
+            <p>
+              GastroMap is provided “as is” without warranties regarding the uninterrupted availability of external services (such as OpenStreetMap tiles, Nominatim geocoding, or Google Maps links).
+            </p>
+
+            <h2>5. Changes &amp; contact</h2>
+            <p>
+              We may update these terms to reflect functional or legal changes. Please review our <a href="privacy.html">Privacy Policy</a> at any time. For questions, contact us at <a href="mailto:alebupal@gmail.com">alebupal@gmail.com</a>.
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        var btnEs = document.getElementById("btn-es");
+        var btnEn = document.getElementById("btn-en");
+        var secEs = document.getElementById("terms-es");
+        var secEn = document.getElementById("terms-en");
+        function setLang(lang) {
+          var isEn = lang === "en";
+          secEs.hidden = isEn;
+          secEn.hidden = !isEn;
+          btnEs.classList.toggle("active", !isEn);
+          btnEn.classList.toggle("active", isEn);
+          btnEs.setAttribute("aria-selected", String(!isEn));
+          btnEn.setAttribute("aria-selected", String(isEn));
+          document.documentElement.lang = isEn ? "en" : "es";
+        }
+        btnEs.addEventListener("click", function () { setLang("es"); });
+        btnEn.addEventListener("click", function () { setLang("en"); });
+        if (new URLSearchParams(window.location.search).get("lang") === "en") {
+          setLang("en");
+        }
+      })();
+    </script>
+  </body>
+</html>
