@@ -13,6 +13,7 @@ import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { clearAppOfflineCache } from "@/lib/cache";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import type { ActiveWorkspace } from "@/lib/workspace";
 
 const EditProfileModal = dynamic(() =>
@@ -33,11 +34,11 @@ const QuickGuideModal = dynamic(() =>
 const GroupActivityModal = dynamic(() =>
   import("@/components/groups/GroupActivityModal").then((m) => m.GroupActivityModal)
 );
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+const AdFreeSubscriptionModal = dynamic(() =>
+  import("@/components/mobile/AdFreeSubscriptionModal").then(
+    (m) => m.AdFreeSubscriptionModal
+  )
+);
 
 interface UserHeaderProps {
   currentUser: {
@@ -58,6 +59,7 @@ export function UserHeader({
   exploreListsEnabled = false,
 }: UserHeaderProps) {
   const { t } = useT();
+  const { isLocal, canUseGroups, canUseActivityFeed, canUseExplore, canUseAdmin } = useAppMode();
   const router = useRouter();
   const pathname = usePathname();
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
@@ -66,6 +68,14 @@ export function UserHeader({
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [isQuickGuideOpen, setIsQuickGuideOpen] = useState(false);
   const [isActivityOpen, setIsActivityOpen] = useState(false);
+  const [isAdFreeModalOpen, setIsAdFreeModalOpen] = useState(false);
+  const [isNativeAndroid] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+      .Capacitor;
+    return Boolean(cap?.isNativePlatform?.());
+  });
+  const [isAdFree, setIsAdFree] = useState(false);
   const [hasUnreadActivity, setHasUnreadActivity] = useState(false);
   const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -73,7 +83,6 @@ export function UserHeader({
   const [spaceSearch, setSpaceSearch] = useState("");
   const [switchingSpace, setSwitchingSpace] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
-  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [updateInfo, setUpdateInfo] = useState<{
     hasUpdate: boolean;
     latestVersion: string;
@@ -84,7 +93,7 @@ export function UserHeader({
 
   // Comprobar si hay actividad reciente sin leer en los grupos
   useEffect(() => {
-    if (!workspace || workspace.mode === "personal") {
+    if (!canUseActivityFeed || !workspace || workspace.mode === "personal") {
       setHasUnreadActivity(false);
       return;
     }
@@ -158,39 +167,13 @@ export function UserHeader({
     return () => window.removeEventListener("gastromap:open-quick-guide", onOpenGuide);
   }, []);
 
-  // Capturar el evento nativo de instalación PWA (solo cuando no está ya instalada)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (isStandalone) return;
-
-    function handleBeforeInstallPrompt(e: Event) {
-      e.preventDefault();
-      setInstallPrompt(e as BeforeInstallPromptEvent);
-    }
-
-    function handleAppInstalled() {
-      setInstallPrompt(null);
-    }
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleAppInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", handleAppInstalled);
-    };
-  }, []);
-
-  async function handleInstallPwa() {
-    if (!installPrompt) return;
-    await installPrompt.prompt();
-    const { outcome } = await installPrompt.userChoice;
-    if (outcome === "accepted") {
-      setInstallPrompt(null);
-    }
-  }
+  const [isAndroidBrowser] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
+      .Capacitor;
+    if (cap?.isNativePlatform?.()) return false;
+    return /Android/i.test(navigator.userAgent);
+  });
 
   // Escuchar eventos de la barra inferior móvil (Estadísticas y Menú) y ?openLists=1
   useEffect(() => {
@@ -261,18 +244,20 @@ export function UserHeader({
 
   return (
     <>
-      {/* Botón de instalación PWA solo visible en móviles cuando es instalable */}
-      {installPrompt && (
+      {/* Enlace a la App Android cuando se visita desde navegador Android */}
+      {isAndroidBrowser && (
         <div className="sm:hidden w-full mb-2">
-          <button
-            type="button"
-            onClick={handleInstallPwa}
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 text-xs font-extrabold shadow-xs cursor-pointer active:scale-[0.99] transition"
-            title="Instalar GastroMap como aplicación"
+          <a
+            href="https://github.com/alebupal/GastroMap/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 text-xs font-extrabold shadow-xs transition"
           >
-            <span className="material-symbols-outlined text-base leading-none text-orange-600">install_mobile</span>
-            <span>Instalar App</span>
-          </button>
+            <span className="material-symbols-outlined text-base leading-none text-orange-600">
+              android
+            </span>
+            <span>{t("nav.get_android_app")}</span>
+          </a>
         </div>
       )}
 
@@ -290,8 +275,11 @@ export function UserHeader({
             <div className="relative min-w-0" ref={spaceMenuRef}>
               <button
                 type="button"
-                disabled={switchingSpace}
-                onClick={() => setIsSpaceMenuOpen((prev) => !prev)}
+                disabled={switchingSpace || !canUseGroups}
+                onClick={() => {
+                  if (!canUseGroups) return;
+                  setIsSpaceMenuOpen((prev) => !prev);
+                }}
                 aria-expanded={isSpaceMenuOpen}
                 className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition cursor-pointer max-w-[175px] sm:max-w-[240px] shadow-2xs"
                 title={t("spaces.switcher_tooltip")}
@@ -432,7 +420,7 @@ export function UserHeader({
                       )}
                     </button>
 
-                    {workspace.myGroups.length > 0 && (
+                    {(workspace.myGroups?.length ?? 0) > 0 && (
                       <button
                         type="button"
                         onClick={() => handleSelectSpace("all")}
@@ -582,7 +570,7 @@ export function UserHeader({
           </div>
 
           {/* Enlace Explorar listas públicas (solo si está activado en /admin) */}
-          {exploreListsEnabled && (
+          {canUseExplore && exploreListsEnabled && (
             <Link
               href="/explore"
               className={`hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold border transition shadow-xs ${
@@ -600,7 +588,7 @@ export function UserHeader({
           )}
 
           {/* Botón Panel Admin */}
-          {currentUser.role === "admin" && (
+          {canUseAdmin && currentUser.role === "admin" && (
             <Link
               href="/admin"
               className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-600 hover:text-white text-orange-900 dark:text-orange-200 font-bold text-xs border border-orange-200/80 dark:border-orange-800/60 transition shadow-xs group"
@@ -688,7 +676,7 @@ export function UserHeader({
                   )}
 
                   {/* Panel Admin (accesible en móvil dentro del menú) */}
-                  {currentUser.role === "admin" && (
+                  {canUseAdmin && currentUser.role === "admin" && (
                     <Link
                       href="/admin"
                       onClick={() => setIsMenuOpen(false)}
@@ -715,7 +703,7 @@ export function UserHeader({
                       <span>{t("lists.menu_label")}</span>
                     </button>
 
-                    {exploreListsEnabled && (
+                    {canUseExplore && exploreListsEnabled && (
                       <Link
                         href="/explore"
                         onClick={() => setIsMenuOpen(false)}
@@ -728,21 +716,23 @@ export function UserHeader({
                       </Link>
                     )}
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsMenuOpen(false);
-                        setIsGroupsOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                    >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                        group
-                      </span>
-                      <span>{t("nav.my_groups")}</span>
-                    </button>
+                    {canUseGroups && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsGroupsOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                          group
+                        </span>
+                        <span>{t("nav.my_groups")}</span>
+                      </button>
+                    )}
 
-                    {workspace && workspace.mode !== "personal" && (
+                    {canUseActivityFeed && workspace && workspace.mode !== "personal" && (
                       <button
                         type="button"
                         onClick={() => {
@@ -833,6 +823,58 @@ export function UserHeader({
                       <span>{t("nav.profile")}</span>
                     </button>
 
+                    {isLocal && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          window.dispatchEvent(new Event("gastromap:open-export-import"));
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                          cloud_upload
+                        </span>
+                        <span>{t("android_mode.export_backup_btn")}</span>
+                      </button>
+                    )}
+
+                    {isNativeAndroid && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          setIsAdFreeModalOpen(true);
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                          workspace_premium
+                        </span>
+                        <span>{t("monetization.title")}</span>
+                      </button>
+                    )}
+
+                    {(isNativeAndroid || isLocal) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsMenuOpen(false);
+                          if (isLocal) {
+                            window.dispatchEvent(new Event("gastromap:request-switch-mode"));
+                          } else {
+                            window.location.href = "https://localhost/?switchMode=1";
+                          }
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                          swap_horiz
+                        </span>
+                        <span>{t("android_mode.switch_mode_btn")}</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       disabled={clearingCache}
@@ -889,7 +931,7 @@ export function UserHeader({
         />
       )}
 
-      {isGroupsOpen && (
+      {canUseGroups && isGroupsOpen && (
         <GroupsModal
           isOpen={isGroupsOpen}
           onClose={() => setIsGroupsOpen(false)}
@@ -912,7 +954,41 @@ export function UserHeader({
         />
       )}
 
-      {isActivityOpen && (
+      {isAdFreeModalOpen && (
+        <AdFreeSubscriptionModal
+          isOpen={isAdFreeModalOpen}
+          onClose={() => setIsAdFreeModalOpen(false)}
+          isAdFree={isAdFree}
+          onPurchasePlan={async (planId) => {
+            const bridge = (
+              window as unknown as {
+                GastroMapMonetization?: {
+                  purchasePlan?: (id: string) => Promise<{ ok: boolean }>;
+                };
+              }
+            ).GastroMapMonetization;
+            if (!bridge?.purchasePlan) return false;
+            const res = await bridge.purchasePlan(planId);
+            if (res.ok) setIsAdFree(true);
+            return Boolean(res.ok);
+          }}
+          onRestorePurchases={async () => {
+            const bridge = (
+              window as unknown as {
+                GastroMapMonetization?: {
+                  restorePurchases?: () => Promise<{ restored: boolean }>;
+                };
+              }
+            ).GastroMapMonetization;
+            if (!bridge?.restorePurchases) return false;
+            const res = await bridge.restorePurchases();
+            if (res.restored) setIsAdFree(true);
+            return Boolean(res.restored);
+          }}
+        />
+      )}
+
+      {canUseActivityFeed && isActivityOpen && (
         <GroupActivityModal
           isOpen={isActivityOpen}
           onClose={() => setIsActivityOpen(false)}

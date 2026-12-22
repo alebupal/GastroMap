@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.5.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -76,6 +76,10 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
   * Visor oficial de documentación y changelog integrado en la propia aplicación al estilo TVSPY, servido directamente desde los ficheros locales de la instancia en Español 🇪🇸 / Inglés 🇬🇧.
   * **Landing estática en `/landing`**: Página de presentación responsive con mini-explorador interactivo, guía de despliegue en Docker y visor de documentación propio (`/landing/docs.html`) para Docs, README y Changelog.
   * **Aviso automático de actualizaciones**: Comprueba GitHub Releases en segundo plano y muestra una píldora interactiva en la cabecera cuando hay una nueva versión disponible, además de botón de comprobación manual en `/admin > Configuración`.
+
+* **📱 App Android Dual (Modo Local Offline y Servidor Propio):**
+  * **Modo Local 100 % offline**: Usa tu Mapa Personal completo en el móvil (mapa interactivo, filtros, platos «Qué pedir», listas y ruleta) sin cuenta ni servidor, con copias de seguridad JSON compartibles y resolución gratuita de enlaces de Google Maps.
+  * **Conexión a tu servidor**: En cualquier momento puedes cambiar desde el menú de usuario para conectarte a tu instancia Docker/Railway y disfrutar de grupos, encuestas y guías públicas.
 
 * **🛠️ Panel de Administración y Limpieza:**
   * Gestión completa de usuarios: alta directa manual, edición exhaustiva de perfiles (nombre, @username, email, rol, estado), restablecimiento instantáneo de contraseñas y modo **«Entrar como usuario»** (con alerta superior y retorno en un clic al panel admin).
@@ -257,4 +261,6 @@ Si GastroMap te resulta útil para descubrir y organizar tus sitios gastronómic
 
 ## 📄 Licencia
 
-Este proyecto está bajo la Licencia GNU GPL v3.0. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+Este proyecto (servidor web, Docker y landing) está bajo la Licencia GNU GPL v3.0. Consulta el archivo [LICENSE](LICENSE) para más detalles.
+
+> La carpeta [android-app/](android-app/) y los binarios oficiales distribuidos para Google Play se rigen por su propia licencia propietaria en [android-app/LICENSE](android-app/LICENSE).

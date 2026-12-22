@@ -1,0 +1,11 @@
+GastroMap Android Application (`android-app/`)
+Copyright (c) 2026 alebupal. All rights reserved.
+
+The code, configuration, native Android bindings, monetization integrations
+(Google AdMob, Google Play Billing / RevenueCat), and binary builds under
+`android-app/` are proprietary and NOT covered by the GNU GPL v3.0 license
+of the GastroMap self-hosted server.
+
+Permission is NOT granted to copy, modify, redistribute, or publish clones of
+the Android client or store binaries without explicit written permission from
+the copyright holder.

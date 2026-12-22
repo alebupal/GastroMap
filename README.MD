@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.5.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -78,6 +78,10 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * Official documentation and changelog viewer directly within the app, served straight from the local files packaged in the instance in Spanish 🇪🇸 / English 🇬🇧.
   * **Static Landing Page at `/landing`**: Responsive showcase page with an interactive mini-explorer, Docker Compose deployment guide, and its own standalone documentation viewer (`/landing/docs.html`) for Docs, README, and Changelog.
   * **Automatic update alerts**: Checks GitHub Releases in the background and displays an interactive header pill whenever a newer version is published, plus a manual check button in `/admin > Settings`.
+
+* **📱 Dual Android App (Offline Local Mode & Self-Hosted Server):**
+  * **100% offline Local Mode**: Use your complete Personal Map on mobile (interactive map, filters, standout dishes, lists, and roulette) with no account or server required, shareable JSON backups, and keyless Google Maps link parsing.
+  * **Connect to your server**: Switch anytime from the user menu to connect to your Docker/Railway instance for groups, polls, and public guides.
 
 * **🛠️ Admin Dashboard & Database Integrity:**
   * Complete user management: create users directly, edit profile fields (name, @username, email, role, status), perform instant password resets, and use **«Log in as user»** (with a persistent top alert banner and one-click return to admin).
@@ -255,4 +259,6 @@ If GastroMap helps you organize and discover delicious places, consider supporti
 
 ## 📄 License
 
-This project is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
+This project (web server, Docker, and landing page) is licensed under the GNU General Public License v3.0. See [LICENSE](LICENSE) for details.
+
+> The [android-app/](android-app/) wrapper and official Google Play binary builds are governed by their own proprietary license in [android-app/LICENSE](android-app/LICENSE).

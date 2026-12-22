@@ -9,6 +9,8 @@ import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
+import { buildNativeMapUrl } from "@/lib/app-capabilities";
 import { normalizeSearchText } from "@/lib/search";
 import { buildTasteProfile, scorePlaceByTaste, getTasteSummary } from "@/lib/taste";
 import type { PlaceWithDetails, CommunityUserSummary } from "@/lib/actions/places";
@@ -106,6 +108,7 @@ export function PlacesExplorer({
   availableSpaces = [],
 }: PlacesExplorerProps) {
   const { t, locale } = useT();
+  const { canUsePolls } = useAppMode();
   const { toast } = useToast();
   // Catálogo local sincronizado para reflejar micro-interacciones en 0 ms sin revalidatePath("/")
   const [placesData, setPlacesData] = useState<PlaceWithDetails[]>(initialPlaces);
@@ -693,13 +696,18 @@ export function PlacesExplorer({
     } catch {
       // Silencioso
     }
+    const onOpenExportImport = () => {
+      setIsExportImportOpen(true);
+    };
     window.addEventListener("gastromap:open-poll", onOpenPoll);
     window.addEventListener("gastromap:focus-place", onFocusPlace);
     window.addEventListener("gastromap:filter-list", onFilterList);
+    window.addEventListener("gastromap:open-export-import", onOpenExportImport);
     return () => {
       window.removeEventListener("gastromap:open-poll", onOpenPoll);
       window.removeEventListener("gastromap:focus-place", onFocusPlace);
       window.removeEventListener("gastromap:filter-list", onFilterList);
+      window.removeEventListener("gastromap:open-export-import", onOpenExportImport);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1597,7 +1605,7 @@ export function PlacesExplorer({
         onOpenBulkAddToList={() => setIsBulkAddListOpen(true)}
         isSaveFilterOpen={isSaveFilterOpen}
         onToggleSaveFilter={() => setIsSaveFilterOpen((v) => !v)}
-        showPolls={workspaceMode !== "personal"}
+        showPolls={canUsePolls && workspaceMode !== "personal"}
         openPollsCount={openPollsCount}
         onOpenPolls={() => {
           setPollPreselectedIds([]);
@@ -3393,7 +3401,7 @@ export function PlacesExplorer({
         />
       )}
 
-      {isPollsOpen && (
+      {canUsePolls && isPollsOpen && (
         <GroupPollsModal
           isOpen={isPollsOpen}
           onClose={() => setIsPollsOpen(false)}
@@ -3463,7 +3471,15 @@ export function PlacesExplorer({
           <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs">
             {selectedPlace.latitude != null && selectedPlace.longitude != null && (
               <a
-                href={`https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`}
+                href={
+                  buildNativeMapUrl({
+                    latitude: selectedPlace.latitude,
+                    longitude: selectedPlace.longitude,
+                    name: selectedPlace.name,
+                    fallbackUrl: `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`,
+                  }) ||
+                  `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold text-center border border-blue-200 dark:border-blue-900/40"
