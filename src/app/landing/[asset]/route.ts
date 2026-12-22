@@ -162,7 +162,9 @@ export async function GET(
         .replaceAll('href="og-image.png"', 'href="/landing/og-image.png"')
         .replaceAll('href="og-image.svg"', 'href="/landing/og-image.svg"')
         .replaceAll('href="index.html"', 'href="/landing"')
-        .replaceAll('href="docs.html', 'href="/landing/docs.html');
+        .replaceAll('href="docs.html', 'href="/landing/docs.html')
+        .replaceAll('href="privacy.html"', 'href="/landing/privacy.html"')
+        .replaceAll('href="terms.html"', 'href="/landing/terms.html"');
     }
   }
 
