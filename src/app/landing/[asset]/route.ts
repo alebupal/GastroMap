@@ -7,6 +7,8 @@ export const dynamic = "force-dynamic";
 type LandingFilename =
   | "index.html"
   | "docs.html"
+  | "privacy.html"
+  | "terms.html"
   | "styles.css"
   | "script.js"
   | "docs.js"
@@ -27,6 +29,16 @@ const ALLOWED_ASSETS: Record<
   },
   "docs.html": {
     filename: "docs.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  "privacy.html": {
+    filename: "privacy.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  "terms.html": {
+    filename: "terms.html",
     contentType: "text/html; charset=utf-8",
     isHtml: true,
   },
