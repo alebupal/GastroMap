@@ -16,7 +16,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.6.0 · Web GPL-3.0 + App Android Dual",
+      "hero.badge": "v0.6.1 · Web GPL-3.0 + App Android Dual",
       "hero.title": "Nunca más vuelvas a preguntar «¿dónde vamos hoy?»",
       "hero.subtitle":
         "GastroMap es tu webApp autohospedada y app Android dual para guardar sitios desde Maps o redes sociales, anotar qué pedir, organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.",
@@ -251,7 +251,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.6.0 · Web GPL-3.0 + Dual Android App",
+      "hero.badge": "v0.6.1 · Web GPL-3.0 + Dual Android App",
       "hero.title": "Never ask \"where should we go today?\" again",
       "hero.subtitle":
         "GastroMap is your self-hosted webApp and dual Android app to save spots from Maps or social media, note what to order, organize them in isolated groups, and decide where to eat in seconds.",

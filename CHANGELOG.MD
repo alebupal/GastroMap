@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.1] - 2026-12-22
+
+### 🐛 Landing & Legal Routes Fixes
+- **Clean `/privacy` and `/terms` routes** (`src/app/privacy/route.ts`, `src/app/terms/route.ts`, `src/app/landing/[asset]/route.ts`): added `privacy.html` and `terms.html` to `ALLOWED_ASSETS`, enabled extensionless `/privacy` and `/terms` routes, and updated internal link rewrites.
+
 ## [0.6.0] - 2026-12-22
 
 ### 📱 Dual Android App (Offline Local Mode + Connect to Server)

@@ -5,6 +5,11 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.6.1] - 2026-12-22
+
+### 🐛 Correcciones en Landing y Rutas Legales
+- **Rutas limpias `/privacy` y `/terms`** (`src/app/privacy/route.ts`, `src/app/terms/route.ts`, `src/app/landing/[asset]/route.ts`): añadidas `privacy.html` y `terms.html` a la lista blanca `ALLOWED_ASSETS`, soporte con y sin extensión `.html`, y reescritura automática de enlaces internos.
+
 ## [0.6.0] - 2026-12-22
 
 ### 📱 App Android Dual (Modo Local Offline + Conectar a Servidor)
