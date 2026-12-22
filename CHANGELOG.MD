@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.6.0] - 2026-12-21 *(in progress)*
+## [0.6.0] - 2026-12-22
 
 ### 📱 Dual Android App (Offline Local Mode + Connect to Server)
 - **Full GastroMap UI on Android (`android-app/`)**: Vite + React + Capacitor mobile shell reusing the real web components (`PlacesExplorer`, `PlaceCard`, `MapView`, `NewPlaceForm`, `ListsModal`, `StatsModal`, `RandomPickerModal`, `DocsViewer`) running 100% offline with local storage.

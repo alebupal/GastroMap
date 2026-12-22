@@ -25,7 +25,14 @@ for (const filePath of candidates) {
   break;
 }
 
+const versionFile = path.join(androidDir, "version.json");
+const androidVersion = fs.existsSync(versionFile)
+  ? JSON.parse(fs.readFileSync(versionFile, "utf8"))
+  : { versionName: "0.6.0", versionCode: 600 };
+
 const runtimeConfig = {
+  appVersion: androidVersion.versionName,
+  androidVersionCode: androidVersion.versionCode,
   admobAppId: envValues.ADMOB_APP_ID || process.env.ADMOB_APP_ID || "",
   admobBannerId: envValues.ADMOB_BANNER_ID || process.env.ADMOB_BANNER_ID || "",
   revenueCatAndroidKey:

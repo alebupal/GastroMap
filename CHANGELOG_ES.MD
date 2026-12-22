@@ -5,7 +5,7 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
-## [0.6.0] - 2026-12-21 *(en desarrollo)*
+## [0.6.0] - 2026-12-22
 
 ### 📱 App Android Dual (Modo Local Offline + Conectar a Servidor)
 - **Misma interfaz completa en Android (`android-app/`)**: shell móvil con Vite + React + Capacitor que reutiliza los componentes reales de GastroMap (`PlacesExplorer`, `PlaceCard`, `MapView`, `NewPlaceForm`, `ListsModal`, `StatsModal`, `RandomPickerModal`, `DocsViewer`) funcionando 100 % offline con almacenamiento local.
