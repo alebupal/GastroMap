@@ -92,8 +92,10 @@ test("Documentación local: /api/docs lee exclusivamente disco y Dockerfile copi
 test("Demo genérica: seed.ts crea admin/admin sin referencias personales a alebupal", () => {
   const seed = fs.readFileSync(path.join(root, "src/lib/actions/seed.ts"), "utf8");
   const engine = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
+  const seedData = fs.readFileSync(path.join(root, "src/lib/demo-seed-data.ts"), "utf8");
   assert.equal(seed.toLowerCase().includes("alebupal"), false);
   assert.equal(engine.toLowerCase().includes("alebupal"), false);
+  assert.equal(seedData.toLowerCase().includes("alebupal"), false);
   assert.ok(seed.includes('username: "admin"'));
   assert.ok(seed.includes('email: "admin@gastromap.local"'));
   assert.ok(seed.includes('hashPassword("admin")'));
@@ -146,6 +148,8 @@ test("CLI Docker reset admin, cuentas demo/demo y SEO de landing", () => {
   const pkg = fs.readFileSync(path.join(root, "package.json"), "utf8");
   const resetCli = fs.readFileSync(path.join(root, "scripts/reset-admin-password.mjs"), "utf8");
   const engine = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
+  const seedData = fs.readFileSync(path.join(root, "src/lib/demo-seed-data.ts"), "utf8");
+  const combinedEngine = `${engine}\n${seedData}`;
   const loginPage = fs.readFileSync(path.join(root, "src/app/(auth)/login/page.tsx"), "utf8");
   const landingHtml = fs.readFileSync(path.join(root, "landing/index.html"), "utf8");
   const docsApi = fs.readFileSync(path.join(root, "src/app/api/docs/[type]/route.ts"), "utf8");
@@ -169,7 +173,7 @@ test("CLI Docker reset admin, cuentas demo/demo y SEO de landing", () => {
   const homeSrc = fs.readFileSync(path.join(root, "src/app/page.tsx"), "utf8");
   assert.ok(layoutSrc.includes("index: false"));
   assert.ok(homeSrc.includes('t("nav.official_website")'));
-  assert.ok(engine.includes("extraLocations?: DemoExtraLocation[]"));
+  assert.ok(combinedEngine.includes("extraLocations?: DemoExtraLocation[]"));
   assert.ok(engine.includes("await db.insert(placeLocations).values("));
   const demoSeedCatalog = engine.slice(engine.indexOf("export const DEMO_PLACES"));
   assert.equal(demoSeedCatalog.toLowerCase().includes("granada"), false);

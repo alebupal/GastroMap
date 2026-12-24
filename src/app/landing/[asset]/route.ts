@@ -7,14 +7,20 @@ export const dynamic = "force-dynamic";
 type LandingFilename =
   | "index.html"
   | "docs.html"
+  | "view.html"
   | "privacy.html"
   | "terms.html"
   | "styles.css"
   | "script.js"
   | "docs.js"
+  | "view.js"
   | "og-image.svg"
   | "og-image.png"
   | "favicon.png"
+  | "shot-home.png"
+  | "shot-home-dark.png"
+  | "shot-torneo.png"
+  | "shot-wrapped.png"
   | "robots.txt"
   | "sitemap.xml";
 
@@ -29,6 +35,16 @@ const ALLOWED_ASSETS: Record<
   },
   "docs.html": {
     filename: "docs.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  "view.html": {
+    filename: "view.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  view: {
+    filename: "view.html",
     contentType: "text/html; charset=utf-8",
     isHtml: true,
   },
@@ -64,6 +80,10 @@ const ALLOWED_ASSETS: Record<
     filename: "docs.js",
     contentType: "application/javascript; charset=utf-8",
   },
+  "view.js": {
+    filename: "view.js",
+    contentType: "application/javascript; charset=utf-8",
+  },
   "og-image.svg": {
     filename: "og-image.svg",
     contentType: "image/svg+xml; charset=utf-8",
@@ -75,6 +95,26 @@ const ALLOWED_ASSETS: Record<
   },
   "favicon.png": {
     filename: "favicon.png",
+    contentType: "image/png",
+    isBinary: true,
+  },
+  "shot-home.png": {
+    filename: "shot-home.png",
+    contentType: "image/png",
+    isBinary: true,
+  },
+  "shot-home-dark.png": {
+    filename: "shot-home-dark.png",
+    contentType: "image/png",
+    isBinary: true,
+  },
+  "shot-torneo.png": {
+    filename: "shot-torneo.png",
+    contentType: "image/png",
+    isBinary: true,
+  },
+  "shot-wrapped.png": {
+    filename: "shot-wrapped.png",
     contentType: "image/png",
     isBinary: true,
   },
@@ -171,11 +211,14 @@ export async function GET(
         .replaceAll('href="styles.css"', 'href="/landing/styles.css"')
         .replaceAll('src="script.js"', 'src="/landing/script.js"')
         .replaceAll('src="docs.js"', 'src="/landing/docs.js"')
+        .replaceAll('src="view.js"', 'src="/landing/view.js"')
         .replaceAll('href="favicon.png"', 'href="/landing/favicon.png"')
         .replaceAll('href="og-image.png"', 'href="/landing/og-image.png"')
         .replaceAll('href="og-image.svg"', 'href="/landing/og-image.svg"')
         .replaceAll('href="index.html"', 'href="/landing"')
+        .replaceAll('href="index.html#plans"', 'href="/landing#plans"')
         .replaceAll('href="docs.html', 'href="/landing/docs.html')
+        .replaceAll('href="view.html"', 'href="/landing/view"')
         .replaceAll('href="privacy.html"', 'href="/landing/privacy"')
         .replaceAll('href="terms.html"', 'href="/landing/terms"');
     }

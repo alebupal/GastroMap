@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-24
+
+### ✨ Static List Viewer, Story PNG & `.gastromap` Format
+- **Serverless static list viewer (`landing/view.html`, `landing/view.js`, `src/app/view/route.ts`)**: opens shared lists straight in the browser via compressed URL hash (`view.html#<hash>` with standalone URI-safe LZString) or external JSON (`?src=https://...`), powered by keyless OpenStreetMap Leaflet tiles, dark mode, full addresses, and an app funnel bar.
+- **Story PNG list export (`1080×1920`, 9:16)** (`src/lib/share-card-image.ts`, `ListsModal.tsx`, `PublicGuideView.tsx`): client-side Canvas generator for Instagram Stories / WhatsApp with safe margins, up to 8 numbered stops + `+N` indicator, optional QR pointing to `/guide/[slug]`, and 3 themes (`Warm`, `Dark`, `Light`).
+- **Standard `.gastromap` schema (`src/lib/gastromap-format.ts`)**: Zod-validated portable JSON format compatible with `landing/view.html`, plus a **Serverless link** (`view.html#hash`) button in My Lists and public guides, covered by `tests/gastromap-format.test.mjs`.
+
+### 🌐 Redesigned Landing & Official Google Play URL
+- **Two ways to use GastroMap (`#two-modes`) & comparison table** (`landing/index.html`, `landing/script.js`, `landing/styles.css`): clearer jargon-free Hero, side-by-side **Personal Map (Android App)** vs **Group Mode (Self-Hosted / Docker)** cards, comparison table clarifying that **polls/voting are Docker-only**, new **How list sharing works** section (`#sharing`), and a footer link to `view.html`.
+- **Official Google Play listing**: updated all Android download CTAs to `https://play.google.com/store/apps/details?id=com.alebupal.gastromap`.
+- **Removed Railway references**: deleted `railway.toml` and removed active Railway mentions across `next.config.ts`, landing, Android app, and documentation.
+
+### 📱 Android Improvements & Fixes (`v0.7.0` / `versionCode 700`)
+- **Native app icons (`android-app/assets/android-res/`)**: pre-generated mipmaps and adaptive icons (`#ea580c`) copied directly by `build-aab.sh` without requiring ImageMagick inside Docker.
+- **Edge-to-edge fix on Android 15/16 (API 36)**: added `WindowInsets` (`systemBars()`, `displayCutout()`, `ime()`) to `MainActivity.java` in `build-aab.sh` so the header never overlaps the status bar clock or battery icons.
+- **Improved mode selector & quick switching (`android-app/src/App.tsx`)**: clearer onboarding cards (`No account · Free` vs `Docker · Ad-free`), one-tap public demo shortcut, and a persistent **«Switch to server»** bar in Local Mode.
+- **Open Core monetization flags (`src/lib/monetization.ts`)**: added `AppEdition` (`oss` / `playStore`), `resolveAppEdition()`, and automatic ad blocking when connected to a self-hosted server (`isServerMode`).
+
+### 🧹 Modular Refactor
+- **Reduced large files**: extracted static demo seed data from `src/lib/demo-auto-reset.ts` (`3,261 → 1,996` lines) into `src/lib/demo-seed-data.ts`, and extracted the quick export action bar from `ListsModal.tsx` into `src/components/profile/ListExportActions.tsx`.
+
 ## [0.6.1] - 2026-12-22
 
 ### 🐛 Landing & Legal Routes Fixes

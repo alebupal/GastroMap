@@ -19,7 +19,13 @@ import {
   type ListEditorData,
 } from "@/lib/actions/lists";
 import { generatePlacesPdf } from "@/lib/pdf";
+import { downloadListStoryPng, type StoryTheme } from "@/lib/share-card-image";
+import {
+  downloadGastromapFile,
+  buildGastromapViewUrl,
+} from "@/lib/gastromap-format";
 import { ExportTripCalendarModal } from "@/components/places/ExportTripCalendarModal";
+import { ListExportActions } from "@/components/profile/ListExportActions";
 import {
   hasActiveListFilters,
   matchesListFilterCriteria,
@@ -103,6 +109,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [savingFilterId, setSavingFilterId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [busyExportListId, setBusyExportListId] = useState<string | null>(null);
+  const [storyPickerListId, setStoryPickerListId] = useState<string | null>(null);
   const [tripCalendarTarget, setTripCalendarTarget] = useState<{
     name: string;
     items: ListPlaceItemDetail[];
@@ -588,6 +595,115 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     }
   }
 
+  async function handleDownloadStoryPng(list: UserPlaceListSummary, theme: StoryTheme) {
+    if (typeof window === "undefined") return;
+    setBusyExportListId(list.id);
+    setStoryPickerListId(null);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      const qrUrl =
+        list.isPublic && list.shareSlug
+          ? `${window.location.origin}/guide/${list.shareSlug}`
+          : null;
+      await downloadListStoryPng({
+        title: list.name,
+        subtitle: list.description || null,
+        author: null,
+        stops: listItems.map((item) => ({
+          name: item.name,
+          city: item.city,
+          priceRange: item.priceRange,
+          note: item.note || item.notes || null,
+          tag: item.tags?.[0] || null,
+        })),
+        qrUrl,
+        theme,
+        ctaLabel: qrUrl ? t("lists.story_cta_qr") : t("lists.story_cta_plain"),
+        moreLabel: (extra) => t("lists.story_more_places", { count: extra }),
+      });
+      toast(t("lists.story_generated_toast"), { kind: "success" });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
+  async function handleDownloadGastromap(list: UserPlaceListSummary) {
+    if (typeof window === "undefined") return;
+    setBusyExportListId(list.id);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      downloadGastromapFile({
+        title: list.name,
+        description: list.description || null,
+        updatedAt: list.updatedAt,
+        places: listItems.map((item) => ({
+          name: item.name,
+          city: item.city,
+          address: item.address,
+          priceRange: item.priceRange,
+          note: item.note || item.notes || null,
+          dayLabel: item.dayLabel || null,
+          latitude: item.latitude,
+          longitude: item.longitude,
+          googleMapsUrl: item.googleMapsUrl,
+          tags: item.tags,
+        })),
+      });
+      toast(t("lists.gastromap_downloaded_toast"), { kind: "success" });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
+  async function handleCopyHashLink(list: UserPlaceListSummary) {
+    if (typeof window === "undefined") return;
+    setBusyExportListId(list.id);
+    try {
+      const listItems = await ensureItemsLoaded(list.id);
+      if (listItems.length === 0) {
+        toast(t("lists.no_places_in_list"), { kind: "info" });
+        return;
+      }
+      const viewerBase = `${window.location.origin}/view.html`;
+      const { url, tooLong } = buildGastromapViewUrl(
+        {
+          title: list.name,
+          description: list.description || null,
+          updatedAt: list.updatedAt,
+          places: listItems.map((item) => ({
+            name: item.name,
+            city: item.city,
+            address: item.address,
+            priceRange: item.priceRange,
+            note: item.note || item.notes || null,
+            dayLabel: item.dayLabel || null,
+            latitude: item.latitude,
+            longitude: item.longitude,
+            googleMapsUrl: item.googleMapsUrl,
+            tags: item.tags,
+          })),
+        },
+        viewerBase
+      );
+      if (tooLong) {
+        toast(t("lists.hash_link_too_long_toast"), { kind: "info" });
+        return;
+      }
+      await copyText(url);
+      toast(t("lists.hash_link_copied_toast"), { kind: "success" });
+    } finally {
+      setBusyExportListId(null);
+    }
+  }
+
   async function handleDownloadPdf(list: UserPlaceListSummary) {
     if (typeof window === "undefined") return;
     setBusyExportListId(list.id);
@@ -956,35 +1072,20 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
 
                     {/* Acciones rápidas de visualización / exportación de lista */}
                     {l.placesCount > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                        <button
-                          type="button"
-                          disabled={busyExportListId === l.id}
-                          onClick={() => handleFilterOnMap(l)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:border-orange-400 transition cursor-pointer disabled:opacity-40"
-                        >
-                          <span className="material-symbols-outlined text-sm leading-none">map</span>
-                          <span>{t("lists.filter_on_map_btn")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyExportListId === l.id}
-                          onClick={() => handleDownloadPdf(l)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:border-rose-400 transition cursor-pointer disabled:opacity-40"
-                        >
-                          <span className="material-symbols-outlined text-sm leading-none">picture_as_pdf</span>
-                          <span>{t("lists.download_pdf_btn")}</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyExportListId === l.id}
-                          onClick={() => handleOpenTripCalendar(l)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-indigo-600 dark:text-indigo-400 hover:border-indigo-400 transition cursor-pointer disabled:opacity-40"
-                        >
-                          <span className="material-symbols-outlined text-sm leading-none">date_range</span>
-                          <span>{t("lists.export_trip_ics_btn")}</span>
-                        </button>
-                      </div>
+                      <ListExportActions
+                        list={l}
+                        busy={busyExportListId === l.id}
+                        storyPickerOpen={storyPickerListId === l.id}
+                        onFilterOnMap={handleFilterOnMap}
+                        onDownloadPdf={handleDownloadPdf}
+                        onToggleStoryPicker={(id) =>
+                          setStoryPickerListId((prev) => (prev === id ? null : id))
+                        }
+                        onDownloadStoryPng={handleDownloadStoryPng}
+                        onOpenTripCalendar={handleOpenTripCalendar}
+                        onDownloadGastromap={handleDownloadGastromap}
+                        onCopyHashLink={handleCopyHashLink}
+                      />
                     )}
 
                     {/* Barra de acciones públicas / enlace */}

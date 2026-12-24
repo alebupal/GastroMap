@@ -95,25 +95,27 @@ function ModeSelectorScreen({
             GastroMap
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Elige cómo quieres usar la aplicación en tu dispositivo Android.
+            ¿Cómo quieres empezar? Podrás cambiar de modo en cualquier momento.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onSelectLocal}
-          className="w-full text-left p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-orange-500/70 hover:border-orange-600 shadow-sm transition space-y-1.5 cursor-pointer"
+          className="w-full text-left p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-orange-500/70 hover:border-orange-600 shadow-sm transition space-y-2 cursor-pointer"
         >
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300">
+            Sin cuenta · Gratis
+          </span>
           <div className="flex items-center justify-between">
             <span className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <span className="material-symbols-outlined text-orange-600">smartphone</span>
-              Usar en este dispositivo (Modo Local)
+              Modo Local (solo en este móvil)
             </span>
             <span className="material-symbols-outlined text-orange-600 text-lg">arrow_forward</span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Tu Mapa Personal completo 100 % offline en el móvil (mapa Leaflet, filtros, listas,
-            platos y ruleta), sin cuenta ni servidor.
+            Tu Mapa Personal 100 % offline en el dispositivo: mapa, filtros, listas, platos y ruleta. Tus datos no salen del móvil.
           </p>
         </button>
 
@@ -121,23 +123,36 @@ function ModeSelectorScreen({
           onSubmit={handleConnect}
           className="p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3"
         >
-          <div className="space-y-1">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              Docker · Sin anuncios
+            </span>
             <div className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">dns</span>
-              Conectar a un servidor GastroMap
+              Conectar a mi servidor Docker
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Conecta tu instancia Docker/Railway para usar grupos privados, encuestas y guías públicas.
+              Ideal para grupos privados, votaciones/encuestas en vivo, comentarios y guías públicas.
             </p>
           </div>
           <input
             type="url"
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
-            placeholder="https://demo.gastromap.duckdns.org"
+            placeholder="https://tu-gastromap.tudominio.com"
             className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
             required
           />
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setUrlInput("https://demo.gastromap.duckdns.org");
+            }}
+            className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+          >
+            Usar servidor demo público
+          </button>
           {error && <p className="text-xs font-semibold text-rose-600">{error}</p>}
           <button
             type="submit"
@@ -147,6 +162,10 @@ function ModeSelectorScreen({
             {checking ? "Comprobando servidor..." : "Probar y conectar"}
           </button>
         </form>
+
+        <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
+          Podrás cambiar entre Modo Local y Servidor cuando quieras con un solo toque.
+        </p>
       </div>
     </div>
   );
@@ -363,6 +382,20 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
           }}
           exploreListsEnabled={false}
         />
+        <div className="mt-1.5 flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800 text-[11px]">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
+            <span className="w-2 h-2 rounded-full bg-orange-500" aria-hidden="true" />
+            Modo Local (offline en este móvil)
+          </span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("gastromap:request-switch-mode"))}
+            className="inline-flex items-center gap-1 font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-sm leading-none">swap_horiz</span>
+            <span>Cambiar a servidor</span>
+          </button>
+        </div>
       </div>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">

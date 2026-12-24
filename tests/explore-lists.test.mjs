@@ -194,6 +194,8 @@ test("Esquema, migración 0021, backup JSON e interruptor admin para Explorar es
 
 test("Demo de listas públicas usa autores variados, votos escalonados y Madrid sin locales de México", () => {
   const demoSrc = fs.readFileSync(path.join(root, "src/lib/demo-auto-reset.ts"), "utf8");
+  const demoSeedSrc = fs.readFileSync(path.join(root, "src/lib/demo-seed-data.ts"), "utf8");
+  const combinedDemoSrc = `${demoSrc}\n${demoSeedSrc}`;
   const start = demoSrc.indexOf("const demoListsSpec");
   const end = demoSrc.indexOf("for (const spec of demoListsSpec)");
   assert.ok(start !== -1 && end > start, "Debe localizar demoListsSpec");
@@ -219,10 +221,10 @@ test("Demo de listas públicas usa autores variados, votos escalonados y Madrid 
     "Viajeros Foodie & Brunch",
     "Mesa Especial & Vinos",
   ]) {
-    assert.ok(demoSrc.includes(groupName), `Falta grupo demo ${groupName}`);
+    assert.ok(combinedDemoSrc.includes(groupName), `Falta grupo demo ${groupName}`);
   }
   assert.ok(demoSrc.includes("DEMO_EXTRA_GROUPS"));
   assert.ok(demoSrc.includes("DEMO_TRASH_PLACE_NAME"));
-  assert.ok(demoSrc.includes('status: "closed"'));
-  assert.ok(demoSrc.includes("pendingJoinRequests"));
+  assert.ok(combinedDemoSrc.includes('status: "closed"'));
+  assert.ok(combinedDemoSrc.includes("pendingJoinRequests"));
 });

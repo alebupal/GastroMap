@@ -41,7 +41,6 @@ next-env.d.ts
 /lugares
 lugares/
 lugares*
-screenshots/
 
 # Android / Capacitor (claves y binarios locales)
 .env.android

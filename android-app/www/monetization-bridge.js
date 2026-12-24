@@ -51,6 +51,7 @@
     isNative: isNativeAndroid(),
     isAdFree: readCachedAdFree(),
     bannerVisible: false,
+    configured: false,
   };
 
   async function initPurchases() {
@@ -60,7 +61,10 @@
       return state.isAdFree;
     }
     try {
-      await plugins.Purchases.configure({ apiKey: cfg.revenueCatAndroidKey });
+      if (!state.configured) {
+        await plugins.Purchases.configure({ apiKey: cfg.revenueCatAndroidKey });
+        state.configured = true;
+      }
       var info = await plugins.Purchases.getCustomerInfo();
       var entitlementId = cfg.entitlementId || "ad_free";
       state.isAdFree = hasEntitlement(info && info.customerInfo ? info.customerInfo : info, entitlementId);
@@ -110,24 +114,83 @@
     }
   }
 
+  function matchPackageForPlan(available, planId) {
+    var normalizedPlan = String(planId || "").toLowerCase();
+    var aliases =
+      normalizedPlan === "yearly"
+        ? ["annual", "yearly", "year"]
+        : normalizedPlan === "monthly"
+          ? ["monthly", "month"]
+          : ["lifetime"];
+    return (
+      available.find(function (pkg) {
+        var pType = String(pkg.packageType || "").toLowerCase();
+        var ident = String(pkg.identifier || "").toLowerCase();
+        var prodId = String((pkg.product && pkg.product.identifier) || "").toLowerCase();
+        return aliases.some(function (a) {
+          return pType.indexOf(a) !== -1 || ident.indexOf(a) !== -1 || prodId.indexOf(a) !== -1;
+        });
+      }) || null
+    );
+  }
+
+  async function fetchOfferingsPackages() {
+    var cfg = getConfig();
+    var plugins = getPlugins();
+    if (!state.isNative || !plugins.Purchases || !cfg.revenueCatAndroidKey) {
+      return [];
+    }
+    if (!state.configured) {
+      await plugins.Purchases.configure({ apiKey: cfg.revenueCatAndroidKey });
+      state.configured = true;
+    }
+    var offerings = await plugins.Purchases.getOfferings();
+    return offerings &&
+      offerings.current &&
+      Array.isArray(offerings.current.availablePackages)
+      ? offerings.current.availablePackages
+      : [];
+  }
+
+  async function getPlanPrices() {
+    try {
+      var available = await fetchOfferingsPackages();
+      var prices = {};
+      ["monthly", "yearly", "lifetime"].forEach(function (planId) {
+        var pkg = matchPackageForPlan(available, planId);
+        var priceString =
+          pkg && pkg.product && typeof pkg.product.priceString === "string"
+            ? pkg.product.priceString.trim()
+            : "";
+        if (priceString) {
+          prices[planId] = priceString;
+        }
+      });
+      return prices;
+    } catch (_) {
+      return {};
+    }
+  }
+
   async function purchasePlan(planId) {
     var cfg = getConfig();
     var plugins = getPlugins();
     if (!state.isNative || !plugins.Purchases) {
       return { ok: false, reason: "play_store_only" };
     }
+    if (!cfg.revenueCatAndroidKey) {
+      return { ok: false, reason: "not_configured" };
+    }
     try {
-      var offerings = await plugins.Purchases.getOfferings();
-      var available =
-        offerings &&
-        offerings.current &&
-        Array.isArray(offerings.current.availablePackages)
-          ? offerings.current.availablePackages
-          : [];
-      var target = available.find(function (pkg) {
-        return pkg.packageType && pkg.packageType.toLowerCase().indexOf(planId) !== -1;
-      }) || available[0];
-      if (!target) return { ok: false, reason: "no_package" };
+      var available = await fetchOfferingsPackages();
+      var target = matchPackageForPlan(available, planId) || available[0];
+      if (!target) {
+        return {
+          ok: false,
+          reason: "no_package",
+          message: "No hay planes activos en RevenueCat/Google Play para esta versión.",
+        };
+      }
 
       var res = await plugins.Purchases.purchasePackage({ aPackage: target });
       var entitlementId = cfg.entitlementId || "ad_free";
@@ -137,9 +200,18 @@
       );
       writeCachedAdFree(state.isAdFree);
       await syncBanner();
-      return { ok: state.isAdFree };
-    } catch (_) {
-      return { ok: false, reason: "cancelled_or_error" };
+      return {
+        ok: state.isAdFree,
+        reason: state.isAdFree ? undefined : "entitlement_inactive",
+      };
+    } catch (err) {
+      var cancelled = Boolean(err && (err.userCancelled || err.code === "1"));
+      var msg = err && err.message ? String(err.message) : undefined;
+      return {
+        ok: false,
+        reason: cancelled ? "cancelled" : "error",
+        message: cancelled ? undefined : msg,
+      };
     }
   }
 
@@ -176,6 +248,7 @@
       return Object.assign({}, state);
     },
     bootstrap: bootstrap,
+    getPlanPrices: getPlanPrices,
     purchasePlan: purchasePlan,
     restorePurchases: restorePurchases,
     syncBanner: syncBanner,

@@ -145,6 +145,20 @@ EOF
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Respetar barras de sistema, notch/cutout y teclado en Android 15/16 (edge-to-edge obligatorio en API 35+)
+        android.view.View contentView = findViewById(android.R.id.content);
+        if (contentView != null) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
+                androidx.core.graphics.Insets insets = windowInsets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                    | androidx.core.view.WindowInsetsCompat.Type.ime()
+                );
+                v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                return androidx.core.view.WindowInsetsCompat.CONSUMED;
+            });
+            androidx.core.view.ViewCompat.requestApplyInsets(contentView);
+        }
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new Object() {
                 @android.webkit.JavascriptInterface
@@ -239,8 +253,11 @@ EOF
       '\'' "$MAIN_JAVA"
     fi
 
-    # 4. Aplicar icono 512x512 en res/mipmap-*
-    if [ -f "www/icon.png" ] && command -v convert >/dev/null 2>&1; then
+    # 4. Aplicar iconos pre-generados de GastroMap (mipmaps + adaptive icon) sin depender de ImageMagick
+    if [ -d "/app/assets/android-res" ]; then
+      cp -a /app/assets/android-res/. android/app/src/main/res/
+      echo "[*] Iconos de GastroMap aplicados en android/app/src/main/res/"
+    elif [ -f "www/icon.png" ] && command -v convert >/dev/null 2>&1; then
       for pair in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
         dir="${pair%%:*}"; size="${pair##*:}"
         mkdir -p "android/app/src/main/res/$dir"
@@ -257,13 +274,31 @@ EOF
       sed -i "s/targetSdkVersion\s*=\s*35/targetSdkVersion = 36/g" android/variables.gradle
     fi
 
-    # 6. Parchear android/app/build.gradle con versionCode, versionName y signingConfig release
+    # 6. Parchear android/app/build.gradle con versionCode, versionName, R8 (minifyEnabled) y signingConfig release
+    cat << "EOF" >> android/app/proguard-rules.pro
+
+# GastroMap — Reglas R8 / ProGuard seguras para Capacitor, WebView bridge, AdMob y RevenueCat
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class com.getcapacitor.** { *; }
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class com.alebupal.gastromap.MainActivity { *; }
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.revenuecat.purchases.** { *; }
+-keep class net.zetetic.** { *; }
+-dontwarn com.revenuecat.purchases.**
+-dontwarn com.google.android.gms.**
+EOF
     node -e '\''
       const fs = require("fs");
       const p = "android/app/build.gradle";
       let g = fs.readFileSync(p, "utf8");
       g = g.replace(/versionCode\s+\d+/, `versionCode ${process.env.VERSION_CODE}`);
       g = g.replace(/versionName\s+"[^"]+"/, `versionName "${process.env.VERSION_NAME}"`);
+      g = g.replace(/minifyEnabled\s+false/g, "minifyEnabled true\n            shrinkResources true");
+      g = g.replace(/proguard-android\.txt/g, "proguard-android-optimize.txt");
       const signingBlock = `
     signingConfigs {
         release {

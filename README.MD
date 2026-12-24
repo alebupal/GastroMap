@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.6.1-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -18,6 +18,16 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
 * **Demo login accounts:**
   * **Superadmin:** username `admin` · password `admin` *(full access to `/admin`, user management, Data Health, and demo auto-reset)*
   * **Standard user:** username `demo` · password `demo` *(explore groups & Personal Map, vote in live polls, trip itineraries, and multi-branch spots)*
+
+---
+
+### 📸 Screenshots
+
+| Interactive map (light) | Interactive map (dark) |
+| :---: | :---: |
+| ![GastroMap light](landing/shot-home.png) | ![GastroMap dark](landing/shot-home-dark.png) |
+| **Food tournament** | **Yearly summary (Wrapped)** |
+| ![Food tournament](landing/shot-torneo.png) | ![GastroMap Wrapped](landing/shot-wrapped.png) |
 
 ---
 
@@ -80,8 +90,14 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Automatic update alerts**: Checks GitHub Releases in the background and displays an interactive header pill whenever a newer version is published, plus a manual check button in `/admin > Settings`.
 
 * **📱 Dual Android App (Offline Local Mode & Self-Hosted Server):**
-  * **100% offline Local Mode**: Use your complete Personal Map on mobile (interactive map, filters, standout dishes, lists, and roulette) with no account or server required, shareable JSON backups, and keyless Google Maps link parsing.
-  * **Connect to your server**: Switch anytime from the user menu to connect to your Docker/Railway instance for groups, polls, and public guides.
+  * Available on **[Google Play](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)** with a clear first-launch picker (**Local Mode** vs **Docker Server**) and one-tap mode switching anytime.
+  * **100% offline Local Mode**: Use your complete Personal Map on mobile (interactive map, filters, standout dishes, lists, and roulette) with no account or server required, shareable backups, and keyless Google Maps link parsing.
+  * **Connect to your server**: Switch anytime to connect to your Docker instance for groups, live polls/voting, and public guides.
+
+* **🔗 Serverless List Sharing (`view.html`, Story PNG & `.gastromap`):**
+  * **Static web viewer (`landing/view.html`)**: Open shared lists with an interactive map in any browser via compressed `#hash` links or external JSON (`?src=`).
+  * **Story PNG export (`1080×1920`)**: Generate vertical cards ready for Instagram Stories / WhatsApp client-side in 3 themes (`Warm`, `Dark`, `Light`) with an optional QR code.
+  * **`.gastromap` file**: Export and import complete lists in a portable standard format from My Lists and public guides.
 
 * **🛠️ Admin Dashboard & Database Integrity:**
   * Complete user management: create users directly, edit profile fields (name, @username, email, role, status), perform instant password resets, and use **«Log in as user»** (with a persistent top alert banner and one-click return to admin).
