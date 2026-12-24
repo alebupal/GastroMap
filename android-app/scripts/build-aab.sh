@@ -70,7 +70,7 @@ docker run --rm \
     WORK="/tmp/gm-aab-$$"
     mkdir -p "$WORK"
     cd "$WORK"
-    cp -a /app/package.json /app/package-lock.json /app/capacitor.config.ts /app/www "$WORK/"
+    cp -a /app/package.json /app/package-lock.json /app/capacitor.config.ts /app/version.json /app/assets /app/www "$WORK/"
     npm ci --no-audit --no-fund --loglevel=error
     npx cap add android
     npx cap sync android
