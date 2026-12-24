@@ -26,10 +26,13 @@ jobs:
             const ver = process.env.VER;
             const extract = (file) => {
               if (!fs.existsSync(file)) return "";
-              const text = fs.readFileSync(file, "utf8");
-              const re = new RegExp(`^## \\[${ver.replace(/\./g, "\\.")}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|$)`, "m");
-              const m = text.match(re);
-              return m ? m[1].trim() : "";
+              const lines = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").split("\n");
+              const header = `## [${ver}]`;
+              const start = lines.findIndex((l) => l.startsWith(header));
+              if (start === -1) return "";
+              const rest = lines.slice(start + 1);
+              const next = rest.findIndex((l) => l.startsWith("## ["));
+              return (next === -1 ? rest : rest.slice(0, next)).join("\n").trim();
             };
             const es = extract("CHANGELOG_ES.MD");
             const en = extract("CHANGELOG.MD");
