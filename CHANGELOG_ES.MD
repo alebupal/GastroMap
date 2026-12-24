@@ -11,8 +11,9 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Builds Docker multi-arch nativos (`docker-image-releases.yml`)**: eliminada la emulación QEMU en favor de runners nativos en paralelo (`ubuntu-latest` + `ubuntu-24.04-arm`), con `concurrency: cancel-in-progress: true`, `timeout-minutes: 20` y unión final del manifiesto para `:vX.Y.Z` y `:latest` (~10× más rápido).
 
 ### 📱 App Android
+- **Iconos nativos en compilación AAB (`build-aab.sh`, `patch-android.mjs`)**: corregido el bug por el que `build-aab.sh` no copiaba `assets/android-res` al directorio temporal de compilación y dejaba el icono por defecto de Capacitor; ahora `patch-android.mjs` usa ruta de respaldo y detiene la build si faltan los iconos.
 - **Símbolos de depuración nativos (`android-app/scripts/patch-android.mjs`)**: añadido `debugSymbolLevel 'SYMBOL_TABLE'` en `defaultConfig` para eliminar la advertencia de Google Play Console sobre librerías nativas de SQLite/SQLCipher.
-- **Bump de versión (`versionCode 702` / `0.7.2`)**: nuevo código de versión para subir el `.aab` limpio a Google Play.
+- **Bump de versión (`versionCode 703` / `0.7.2`)**: nuevo código de versión para subir el `.aab` limpio y con el icono correcto a Google Play.
 
 ## [0.7.1] - 2026-12-24
 

@@ -11,8 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Native multi-arch Docker builds (`docker-image-releases.yml`)**: removed QEMU emulation in favor of parallel native runners (`ubuntu-latest` + `ubuntu-24.04-arm`) with `concurrency: cancel-in-progress: true`, `timeout-minutes: 20`, and manifest merge for `:vX.Y.Z` and `:latest` (~10× faster).
 
 ### 📱 Android App
+- **Native launcher icons in AAB build (`build-aab.sh`, `patch-android.mjs`)**: fixed the bug where `build-aab.sh` did not copy `assets/android-res` into the temporary build directory, leaving the default Capacitor icon; `patch-android.mjs` now resolves a fallback path and fails fast if icons are missing.
 - **Native debug symbols (`android-app/scripts/patch-android.mjs`)**: added `debugSymbolLevel 'SYMBOL_TABLE'` in `defaultConfig` to eliminate the Google Play Console warning for native SQLite/SQLCipher libraries.
-- **Version bump (`versionCode 702` / `0.7.2`)**: fresh version code ready for uploading the clean `.aab` to Google Play.
+- **Version bump (`versionCode 703` / `0.7.2`)**: fresh version code ready for uploading the clean `.aab` with the proper GastroMap icon to Google Play.
 
 ## [0.7.1] - 2026-12-24
 
