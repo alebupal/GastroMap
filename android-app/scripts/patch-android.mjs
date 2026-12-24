@@ -345,6 +345,12 @@ if (fs.existsSync(gradlePath)) {
   let g = fs.readFileSync(gradlePath, "utf8");
   g = g.replace(/versionCode\s+\d+/, `versionCode ${VERSION_CODE}`);
   g = g.replace(/versionName\s+"[^"]+"/, `versionName "${VERSION_NAME}"`);
+  if (!g.includes("debugSymbolLevel")) {
+    g = g.replace(
+      /defaultConfig\s*\{/,
+      "defaultConfig {\n        ndk {\n            debugSymbolLevel 'SYMBOL_TABLE'\n        }"
+    );
+  }
   g = g.replace(/minifyEnabled\s+false/g, "minifyEnabled true\n            shrinkResources true");
   g = g.replace(/proguard-android\.txt/g, "proguard-android-optimize.txt");
   fs.writeFileSync(gradlePath, g, "utf8");
