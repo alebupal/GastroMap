@@ -39,7 +39,7 @@ export function SetupAdminForm() {
           type="text"
           name="name"
           required
-          placeholder="Ej. Alejandro Bueno"
+          placeholder="Ej. Test"
           className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
         />
       </div>

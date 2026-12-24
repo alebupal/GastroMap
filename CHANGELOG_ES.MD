@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.7.3] - 2026-12-24
+
+### 🌐 Web / Servidor (Docker)
+- **Placeholders genéricos (`SetupAdminForm.tsx`)**: sustituido el nombre de ejemplo personal por `Ej. Test`.
+
+### 📱 App Android
+- **Placeholders genéricos (`android-app/src/App.tsx`)**: sustituidos los ejemplos personales del perfil local por `Test` y `test_fodie`.
+- **Bump de versión (`versionCode 704` / `0.7.3`)**: nuevo código de versión listo para Google Play.
+
 ## [0.7.2] - 2026-12-24
 
 ### 🌐 Web / Servidor (Docker)

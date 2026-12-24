@@ -170,14 +170,14 @@ function ModeSelectorScreen({
                 type="text"
                 value={localName}
                 onChange={(e) => setLocalName(e.target.value)}
-                placeholder="Tu nombre (ej. Alejandro)"
+                placeholder="Tu nombre (ej. Test)"
                 className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
               />
               <input
                 type="text"
                 value={localUsername}
                 onChange={(e) => setLocalUsername(e.target.value)}
-                placeholder="@usuario (ej. alebupal)"
+                placeholder="@usuario (ej. test_fodie)"
                 className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
               />
               <input
