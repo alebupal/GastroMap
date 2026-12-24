@@ -3,6 +3,8 @@
 
   var TRANSLATIONS = {
     es: {
+      "nav.modes": "Modos",
+      "nav.sharing": "Compartir",
       "nav.features": "Características",
       "nav.how": "Cómo funciona",
       "nav.live_demo": "Demo en vivo",
@@ -16,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.7.0 · Web GPL-3.0 + App Android Dual",
+      "hero.badge": "v0.7.1 · Web GPL-3.0 + App Android Dual",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie",
       "hero.subtitle":
         "Úsala gratis en tu móvil con tu mapa local o conéctala a tu propio servidor Docker para compartir en grupo.",
@@ -281,22 +283,25 @@
       "faq.title": "Dudas rápidas antes de empezar",
       "faq.q1": "¿Necesito una API key de pago de Google Maps?",
       "faq.a1":
-        "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places API (New) con cupos mensuales configurables.",
-      "faq.q2": "¿Cómo funciona la App Android Dual?",
+        "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y modo oscuro sin clave) y resolución gratuita de enlaces cortos (maps.app.goo.gl) por OpenStreetMap/Open Graph. Opcionalmente en servidor puedes añadir una clave de Google Places API (New) con cupos mensuales.",
+      "faq.q2": "¿Cómo comparto una lista sin que mis amigos instalen la app?",
       "faq.a2":
-        "En Modo Local funciona 100 % offline en tu móvil (mapa, filtros, platos, docs offline, resolución de enlaces cortos sin API Key y copias JSON compartibles). Desde el menú puedes conectar tu servidor Docker (con aviso previo para exportar tus sitios).",
-      "faq.q3": "¿La versión self-hosted tiene anuncios o coste?",
+        "Puedes generar un enlace directo al visor web (view.html) que abre la lista con mapa, categorías y etiquetas en cualquier navegador (e incluye botón para importarla en la app), una imagen vertical formato Story (1080×1920) con QR opcional para Instagram o WhatsApp, un PDF editorial o un archivo .gastromap.",
+      "faq.q3": "¿Pierdo mis sitios si cambio de móvil o borro la app en Modo Local?",
       "faq.a3":
-        "No. La edición web/Docker es 100 % gratuita y sin anuncios para siempre. Solo la app Android incluye un banner discreto opcional que puedes quitar con una suscripción o pago único desde Google Play.",
-      "faq.q4": "¿Cómo funcionan los grupos privados y las invitaciones?",
+        "En Modo Local todos tus datos viven únicamente en tu móvil (sin cuentas ni servidor). La app te recuerda guardar una copia .json periódicamente y te permite exportarla o importarla desde «Importar / Exportar» o el panel «Administrar» para pasarla a otro móvil o a tu servidor cuando quieras.",
+      "faq.q4": "¿Por qué los grupos y votaciones solo están en el servidor?",
       "faq.a4":
-        "Cada grupo y tu Mapa Personal están completamente aislados. Con un único enlace de invitación (/groups/join/…), tus amigos pueden registrarse y unirse en un paso, incluso si el registro público está cerrado.",
-      "faq.q5": "¿Puedo importar mis sitios de Google Maps y compartir guías?",
+        "El Modo Local no usa ningún servidor externo para proteger tu privacidad y funcionar 100 % offline. Si conectas la app Android a tu propio servidor GastroMap, desbloqueas grupos privados, invitaciones, encuestas en vivo y guías públicas (/guide/…), y los anuncios se desactivan automáticamente.",
+      "faq.q5": "¿Puedo importar mis sitios guardados de Google Maps?",
       "faq.a5":
-        "Sí. Importa Google Takeout (CSV/GeoJSON), KML, GPX, JSON o listas pegadas de WhatsApp, y comparte guías públicas (/guide/…) con mapa, exportación PDF/ICS/GPX o tarjetas PNG para WhatsApp.",
-      "faq.q6": "¿Qué privacidad y requisitos necesita mi servidor Docker?",
+        "Sí. En Android puedes usar el botón «Compartir» directamente desde Google Maps hacia GastroMap. Además, tanto en la app como en la web puedes importar Google Takeout (CSV/GeoJSON), KML, GPX, JSON o pegar enlaces y listas de WhatsApp evitando duplicados.",
+      "faq.q6": "¿Tiene anuncios o algún coste?",
       "faq.a6":
-        "100 % autohospedado (Docker + PostgreSQL/PostGIS), sin telemetría ni rastreo. Incluye copias completas en JSON, papelera de 30 días y funciona con soltura desde unos 512 MB de RAM.",
+        "La versión web/Docker es 100 % gratuita, libre (GPL-3.0) y sin anuncios para siempre. En la app Android el Modo Servidor tampoco muestra anuncios; solo el Modo Local gratuito incluye un banner discreto que puedes quitar en Google Play (mensual, anual o pago único de por vida).",
+      "faq.q7": "¿Qué requisitos necesita mi servidor Docker (funciona en Raspberry Pi)?",
+      "faq.a7":
+        "Las imágenes Docker oficiales son multi-arquitectura (linux/amd64 y linux/arm64), por lo que funcionan sin problemas en VPS, NAS o Raspberry Pi. Usa PostgreSQL con PostGIS, sin telemetría, copias completas en JSON, papelera de 30 días y rinde con soltura desde unos 512 MB de RAM.",
       "footer.viewer": "Visor de listas",
       "footer.demo": "Demo en vivo",
       "footer.docs": "Documentación",
@@ -313,6 +318,8 @@
       "support.cta_star": "⭐ Dar estrella en GitHub",
     },
     en: {
+      "nav.modes": "Modes",
+      "nav.sharing": "Sharing",
       "nav.features": "Features",
       "nav.how": "How it works",
       "nav.deploy": "Deploy",
@@ -323,7 +330,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.7.0 · Web GPL-3.0 + Dual Android App",
+      "hero.badge": "v0.7.1 · Web GPL-3.0 + Dual Android App",
       "hero.title": "Your personal restaurant map, with zero lock-in",
       "hero.subtitle":
         "Use it free on your phone with a local map or connect it to your own Docker server to share with friends.",
@@ -563,25 +570,28 @@
         "Monthly, annual subscription, or one-time lifetime unlock on Google Play to remove ads and support development.",
       "plans.p3_cta": "View FAQ →",
       "faq.eyebrow": "FAQ",
-      "faq.title": "Quick answers before you deploy",
+      "faq.title": "Quick answers before you start",
       "faq.q1": "Do I need a paid Google Maps API key?",
       "faq.a1":
-        "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode) plus free OpenStreetMap/Open Graph lookup. You can optionally add a Google Places API (New) key with monthly quotas.",
-      "faq.q2": "How does the Dual Android App work?",
+        "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode) plus free shortlink resolution (maps.app.goo.gl) via OpenStreetMap/Open Graph. On your server you can optionally add a Google Places API (New) key with monthly quotas.",
+      "faq.q2": "How do I share a list without friends installing the app?",
       "faq.a2":
-        "In Local Mode it runs 100% offline on your phone (map, filters, dishes, offline docs, keyless shortlink parsing, and shareable JSON backups). Switch to your Docker server anytime from the menu (with an export prompt before switching).",
-      "faq.q3": "Does the self-hosted edition have ads or fees?",
+        "Generate a direct link to the web viewer (view.html) that opens the list with an interactive map, categories, and tags in any browser (plus an Import in app button), a vertical Story PNG (1080×1920) with optional QR for Instagram/WhatsApp, an editorial PDF, or a .gastromap file.",
+      "faq.q3": "Will I lose my places if I switch phones or uninstall in Local Mode?",
       "faq.a3":
-        "No. The web/Docker edition is 100% free and ad-free forever. Only the Android app includes an optional discreet banner that you can remove via subscription or one-time purchase on Google Play.",
-      "faq.q4": "How do private groups and invitations work?",
+        "In Local Mode all your data lives strictly on your phone (no accounts or server). The app reminds you to save a .json backup periodically and lets you export or import it from Import / Export or the Admin panel to move to another phone or your server anytime.",
+      "faq.q4": "Why are groups and polls only available on a server?",
       "faq.a4":
-        "Every group and your Personal Map are strictly isolated. With a single invite link (/groups/join/…), friends can sign up and join in one step, even when public registration is closed.",
-      "faq.q5": "Can I import Google Maps places and share guides?",
+        "Local Mode uses no external backend to protect your privacy and work 100% offline. Connecting the Android app to your own GastroMap server unlocks private groups, invites, live polls, and public guides (/guide/…), and ads are automatically disabled.",
+      "faq.q5": "Can I import my saved places from Google Maps?",
       "faq.a5":
-        "Yes. Import Google Takeout (CSV/GeoJSON), KML, GPX, JSON, or pasted WhatsApp lists, and share public guides (/guide/…) with route maps, PDF/ICS/GPX exports, or PNG cards.",
-      "faq.q6": "What about privacy and Docker server requirements?",
+        "Yes. On Android you can use the Share button straight from Google Maps to GastroMap. On both app and web you can also import Google Takeout (CSV/GeoJSON), KML, GPX, JSON, or pasted WhatsApp lists with duplicate detection.",
+      "faq.q6": "Are there ads or any fees?",
       "faq.a6":
-        "100% self-hosted (Docker + PostgreSQL/PostGIS), with zero telemetry or tracking. Includes full JSON backups, a 30-day Trash bin, and runs smoothly from ~512 MB RAM.",
+        "The web/Docker edition is 100% free, open source (GPL-3.0), and ad-free forever. On Android, Server Mode is also ad-free; only free Local Mode shows a discreet banner that you can remove on Google Play (monthly, yearly, or one-time lifetime).",
+      "faq.q7": "What does my Docker server need (does it run on Raspberry Pi)?",
+      "faq.a7":
+        "Official Docker images are multi-architecture (linux/amd64 and linux/arm64), so they run smoothly on VPS, NAS, or Raspberry Pi. Powered by PostgreSQL + PostGIS with zero telemetry, full JSON backups, a 30-day Trash bin, and comfortable performance from ~512 MB RAM.",
       "footer.viewer": "List viewer",
       "footer.demo": "Live demo",
       "footer.docs": "Docs",

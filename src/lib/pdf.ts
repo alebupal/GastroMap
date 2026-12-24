@@ -69,7 +69,24 @@ function encodePdfString(str: string): string {
   return out;
 }
 
-export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "GastroMap"): Uint8Array {
+export function generatePlacesPdf(
+  places: PdfPlaceItem[],
+  title: string = "GastroMap",
+  locale: "es" | "en" = "es"
+): Uint8Array {
+  const isEn = locale === "en";
+  const labels = {
+    eyebrow: isEn ? "GASTROMAP  -  RESTAURANT GUIDE" : "GASTROMAP  -  GUIA DE RESTAURANTES",
+    countOne: isEn ? "1 place" : "1 establecimiento",
+    countMany: (n: number) => (isEn ? `${n} places` : `${n} establecimientos`),
+    exported: (date: string, count: string) =>
+      isEn ? `Exported on ${date}  |  ${count}` : `Exportado el ${date}  |  ${count}`,
+    unassignedDay: isEn ? "Unassigned day" : "Sin dia asignado",
+    occasions: isEn ? "Occasions" : "Planes",
+    openMaps: isEn ? "Open location in Google Maps ->" : "Abrir ubicacion en Google Maps ->",
+    pageOf: (cur: number, tot: number) =>
+      isEn ? `Page ${cur} of ${tot}` : `Página ${cur} de ${tot}`,
+  };
   const PAGE_WIDTH = 595.28;  // A4 ancho en puntos (72 dpi)
   const PAGE_HEIGHT = 841.89; // A4 alto en puntos
   const MARGIN_LEFT = 45;
@@ -103,48 +120,63 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
     currentY = PAGE_HEIGHT - MARGIN_TOP;
   }
 
-  // Encabezado en la primera página
+  // Encabezado editorial en la primera página (banner naranja GastroMap)
   function drawFirstPageHeader() {
+    const headerHeight = 76;
+    const headerY = currentY - headerHeight;
     currentPage.commands.push(
-      // Barra decorativa superior de acento ámbar
-      `0.96 0.62 0.04 rg`,
-      `${MARGIN_LEFT} ${currentY - 3} ${CONTENT_WIDTH} 4 re f`,
-      `0 0 0 rg`
-    );
-    currentY -= 22;
-
-    currentPage.commands.push(
+      // Banner principal naranja GastroMap (#ea580c)
+      `0.918 0.345 0.047 rg`,
+      `${MARGIN_LEFT} ${headerY} ${CONTENT_WIDTH} ${headerHeight} re f`,
+      // Franja inferior de acento ámbar (#f59e0b)
+      `0.961 0.620 0.043 rg`,
+      `${MARGIN_LEFT} ${headerY} ${CONTENT_WIDTH} 3.5 re f`,
+      // Eyebrow
       `BT`,
-      `/F2 20 Tf`,
-      `0.09 0.13 0.24 rg`,
-      `${MARGIN_LEFT} ${currentY} Td`,
-      `(${encodePdfString(title)}) Tj`,
+      `/F2 7.5 Tf`,
+      `1.0 0.91 0.82 rg`,
+      `${MARGIN_LEFT + 18} ${headerY + headerHeight - 19} Td`,
+      `(${encodePdfString(labels.eyebrow)}) Tj`,
+      `ET`,
+      // Enlace web oficial a la derecha del eyebrow
+      `BT`,
+      `/F1 7.5 Tf`,
+      `1.0 0.95 0.89 rg`,
+      `${PAGE_WIDTH - MARGIN_RIGHT - 134} ${headerY + headerHeight - 19} Td`,
+      `(${encodePdfString("https://gastromap.duckdns.org/")}) Tj`,
+      `ET`,
+      // Título principal
+      `BT`,
+      `/F2 21 Tf`,
+      `1 1 1 rg`,
+      `${MARGIN_LEFT + 18} ${headerY + headerHeight - 44} Td`,
+      `(${encodePdfString(title.length > 38 ? title.slice(0, 35) + "..." : title)}) Tj`,
       `ET`
     );
-    currentY -= 16;
 
-    const dateStr = new Date().toLocaleDateString("es-ES", {
+    const dateStr = new Date().toLocaleDateString(isEn ? "en-US" : "es-ES", {
       year: "numeric",
       month: "long",
       day: "numeric",
     });
+    const countLabel =
+      places.length === 1 ? labels.countOne : labels.countMany(places.length);
     currentPage.commands.push(
       `BT`,
       `/F1 9 Tf`,
-      `0.45 0.50 0.58 rg`,
-      `${MARGIN_LEFT} ${currentY} Td`,
-      `(${encodePdfString(`Catálogo exportado el ${dateStr} • Total: ${places.length} establecimientos`)}) Tj`,
+      `1.0 0.93 0.86 rg`,
+      `${MARGIN_LEFT + 18} ${headerY + 14} Td`,
+      `(${encodePdfString(labels.exported(dateStr, countLabel))}) Tj`,
       `ET`
     );
-    currentY -= 20;
-
-    // Línea divisoria
-    currentPage.commands.push(
-      `0.85 0.88 0.92 RG`,
-      `0.5 w`,
-      `${MARGIN_LEFT} ${currentY} m ${PAGE_WIDTH - MARGIN_RIGHT} ${currentY} l S`
-    );
-    currentY -= 18;
+    currentPage.annots.push({
+      x1: PAGE_WIDTH - MARGIN_RIGHT - 136,
+      y1: headerY + headerHeight - 22,
+      x2: PAGE_WIDTH - MARGIN_RIGHT - 14,
+      y2: headerY + headerHeight - 10,
+      url: "https://gastromap.duckdns.org/",
+    });
+    currentY = headerY - 22;
   }
 
   drawFirstPageHeader();
@@ -173,7 +205,7 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
         orderedEntries.push({
           place,
           index: idx,
-          dayHeader: idx === 0 ? key || "Sin dia asignado" : null,
+          dayHeader: idx === 0 ? key || labels.unassignedDay : null,
         });
       });
     }
@@ -183,65 +215,99 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
     });
   }
 
-  // Renderizar cada establecimiento
+  // Renderizar cada establecimiento como tarjeta moderna
   orderedEntries.forEach(({ place, index, dayHeader }) => {
     if (dayHeader) {
-      if (currentY - 30 < MARGIN_BOTTOM + 40) {
+      if (currentY - 34 < MARGIN_BOTTOM + 40) {
         startNewPage();
       }
       currentPage.commands.push(
-        `0.93 0.94 0.99 rg`,
-        `${MARGIN_LEFT} ${currentY - 14} ${CONTENT_WIDTH} 18 re f`,
+        `1.0 0.969 0.929 rg`,
+        `${MARGIN_LEFT} ${currentY - 18} ${CONTENT_WIDTH} 22 re f`,
+        `0.918 0.345 0.047 rg`,
+        `${MARGIN_LEFT} ${currentY - 18} 3 22 re f`,
         `BT`,
-        `/F2 10.5 Tf`,
-        `0.24 0.25 0.65 rg`,
-        `${MARGIN_LEFT + 8} ${currentY - 9} Td`,
+        `/F2 9.5 Tf`,
+        `0.761 0.255 0.047 rg`,
+        `${MARGIN_LEFT + 11} ${currentY - 10} Td`,
         `(${encodePdfString(dayHeader.toUpperCase())}) Tj`,
         `ET`
       );
-      currentY -= 24;
+      currentY -= 28;
     }
 
-    // Estimación de altura necesaria para este establecimiento
-    const locParts = [place.city, place.address].filter(Boolean).join(" • ");
-    const mapsUrl = place.googleMapsUrl || (place.latitude != null && place.longitude != null ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}` : null);
+    const locParts = [place.city, place.address].filter(Boolean).join(" - ");
+    const mapsUrl =
+      place.googleMapsUrl ||
+      (place.latitude != null && place.longitude != null
+        ? `https://www.google.com/maps/search/?api=1&query=${place.latitude},${place.longitude}`
+        : null);
     const combinedNotes = [place.stopNote?.trim(), place.notes?.trim()]
       .filter((val, idx, arr) => Boolean(val) && arr.indexOf(val) === idx)
       .join(" | ");
 
     let neededHeight = 36;
-    if (locParts) neededHeight += 12;
-    if (mapsUrl) neededHeight += 12;
-    if (place.occasions && place.occasions.length > 0) neededHeight += 12;
+    if (locParts) neededHeight += 13;
+    if (mapsUrl) neededHeight += 14;
+    if (place.occasions && place.occasions.length > 0) neededHeight += 13;
     if (place.tags && place.tags.length > 0) neededHeight += 12;
-    if (combinedNotes) neededHeight += 16;
+    if (combinedNotes) neededHeight += 15;
+    neededHeight += 10; // Padding inferior
 
     if (currentY - neededHeight < MARGIN_BOTTOM + 30) {
       startNewPage();
-      // Pequeña cabecera de continuación en páginas subsiguientes
       currentPage.commands.push(
+        `0.918 0.345 0.047 rg`,
+        `${MARGIN_LEFT} ${currentY - 2} ${CONTENT_WIDTH} 2 re f`,
         `BT`,
         `/F1 8 Tf`,
-        `0.60 0.65 0.72 rg`,
-        `${MARGIN_LEFT} ${currentY} Td`,
-        `(${encodePdfString(`${title} — Continuación`)}) Tj`,
+        `0.45 0.50 0.58 rg`,
+        `${MARGIN_LEFT} ${currentY - 13} Td`,
+        `(${encodePdfString(`${title} - Continuación`)}) Tj`,
         `ET`
       );
-      currentY -= 15;
+      currentY -= 24;
     }
 
-    // Caja de fondo sutil para cada establecimiento
-    const boxHeight = neededHeight - 6;
+    const boxHeight = neededHeight - 8;
+    const boxBottom = currentY - boxHeight;
+
+    // Tarjeta blanca con borde suave y barra lateral naranja (#ea580c)
     currentPage.commands.push(
-      `0.97 0.98 0.99 rg`,
-      `${MARGIN_LEFT} ${currentY - boxHeight + 4} ${CONTENT_WIDTH} ${boxHeight} re f`,
-      `0.90 0.92 0.95 RG`,
-      `0.5 w`,
-      `${MARGIN_LEFT} ${currentY - boxHeight + 4} ${CONTENT_WIDTH} ${boxHeight} re S`
+      `0.985 0.988 0.996 rg`,
+      `${MARGIN_LEFT} ${boxBottom} ${CONTENT_WIDTH} ${boxHeight} re f`,
+      `0.886 0.910 0.941 RG`,
+      `0.6 w`,
+      `${MARGIN_LEFT} ${boxBottom} ${CONTENT_WIDTH} ${boxHeight} re S`,
+      // Barra lateral de acento naranja
+      `0.918 0.345 0.047 rg`,
+      `${MARGIN_LEFT} ${boxBottom} 3.5 ${boxHeight} re f`
     );
 
-    // 1. Título y Rango de Precio formateado correctamente
-    const nameStr = `${index + 1}. ${place.name}`;
+    // Badge numérico de parada
+    const numStr = String(index + 1);
+    const badgeSize = 18;
+    const badgeX = MARGIN_LEFT + 12;
+    const badgeY = currentY - 23;
+    currentPage.commands.push(
+      `1.0 0.945 0.886 rg`,
+      `${badgeX} ${badgeY} ${badgeSize} ${badgeSize} re f`,
+      `0.988 0.729 0.455 RG`,
+      `0.6 w`,
+      `${badgeX} ${badgeY} ${badgeSize} ${badgeSize} re S`,
+      `BT`,
+      `/F2 9 Tf`,
+      `0.761 0.255 0.047 rg`,
+      `${badgeX + (numStr.length > 1 ? 4 : 6.5)} ${badgeY + 5.5} Td`,
+      `(${encodePdfString(numStr)}) Tj`,
+      `ET`
+    );
+
+    // 1. Título y pastilla de precio
+    const maxTitleLen = 46;
+    const nameStr =
+      place.name.length > maxTitleLen ? place.name.slice(0, maxTitleLen - 3) + "..." : place.name;
+
     let rawPrice = (place.priceRange || "").trim();
     if (rawPrice.toUpperCase().includes("EUR")) {
       const eurCount = (rawPrice.match(/EUR/gi) || []).length;
@@ -253,127 +319,143 @@ export function generatePlacesPdf(places: PdfPlaceItem[], title: string = "Gastr
       "€€€": "30-40 €",
       "€€€€": "> 40 €",
     };
-    const priceStr = rawPrice && priceMap[rawPrice]
-      ? `${rawPrice} (${priceMap[rawPrice]})`
-      : (rawPrice ? `[${rawPrice}]` : "");
+    const priceStr = rawPrice && priceMap[rawPrice] ? priceMap[rawPrice] : rawPrice;
 
+    const textLeft = MARGIN_LEFT + 38;
     currentPage.commands.push(
       `BT`,
-      `/F2 11 Tf`,
-      `0.09 0.13 0.24 rg`,
-      `${MARGIN_LEFT + 8} ${currentY - 12} Td`,
+      `/F2 11.5 Tf`,
+      `0.059 0.090 0.165 rg`,
+      `${textLeft} ${currentY - 18} Td`,
       `(${encodePdfString(nameStr)}) Tj`,
       `ET`
     );
 
     if (priceStr) {
+      const pillW = Math.max(46, priceStr.length * 5.6 + 14);
+      const pillH = 16;
+      const pillX = PAGE_WIDTH - MARGIN_RIGHT - pillW - 12;
+      const pillY = currentY - 22;
       currentPage.commands.push(
+        `1.0 0.945 0.886 rg`,
+        `${pillX} ${pillY} ${pillW} ${pillH} re f`,
+        `0.988 0.729 0.455 RG`,
+        `0.5 w`,
+        `${pillX} ${pillY} ${pillW} ${pillH} re S`,
         `BT`,
-        `/F2 9.5 Tf`,
-        `0.85 0.45 0.05 rg`,
-        `${PAGE_WIDTH - MARGIN_RIGHT - 110} ${currentY - 12} Td`,
+        `/F2 8 Tf`,
+        `0.761 0.255 0.047 rg`,
+        `${pillX + 7} ${pillY + 5} Td`,
         `(${encodePdfString(priceStr)}) Tj`,
         `ET`
       );
     }
-    currentY -= 20;
+
+    let cursorY = currentY - 34;
 
     // 2. Ciudad y Dirección
     if (locParts) {
       currentPage.commands.push(
         `BT`,
         `/F1 8.5 Tf`,
-        `0.35 0.40 0.48 rg`,
-        `${MARGIN_LEFT + 8} ${currentY} Td`,
+        `0.278 0.333 0.412 rg`,
+        `${textLeft} ${cursorY} Td`,
         `(${encodePdfString(locParts)}) Tj`,
         `ET`
       );
-      currentY -= 11;
+      cursorY -= 13;
     }
 
-    // 2b. Enlace directo a Google Maps
-    if (mapsUrl) {
-      const displayUrl = mapsUrl.length > 70 ? mapsUrl.slice(0, 67) + "..." : mapsUrl;
-      currentPage.commands.push(
-        `BT`,
-        `/F1 8 Tf`,
-        `0.12 0.38 0.88 rg`,
-        `${MARGIN_LEFT + 8} ${currentY} Td`,
-        `(${encodePdfString(`📍 Maps: ${displayUrl}`)}) Tj`,
-        `ET`
-      );
-      currentPage.annots.push({
-        x1: MARGIN_LEFT + 8,
-        y1: currentY - 2,
-        x2: MARGIN_LEFT + 8 + Math.min(CONTENT_WIDTH - 20, displayUrl.length * 4.6),
-        y2: currentY + 9,
-        url: mapsUrl,
-      });
-      currentY -= 11;
-    }
-
-    // 3. Ocasiones y Categorías
+    // 3. Ocasiones / Planes
     if (place.occasions && place.occasions.length > 0) {
-      const occText = `Planes: ${place.occasions.join(", ")}`;
+      const occText = `${labels.occasions}: ${place.occasions.join(", ")}`;
       currentPage.commands.push(
         `BT`,
         `/F1 8 Tf`,
-        `0.20 0.45 0.70 rg`,
-        `${MARGIN_LEFT + 8} ${currentY} Td`,
+        `0.392 0.455 0.545 rg`,
+        `${textLeft} ${cursorY} Td`,
         `(${encodePdfString(occText)}) Tj`,
         `ET`
       );
-      currentY -= 11;
+      cursorY -= 12;
     }
 
     // 4. Etiquetas
     if (place.tags && place.tags.length > 0) {
-      const tagsText = place.tags.map((t) => `#${t}`).join(" ");
+      const tagsText = place.tags.map((tg) => `#${tg}`).join("  ");
       currentPage.commands.push(
         `BT`,
         `/F1 7.5 Tf`,
-        `0.50 0.55 0.62 rg`,
-        `${MARGIN_LEFT + 8} ${currentY} Td`,
+        `0.918 0.345 0.047 rg`,
+        `${textLeft} ${cursorY} Td`,
         `(${encodePdfString(tagsText)}) Tj`,
         `ET`
       );
-      currentY -= 11;
+      cursorY -= 12;
     }
 
     // 5. Notas / Comentario
     if (combinedNotes) {
-      const truncatedNotes = combinedNotes.length > 130 ? combinedNotes.slice(0, 127) + "..." : combinedNotes;
+      const truncatedNotes =
+        combinedNotes.length > 105 ? combinedNotes.slice(0, 102) + "..." : combinedNotes;
       currentPage.commands.push(
         `BT`,
         `/F1 8 Tf`,
-        `0.25 0.30 0.38 rg`,
-        `${MARGIN_LEFT + 8} ${currentY} Td`,
-        `(${encodePdfString(`Nota: ${truncatedNotes}`)}) Tj`,
+        `0.200 0.255 0.333 rg`,
+        `${textLeft} ${cursorY} Td`,
+        `(${encodePdfString(`"${truncatedNotes}"`)}) Tj`,
         `ET`
       );
-      currentY -= 11;
+      cursorY -= 13;
     }
 
-    currentY -= 8; // Espacio entre ítems
+    // 6. Enlace limpio y clicable a Google Maps
+    if (mapsUrl) {
+      const label = labels.openMaps;
+      currentPage.commands.push(
+        `BT`,
+        `/F2 8 Tf`,
+        `0.114 0.306 0.847 rg`,
+        `${textLeft} ${cursorY} Td`,
+        `(${encodePdfString(label)}) Tj`,
+        `ET`
+      );
+      currentPage.annots.push({
+        x1: textLeft,
+        y1: cursorY - 2,
+        x2: textLeft + 148,
+        y2: cursorY + 9,
+        url: mapsUrl,
+      });
+    }
+
+    currentY = boxBottom - 10; // Espacio entre tarjetas
   });
 
   if (currentPage.commands.length > 0) {
     pages.push(currentPage);
   }
 
-  // Dibujar pie de página con numeración en todas las páginas
+  // Pie de página limpio con marca y numeración en todas las páginas
   const totalPagesCount = pages.length;
   pages.forEach((page, idx) => {
-    const footerText = `Página ${idx + 1} de ${totalPagesCount} • GastroMap v0.4.0`;
+    const leftText = "GastroMap  |  gastromap.duckdns.org";
+    const rightText = labels.pageOf(idx + 1, totalPagesCount);
     page.commands.push(
-      `0.88 0.90 0.94 RG`,
-      `0.5 w`,
-      `${MARGIN_LEFT} 35 m ${PAGE_WIDTH - MARGIN_RIGHT} 35 l S`,
+      `0.886 0.910 0.941 RG`,
+      `0.6 w`,
+      `${MARGIN_LEFT} 38 m ${PAGE_WIDTH - MARGIN_RIGHT} 38 l S`,
       `BT`,
-      `/F1 8 Tf`,
-      `0.55 0.60 0.68 rg`,
-      `${MARGIN_LEFT} 24 Td`,
-      `(${encodePdfString(footerText)}) Tj`,
+      `/F1 7.5 Tf`,
+      `0.52 0.57 0.64 rg`,
+      `${MARGIN_LEFT} 25 Td`,
+      `(${encodePdfString(leftText)}) Tj`,
+      `ET`,
+      `BT`,
+      `/F2 7.5 Tf`,
+      `0.40 0.45 0.52 rg`,
+      `${PAGE_WIDTH - MARGIN_RIGHT - 62} 25 Td`,
+      `(${encodePdfString(rightText)}) Tj`,
       `ET`
     );
   });

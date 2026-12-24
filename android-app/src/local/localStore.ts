@@ -63,12 +63,22 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function writeJson<T>(key: string, value: T): void {
-  if (typeof window === "undefined") return;
+function writeJson<T>(key: string, value: T): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* Ignorar cuota excedida */
+    return true;
+  } catch (err) {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("gastromap:local-storage-error", {
+          detail: { key, error: err instanceof Error ? err.message : "quota_exceeded" },
+        })
+      );
+    } catch {
+      /* Silencioso */
+    }
+    return false;
   }
 }
 
@@ -191,6 +201,7 @@ export function saveLocalDishesMap(map: Record<string, PlaceDishItem[]>) {
 
 export function resolveListDetailItems(list: LocalListRecord): ListPlaceItemDetail[] {
   const placesById = new Map(getLocalPlaces().map((p) => [p.id, p]));
+  const occasionNameById = new Map(getLocalOccasions().map((o) => [o.id, o.name]));
   const result: ListPlaceItemDetail[] = [];
   list.items.forEach((item, index) => {
     const p = placesById.get(item.placeId);
@@ -207,9 +218,10 @@ export function resolveListDetailItems(list: LocalListRecord): ListPlaceItemDeta
       googleMapsUrl: p.googleMapsUrl,
       position: item.position ?? index,
       dayLabel: item.dayLabel,
-      stopNote: item.stopNote,
-      addedAt: new Date(item.addedAt),
-      occasions: p.occasions,
+      note: item.stopNote ?? null,
+      notes: p.privateNotes ?? null,
+      occasions: (p.occasions || []).map((id) => occasionNameById.get(id) || id),
+      tags: Array.isArray(p.tags) ? p.tags : [],
     });
   });
   return result;
@@ -388,5 +400,78 @@ export function seedLocalDemoPlaces(): number {
   saveLocalTags(createdTags);
   saveLocalDishesMap(dishesMap);
   saveLocalPlaces(createdPlaces);
+
+  // Crear también 2 listas de ejemplo si aún no hay ninguna
+  if (getLocalLists().length === 0 && createdPlaces.length >= 5) {
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const favIds = [createdPlaces[0].id, createdPlaces[2].id, createdPlaces[4].id];
+    const tripIds = [createdPlaces[1].id, createdPlaces[3].id, createdPlaces[0].id];
+    const demoLists: LocalListRecord[] = [
+      {
+        id: newLocalId(),
+        groupId: null,
+        name: "Mis imprescindibles (Ejemplo)",
+        description: "Selección de favoritos para repetir o recomendar.",
+        icon: "star",
+        isPublic: false,
+        shareSlug: null,
+        isAuto: false,
+        filterCriteria: null,
+        placesCount: favIds.length,
+        placeIds: favIds,
+        canManage: true,
+        createdAt: now,
+        updatedAt: now,
+        items: favIds.map((placeId, position) => ({
+          placeId,
+          position,
+          dayLabel: null,
+          stopNote: position === 0 ? "Pedir mesa junto a la ventana" : null,
+          addedAt: nowIso,
+        })),
+      },
+      {
+        id: newLocalId(),
+        groupId: null,
+        name: "Escapada gastronómica (Ejemplo)",
+        description: "Itinerario de ejemplo organizado por días.",
+        icon: "route",
+        isPublic: false,
+        shareSlug: null,
+        isAuto: false,
+        filterCriteria: null,
+        placesCount: tripIds.length,
+        placeIds: tripIds,
+        canManage: true,
+        createdAt: now,
+        updatedAt: now,
+        items: [
+          {
+            placeId: tripIds[0],
+            position: 0,
+            dayLabel: "Día 1",
+            stopNote: "Pintxos antes de comer",
+            addedAt: nowIso,
+          },
+          {
+            placeId: tripIds[1],
+            position: 1,
+            dayLabel: "Día 1",
+            stopNote: "Arroz en la terraza",
+            addedAt: nowIso,
+          },
+          {
+            placeId: tripIds[2],
+            position: 2,
+            dayLabel: "Día 2",
+            stopNote: "Cena especial",
+            addedAt: nowIso,
+          },
+        ],
+      },
+    ];
+    saveLocalLists(demoLists);
+  }
   return createdPlaces.length;
 }

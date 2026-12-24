@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const GASTROMAP_FORMAT_ID = "gastromap";
 export const GASTROMAP_FORMAT_VERSION = 1;
-export const DEFAULT_VIEWER_BASE_URL = "https://gastromap.duckdns.org/view.html";
+export const DEFAULT_VIEWER_BASE_URL = "https://gastromap.duckdns.org/view";
 export const MAX_HASH_PAYLOAD_CHARS = 12_000;
 
 const optionalTrimmedString = (maxLen: number) =>
@@ -31,6 +31,7 @@ export const gastromapPlaceSchema = z.object({
   latitude: z.number().finite().min(-90).max(90).nullable().optional(),
   longitude: z.number().finite().min(-180).max(180).nullable().optional(),
   googleMapsUrl: gastromapSafeUrlSchema.nullable().optional(),
+  occasions: z.array(z.string().trim().min(1).max(80)).max(24).optional(),
   tags: z.array(z.string().trim().min(1).max(60)).max(24).optional(),
   dishes: z.array(z.string().trim().min(1).max(120)).max(24).optional(),
 });
@@ -58,6 +59,7 @@ export interface GastromapPlaceInput {
   latitude?: number | null;
   longitude?: number | null;
   googleMapsUrl?: string | null;
+  occasions?: string[] | null;
   tags?: string[] | null;
   dishes?: string[] | null;
 }
@@ -125,6 +127,10 @@ export function buildGastromapList(input: GastromapListInput): GastromapListFile
       if (!name) return null;
       const coords = cleanCoords(p.latitude, p.longitude);
       const safeUrl = cleanHttpUrl(p.googleMapsUrl);
+      const occasions = (p.occasions ?? [])
+        .map((o) => String(o).trim())
+        .filter(Boolean)
+        .slice(0, 24);
       const tags = (p.tags ?? [])
         .map((t) => String(t).trim())
         .filter(Boolean)
@@ -147,6 +153,7 @@ export function buildGastromapList(input: GastromapListInput): GastromapListFile
         entry.longitude = coords.longitude;
       }
       if (safeUrl) entry.googleMapsUrl = safeUrl;
+      if (occasions.length > 0) entry.occasions = occasions;
       if (tags.length > 0) entry.tags = tags;
       if (dishes.length > 0) entry.dishes = dishes;
       return entry;

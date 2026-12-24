@@ -654,6 +654,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           latitude: item.latitude,
           longitude: item.longitude,
           googleMapsUrl: item.googleMapsUrl,
+          occasions: item.occasions,
           tags: item.tags,
         })),
       });
@@ -672,7 +673,6 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
         toast(t("lists.no_places_in_list"), { kind: "info" });
         return;
       }
-      const viewerBase = `${window.location.origin}/view.html`;
       const { url, tooLong } = buildGastromapViewUrl(
         {
           title: list.name,
@@ -688,10 +688,10 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
             latitude: item.latitude,
             longitude: item.longitude,
             googleMapsUrl: item.googleMapsUrl,
+            occasions: item.occasions,
             tags: item.tags,
           })),
-        },
-        viewerBase
+        }
       );
       if (tooLong) {
         toast(t("lists.hash_link_too_long_toast"), { kind: "info" });

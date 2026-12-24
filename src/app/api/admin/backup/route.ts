@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
   let rawPayload: unknown;
   const contentType = request.headers.get("content-type") || "";
 
+  const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
   if (contentType.includes("multipart/form-data")) {
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
@@ -108,6 +109,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "No se proporcionó ningún archivo de copia de seguridad." },
         { status: 400 }
+      );
+    }
+    if (file.size > MAX_BACKUP_BYTES) {
+      return NextResponse.json(
+        { error: "El archivo de copia de seguridad supera el límite máximo permitido (25 MB)." },
+        { status: 413 }
       );
     }
     const text = await file.text();
@@ -120,6 +127,13 @@ export async function POST(request: NextRequest) {
       );
     }
   } else {
+    const contentLen = Number(request.headers.get("content-length") || "0");
+    if (contentLen > MAX_BACKUP_BYTES) {
+      return NextResponse.json(
+        { error: "La solicitud supera el límite máximo permitido (25 MB)." },
+        { status: 413 }
+      );
+    }
     try {
       rawPayload = await request.json();
     } catch {
@@ -215,11 +229,6 @@ export async function POST(request: NextRequest) {
   // Incluir también cualquier tabla presente en el esquema actual que no esté en el backup
   // para asegurar que se vacíe antes de restaurar (evitando FKs colgantes)
   for (const tName of Object.keys(tableMap)) {
-    if (!INSERT_ORDER.includes(tName) && !EXCLUDED.has(tName)) {
-      INSERT_ORDER.push(tName);
-    }
-  }
-  for (const tName of Object.keys(payload.tables)) {
     if (!INSERT_ORDER.includes(tName) && !EXCLUDED.has(tName)) {
       INSERT_ORDER.push(tName);
     }

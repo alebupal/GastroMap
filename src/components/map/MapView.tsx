@@ -60,6 +60,15 @@ const PRICE_RANGE_POPUP_STYLES: Record<string, { bg: string; color: string }> = 
   "???": { bg: "#f1f5f9", color: "#475569" },
 };
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Función auxiliar para construir el contenido HTML enriquecido del popup estilo Stitch
 function getPlacePopupHtml(
   place: PlaceWithDetails,
@@ -68,8 +77,8 @@ function getPlacePopupHtml(
   labels: { visited: string; pending: string; unexplored: string; openInMaps: string },
   branchOverride?: { city?: string | null; address?: string | null }
 ) {
-  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-  const initials =
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
+  const rawInitials =
     place.name
       .split(/\s+/)
       .filter(Boolean)
@@ -78,33 +87,39 @@ function getPlacePopupHtml(
       .join("")
       .toUpperCase() || "🍴";
 
-  const priceLabel = PRICE_RANGE_LABELS[place.priceRange] || place.priceRange;
+  const safeInitials = escapeHtml(rawInitials);
+  const safeName = escapeHtml(place.name);
+  const safePriceLabel = escapeHtml(PRICE_RANGE_LABELS[place.priceRange] || place.priceRange);
   const priceStyle = PRICE_RANGE_POPUP_STYLES[place.priceRange] || PRICE_RANGE_POPUP_STYLES["???"];
-  const statusLabel =
+  const statusLabel = escapeHtml(
     place.personalStatus === "visited"
       ? `✅ ${labels.visited}`
       : place.personalStatus === "pending"
       ? `🕒 ${labels.pending}`
-      : `✨ ${labels.unexplored}`;
+      : `✨ ${labels.unexplored}`
+  );
+  const safeOpenInMaps = escapeHtml(labels.openInMaps);
 
   const displayCity = branchOverride?.city !== undefined ? branchOverride.city : place.city;
   const displayAddress =
     branchOverride?.address !== undefined ? branchOverride.address : place.address;
+  const safeCity = displayCity ? escapeHtml(displayCity) : "";
+  const safeAddress = displayAddress ? escapeHtml(displayAddress) : "";
 
   return `
     <div style="padding: 10px 12px; min-width: 210px; max-width: 250px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 6px;">
-          <span style="width: 24px; height: 24px; border-radius: 8px; background: #ffdbce; color: #370e00; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.06);">${initials}</span>
-          <strong style="font-size: 13px; color: var(--foreground); font-weight: 700; line-height: 1.2;">${place.name}</strong>
+          <span style="width: 24px; height: 24px; border-radius: 8px; background: #ffdbce; color: #370e00; font-weight: 800; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 1px 2px rgba(0,0,0,0.06);">${safeInitials}</span>
+          <strong style="font-size: 13px; color: var(--foreground); font-weight: 700; line-height: 1.2;">${safeName}</strong>
         </div>
-        <span style="font-size: 10px; font-weight: 700; color: ${priceStyle.color}; background: ${priceStyle.bg}; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;">${priceLabel}</span>
+        <span style="font-size: 10px; font-weight: 700; color: ${priceStyle.color}; background: ${priceStyle.bg}; padding: 1px 6px; border-radius: 9999px; white-space: nowrap;">${safePriceLabel}</span>
       </div>
       ${
-        displayCity || displayAddress
-          ? `<p style="margin: 4px 0 0 0; font-size: 11px; opacity: 0.78;">📍 ${displayCity ? displayCity : ""}${
-              displayCity && displayAddress ? " • " : ""
-            }${displayAddress || ""}</p>`
+        safeCity || safeAddress
+          ? `<p style="margin: 4px 0 0 0; font-size: 11px; opacity: 0.78;">📍 ${safeCity}${
+              safeCity && safeAddress ? " • " : ""
+            }${safeAddress}</p>`
           : ""
       }
       ${
@@ -114,7 +129,7 @@ function getPlacePopupHtml(
       }
       <div style="margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(148,163,184,0.25); display: flex; align-items: center; justify-content: space-between; font-size: 10px;">
         <a href="${directionsUrl}" target="_blank" rel="noopener noreferrer" style="color: #ea580c; font-weight: 700; text-decoration: none;">
-          ${labels.openInMaps}
+          ${safeOpenInMaps}
         </a>
         <span style="background: #ffddb8; color: #684000; font-weight: 700; padding: 2px 6px; border-radius: 9999px;">${statusLabel}</span>
       </div>
@@ -147,6 +162,7 @@ export default function MapView({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const markerMetaRef = useRef<Map<string, string>>(new Map());
   const clusterMarkersRef = useRef<L.Marker[]>([]);
   const userMarkerRef = useRef<L.Marker | null>(null);
   const customPointMarkerRef = useRef<L.Marker | null>(null);
@@ -571,16 +587,38 @@ export default function MapView({
       if (!visibleSingleIds.has(id)) {
         marker.remove();
         markersRef.current.delete(id);
+        markerMetaRef.current.delete(id);
       }
     });
 
-    // Pintar marcadores individuales
+    // Pintar marcadores individuales (evitando recrear SVG/popup si nada cambió)
     singleItems.forEach(({ key, place, lat, lng, city, address, isBranch }) => {
       const latLng: [number, number] = [lat, lng];
       const isSelected = selectedPlaceId === place.id;
       const primaryOccasion = place.occasions[0];
       const occasionInfo = primaryOccasion ? occasionMap[primaryOccasion] : undefined;
       const badge = getPersonalBadge(place);
+      const sig = [
+        lat,
+        lng,
+        isSelected ? 1 : 0,
+        primaryOccasion || "",
+        occasionInfo?.icon || "",
+        badge || "",
+        place.name,
+        place.priceRange,
+        place.personalStatus || "",
+        place.notes || "",
+        city || "",
+        address || "",
+        isBranch ? 1 : 0,
+      ].join("\u001f");
+
+      let marker = markersRef.current.get(key);
+      if (marker && map.hasLayer(marker) && markerMetaRef.current.get(key) === sig) {
+        return;
+      }
+
       const icon = createPlaceMarkerIcon(primaryOccasion, occasionInfo?.icon, isSelected, badge);
       const popupHtml = getPlacePopupHtml(
         place,
@@ -599,7 +637,6 @@ export default function MapView({
       tipEl.textContent =
         isBranch && (address || city) ? `${place.name} (${address || city})` : place.name;
 
-      let marker = markersRef.current.get(key);
       if (!marker || !map.hasLayer(marker)) {
         if (marker) marker.remove();
         marker = L.marker(latLng, {
@@ -637,6 +674,7 @@ export default function MapView({
           });
         }
       }
+      markerMetaRef.current.set(key, sig);
     });
 
     // Pintar marcadores de clúster

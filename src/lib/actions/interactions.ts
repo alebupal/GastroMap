@@ -23,12 +23,26 @@ export interface CommentWithAuthor {
   createdAt: Date;
 }
 
+const MAX_NOTE_LENGTH = 2000;
+const MAX_COMMENT_LENGTH = 2000;
+
+async function ensureCanAccessPlace(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>, placeId: string) {
+  const [place] = await db.select().from(places).where(eq(places.id, placeId)).limit(1);
+  if (!place) return { ok: false as const, error: "Establecimiento no encontrado." };
+  const perms = await getPlacePermissions(user, place);
+  if (!perms.canRead) return { ok: false as const, error: "No tienes acceso a este establecimiento." };
+  return { ok: true as const, place, perms };
+}
+
 /**
  * Establece de forma idempotente el estado de favorito de un establecimiento para el usuario actual
  */
 export async function setFavoriteAction(placeId: string, favorite: boolean) {
   const user = await getCurrentUser();
   if (!user) return { error: "No autenticado" };
+
+  const access = await ensureCanAccessPlace(user, placeId);
+  if (!access.ok) return { error: access.error };
 
   await db
     .insert(userPlaces)
@@ -51,6 +65,9 @@ export async function setFavoriteAction(placeId: string, favorite: boolean) {
 export async function toggleFavoriteAction(placeId: string) {
   const user = await getCurrentUser();
   if (!user) return { error: "No autenticado" };
+
+  const access = await ensureCanAccessPlace(user, placeId);
+  if (!access.ok) return { error: access.error };
 
   const [existing] = await db
     .select({ id: userPlaces.id, favorite: userPlaces.favorite })
@@ -84,6 +101,13 @@ export async function setPersonalStatusAction(
   const user = await getCurrentUser();
   if (!user) return { error: "No autenticado" };
 
+  if (status !== null && status !== "pending" && status !== "visited") {
+    return { error: "Estado no válido." };
+  }
+
+  const access = await ensureCanAccessPlace(user, placeId);
+  if (!access.ok) return { error: access.error };
+
   await db
     .insert(userPlaces)
     .values({
@@ -108,6 +132,13 @@ export async function setPersonalRatingAction(
 ) {
   const user = await getCurrentUser();
   if (!user) return { error: "No autenticado" };
+
+  if (rating !== null && (typeof rating !== "number" || !Number.isFinite(rating) || rating < 0 || rating > 10)) {
+    return { error: "La valoración debe estar entre 0 y 10." };
+  }
+
+  const access = await ensureCanAccessPlace(user, placeId);
+  if (!access.ok) return { error: access.error };
 
   await db
     .insert(userPlaces)
@@ -134,7 +165,10 @@ export async function savePrivateNotesAction(
   const user = await getCurrentUser();
   if (!user) return { error: "No autenticado" };
 
-  const trimmed = privateNotes.trim() || null;
+  const access = await ensureCanAccessPlace(user, placeId);
+  if (!access.ok) return { error: access.error };
+
+  const trimmed = privateNotes.trim().slice(0, MAX_NOTE_LENGTH) || null;
 
   await db
     .insert(userPlaces)
@@ -199,6 +233,9 @@ export async function addCommentAction(placeId: string, content: string) {
 
   const trimmed = content.trim();
   if (!trimmed) return { error: "El comentario no puede estar vacío." };
+  if (trimmed.length > MAX_COMMENT_LENGTH) {
+    return { error: `El comentario no puede superar ${MAX_COMMENT_LENGTH} caracteres.` };
+  }
 
   const [place] = await db.select().from(places).where(eq(places.id, placeId)).limit(1);
   if (!place) return { error: "Establecimiento no encontrado." };
@@ -298,6 +335,9 @@ export async function updateCommentAction(
 
   const trimmed = content.trim();
   if (!trimmed) return { error: "El comentario no puede estar vacío." };
+  if (trimmed.length > MAX_COMMENT_LENGTH) {
+    return { error: `El comentario no puede superar ${MAX_COMMENT_LENGTH} caracteres.` };
+  }
 
   const [comment] = await db
     .select()

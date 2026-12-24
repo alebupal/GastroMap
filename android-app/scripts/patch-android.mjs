@@ -1,0 +1,352 @@
+#!/usr/bin/env node
+/**
+ * Script compartido para parchear el proyecto Capacitor Android generado
+ * (usado tanto por scripts/build-aab.sh como por .github/workflows/android-apk.yml).
+ *
+ * Aplica:
+ * - Iconos pre-generados (assets/android-res)
+ * - minSdkVersion 24, compileSdkVersion/targetSdkVersion 36
+ * - AndroidManifest.xml (permisos, adjustResize, ACTION_SEND y deep link gastromap://import)
+ * - styles.xml (claro y oscuro)
+ * - MainActivity.java (WindowInsets edge-to-edge, GastroMapStatusBar, intents externos, back, share y deep link)
+ * - build.gradle (versionCode, versionName, R8 minifyEnabled/shrinkResources) + proguard-rules.pro
+ */
+import fs from "node:fs";
+import path from "node:path";
+
+const cwd = process.cwd();
+const versionFile = path.join(cwd, "version.json");
+const versionJson = fs.existsSync(versionFile)
+  ? JSON.parse(fs.readFileSync(versionFile, "utf8"))
+  : {};
+
+const VERSION_NAME = process.env.VERSION_NAME || String(versionJson.versionName || "0.7.1");
+const VERSION_CODE = process.env.VERSION_CODE || String(versionJson.versionCode || "701");
+
+function copyDirRecursive(src, dest) {
+  if (!fs.existsSync(src)) return;
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const srcPath = path.join(src, entry.name);
+    const destPath = path.join(dest, entry.name);
+    if (entry.isDirectory()) {
+      copyDirRecursive(srcPath, destPath);
+    } else {
+      fs.copyFileSync(srcPath, destPath);
+    }
+  }
+}
+
+// 1. Iconos pre-generados de GastroMap
+const iconsSrc = path.join(cwd, "assets", "android-res");
+const resDest = path.join(cwd, "android", "app", "src", "main", "res");
+if (fs.existsSync(iconsSrc)) {
+  copyDirRecursive(iconsSrc, resDest);
+  console.log("[patch-android] Iconos aplicados en android/app/src/main/res/");
+}
+
+// 2. AndroidManifest.xml
+const manifestPath = path.join(cwd, "android", "app", "src", "main", "AndroidManifest.xml");
+if (fs.existsSync(manifestPath)) {
+  let xml = fs.readFileSync(manifestPath, "utf8");
+  for (const perm of [
+    "android.permission.ACCESS_COARSE_LOCATION",
+    "android.permission.ACCESS_FINE_LOCATION",
+    "com.google.android.gms.permission.AD_ID",
+  ]) {
+    if (!xml.includes(perm)) {
+      xml = xml.replace(
+        "<application",
+        `    <uses-permission android:name="${perm}" />\n    <application`
+      );
+    }
+  }
+  if (!xml.includes("android:windowSoftInputMode=")) {
+    xml = xml.replace(
+      /android:name="\.MainActivity"/,
+      'android:name=".MainActivity"\n            android:windowSoftInputMode="adjustResize"'
+    );
+  }
+  if (!xml.includes("android.intent.action.SEND")) {
+    xml = xml.replace(
+      "</activity>",
+      [
+        "            <intent-filter>",
+        '                <action android:name="android.intent.action.SEND" />',
+        '                <category android:name="android.intent.category.DEFAULT" />',
+        '                <data android:mimeType="text/plain" />',
+        "            </intent-filter>",
+        "        </activity>",
+      ].join("\n")
+    );
+  }
+  if (!xml.includes('android:scheme="gastromap"')) {
+    xml = xml.replace(
+      "</activity>",
+      [
+        "            <intent-filter>",
+        '                <action android:name="android.intent.action.VIEW" />',
+        '                <category android:name="android.intent.category.DEFAULT" />',
+        '                <category android:name="android.intent.category.BROWSABLE" />',
+        '                <data android:scheme="gastromap" android:host="import" />',
+        "            </intent-filter>",
+        "        </activity>",
+      ].join("\n")
+    );
+  }
+  fs.writeFileSync(manifestPath, xml, "utf8");
+  console.log("[patch-android] AndroidManifest.xml parcheado.");
+}
+
+// 3. styles.xml claro y oscuro
+const stylesXmlPath = path.join(resDest, "values", "styles.xml");
+if (fs.existsSync(stylesXmlPath)) {
+  let styles = fs.readFileSync(stylesXmlPath, "utf8");
+  if (!styles.includes("android:statusBarColor")) {
+    const barItems = [
+      '        <item name="android:statusBarColor">#faf8ff</item>',
+      '        <item name="android:navigationBarColor">#faf8ff</item>',
+      '        <item name="android:windowLightStatusBar">true</item>',
+      '        <item name="android:windowLightNavigationBar">true</item>',
+      '        <item name="android:windowBackground">#faf8ff</item>',
+      "    </style>",
+    ].join("\n");
+    styles = styles.replace(
+      /(<style name="AppTheme\.NoActionBar"[\s\S]*?)<\/style>/,
+      `$1${barItems}`
+    );
+    fs.writeFileSync(stylesXmlPath, styles, "utf8");
+  }
+}
+const nightStylesDir = path.join(resDest, "values-night");
+fs.mkdirSync(nightStylesDir, { recursive: true });
+fs.writeFileSync(
+  path.join(nightStylesDir, "styles.xml"),
+  [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<resources>",
+    '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
+    '        <item name="windowActionBar">false</item>',
+    '        <item name="windowNoTitle">true</item>',
+    '        <item name="android:statusBarColor">#0b1120</item>',
+    '        <item name="android:navigationBarColor">#0b1120</item>',
+    '        <item name="android:windowLightStatusBar">false</item>',
+    '        <item name="android:windowLightNavigationBar">false</item>',
+    '        <item name="android:windowBackground">#0b1120</item>',
+    "    </style>",
+    "</resources>",
+    "",
+  ].join("\n"),
+  "utf8"
+);
+
+// 4. MainActivity.java
+function findMainActivity(dir) {
+  if (!fs.existsSync(dir)) return null;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const found = findMainActivity(full);
+      if (found) return found;
+    } else if (entry.name === "MainActivity.java") {
+      return full;
+    }
+  }
+  return null;
+}
+
+const mainJavaPath = findMainActivity(path.join(cwd, "android", "app", "src", "main", "java"));
+if (mainJavaPath) {
+  let src = fs.readFileSync(mainJavaPath, "utf8");
+  if (!src.includes("GastroMapStatusBar")) {
+    src = src.replace(
+      "import com.getcapacitor.BridgeActivity;",
+      [
+        "import android.content.Intent;",
+        "import android.os.Bundle;",
+        "import android.os.Handler;",
+        "import android.os.Looper;",
+        "import com.getcapacitor.BridgeActivity;",
+      ].join("\n")
+    );
+    const body = `
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Respetar barras de sistema, notch/cutout y teclado en Android 15/16 (edge-to-edge obligatorio en API 35+)
+        android.view.View contentView = findViewById(android.R.id.content);
+        if (contentView != null) {
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
+                androidx.core.graphics.Insets insets = windowInsets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                    | androidx.core.view.WindowInsetsCompat.Type.ime()
+                );
+                v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+                return androidx.core.view.WindowInsetsCompat.CONSUMED;
+            });
+            androidx.core.view.ViewCompat.requestApplyInsets(contentView);
+        }
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().addJavascriptInterface(new Object() {
+                @android.webkit.JavascriptInterface
+                public void setSystemBars(final String hexColor, final boolean isLight) {
+                    runOnUiThread(() -> {
+                        try {
+                            int color = android.graphics.Color.parseColor(hexColor);
+                            getWindow().setStatusBarColor(color);
+                            getWindow().setNavigationBarColor(color);
+                            androidx.core.view.WindowInsetsControllerCompat ctrl =
+                                androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                            if (ctrl != null) {
+                                ctrl.setAppearanceLightStatusBars(isLight);
+                                ctrl.setAppearanceLightNavigationBars(isLight);
+                            }
+                        } catch (Exception ignored) {}
+                    });
+                }
+            }, "GastroMapStatusBar");
+            getBridge().getWebView().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
+                @Override
+                public boolean shouldOverrideUrlLoading(android.webkit.WebView view, android.webkit.WebResourceRequest request) {
+                    android.net.Uri uri = request.getUrl();
+                    if (uri != null && shouldOpenExternalIntent(uri)) {
+                        openExternalUri(uri);
+                        return true;
+                    }
+                    return super.shouldOverrideUrlLoading(view, request);
+                }
+            });
+        }
+        handleIncomingIntent(getIntent(), true);
+    }
+
+    private boolean shouldOpenExternalIntent(android.net.Uri uri) {
+        String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+        if ("geo".equals(scheme) || "waze".equals(scheme) || "intent".equals(scheme) || "tel".equals(scheme) || "mailto".equals(scheme)) {
+            return true;
+        }
+        String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
+        String path = uri.getPath() != null ? uri.getPath().toLowerCase() : "";
+        if (host.equals("maps.google.com") || host.equals("maps.app.goo.gl") || host.equals("maps.apple.com") || host.equals("waze.com") || host.endsWith(".waze.com")) {
+            return true;
+        }
+        return (host.equals("www.google.com") || host.equals("google.com")) && path.startsWith("/maps");
+    }
+
+    private void openExternalUri(android.net.Uri uri) {
+        try {
+            Intent ext = new Intent(Intent.ACTION_VIEW, uri);
+            ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(ext);
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (getBridge() != null && getBridge().getWebView() != null && getBridge().getWebView().canGoBack()) {
+            getBridge().getWebView().goBack();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleIncomingIntent(intent, false);
+    }
+
+    private void handleIncomingIntent(Intent intent, boolean delayed) {
+        if (intent == null) return;
+        String action = intent.getAction();
+        if (Intent.ACTION_SEND.equals(action)) {
+            String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
+            if (sharedText == null || sharedText.trim().isEmpty()) return;
+            final String jsPayload = org.json.JSONObject.quote(sharedText.trim());
+            Runnable dispatch = () -> {
+                if (getBridge() != null && getBridge().getWebView() != null) {
+                    String js = "window.__gastromapPendingShare=" + jsPayload + ";window.dispatchEvent(new CustomEvent('gastromap:share-received',{detail:{text:" + jsPayload + "}}));";
+                    getBridge().getWebView().evaluateJavascript(js, null);
+                }
+            };
+            if (delayed) {
+                new Handler(Looper.getMainLooper()).postDelayed(dispatch, 1500);
+            } else {
+                runOnUiThread(dispatch);
+            }
+            return;
+        }
+        if (Intent.ACTION_VIEW.equals(action) && intent.getData() != null) {
+            android.net.Uri data = intent.getData();
+            String scheme = data.getScheme() != null ? data.getScheme().toLowerCase() : "";
+            if ("gastromap".equals(scheme)) {
+                final String jsUrl = org.json.JSONObject.quote(data.toString());
+                Runnable dispatch = () -> {
+                    if (getBridge() != null && getBridge().getWebView() != null) {
+                        String js = "window.__gastromapPendingDeepLink=" + jsUrl + ";window.dispatchEvent(new CustomEvent('gastromap:deep-link',{detail:{url:" + jsUrl + "}}));";
+                        getBridge().getWebView().evaluateJavascript(js, null);
+                    }
+                };
+                if (delayed) {
+                    new Handler(Looper.getMainLooper()).postDelayed(dispatch, 1500);
+                } else {
+                    runOnUiThread(dispatch);
+                }
+            }
+        }
+    }
+`;
+    src = src.replace(/\}\s*$/, `${body}\n}\n`);
+    fs.writeFileSync(mainJavaPath, src, "utf8");
+    console.log("[patch-android] MainActivity.java parcheado.");
+  }
+}
+
+// 5. variables.gradle
+const varsPath = path.join(cwd, "android", "variables.gradle");
+if (fs.existsSync(varsPath)) {
+  let vars = fs.readFileSync(varsPath, "utf8");
+  vars = vars.replace(/minSdkVersion\s*=\s*23/g, "minSdkVersion = 24");
+  vars = vars.replace(/compileSdkVersion\s*=\s*35/g, "compileSdkVersion = 36");
+  vars = vars.replace(/targetSdkVersion\s*=\s*35/g, "targetSdkVersion = 36");
+  fs.writeFileSync(varsPath, vars, "utf8");
+}
+
+// 6. proguard-rules.pro & build.gradle
+const proguardPath = path.join(cwd, "android", "app", "proguard-rules.pro");
+if (fs.existsSync(proguardPath)) {
+  let pr = fs.readFileSync(proguardPath, "utf8");
+  if (!pr.includes("GastroMap — Reglas R8")) {
+    pr += [
+      "",
+      "# GastroMap — Reglas R8 / ProGuard seguras para Capacitor, WebView bridge, AdMob y RevenueCat",
+      "-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod",
+      "-keepclassmembers class * {",
+      "    @android.webkit.JavascriptInterface <methods>;",
+      "}",
+      "-keep class com.getcapacitor.** { *; }",
+      "-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }",
+      "-keep class com.alebupal.gastromap.MainActivity { *; }",
+      "-keep class com.google.android.gms.ads.** { *; }",
+      "-keep class com.revenuecat.purchases.** { *; }",
+      "-keep class net.zetetic.** { *; }",
+      "-dontwarn com.revenuecat.purchases.**",
+      "-dontwarn com.google.android.gms.**",
+      "",
+    ].join("\n");
+    fs.writeFileSync(proguardPath, pr, "utf8");
+  }
+}
+
+const gradlePath = path.join(cwd, "android", "app", "build.gradle");
+if (fs.existsSync(gradlePath)) {
+  let g = fs.readFileSync(gradlePath, "utf8");
+  g = g.replace(/versionCode\s+\d+/, `versionCode ${VERSION_CODE}`);
+  g = g.replace(/versionName\s+"[^"]+"/, `versionName "${VERSION_NAME}"`);
+  g = g.replace(/minifyEnabled\s+false/g, "minifyEnabled true\n            shrinkResources true");
+  g = g.replace(/proguard-android\.txt/g, "proguard-android-optimize.txt");
+  fs.writeFileSync(gradlePath, g, "utf8");
+  console.log(`[patch-android] build.gradle parcheado (v${VERSION_NAME}, code ${VERSION_CODE}).`);
+}

@@ -2,7 +2,7 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import crypto from "crypto";
 import argon2 from "argon2";
-import { eq, sql } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { runMigrations } from "@/db/migrate";
 import { users, sessions, type User, type Session } from "@/db/schema";
@@ -64,6 +64,8 @@ export async function countUsers(): Promise<number> {
   }
 }
 
+let lastSessionSweepAt = 0;
+
 /**
  * Crea una sesión de base de datos para un usuario.
  */
@@ -71,6 +73,18 @@ export async function createSession(
   userId: string,
   updateLastLogin = true
 ): Promise<Session> {
+  // Limpieza periódica de sesiones expiradas (máximo una vez por hora)
+  const nowMs = Date.now();
+  if (nowMs - lastSessionSweepAt > 60 * 60 * 1000) {
+    lastSessionSweepAt = nowMs;
+    void db
+      .delete(sessions)
+      .where(lt(sessions.expiresAt, new Date()))
+      .catch(() => {
+        /* Silencioso */
+      });
+  }
+
   const sessionId = crypto.randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * SESSION_DURATION_DAYS);
 

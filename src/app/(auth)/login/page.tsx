@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { countUsers, getCurrentUser } from "@/lib/auth";
 import { isPublicRegistrationEnabled } from "@/lib/actions/settings";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { AndroidBackToLocalBanner } from "@/components/auth/AndroidBackToLocalBanner";
 import { GastroMapIcon, GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
@@ -179,6 +180,8 @@ export default async function LoginPage({
                 </div>
               </div>
             )}
+
+            <AndroidBackToLocalBanner />
 
             <LoginForm
               callbackUrl={callbackUrl}

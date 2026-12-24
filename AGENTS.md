@@ -28,6 +28,15 @@ cd GastroMap && <comando>
 
 ---
 
+## 🔁 Regla Estricta de Paridad Dual (Modo Local ↔ Modo Servidor)
+> ⚠️ **REGLA OBLIGATORIA:** GastroMap funciona de forma dual: **Modo Servidor** (web/Docker + PostgreSQL en `src/`) y **Modo Local** (app Android offline en `android-app/`).
+> - Todo cambio funcional, de UI o de contrato de datos DEBE aplicarse y mantenerse sincronizado en **ambos modos**.
+> - Si se modifica una firma o el valor de retorno de una Server Action en `src/lib/actions/*`, actualizar **inmediatamente** su shim correspondiente en `android-app/src/shims/actions/*` (y `android-app/src/local/*` si aplica).
+> - Las funciones exclusivas de servidor (usuarios, invitaciones, auditoría, votaciones/encuestas, grupos colaborativos, guías públicas con slug y configuración global) deben ocultarse limpiamente en Modo Local mediante `useAppMode()` / `app-capabilities.ts`, nunca dejarlas rotas.
+> - Tras cualquier cambio compartido o en `android-app/`, comprobar también `cd android-app && npm run build`.
+
+---
+
 ## 🛡️ Comprobaciones Locales Obligatorias Pre-Release (Seguridad / CodeQL)
 > ⚠️ **REGLA OBLIGATORIA:** Antes de fusionar en `main` o publicar cualquier tag/release (`vX.Y.Z`), ejecutar **siempre** en local:
 > ```bash
