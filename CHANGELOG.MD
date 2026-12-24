@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.1] - 2026-12-24
+
+### 🐛 Android & Web Fixes
+- **Local lists shim on Android (`android-app/src/shims/actions/lists.ts`)**: fixed `Cannot read properties of undefined (reading 'includes')` when saving a venue to a list by always returning `placeIds` and `canManage: true`, and aligned `getListEditorDataAction()` with `ListEditorData` to enable full add/remove venue editing just like the web app.
+- **Switch back to Local Mode from server inside Android (`UserHeader.tsx`, `AndroidBackToLocalBanner.tsx`, `login/page.tsx`)**: the mode-switcher now appears inside the user menu and on `/login` **only** when running inside the Android app WebView (never on regular web browsers).
+- **«Download Android App» link moved to the user menu**: removed the top banner from the main screen and placed it inside the user menu (linking to Google Play and shown only on Android browsers, never inside the Android app itself).
+- **Cleaner copy on Android (`android-app/src/App.tsx`)**: simplified «Connect to my Docker server» to «Connect to my server».
+
+### 🌐 Cleaner Landing Page
+- **Removed redundant sections (`landing/index.html`)**: dropped `#preview` (replaced by real framed screenshots in `#screenshots`) and `#compare` (replaced by the comparison table inside `#two-modes`).
+
 ## [0.7.0] - 2026-12-24
 
 ### ✨ Static List Viewer, Story PNG & `.gastromap` Format

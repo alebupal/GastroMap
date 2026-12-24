@@ -129,7 +129,7 @@ function ModeSelectorScreen({
             </span>
             <div className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
               <span className="material-symbols-outlined text-slate-600 dark:text-slate-300">dns</span>
-              Conectar a mi servidor Docker
+              Conectar a mi servidor
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Ideal para grupos privados, votaciones/encuestas en vivo, comentarios y guías públicas.

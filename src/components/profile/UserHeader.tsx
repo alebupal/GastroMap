@@ -167,11 +167,22 @@ export function UserHeader({
     return () => window.removeEventListener("gastromap:open-quick-guide", onOpenGuide);
   }, []);
 
+  const [isAndroidAppWebView] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    const win = window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+      GastroMapStatusBar?: unknown;
+    };
+    return Boolean(win.Capacitor?.isNativePlatform?.() || win.GastroMapStatusBar);
+  });
+
   const [isAndroidBrowser] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } })
-      .Capacitor;
-    if (cap?.isNativePlatform?.()) return false;
+    const win = window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+      GastroMapStatusBar?: unknown;
+    };
+    if (win.Capacitor?.isNativePlatform?.() || win.GastroMapStatusBar) return false;
     return /Android/i.test(navigator.userAgent);
   });
 
@@ -244,23 +255,6 @@ export function UserHeader({
 
   return (
     <>
-      {/* Enlace a la App Android cuando se visita desde navegador Android */}
-      {isAndroidBrowser && (
-        <div className="sm:hidden w-full mb-2">
-          <a
-            href="https://github.com/alebupal/GastroMap/releases/latest"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/80 dark:border-orange-800/60 text-orange-800 dark:text-orange-200 text-xs font-extrabold shadow-xs transition"
-          >
-            <span className="material-symbols-outlined text-base leading-none text-orange-600">
-              android
-            </span>
-            <span>{t("nav.get_android_app")}</span>
-          </a>
-        </div>
-      )}
-
       <header className="w-full flex items-center justify-between py-2 sm:py-2.5 mb-1.5 lg:mb-4 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
         {/* Brand / Logo + Selector rápido de Espacio / Grupo (v2) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -839,6 +833,21 @@ export function UserHeader({
                       </button>
                     )}
 
+                    {isAndroidBrowser && (
+                      <a
+                        href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/35 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                          android
+                        </span>
+                        <span>{t("nav.get_android_app")}</span>
+                      </a>
+                    )}
+
                     {isNativeAndroid && (
                       <button
                         type="button"
@@ -855,7 +864,7 @@ export function UserHeader({
                       </button>
                     )}
 
-                    {(isNativeAndroid || isLocal) && (
+                    {(isNativeAndroid || isLocal || isAndroidAppWebView) && (
                       <button
                         type="button"
                         onClick={() => {

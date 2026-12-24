@@ -5,6 +5,17 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.7.1] - 2026-12-24
+
+### 🐛 Correcciones en App Android y Web
+- **Listas locales en Android (`android-app/src/shims/actions/lists.ts`)**: corregido el error `Cannot read properties of undefined (reading 'includes')` al guardar un sitio en una lista devolviendo siempre `placeIds` y `canManage: true`, y alineado `getListEditorDataAction()` con `ListEditorData` para habilitar la gestión de sitios (añadir/quitar en tabla) igual que en la web.
+- **Cambio de modo dentro de servidores desde Android (`UserHeader.tsx`, `AndroidBackToLocalBanner.tsx`, `login/page.tsx`)**: ahora se muestra la opción para volver al selector **Modo Local / Conectar a mi servidor** tanto en el menú de usuario como en `/login` **únicamente** cuando se abre desde el WebView de la app Android (oculto en navegadores web normales).
+- **Enlace «Descargar App Android» movido al menú**: retirado el banner superior de la pantalla principal y movido al menú de usuario (apuntando a Google Play y visible solo desde navegadores Android, nunca dentro de la propia app).
+- **Copy más limpio en Android (`android-app/src/App.tsx`)**: simplificado «Conectar a mi servidor Docker» a «Conectar a mi servidor».
+
+### 🌐 Landing más limpia
+- **Eliminadas secciones redundantes (`landing/index.html`)**: retirados `#preview` (sustituido por las capturas reales enmarcadas en `#screenshots`) y `#compare` (sustituida por la tabla comparativa integrada en `#two-modes`).
+
 ## [0.7.0] - 2026-12-24
 
 ### ✨ Visor Estático de Listas, Story PNG y Formato `.gastromap`
