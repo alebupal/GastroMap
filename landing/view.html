@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GastroMap — Visor de listas compartidas</title>
+    <meta
+      name="description"
+      content="Explora listas gastronómicas compartidas desde GastroMap en un mapa interactivo, sin registro ni almacenamiento en servidor."
+    />
+    <meta name="robots" content="noindex, follow" />
+    <meta name="theme-color" content="#f8f9ff" />
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon.png" />
+    <link rel="apple-touch-icon" href="favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("gastromap_landing_theme");
+          var prefersDark =
+            window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (saved === "dark" || (!saved && prefersDark)) {
+            document.documentElement.setAttribute("data-theme", "dark");
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", "#0b1120");
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .viewer-main {
+        padding: 20px 0 110px;
+      }
+      .viewer-hero {
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 22px;
+        padding: 22px 24px;
+        margin-bottom: 18px;
+        box-shadow: 0 12px 30px -20px rgba(15, 23, 42, 0.16);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+      .viewer-hero-copy {
+        min-width: 220px;
+        flex: 1 1 380px;
+      }
+      .viewer-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .viewer-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 11px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background: rgba(234, 88, 12, 0.12);
+        color: #c2410c;
+        border: 1px solid rgba(234, 88, 12, 0.25);
+      }
+      .viewer-pill.muted {
+        background: rgba(148, 163, 184, 0.14);
+        color: var(--text-soft, #475569);
+        border-color: rgba(148, 163, 184, 0.28);
+      }
+      .viewer-hero h1 {
+        margin: 0 0 6px;
+        font-size: clamp(1.35rem, 2.6vw, 1.95rem);
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+      }
+      .viewer-desc {
+        margin: 0;
+        font-size: 0.94rem;
+        color: var(--text-soft, #475569);
+        line-height: 1.55;
+      }
+      .viewer-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .viewer-notice[hidden],
+      [hidden] {
+        display: none !important;
+      }
+
+      .viewer-guide {
+        max-width: 960px;
+        margin: 2.25rem auto 3rem;
+        padding: 2rem;
+        border-radius: 1.5rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+        display: grid;
+        gap: 1.5rem;
+      }
+
+      .viewer-guide-head {
+        text-align: center;
+        max-width: 680px;
+        margin: 0 auto;
+      }
+
+      .viewer-guide-head h2 {
+        margin: 0 0 0.45rem;
+        font-size: 1.6rem;
+        letter-spacing: -0.02em;
+        color: var(--text);
+      }
+
+      .viewer-guide-head p {
+        margin: 0;
+        color: var(--text-muted);
+        font-size: 0.96rem;
+        line-height: 1.55;
+      }
+
+      .viewer-src-form {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 0.7rem;
+      }
+
+      .viewer-src-form input {
+        flex: 1 1 320px;
+        min-width: 0;
+        height: 44px;
+        padding: 0 1rem;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-muted);
+        color: var(--text);
+        font-size: 0.9rem;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .viewer-src-form input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18);
+      }
+
+      .viewer-src-form .btn {
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 1.25rem;
+        white-space: nowrap;
+      }
+
+      .viewer-src-error {
+        margin: -0.65rem 0 0;
+        font-size: 0.84rem;
+        font-weight: 600;
+        color: #e11d48;
+      }
+
+      .viewer-steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        align-items: stretch;
+      }
+
+      .viewer-step {
+        padding: 1.15rem 1.2rem;
+        border-radius: 1.1rem;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+      }
+
+      .viewer-step strong {
+        font-size: 0.92rem;
+        color: var(--text);
+      }
+
+      .viewer-step span {
+        font-size: 0.86rem;
+        color: var(--text-soft);
+        line-height: 1.5;
+      }
+
+      .viewer-dropzone {
+        border: 2px dashed var(--border);
+        border-radius: 1.1rem;
+        padding: 1.2rem 1.4rem;
+        background: var(--bg);
+        text-align: center;
+        display: grid;
+        gap: 0.45rem;
+        justify-items: center;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+
+      .viewer-dropzone:hover,
+      .viewer-dropzone.is-dragover {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .viewer-dropzone strong {
+        font-size: 0.94rem;
+        color: var(--text);
+      }
+
+      .viewer-dropzone span {
+        font-size: 0.84rem;
+        color: var(--text-muted);
+      }
+
+      @media (max-width: 780px) {
+        .viewer-guide {
+          margin: 1.25rem auto 2rem;
+          padding: 1.35rem;
+        }
+        .viewer-steps {
+          grid-template-columns: 1fr;
+        }
+        .viewer-src-form .btn {
+          flex: 1 1 auto;
+        }
+      }
+      .viewer-notice {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 16px;
+        background: rgba(245, 158, 11, 0.12);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        color: #92400e;
+        font-size: 0.86rem;
+        font-weight: 600;
+      }
+      .viewer-notice.error {
+        background: rgba(225, 29, 72, 0.1);
+        border-color: rgba(225, 29, 72, 0.35);
+        color: #be123c;
+      }
+      .viewer-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+        gap: 18px;
+        align-items: start;
+      }
+      .viewer-map-card {
+        position: sticky;
+        top: 84px;
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px -20px rgba(15, 23, 42, 0.18);
+      }
+      #viewer-map {
+        width: 100%;
+        height: 540px;
+        background: #e2e8f0;
+        z-index: 1;
+      }
+      .viewer-list-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .viewer-search-wrap {
+        background: var(--surface, #ffffff);
+        border: 1px solid var(--border, #e2e8f0);
+        border-radius: 16px;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .viewer-search-wrap input {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        font-size: 0.92rem;
+        color: inherit;
+        outline: none;
+      }
+      .viewer-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .viewer-stop {
+        background: var(--surface, #ffffff);
+        border: 1.5px solid var(--border, #e2e8f0);
+        border-radius: 18px;
+        padding: 15px 16px;
+        transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+        cursor: pointer;
+      }
+      .viewer-stop:hover,
+      .viewer-stop.active {
+        border-color: #ea580c;
+        box-shadow: 0 12px 26px -18px rgba(234, 88, 12, 0.45);
+        transform: translateY(-1px);
+      }
+      .viewer-stop-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+      .viewer-stop-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+      .viewer-stop-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: #ea580c;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 0.82rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .viewer-stop-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text, #0f172a);
+        line-height: 1.25;
+      }
+      .viewer-price {
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(245, 158, 11, 0.15);
+        color: #b45309;
+        font-size: 0.76rem;
+        font-weight: 800;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .viewer-meta {
+        margin: 0 0 8px 38px;
+        font-size: 0.84rem;
+        color: var(--muted, #64748b);
+      }
+      .viewer-note {
+        margin: 0 0 10px 38px;
+        font-size: 0.88rem;
+        line-height: 1.5;
+        color: var(--text-soft, #334155);
+      }
+      .viewer-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0 0 10px 38px;
+      }
+      .viewer-tag {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.14);
+        color: var(--text-soft, #475569);
+      }
+      .viewer-tag.dish {
+        background: rgba(234, 88, 12, 0.1);
+        color: #c2410c;
+      }
+      .viewer-stop-actions {
+        margin-left: 38px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .viewer-link-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-decoration: none;
+        background: rgba(15, 23, 42, 0.06);
+        color: var(--text, #0f172a);
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .viewer-link-btn:hover {
+        border-color: #ea580c;
+        color: #ea580c;
+      }
+      .viewer-empty {
+        text-align: center;
+        padding: 36px 20px;
+        background: var(--surface, #ffffff);
+        border: 1px dashed var(--border, #cbd5e1);
+        border-radius: 18px;
+        color: var(--muted, #64748b);
+        font-size: 0.92rem;
+      }
+      .viewer-funnel-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 900;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--border, #e2e8f0);
+        padding: 12px 16px;
+        box-shadow: 0 -10px 30px -18px rgba(15, 23, 42, 0.25);
+      }
+      .viewer-funnel-inner {
+        max-width: 1180px;
+        margin: 0 auto;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .viewer-funnel-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+      .viewer-funnel-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .gm-num-marker {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: #ea580c;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.45);
+      }
+      .gm-num-marker.active {
+        background: #0f172a;
+        transform: scale(1.16);
+      }
+      [data-theme="dark"] .viewer-hero,
+      [data-theme="dark"] .viewer-map-card,
+      [data-theme="dark"] .viewer-search-wrap,
+      [data-theme="dark"] .viewer-stop,
+      [data-theme="dark"] .viewer-empty {
+        background: #0f172a;
+        border-color: #1e293b;
+      }
+      [data-theme="dark"] .viewer-pill {
+        color: #fdba74;
+        background: rgba(234, 88, 12, 0.18);
+      }
+      [data-theme="dark"] .viewer-pill.muted,
+      [data-theme="dark"] .viewer-tag {
+        color: #cbd5e1;
+        background: rgba(148, 163, 184, 0.16);
+      }
+      [data-theme="dark"] .viewer-tag.dish {
+        color: #fdba74;
+        background: rgba(234, 88, 12, 0.18);
+      }
+      [data-theme="dark"] .viewer-price {
+        color: #fcd34d;
+      }
+      [data-theme="dark"] .viewer-stop-title {
+        color: #f8fafc;
+      }
+      [data-theme="dark"] .viewer-note,
+      [data-theme="dark"] .viewer-desc {
+        color: #cbd5e1;
+      }
+      [data-theme="dark"] .viewer-link-btn {
+        background: rgba(148, 163, 184, 0.12);
+        color: #f1f5f9;
+        border-color: #334155;
+      }
+      [data-theme="dark"] .viewer-notice {
+        color: #fde68a;
+        background: rgba(245, 158, 11, 0.14);
+      }
+      [data-theme="dark"] .viewer-notice.error {
+        color: #fda4af;
+        background: rgba(225, 29, 72, 0.16);
+      }
+      [data-theme="dark"] .viewer-funnel-bar {
+        background: rgba(11, 17, 32, 0.94);
+        border-top-color: #1e293b;
+      }
+      [data-theme="dark"] #viewer-map {
+        background: #0f172a;
+      }
+      [data-theme="dark"] #viewer-map .leaflet-tile-pane {
+        filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+      }
+      @media (max-width: 900px) {
+        .viewer-layout {
+          grid-template-columns: 1fr;
+        }
+        .viewer-map-card {
+          position: relative;
+          top: 0;
+        }
+        #viewer-map {
+          height: 320px;
+        }
+        .viewer-main {
+          padding-bottom: 138px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="navbar" id="top">
+      <div class="container navbar-inner">
+        <div class="docs-brand-group">
+          <a href="index.html" class="brand" aria-label="GastroMap Landing">
+            <svg
+              class="brand-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 64 64"
+              fill="none"
+              aria-hidden="true"
+            >
+              <rect width="64" height="64" rx="18" fill="#ea580c" />
+              <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+              <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+              <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+            </svg>
+            <span class="brand-wordmark">Gastro<span>Map</span></span>
+          </a>
+          <a href="index.html" class="btn btn-secondary btn-sm" data-i18n="back">← Volver</a>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" id="viewer-lang-toggle" class="icon-pill" aria-label="Cambiar idioma">
+            <span id="viewer-lang-label">EN</span>
+          </button>
+          <button type="button" id="viewer-theme-toggle" class="icon-pill" aria-label="Cambiar tema">
+            <span id="viewer-theme-icon">🌙</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="viewer-main">
+      <div class="container">
+        <section class="viewer-hero" id="viewer-hero" aria-live="polite" hidden>
+          <div class="viewer-hero-copy">
+            <div class="viewer-badges">
+              <span class="viewer-pill muted" id="viewer-author-badge" hidden></span>
+              <span class="viewer-pill muted" id="viewer-count-badge">0 sitios</span>
+            </div>
+            <h1 id="viewer-title">Cargando lista…</h1>
+            <p class="viewer-desc" id="viewer-description"></p>
+          </div>
+          <div class="viewer-hero-actions">
+            <button type="button" id="viewer-copy-link" class="btn btn-secondary btn-sm">
+              Copiar enlace
+            </button>
+          </div>
+        </section>
+
+        <div id="viewer-notice" class="viewer-notice" hidden>
+          <span id="viewer-notice-text"></span>
+          <button type="button" id="viewer-demo-hash-btn" class="btn btn-secondary btn-sm" hidden>
+            Probar enlace #hash
+          </button>
+        </div>
+
+        <div class="viewer-layout" id="viewer-layout" hidden>
+          <div class="viewer-map-card">
+            <div id="viewer-map" role="region" aria-label="Mapa de paradas"></div>
+          </div>
+
+          <section class="viewer-list-panel" aria-label="Lista de paradas">
+            <div class="viewer-search-wrap">
+              <span aria-hidden="true">🔎</span>
+              <input
+                type="search"
+                id="viewer-search"
+                placeholder="Buscar por nombre, ciudad, nota o plato…"
+                autocomplete="off"
+              />
+            </div>
+            <div id="viewer-cards" class="viewer-cards"></div>
+          </section>
+        </div>
+
+        <section class="viewer-guide" aria-labelledby="viewer-guide-title">
+          <div class="viewer-guide-head">
+            <h2 id="viewer-guide-title">Carga o comparte tu propia lista</h2>
+            <p id="viewer-guide-subtitle">
+              Pega el enlace público https:// a un archivo .json o .gastromap (por ejemplo un GitHub Gist raw) para generar su vista interactiva al instante.
+            </p>
+          </div>
+
+          <form id="viewer-src-form" class="viewer-src-form">
+            <input
+              type="url"
+              id="viewer-src-input"
+              placeholder="https://gist.githubusercontent.com/.../mi-lista.gastromap"
+              aria-label="URL del archivo JSON o .gastromap"
+              required
+            />
+            <button type="submit" id="viewer-src-submit" class="btn btn-primary btn-sm">
+              Cargar lista
+            </button>
+            <button type="button" id="viewer-try-hash-btn" class="btn btn-secondary btn-sm">
+              Probar enlace #hash
+            </button>
+          </form>
+          <p id="viewer-src-error" class="viewer-src-error" hidden></p>
+
+          <label
+            for="viewer-file-input"
+            id="viewer-dropzone"
+            class="viewer-dropzone"
+          >
+            <strong id="viewer-drop-title">Arrastra aquí un archivo .gastromap o .json</strong>
+            <span id="viewer-drop-sub">O pulsa para seleccionarlo desde tu dispositivo (se abre al instante y genera un enlace #hash sin subir nada)</span>
+            <input
+              type="file"
+              id="viewer-file-input"
+              accept=".gastromap,.json,application/json"
+              hidden
+            />
+          </label>
+
+          <div class="viewer-steps">
+            <div class="viewer-step">
+              <strong id="viewer-step1-title">1. Exporta desde GastroMap</strong>
+              <span id="viewer-step1-desc">
+                En Mis listas o en una guía pública, pulsa «Exportar .gastromap» o «Enlace sin servidor».
+              </span>
+            </div>
+            <div class="viewer-step">
+              <strong id="viewer-step2-title">2. Súbela (si es larga)</strong>
+              <span id="viewer-step2-desc">
+                Para listas de muchos sitios, súbela a un GitHub Gist o a tu web y pega arriba el enlace raw con https://.
+              </span>
+            </div>
+            <div class="viewer-step">
+              <strong id="viewer-step3-title">3. Comparte la URL</strong>
+              <span id="viewer-step3-desc">
+                Copia el enlace generado: cualquiera podrá ver el mapa y las paradas sin instalar nada ni crear cuenta.
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="viewer-funnel-bar" id="viewer-funnel-bar" aria-label="Abrir en GastroMap" hidden>
+      <div class="viewer-funnel-inner">
+        <div class="viewer-funnel-brand">
+          <svg
+            class="brand-icon small"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 64 64"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect width="64" height="64" rx="18" fill="#ea580c" />
+            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+          </svg>
+          <span id="viewer-funnel-text">Guarda esta lista offline y vota platos en GastroMap</span>
+        </div>
+        <div class="viewer-funnel-actions">
+          <a id="viewer-open-app" href="gastromap://import" class="btn btn-primary btn-sm">
+            Abrir / Importar en la app
+          </a>
+          <a
+            id="viewer-download-app"
+            href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-sm"
+          >
+            Descargar GastroMap
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="view.js"></script>
+  </body>
+</html>

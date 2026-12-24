@@ -289,42 +289,40 @@
         <div class="hero-copy reveal">
           <div class="hero-badge">
             <span class="badge-dot" aria-hidden="true"></span>
-            <span data-i18n="hero.badge">v0.6.1 · Web GPL-3.0 + App Android Dual</span>
+            <span data-i18n="hero.badge">v0.7.0 · Web GPL-3.0 + App Android Dual</span>
           </div>
 
           <h1 data-i18n="hero.title">
-            Nunca más vuelvas a preguntar «¿dónde vamos hoy?»
+            Tu mapa personal de restaurantes, sin depender de nadie
           </h1>
 
           <p class="hero-subtitle" data-i18n="hero.subtitle">
-            GastroMap es tu webApp privada y autohospedada para guardar sitios recomendados desde Maps o redes sociales,
-            organizarlos con amigos en grupos aislados y elegir dónde comer en segundos.
+            Úsala gratis en tu móvil con tu mapa local o conéctala a tu propio servidor Docker para compartir en grupo.
           </p>
 
           <div class="hero-ctas">
-            <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
-              class="btn btn-primary" data-i18n="hero.cta_demo">
-              Probar Demo en vivo ↗
+            <a href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap" target="_blank" rel="noopener noreferrer"
+              class="btn btn-primary" data-i18n="hero.cta_android_primary">
+              Descargar en Google Play
             </a>
             <a href="#deploy" class="btn btn-secondary" data-i18n="hero.cta_deploy">
-              Desplegar con Docker
+              Montar tu servidor
+            </a>
+            <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+              class="btn btn-ghost" data-i18n="hero.cta_demo">
+              Probar Demo en vivo ↗
+            </a>
+            <a href="view.html" class="btn btn-ghost" data-i18n="hero.cta_viewer">
+              Visor de listas
             </a>
             <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
               class="btn btn-ghost" data-i18n="hero.cta_github">
-              Explorar en GitHub ↗
-            </a>
-            <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer"
-              class="btn btn-ghost" data-i18n="hero.cta_docker">
-              Docker Hub
-            </a>
-            <a href="https://github.com/alebupal/GastroMap/releases/latest" target="_blank" rel="noopener noreferrer"
-              class="btn btn-ghost" data-i18n="hero.cta_android">
-              📱 App Android ↗
+              GitHub ↗
             </a>
           </div>
 
           <p class="hero-footnote" data-i18n="hero.footnote">
-            100 % sin anuncios en tu servidor Docker. En Android, Modo Local offline gratuito (o sin anuncios con suscripción en Google Play).
+            Tus datos viven en tu móvil o en tu propio servidor. Sin cuentas obligatorias ni venta de datos.
           </p>
         </div>
 
@@ -526,6 +524,188 @@
         <div class="highlight-item">
           <span class="highlight-icon" aria-hidden="true">🌐</span>
           <span data-i18n="highlights.i18n">Multi-idioma (ES / EN)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dos formas de usar GastroMap -->
+    <section id="two-modes" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="modes.eyebrow">Elige cómo usarla</span>
+          <h2 data-i18n="modes.title">Dos formas de usar GastroMap</h2>
+          <p data-i18n="modes.subtitle">
+            Empieza en segundos desde tu móvil sin configurar nada, o da el salto a tu propio servidor cuando quieras compartir con amigos.
+          </p>
+        </div>
+
+        <div class="two-modes-grid">
+          <article class="mode-card mode-card-local reveal">
+            <span class="mode-badge" data-i18n="modes.local_badge">Uso individual · Gratis</span>
+            <h3 data-i18n="modes.local_title">📱 Mapa Personal (App Android)</h3>
+            <p class="mode-desc" data-i18n="modes.local_desc">
+              100 % en tu móvil, sin registros ni servidores. Guarda tus restaurantes favoritos, crea listas privadas y llévalas siempre contigo.
+            </p>
+            <ul class="mode-list">
+              <li data-i18n="modes.local_li1">Funciona sin conexión y sin crear cuenta</li>
+              <li data-i18n="modes.local_li2">Listas privadas y notas propias</li>
+              <li data-i18n="modes.local_li3">Comparte con un enlace, imagen Story o archivo .gastromap</li>
+              <li data-i18n="modes.local_li4">Gratis con anuncios discretos o pago único sin anuncios</li>
+            </ul>
+            <a href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap" target="_blank" rel="noopener noreferrer"
+              class="btn btn-primary" data-i18n="modes.local_cta">
+              Descargar en Google Play ↗
+            </a>
+          </article>
+
+          <article class="mode-card mode-card-server reveal">
+            <span class="mode-badge mode-badge-server" data-i18n="modes.server_badge">Comunidad · Sin anuncios</span>
+            <h3 data-i18n="modes.server_title">🐳 En Grupo (Self-Hosted / Docker)</h3>
+            <p class="mode-desc" data-i18n="modes.server_desc">
+              Instala GastroMap en tu servidor con Docker, invita a amigos y organiza escapadas, votaciones y guías públicas con control total.
+            </p>
+            <ul class="mode-list">
+              <li data-i18n="modes.server_li1">Grupos privados aislados e invitaciones en un clic</li>
+              <li data-i18n="modes.server_li2">Votaciones en vivo, comentarios y platos recomendados</li>
+              <li data-i18n="modes.server_li3">Guías públicas con mapa interactivo y QR</li>
+              <li data-i18n="modes.server_li4">Gratis y sin anuncios para siempre en tu servidor</li>
+            </ul>
+            <a href="#deploy" class="btn btn-secondary" data-i18n="modes.server_cta">
+              Montar tu servidor
+            </a>
+          </article>
+        </div>
+
+        <div class="modes-compare reveal">
+          <div class="modes-compare-head">
+            <h3 data-i18n="modes.compare_title">Android normal vs. Versión autohospedada</h3>
+            <p data-i18n="modes.compare_subtitle">
+              Lo esencial frente a frente para elegir sin dudas.
+            </p>
+          </div>
+          <div class="modes-table-wrap">
+            <table class="modes-table">
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="modes.th_feature">Función</th>
+                  <th scope="col" data-i18n="modes.th_android">📱 Android (Modo local)</th>
+                  <th scope="col" data-i18n="modes.th_server">🐳 Autohospedada (Docker)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td data-i18n="modes.r1_label">Cuenta o registro</td>
+                  <td data-i18n="modes.r1_a">No hace falta</td>
+                  <td data-i18n="modes.r1_s">Sí (usuarios propios e invitaciones)</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r2_label">Dónde viven tus datos</td>
+                  <td data-i18n="modes.r2_a">Solo en tu móvil</td>
+                  <td data-i18n="modes.r2_s">En tu servidor o hosting privado</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r3_label">Funciona sin conexión</td>
+                  <td data-i18n="modes.r3_a">Sí, 100 % offline</td>
+                  <td data-i18n="modes.r3_s">Con caché y packs de viaje</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r4_label">Votaciones / encuestas y grupos privados</td>
+                  <td data-i18n="modes.r4_a">Solo en Docker</td>
+                  <td data-i18n="modes.r4_s">Sí, en vivo y aislados</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r5_label">Comentarios y platos recomendados</td>
+                  <td data-i18n="modes.r5_a">Notas privadas propias</td>
+                  <td data-i18n="modes.r5_s">Colaborativos con tu grupo</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r6_label">Compartir listas</td>
+                  <td data-i18n="modes.r6_a">Enlace web, Story PNG y .gastromap</td>
+                  <td data-i18n="modes.r6_s">Todo lo anterior + guías públicas (/guide/…)</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r7_label">Anuncios y precio</td>
+                  <td data-i18n="modes.r7_a">Gratis (anuncios discretos) o Pro sin anuncios</td>
+                  <td data-i18n="modes.r7_s">Gratis y sin anuncios para siempre</td>
+                </tr>
+                <tr>
+                  <td data-i18n="modes.r8_label">Puesta en marcha</td>
+                  <td data-i18n="modes.r8_a">Instalar y listo</td>
+                  <td data-i18n="modes.r8_s">5 min con Docker</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cómo funciona compartir listas -->
+    <section id="sharing" class="section section-alt">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="sharing.eyebrow">Comparte sin fricción</span>
+          <h2 data-i18n="sharing.title">Cómo funciona compartir listas</h2>
+          <p data-i18n="sharing.subtitle">
+            Envía tus recomendaciones a cualquiera en segundos, aunque no tenga instalada la aplicación ni cuenta.
+          </p>
+        </div>
+
+        <div class="sharing-grid">
+          <article class="sharing-card reveal">
+            <div class="sharing-icon" aria-hidden="true">🔗</div>
+            <h3 data-i18n="sharing.link_title">Enlace directo (Visor web)</h3>
+            <p data-i18n="sharing.link_desc">
+              Tus amigos abren la lista y el mapa interactivo en el navegador sin instalar nada ni registrarse.
+            </p>
+            <a href="view.html" class="sharing-link" data-i18n="sharing.link_cta">
+              Probar visor de listas →
+            </a>
+          </article>
+
+          <article class="sharing-card reveal">
+            <div class="sharing-icon" aria-hidden="true">📸</div>
+            <h3 data-i18n="sharing.story_title">Imagen formato Story</h3>
+            <p data-i18n="sharing.story_desc">
+              Genera en un toque una imagen vertical lista para Instagram Stories o WhatsApp con tu top de sitios y un QR.
+            </p>
+          </article>
+
+          <article class="sharing-card reveal">
+            <div class="sharing-icon" aria-hidden="true">📦</div>
+            <h3 data-i18n="sharing.file_title">Archivo .gastromap</h3>
+            <p data-i18n="sharing.file_desc">
+              Exporta e importa listas completas en un único archivo, ideal para creadores de contenido de nicho y copias locales.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Galería de capturas reales -->
+    <section id="screenshots" class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow" data-i18n="shots.eyebrow">En acción</span>
+          <h2 data-i18n="shots.title">Así se ve GastroMap por dentro</h2>
+          <p data-i18n="shots.subtitle">
+            Interfaz limpia en modo claro y oscuro, torneos para decidir en grupo y tu resumen anual listo para compartir.
+          </p>
+        </div>
+
+        <div class="shots-grid">
+          <figure class="shot-card reveal">
+            <img src="shot-home.png" alt="GastroMap — Mapa interactivo en modo claro" loading="lazy" />
+          </figure>
+          <figure class="shot-card reveal">
+            <img src="shot-home-dark.png" alt="GastroMap — Mapa interactivo en modo oscuro" loading="lazy" />
+          </figure>
+          <figure class="shot-card reveal">
+            <img src="shot-torneo.png" alt="GastroMap — Torneo gastronómico" loading="lazy" />
+          </figure>
+          <figure class="shot-card reveal">
+            <img src="shot-wrapped.png" alt="GastroMap — Resumen anual Wrapped" loading="lazy" />
+          </figure>
         </div>
       </div>
     </section>
@@ -752,7 +932,7 @@
               <div class="pv-split">
                 <div class="pv-card">
                   <div class="pv-head">
-                    <span class="pv-badge pv-badge-orange" data-i18n="preview.polls_badge">🗳️ Encuesta abierta</span>
+                    <span class="pv-badge pv-badge-orange" data-i18n="preview.polls_badge">🗳️ Encuesta abierta · Solo Docker</span>
                     <span class="pv-price">3 votos</span>
                   </div>
                   <h3 data-i18n="preview.polls_title">¿Dónde cenamos este viernes?</h3>
@@ -1030,9 +1210,9 @@
             <li data-i18n="deploy.c3">✓ Copias de seguridad completas descargables y recuperación CLI desde Docker.</li>
           </ul>
           <div class="deploy-links">
-            <a href="https://github.com/alebupal/GastroMap/releases/latest" target="_blank" rel="noopener noreferrer"
+            <a href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap" target="_blank" rel="noopener noreferrer"
               class="btn btn-primary" data-i18n="deploy.android_btn">
-              📱 Descargar App Android ↗
+              📱 Descargar en Google Play ↗
             </a>
             <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer"
               class="btn btn-secondary" data-i18n="deploy.hub_btn">
@@ -1182,8 +1362,8 @@ volumes:
             <p data-i18n="plans.p2_desc">
               Modo Local offline + conexión a tu servidor GastroMap, con un banner discreto para sostener la app.
             </p>
-            <a href="https://github.com/alebupal/GastroMap/releases/latest" target="_blank" rel="noopener noreferrer"
-              class="doc-card-link" data-i18n="plans.p2_cta">Descargar Android ↗</a>
+            <a href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap" target="_blank" rel="noopener noreferrer"
+              class="doc-card-link" data-i18n="plans.p2_cta">Google Play ↗</a>
           </div>
 
           <div class="doc-card reveal">
@@ -1306,11 +1486,12 @@ volumes:
         </svg>
         <div>
           <strong>GastroMap</strong>
-          <span class="footer-ver">v0.6.1 · Web GPL-3.0</span>
+          <span class="footer-ver">v0.7.0 · Web GPL-3.0</span>
         </div>
       </div>
 
       <div class="footer-links">
+        <a href="view.html" data-i18n="footer.viewer">Visor de listas</a>
         <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer" data-i18n="footer.demo">
           Demo en vivo
         </a>

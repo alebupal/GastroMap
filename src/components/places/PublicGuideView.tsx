@@ -19,6 +19,8 @@ import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n/client";
 import { copyText } from "@/lib/clipboard";
 import { generatePlacesPdf } from "@/lib/pdf";
+import { downloadListStoryPng, type StoryTheme } from "@/lib/share-card-image";
+import { downloadGastromapFile } from "@/lib/gastromap-format";
 import { InviteQrModal } from "@/components/ui/InviteQrModal";
 import { buildGoogleMapsRouteUrl } from "@/lib/route-order";
 import { ExportTripCalendarModal } from "@/components/places/ExportTripCalendarModal";
@@ -55,6 +57,8 @@ export function PublicGuideView({
   const { toast } = useToast();
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
+  const [showStoryPicker, setShowStoryPicker] = useState(false);
+  const [generatingStory, setGeneratingStory] = useState(false);
   const [saveModalTarget, setSaveModalTarget] = useState<
     | { mode: "guide" }
     | { mode: "place"; placeId: string; placeName: string; city: string | null }
@@ -351,6 +355,59 @@ export function PublicGuideView({
     URL.revokeObjectURL(url);
   }
 
+  async function handleDownloadStoryPng(theme: StoryTheme) {
+    if (typeof window === "undefined" || visibleItems.length === 0) return;
+    setGeneratingStory(true);
+    setShowStoryPicker(false);
+    try {
+      const publicUrl = `${window.location.origin}/guide/${guide.shareSlug}`;
+      await downloadListStoryPng({
+        title: selectedDayFilter
+          ? `${guide.name} (${selectedDayFilter === "__unassigned__" ? t("lists.unassigned_day") : selectedDayFilter})`
+          : guide.name,
+        subtitle: guide.description || null,
+        author: guide.authorUsername ? `@${guide.authorUsername}` : guide.authorName || null,
+        stops: visibleItems.map((item) => ({
+          name: item.name,
+          city: item.city,
+          priceRange: item.priceRange,
+          note: item.note || item.notes || null,
+          tag: item.tags?.[0] || null,
+        })),
+        qrUrl: publicUrl,
+        theme,
+        ctaLabel: t("lists.story_cta_qr"),
+        moreLabel: (extra) => t("lists.story_more_places", { count: extra }),
+      });
+      toast(t("lists.story_generated_toast"), { kind: "success" });
+    } finally {
+      setGeneratingStory(false);
+    }
+  }
+
+  function handleDownloadGastromap() {
+    if (typeof window === "undefined" || visibleItems.length === 0) return;
+    downloadGastromapFile({
+      title: guide.name,
+      description: guide.description || null,
+      author: guide.authorUsername ? `@${guide.authorUsername}` : guide.authorName || null,
+      updatedAt: guide.updatedAt,
+      places: visibleItems.map((item) => ({
+        name: item.name,
+        city: item.city,
+        address: item.address,
+        priceRange: item.priceRange,
+        note: item.note || item.notes || null,
+        dayLabel: item.dayLabel || null,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        googleMapsUrl: item.googleMapsUrl,
+        tags: item.tags,
+      })),
+    });
+    toast(t("lists.gastromap_downloaded_toast"), { kind: "success" });
+  }
+
   function focusPlaceOnMap(placeId: string) {
     setSelectedPlaceId(placeId);
     const mapEl = document.getElementById("public-guide-map");
@@ -503,6 +560,51 @@ export function PublicGuideView({
                   <span className="material-symbols-outlined text-base leading-none text-rose-600">picture_as_pdf</span>
                   <span>PDF</span>
                 </button>
+              )}
+              {visibleItems.length > 0 && (
+                <div className="relative inline-flex items-center gap-1.5 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={generatingStory}
+                    onClick={() => setShowStoryPicker((prev) => !prev)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-40 ${
+                      showStoryPicker
+                        ? "bg-orange-600 text-white"
+                        : "bg-orange-50 dark:bg-orange-950/50 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/50"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-base leading-none">smartphone</span>
+                    <span>{t("lists.story_btn")}</span>
+                  </button>
+                  {showStoryPicker && (
+                    <div className="inline-flex items-center gap-1">
+                      {(
+                        [
+                          { id: "warm", label: t("lists.story_theme_warm"), cls: "bg-gradient-to-r from-orange-600 to-amber-700 text-white" },
+                          { id: "dark", label: t("lists.story_theme_dark"), cls: "bg-slate-900 text-white" },
+                          { id: "light", label: t("lists.story_theme_light"), cls: "bg-white text-slate-800 border border-slate-300" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => handleDownloadStoryPng(opt.id)}
+                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow-xs hover:opacity-90 transition cursor-pointer ${opt.cls}`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleDownloadGastromap}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-base leading-none text-slate-600 dark:text-slate-300">data_object</span>
+                    <span>.gastromap</span>
+                  </button>
+                </div>
               )}
               {visibleItems.length > 0 && (
                 <button

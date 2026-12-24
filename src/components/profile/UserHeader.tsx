@@ -959,18 +959,33 @@ export function UserHeader({
           isOpen={isAdFreeModalOpen}
           onClose={() => setIsAdFreeModalOpen(false)}
           isAdFree={isAdFree}
+          onLoadPlanPrices={async () => {
+            const bridge = (
+              window as unknown as {
+                GastroMapMonetization?: {
+                  getPlanPrices?: () => Promise<Partial<Record<"monthly" | "yearly" | "lifetime", string>>>;
+                };
+              }
+            ).GastroMapMonetization;
+            if (!bridge?.getPlanPrices) return {};
+            return await bridge.getPlanPrices();
+          }}
           onPurchasePlan={async (planId) => {
             const bridge = (
               window as unknown as {
                 GastroMapMonetization?: {
-                  purchasePlan?: (id: string) => Promise<{ ok: boolean }>;
+                  purchasePlan?: (
+                    id: string
+                  ) => Promise<{ ok: boolean; reason?: string; message?: string }>;
                 };
               }
             ).GastroMapMonetization;
-            if (!bridge?.purchasePlan) return false;
+            if (!bridge?.purchasePlan) {
+              return { ok: false, reason: "play_store_only" };
+            }
             const res = await bridge.purchasePlan(planId);
             if (res.ok) setIsAdFree(true);
-            return Boolean(res.ok);
+            return res;
           }}
           onRestorePurchases={async () => {
             const bridge = (

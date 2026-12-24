@@ -2483,3 +2483,240 @@ section[id] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Dos formas de usar GastroMap */
+.two-modes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.mode-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 2rem;
+  border-radius: 1.5rem;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+  box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.2);
+}
+
+.mode-card-local {
+  border-color: rgba(234, 88, 12, 0.35);
+}
+
+.mode-badge {
+  align-self: flex-start;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(234, 88, 12, 0.12);
+  color: #c2410c;
+}
+
+[data-theme="dark"] .mode-badge {
+  color: #fdba74;
+}
+
+.mode-badge-server {
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text, #334155);
+}
+
+[data-theme="dark"] .mode-badge-server {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+}
+
+.mode-card h3 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.mode-desc {
+  margin: 0;
+  color: var(--muted, #475569);
+  line-height: 1.6;
+}
+
+.mode-list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.45rem;
+  color: var(--text, #1e293b);
+  font-size: 0.95rem;
+  flex: 1;
+}
+
+.mode-card .btn {
+  align-self: flex-start;
+}
+
+/* Cómo funciona compartir listas */
+.sharing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.sharing-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.6rem;
+  border-radius: 1.25rem;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+}
+
+.sharing-icon {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.sharing-card h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.sharing-card p {
+  margin: 0;
+  color: var(--muted, #475569);
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+.sharing-link {
+  margin-top: auto;
+  padding-top: 0.35rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #ea580c;
+  text-decoration: none;
+}
+
+.sharing-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 860px) {
+  .two-modes-grid,
+  .sharing-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Tabla comparativa Android vs Autohospedada */
+.modes-compare {
+  margin-top: 2.25rem;
+}
+
+.modes-compare-head {
+  text-align: center;
+  margin-bottom: 1.15rem;
+}
+
+.modes-compare-head h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.35rem;
+}
+
+.modes-compare-head p {
+  margin: 0;
+  color: var(--muted, #475569);
+  font-size: 0.95rem;
+}
+
+.modes-table-wrap {
+  overflow-x: auto;
+  border-radius: 1.25rem;
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+  background: var(--surface, #ffffff);
+  box-shadow: 0 18px 40px -28px rgba(15, 23, 42, 0.22);
+}
+
+.modes-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+  font-size: 0.94rem;
+}
+
+.modes-table th,
+.modes-table td {
+  padding: 0.95rem 1.15rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border, rgba(15, 23, 42, 0.08));
+}
+
+.modes-table thead th {
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: rgba(234, 88, 12, 0.06);
+  color: var(--text, #0f172a);
+}
+
+[data-theme="dark"] .modes-table thead th {
+  background: rgba(249, 115, 22, 0.12);
+  color: #f8fafc;
+}
+
+.modes-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.modes-table tbody td:first-child {
+  font-weight: 700;
+  color: var(--text, #0f172a);
+  width: 30%;
+}
+
+.modes-table tbody td:not(:first-child) {
+  color: var(--muted, #475569);
+}
+
+[data-theme="dark"] .modes-table tbody td:first-child {
+  color: #f1f5f9;
+}
+
+[data-theme="dark"] .modes-table tbody td:not(:first-child) {
+  color: #cbd5e1;
+}
+
+/* Galería de capturas reales */
+.shots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.shot-card {
+  margin: 0;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.shot-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+}
+
+.shot-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (max-width: 860px) {
+  .shots-grid {
+    grid-template-columns: 1fr;
+  }
+}

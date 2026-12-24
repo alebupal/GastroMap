@@ -33,8 +33,6 @@ for (const rawUrlOrHost of [
   process.env.NEXT_PUBLIC_APP_URL,
   process.env.NEXT_PUBLIC_LANDING_URL,
   process.env.APP_URL,
-  process.env.RAILWAY_PUBLIC_DOMAIN,
-  process.env.RAILWAY_STATIC_URL,
   process.env.RENDER_EXTERNAL_HOSTNAME,
   process.env.RENDER_EXTERNAL_URL,
   process.env.ZEABUR_WEB_DOMAIN,

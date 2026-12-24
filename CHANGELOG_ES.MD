@@ -5,6 +5,27 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-24
+
+### ✨ Visor Estático de Listas, Story PNG y Formato `.gastromap`
+- **Visor web estático sin servidor (`landing/view.html`, `landing/view.js`, `src/app/view/route.ts`)**: permite abrir y explorar listas compartidas directamente en el navegador mediante enlace comprimido (`view.html#<hash>` con LZString URI-safe autónomo) o archivo JSON externo (`?src=https://...`), con mapa Leaflet sobre OpenStreetMap (sin API key), modo oscuro, dirección completa y barra inferior hacia la app.
+- **Exportación de listas a PNG formato Story (`1080×1920`, 9:16)** (`src/lib/share-card-image.ts`, `ListsModal.tsx`, `PublicGuideView.tsx`): genera tarjetas verticales listas para Instagram Stories / WhatsApp 100 % en cliente con márgenes seguros, hasta 8 paradas + contador `+N`, QR opcional a `/guide/[slug]` y 3 temas (`Cálido`, `Oscuro`, `Claro`).
+- **Esquema estándar `.gastromap` (`src/lib/gastromap-format.ts`)**: validación con Zod, exportación/importación compatible con `landing/view.html` y botón **Enlace sin servidor** (`view.html#hash`) en Mis listas y guías públicas, con tests en `tests/gastromap-format.test.mjs`.
+
+### 🌐 Landing Rediseñada y Enlace Oficial de Google Play
+- **Dos formas de usar GastroMap (`#two-modes`) y tabla comparativa** (`landing/index.html`, `landing/script.js`, `landing/styles.css`): Hero simplificado sin tecnicismos, tarjetas **Mapa Personal (App Android)** vs **En Grupo (Self-Hosted / Docker)**, tabla comparativa dejando claro que las **votaciones/encuestas son exclusivas de Docker**, nueva sección **Cómo funciona compartir listas** (`#sharing`) y acceso directo a `view.html` en el footer.
+- **URL oficial de Google Play**: actualizados todos los botones de descarga Android a `https://play.google.com/store/apps/details?id=com.alebupal.gastromap`.
+- **Retirada temporal de Railway**: eliminado `railway.toml` y retiradas las referencias activas a Railway en `next.config.ts`, landing, app Android y documentación.
+
+### 📱 Mejoras y Correcciones en Android (`v0.7.0` / `versionCode 700`)
+- **Iconos nativos reales (`android-app/assets/android-res/`)**: pre-generados los mipmaps y adaptive icons (`#ea580c`) e integrados directamente en `build-aab.sh` sin depender de ImageMagick.
+- **Soporte edge-to-edge en Android 15/16 (API 36)**: añadido `WindowInsets` (`systemBars()`, `displayCutout()`, `ime()`) en `MainActivity.java` dentro de `build-aab.sh` para evitar que la cabecera se solape con el reloj y la batería.
+- **Selector inicial y cambio rápido de modo (`android-app/src/App.tsx`)**: pantalla inicial más clara (`Sin cuenta · Gratis` vs `Docker · Sin anuncios`), botón rápido al servidor demo y barra compacta **«Cambiar a servidor»** siempre accesible en Modo Local.
+- **Soporte Open Core en monetización (`src/lib/monetization.ts`)**: añadidas `AppEdition` (`oss` / `playStore`), `resolveAppEdition()` y bloqueo automático de anuncios en modo servidor (`isServerMode`).
+
+### 🧹 Refactor Modular
+- **Reducción de archivos grandes**: extraídos los datos estáticos de seed de `src/lib/demo-auto-reset.ts` (`3 261 → 1 996` líneas) a `src/lib/demo-seed-data.ts`, y la barra de acciones rápidas de `ListsModal.tsx` a `src/components/profile/ListExportActions.tsx`.
+
 ## [0.6.1] - 2026-12-22
 
 ### 🐛 Correcciones en Landing y Rutas Legales

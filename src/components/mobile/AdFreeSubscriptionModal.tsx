@@ -1,23 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AD_FREE_PLANS, type AdFreePlanId } from "@/lib/monetization";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
+interface PurchaseResult {
+  ok: boolean;
+  reason?: string;
+  message?: string;
+}
+
 interface AdFreeSubscriptionModalProps {
   isOpen: boolean;
   onClose: () => void;
   isAdFree: boolean;
-  onPurchasePlan?: (planId: AdFreePlanId) => Promise<boolean>;
+  onLoadPlanPrices?: () => Promise<Partial<Record<AdFreePlanId, string>>>;
+  onPurchasePlan?: (planId: AdFreePlanId) => Promise<boolean | PurchaseResult>;
   onRestorePurchases?: () => Promise<boolean>;
 }
+
+const FALLBACK_PLAN_PRICES: Record<AdFreePlanId, string> = {
+  monthly: "0,99 €",
+  yearly: "6,99 €",
+  lifetime: "14,99 €",
+};
 
 export function AdFreeSubscriptionModal({
   isOpen,
   onClose,
   isAdFree,
+  onLoadPlanPrices,
   onPurchasePlan,
   onRestorePurchases,
 }: AdFreeSubscriptionModalProps) {
@@ -25,6 +39,22 @@ export function AdFreeSubscriptionModal({
   const { toast } = useToast();
   const sheet = useSwipeToClose(onClose);
   const [busyPlan, setBusyPlan] = useState<AdFreePlanId | "restore" | null>(null);
+  const [livePrices, setLivePrices] = useState<Partial<Record<AdFreePlanId, string>>>({});
+
+  useEffect(() => {
+    if (!isOpen || !onLoadPlanPrices) return;
+    let active = true;
+    onLoadPlanPrices()
+      .then((prices) => {
+        if (active && prices) setLivePrices(prices);
+      })
+      .catch(() => {
+        /* Mantener precios de referencia si no responde la tienda */
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, onLoadPlanPrices]);
 
   if (!isOpen) return null;
 
@@ -35,11 +65,24 @@ export function AdFreeSubscriptionModal({
     }
     setBusyPlan(planId);
     try {
-      const ok = await onPurchasePlan(planId);
-      if (ok) {
+      const result = await onPurchasePlan(planId);
+      const normalized: PurchaseResult =
+        typeof result === "boolean" ? { ok: result } : result;
+      if (normalized.ok) {
         toast(t("monetization.activated_toast"), { kind: "success" });
         onClose();
+      } else if (normalized.reason === "play_store_only") {
+        toast(t("monetization.play_store_only"), { kind: "info" });
+      } else if (normalized.reason === "cancelled") {
+        // Usuario canceló la hoja de Google Play: no mostrar error
+      } else {
+        toast(
+          normalized.message || t("monetization.play_store_only"),
+          { kind: "error" }
+        );
       }
+    } catch {
+      toast(t("monetization.play_store_only"), { kind: "error" });
     } finally {
       setBusyPlan(null);
     }
@@ -118,9 +161,14 @@ export function AdFreeSubscriptionModal({
                       {t(`monetization.plan_${plan.id}_desc`)}
                     </div>
                   </div>
-                  <span className="text-xs font-extrabold text-orange-600 shrink-0">
-                    {busyPlan === plan.id ? "..." : t(`monetization.plan_${plan.id}_cta`)}
-                  </span>
+                  <div className="text-right shrink-0">
+                    <div className="text-sm font-black text-slate-900 dark:text-white leading-tight">
+                      {livePrices[plan.id] || FALLBACK_PLAN_PRICES[plan.id]}
+                    </div>
+                    <div className="text-[11px] font-extrabold text-orange-600">
+                      {busyPlan === plan.id ? "..." : t(`monetization.plan_${plan.id}_cta`)}
+                    </div>
+                  </div>
                 </button>
               ))}
             </div>
