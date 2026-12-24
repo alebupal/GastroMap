@@ -116,7 +116,7 @@ test("esquema SQLite local y shell móvil con UI real en android-app/ están pre
   assert.ok(LOCAL_SQLITE_SCHEMA_STATEMENTS.length >= 10);
   assert.ok(LOCAL_SQLITE_INDEX_STATEMENTS.length >= 3);
   const mobileHtml = fs.readFileSync(
-    path.join(process.cwd(), "android-app", "www", "index.html"),
+    path.join(process.cwd(), "android-app", "index.html"),
     "utf8"
   );
   assert.match(mobileHtml, /id="root"/);
