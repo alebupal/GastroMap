@@ -711,7 +711,7 @@
     </section>
 
     <!-- Sección de características -->
-    <section id="features" class="section">
+    <section id="features" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
           <span class="section-eyebrow" data-i18n="features.eyebrow">Todo lo que incluye</span>
@@ -797,172 +797,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Galería interactiva con pestañas -->
-    <section id="preview" class="section section-alt">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="section-eyebrow" data-i18n="preview.eyebrow">Vistas reales de la app</span>
-          <h2 data-i18n="preview.title">Un vistazo por dentro a cada modo</h2>
-          <p data-i18n="preview.subtitle">
-            Cambia de pestaña para ver cómo lucen el mapa con varias sedes, las rutas de viaje, tu Pasaporte y las
-            votaciones en vivo.
-          </p>
-        </div>
-
-        <div class="preview-shell reveal">
-          <div class="preview-tabs" role="tablist" aria-label="Vistas de GastroMap">
-            <button type="button" class="preview-tab active" role="tab" aria-selected="true" data-preview-tab="map"
-              data-i18n="preview.tab_map">
-              🗺️ Mapa y Sedes
-            </button>
-            <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview-tab="trips"
-              data-i18n="preview.tab_trips">
-              🧳 Viajes y Explorar
-            </button>
-            <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview-tab="stats"
-              data-i18n="preview.tab_stats">
-              📊 Pasaporte y Wrapped
-            </button>
-            <button type="button" class="preview-tab" role="tab" aria-selected="false" data-preview-tab="polls"
-              data-i18n="preview.tab_polls">
-              🗳️ Encuestas y Móvil
-            </button>
-          </div>
-
-          <div class="preview-stage">
-            <div class="preview-panel active" data-preview-panel="map">
-              <div class="pv-split">
-                <div class="pv-card">
-                  <div class="pv-head">
-                    <span class="pv-badge pv-badge-orange" data-i18n="preview.map_badge">📍 3 sedes agrupadas</span>
-                    <span class="pv-price">20–30 €</span>
-                  </div>
-                  <h3>Mostaza Green Burger</h3>
-                  <p class="pv-muted" data-i18n="preview.map_desc">
-                    Centro · La Zubia · Zona Norte — Mismas notas, comentarios y favoritos compartidos entre todas sus
-                    sucursales.
-                  </p>
-                  <div class="pv-chips">
-                    <span class="pv-chip">🍔 Tapear</span>
-                    <span class="pv-chip">#smash</span>
-                    <span class="pv-chip">★ 8.9</span>
-                  </div>
-                </div>
-                <div class="pv-card pv-dark-box">
-                  <div class="pv-mini-header" data-i18n="preview.map_dark_title">Capa oscura automática (sin API key)</div>
-                  <div class="pv-pins-row">
-                    <span class="pv-pin-pill">📍 Centro · 37.175, -3.601</span>
-                    <span class="pv-pin-pill">📍 La Zubia · 37.129, -3.585</span>
-                    <span class="pv-pin-pill">📍 Zona Norte · 37.196, -3.612</span>
-                  </div>
-                  <p class="pv-dark-note" data-i18n="preview.map_dark_note">
-                    Elige qué sede centrar en Leaflet o pulsa «Ver todas las sedes» para encuadrarlas a la vez.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div class="preview-panel" data-preview-panel="trips" hidden>
-              <div class="pv-split">
-                <div class="pv-card">
-                  <div class="pv-head">
-                    <span class="pv-badge pv-badge-indigo" data-i18n="preview.trips_badge">Guía pública · 3 días</span>
-                    <span class="pv-upvote">▲ 24 Up</span>
-                  </div>
-                  <h3 data-i18n="preview.trips_title">Ruta Fin de Semana en Madrid</h3>
-                  <ul class="pv-itinerary">
-                    <li><strong>Día 1 · Centro:</strong> Taberna El Castizo → Casa Labra</li>
-                    <li><strong>Día 2 · Chamberí:</strong> Sala de Despiece → Mercado Vallehermoso</li>
-                  </ul>
-                </div>
-                <div class="pv-card">
-                  <div class="pv-head">
-                    <span class="pv-badge pv-badge-emerald" data-i18n="preview.trips_export_badge">Exportación y ruta</span>
-                  </div>
-                  <p class="pv-muted" data-i18n="preview.trips_export_desc">
-                    Ordena paradas por cercanía, marca tu checklist local sin registro y descarga la ruta en segundos.
-                  </p>
-                  <div class="pv-chips">
-                    <span class="pv-chip">📄 PDF</span>
-                    <span class="pv-chip">📅 Viaje .ICS</span>
-                    <span class="pv-chip">🧭 GPX / KML</span>
-                    <span class="pv-chip">🖼️ Tarjeta PNG</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="preview-panel" data-preview-panel="stats" hidden>
-              <div class="pv-split">
-                <div class="pv-card">
-                  <div class="pv-kpis">
-                    <div class="pv-kpi">
-                      <strong>14</strong>
-                      <span data-i18n="preview.stats_cities">Ciudades</span>
-                    </div>
-                    <div class="pv-kpi">
-                      <strong>4</strong>
-                      <span data-i18n="preview.stats_countries">Países</span>
-                    </div>
-                    <div class="pv-kpi">
-                      <strong>68%</strong>
-                      <span data-i18n="preview.stats_visited">Visitados</span>
-                    </div>
-                  </div>
-                  <div class="pv-progress-bar">
-                    <span style="width: 68%"></span>
-                  </div>
-                  <p class="pv-muted" data-i18n="preview.stats_desc">
-                    Pasaporte geográfico, ranking amistoso del grupo y tarjetas Wrapped listas para compartir.
-                  </p>
-                </div>
-                <div class="pv-card pv-dark-box">
-                  <div class="pv-mini-header" data-i18n="preview.stats_rank_title">🏆 Ranking del grupo</div>
-                  <div class="pv-pins-row">
-                    <span class="pv-pin-pill">🥇 @ana · 42 sitios probados</span>
-                    <span class="pv-pin-pill">🥈 @luis · 36 sitios probados</span>
-                    <span class="pv-pin-pill">💎 9 joyas del grupo sin probar</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="preview-panel" data-preview-panel="polls" hidden>
-              <div class="pv-split">
-                <div class="pv-card">
-                  <div class="pv-head">
-                    <span class="pv-badge pv-badge-orange" data-i18n="preview.polls_badge">🗳️ Encuesta abierta · Solo Docker</span>
-                    <span class="pv-price">3 votos</span>
-                  </div>
-                  <h3 data-i18n="preview.polls_title">¿Dónde cenamos este viernes?</h3>
-                  <div class="pv-poll-bars">
-                    <div class="pv-poll-row">
-                      <span>Kaisen Izakaya</span>
-                      <div class="pv-poll-track"><span style="width: 72%"></span></div>
-                    </div>
-                    <div class="pv-poll-row">
-                      <span>Forno Di Pietra</span>
-                      <div class="pv-poll-track"><span style="width: 45%"></span></div>
-                    </div>
-                  </div>
-                </div>
-                <div class="pv-card">
-                  <div class="pv-head">
-                    <span class="pv-badge pv-badge-emerald" data-i18n="preview.polls_pwa_badge">PWA móvil + Offline</span>
-                  </div>
-                  <p class="pv-muted" data-i18n="preview.polls_pwa_desc">
-                    Comparte la encuesta al WhatsApp del grupo, desempata al azar si empatan y vota o puntúa del 1 al 10
-                    incluso sin cobertura.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Sección Cómo funciona -->
     <section id="how-it-works" class="section">
       <div class="container">
@@ -1001,63 +835,8 @@
         </div>
       </div>
     </section>
-
-    <!-- Comparativa rápida -->
-    <section id="compare" class="section section-alt">
-      <div class="container">
-        <div class="section-head reveal">
-          <span class="section-eyebrow" data-i18n="compare.eyebrow">¿Por qué GastroMap?</span>
-          <h2 data-i18n="compare.title">Mucho más que listas sueltas en Google Maps o chats</h2>
-        </div>
-
-        <div class="compare-table-wrap reveal">
-          <table class="compare-table">
-            <thead>
-              <tr>
-                <th data-i18n="compare.col_feat">Capacidad</th>
-                <th class="cmp-brand">GastroMap</th>
-                <th data-i18n="compare.col_other">Maps / Notas / Chats</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td data-i18n="compare.r1_label">Grupos privados aislados + Mapa Personal</td>
-                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
-                <td><span class="cmp-no" data-i18n="compare.r1_no">Listas mezcladas o difíciles de moderar</span></td>
-              </tr>
-              <tr>
-                <td data-i18n="compare.r2_label">Votaciones en vivo, Ruleta y «Para ahora»</td>
-                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
-                <td><span class="cmp-no" data-i18n="compare.no">✕ No disponible</span></td>
-              </tr>
-              <tr>
-                <td data-i18n="compare.r3_label">Sin API keys de pago ni rastreo publicitario</td>
-                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
-                <td><span class="cmp-no" data-i18n="compare.r3_no">Perfilado comercial y anuncios</span></td>
-              </tr>
-              <tr>
-                <td data-i18n="compare.r4_label">Modo Viaje por días + PDF / GPX / KML / ICS</td>
-                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
-                <td><span class="cmp-no" data-i18n="compare.no">✕ No disponible</span></td>
-              </tr>
-              <tr>
-                <td data-i18n="compare.r5_label">App Android offline + copias JSON compartibles</td>
-                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
-                <td><span class="cmp-no" data-i18n="compare.r5_no">Limitado / solo lectura</span></td>
-              </tr>
-              <tr>
-                <td data-i18n="compare.r6_label">100 % autohospedado en Docker con backups JSON</td>
-                <td><span class="cmp-yes" data-i18n="compare.yes">✓ Incluido</span></td>
-                <td><span class="cmp-no" data-i18n="compare.r6_no">Dependiente de la nube del proveedor</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
     <!-- Sección Demo en vivo y credenciales de acceso -->
-    <section id="live-demo" class="section">
+    <section id="live-demo" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
           <span class="section-eyebrow" data-i18n="live_demo.eyebrow">Demo interactiva online</span>
@@ -1335,7 +1114,7 @@ volumes:
     </section>
 
     <!-- Sección Planes y Modalidades -->
-    <section id="plans" class="section">
+    <section id="plans" class="section section-alt">
       <div class="container">
         <div class="section-head reveal">
           <span class="section-eyebrow" data-i18n="plans.eyebrow">Transparente y sin sorpresas</span>
@@ -1380,7 +1159,7 @@ volumes:
     </section>
 
     <!-- Sección Preguntas frecuentes -->
-    <section id="faq" class="section section-alt">
+    <section id="faq" class="section">
       <div class="container faq-container">
         <div class="section-head reveal">
           <span class="section-eyebrow" data-i18n="faq.eyebrow">Preguntas frecuentes</span>

@@ -22,11 +22,26 @@ export type {
   UserPlaceListSummary,
 };
 
+function toSummary(record: LocalListRecord): UserPlaceListSummary {
+  const { items, ...rest } = record;
+  const safeItems = Array.isArray(items) ? items : [];
+  return {
+    ...rest,
+    groupId: rest.groupId ?? null,
+    isPublic: false,
+    shareSlug: null,
+    isAuto: Boolean(rest.isAuto),
+    filterCriteria: rest.filterCriteria ?? null,
+    placesCount: safeItems.length,
+    placeIds: safeItems.map((i) => i.placeId),
+    canManage: true,
+    createdAt: rest.createdAt ?? rest.updatedAt ?? new Date(),
+    updatedAt: rest.updatedAt ?? new Date(),
+  };
+}
+
 export async function getMyListsAction(): Promise<UserPlaceListSummary[]> {
-  return getLocalLists().map(({ items, ...summary }) => ({
-    ...summary,
-    placesCount: items.length,
-  }));
+  return getLocalLists().map(toSummary);
 }
 
 export async function getListItemsAction(listId: string): Promise<ListPlaceItemDetail[]> {
@@ -34,24 +49,31 @@ export async function getListItemsAction(listId: string): Promise<ListPlaceItemD
   return list ? resolveListDetailItems(list) : [];
 }
 
-export async function getListEditorDataAction(listId: string): Promise<ListEditorData | null> {
-  const list = getLocalLists().find((l) => l.id === listId);
-  if (!list) return null;
+export async function getListEditorDataAction(_listId: string): Promise<ListEditorData | null> {
   const places = getLocalPlaces();
-  const memberIds = new Set(list.items.map((i) => i.placeId));
+  const occasions = getLocalOccasions();
+  const tags = getLocalTags().map((t) => t.name);
+  const citiesSet = new Set<string>();
+  const countriesSet = new Set<string>();
+  for (const p of places) {
+    if (p.city?.trim()) citiesSet.add(p.city.trim());
+    if (p.country?.trim()) countriesSet.add(p.country.trim());
+  }
   return {
-    list: { ...list, placesCount: list.items.length },
-    memberPlaceIds: Array.from(memberIds),
-    places: places.map((p) => ({
+    candidates: places.map((p) => ({
       id: p.id,
       name: p.name,
-      city: p.city,
-      priceRange: p.priceRange,
-      occasions: p.occasions,
-      tags: p.tags,
+      city: p.city ?? null,
+      country: p.country ?? null,
+      address: p.address ?? null,
+      priceRange: p.priceRange || "€€",
+      occasions: Array.isArray(p.occasions) ? p.occasions : [],
+      tags: Array.isArray(p.tags) ? p.tags : [],
     })),
-    occasions: getLocalOccasions(),
-    tags: getLocalTags(),
+    occasions: occasions.map((o) => ({ id: o.id, name: o.name, icon: o.icon })),
+    tags,
+    cities: Array.from(citiesSet).sort(),
+    countries: Array.from(countriesSet).sort(),
   };
 }
 
@@ -67,10 +89,12 @@ export async function createListAction(input: {
   const name = input.name.trim();
   if (!name) return { error: "El nombre es obligatorio." };
 
-  const now = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
   const initialIds = Array.isArray(input.placeIds) ? input.placeIds : [];
   const created: LocalListRecord = {
     id: newLocalId(),
+    groupId: null,
     name,
     description: input.description?.trim() || null,
     icon: input.icon || "bookmark",
@@ -79,22 +103,21 @@ export async function createListAction(input: {
     isAuto: Boolean(input.isAuto),
     filterCriteria: input.filterCriteria ?? null,
     placesCount: initialIds.length,
-    groupId: null,
-    groupName: null,
-    groupIcon: null,
-    updatedAt: new Date(),
+    placeIds: initialIds,
+    canManage: true,
+    createdAt: now,
+    updatedAt: now,
     items: initialIds.map((placeId, position) => ({
       placeId,
       position,
       dayLabel: null,
       stopNote: null,
-      addedAt: now,
+      addedAt: nowIso,
     })),
   };
 
   saveLocalLists([created, ...getLocalLists()]);
-  const { items: _, ...summary } = created;
-  return { success: true, list: summary };
+  return { success: true, list: toSummary(created) };
 }
 
 export async function updateListAction(
@@ -120,10 +143,11 @@ export async function updateListAction(
       isAuto: input.isAuto ?? l.isAuto,
       filterCriteria:
         input.filterCriteria !== undefined ? input.filterCriteria : l.filterCriteria,
+      canManage: true,
+      placeIds: (l.items || []).map((i) => i.placeId),
       updatedAt: new Date(),
     };
-    const { items: _, ...summary } = merged;
-    updatedList = { ...summary, placesCount: merged.items.length };
+    updatedList = toSummary(merged);
     return merged;
   });
   saveLocalLists(next);
@@ -138,15 +162,18 @@ export async function deleteListAction(listId: string) {
 export async function duplicateListAction(listId: string) {
   const source = getLocalLists().find((l) => l.id === listId);
   if (!source) return { error: "Lista no encontrada" };
+  const now = new Date();
   const copy: LocalListRecord = {
     ...source,
     id: newLocalId(),
     name: `${source.name} (copia)`,
-    updatedAt: new Date(),
+    canManage: true,
+    placeIds: (source.items || []).map((i) => i.placeId),
+    createdAt: now,
+    updatedAt: now,
   };
   saveLocalLists([copy, ...getLocalLists()]);
-  const { items: _, ...summary } = copy;
-  return { success: true, list: summary };
+  return { success: true, list: toSummary(copy) };
 }
 
 export async function togglePlaceInListAction(listId: string, placeId: string) {
@@ -155,12 +182,23 @@ export async function togglePlaceInListAction(listId: string, placeId: string) {
   saveLocalLists(
     getLocalLists().map((l) => {
       if (l.id !== listId) return l;
-      const exists = l.items.some((i) => i.placeId === placeId);
+      const safeItems = Array.isArray(l.items) ? l.items : [];
+      const exists = safeItems.some((i) => i.placeId === placeId);
       const items = exists
-        ? l.items.filter((i) => i.placeId !== placeId)
-        : [...l.items, { placeId, position: l.items.length, dayLabel: null, stopNote: null, addedAt: now }];
+        ? safeItems.filter((i) => i.placeId !== placeId)
+        : [
+            ...safeItems,
+            { placeId, position: safeItems.length, dayLabel: null, stopNote: null, addedAt: now },
+          ];
       added = !exists;
-      return { ...l, items, placesCount: items.length, updatedAt: new Date() };
+      return {
+        ...l,
+        items,
+        placesCount: items.length,
+        placeIds: items.map((i) => i.placeId),
+        canManage: true,
+        updatedAt: new Date(),
+      };
     })
   );
   return { success: true, added };
@@ -171,18 +209,26 @@ export async function addPlacesToListAction(listId: string, placeIds: string[]) 
   saveLocalLists(
     getLocalLists().map((l) => {
       if (l.id !== listId) return l;
-      const existing = new Set(l.items.map((i) => i.placeId));
+      const safeItems = Array.isArray(l.items) ? l.items : [];
+      const existing = new Set(safeItems.map((i) => i.placeId));
       const extras = placeIds
         .filter((id) => !existing.has(id))
         .map((placeId, idx) => ({
           placeId,
-          position: l.items.length + idx,
+          position: safeItems.length + idx,
           dayLabel: null,
           stopNote: null,
           addedAt: now,
         }));
-      const items = [...l.items, ...extras];
-      return { ...l, items, placesCount: items.length, updatedAt: new Date() };
+      const items = [...safeItems, ...extras];
+      return {
+        ...l,
+        items,
+        placesCount: items.length,
+        placeIds: items.map((i) => i.placeId),
+        canManage: true,
+        updatedAt: new Date(),
+      };
     })
   );
   return { success: true };
@@ -193,7 +239,8 @@ export async function syncListPlacesAction(listId: string, placeIds: string[]) {
   saveLocalLists(
     getLocalLists().map((l) => {
       if (l.id !== listId) return l;
-      const prevMap = new Map(l.items.map((i) => [i.placeId, i]));
+      const safeItems = Array.isArray(l.items) ? l.items : [];
+      const prevMap = new Map(safeItems.map((i) => [i.placeId, i]));
       const items = placeIds.map((placeId, position) => {
         const prev = prevMap.get(placeId);
         return {
@@ -204,7 +251,14 @@ export async function syncListPlacesAction(listId: string, placeIds: string[]) {
           addedAt: prev?.addedAt ?? now,
         };
       });
-      return { ...l, items, placesCount: items.length, updatedAt: new Date() };
+      return {
+        ...l,
+        items,
+        placesCount: items.length,
+        placeIds: items.map((i) => i.placeId),
+        canManage: true,
+        updatedAt: new Date(),
+      };
     })
   );
   return { success: true };
@@ -222,7 +276,8 @@ export async function updateListItemMetaAction(
   saveLocalLists(
     getLocalLists().map((l) => {
       if (l.id !== listId) return l;
-      const items = l.items.map((i) =>
+      const safeItems = Array.isArray(l.items) ? l.items : [];
+      const items = safeItems.map((i) =>
         i.placeId === placeId
           ? {
               ...i,
