@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.7.2] - 2026-12-24
+
+### 🌐 Web / Servidor (Docker)
+- **Builds Docker multi-arch nativos (`docker-image-releases.yml`)**: eliminada la emulación QEMU en favor de runners nativos en paralelo (`ubuntu-latest` + `ubuntu-24.04-arm`), con `concurrency: cancel-in-progress: true`, `timeout-minutes: 20` y unión final del manifiesto para `:vX.Y.Z` y `:latest` (~10× más rápido).
+
+### 📱 App Android
+- **Símbolos de depuración nativos (`android-app/scripts/patch-android.mjs`)**: añadido `debugSymbolLevel 'SYMBOL_TABLE'` en `defaultConfig` para eliminar la advertencia de Google Play Console sobre librerías nativas de SQLite/SQLCipher.
+- **Bump de versión (`versionCode 702` / `0.7.2`)**: nuevo código de versión para subir el `.aab` limpio a Google Play.
+
 ## [0.7.1] - 2026-12-24
 
 ### 🌐 Web / Servidor (Docker)
