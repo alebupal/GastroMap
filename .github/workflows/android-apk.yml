@@ -54,7 +54,11 @@ jobs:
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
-      - name: Install dependencies and build web bundle
+      - name: Install root dependencies (shared React/Leaflet/Zod)
+        working-directory: .
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Android dependencies and build web bundle
         run: |
           npm ci --no-audit --no-fund
           npm run build
