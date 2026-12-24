@@ -13,9 +13,13 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const cwd = process.cwd();
-const versionFile = path.join(cwd, "version.json");
+const versionFile = fs.existsSync(path.join(cwd, "version.json"))
+  ? path.join(cwd, "version.json")
+  : path.resolve(scriptDir, "..", "version.json");
 const versionJson = fs.existsSync(versionFile)
   ? JSON.parse(fs.readFileSync(versionFile, "utf8"))
   : {};
@@ -38,12 +42,18 @@ function copyDirRecursive(src, dest) {
 }
 
 // 1. Iconos pre-generados de GastroMap
-const iconsSrc = path.join(cwd, "assets", "android-res");
+const iconsCandidates = [
+  path.join(cwd, "assets", "android-res"),
+  path.resolve(scriptDir, "..", "assets", "android-res"),
+];
+const iconsSrc = iconsCandidates.find((p) => fs.existsSync(p));
 const resDest = path.join(cwd, "android", "app", "src", "main", "res");
-if (fs.existsSync(iconsSrc)) {
-  copyDirRecursive(iconsSrc, resDest);
-  console.log("[patch-android] Iconos aplicados en android/app/src/main/res/");
+if (!iconsSrc) {
+  console.error("[patch-android] ERROR: No se encontró assets/android-res en:", iconsCandidates);
+  process.exit(1);
 }
+copyDirRecursive(iconsSrc, resDest);
+console.log(`[patch-android] Iconos aplicados desde ${iconsSrc} en android/app/src/main/res/`);
 
 // 2. AndroidManifest.xml
 const manifestPath = path.join(cwd, "android", "app", "src", "main", "AndroidManifest.xml");
