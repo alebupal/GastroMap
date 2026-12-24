@@ -402,6 +402,7 @@ export function PublicGuideView({
         latitude: item.latitude,
         longitude: item.longitude,
         googleMapsUrl: item.googleMapsUrl,
+        occasions: item.occasions,
         tags: item.tags,
       })),
     });
@@ -663,9 +664,6 @@ export function PublicGuideView({
                   onSelectPlace={(id) => setSelectedPlaceId(id)}
                   occasionMap={guide.occasionMap}
                   isFiltered={true}
-                  routePoints={mappableItems.map(
-                    (it) => [Number(it.latitude), Number(it.longitude)] as [number, number]
-                  )}
                 />
               </div>
             )}

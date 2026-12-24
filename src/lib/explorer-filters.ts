@@ -154,34 +154,35 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
   } = params;
 
   const refPoint = customMapPoint || userLocation;
-  let result = placesData.map((place) => {
-    let distanceMeters = place.distanceMeters ?? null;
-
-    if (refPoint) {
-      const candidates: Array<{ lat: number; lng: number }> = [];
-      if (place.latitude != null && place.longitude != null) {
-        candidates.push({ lat: place.latitude, lng: place.longitude });
-      }
-      for (const loc of place.extraLocations || []) {
-        if (loc.latitude != null && loc.longitude != null) {
-          candidates.push({ lat: loc.latitude, lng: loc.longitude });
+  let result = refPoint
+    ? placesData.map((place) => {
+        let distanceMeters = place.distanceMeters ?? null;
+        const candidates: Array<{ lat: number; lng: number }> = [];
+        if (place.latitude != null && place.longitude != null) {
+          candidates.push({ lat: place.latitude, lng: place.longitude });
         }
-      }
-      if (candidates.length > 0) {
-        let bestDist = Infinity;
-        for (const c of candidates) {
-          const d = calculateDistanceMeters(refPoint.latitude, refPoint.longitude, c.lat, c.lng);
-          if (d < bestDist) bestDist = d;
+        for (const loc of place.extraLocations || []) {
+          if (loc.latitude != null && loc.longitude != null) {
+            candidates.push({ lat: loc.latitude, lng: loc.longitude });
+          }
         }
-        distanceMeters = bestDist;
-      }
-    }
-
-    return {
-      ...place,
-      distanceMeters,
-    };
-  });
+        if (candidates.length > 0) {
+          let bestDist = Infinity;
+          for (const c of candidates) {
+            const d = calculateDistanceMeters(refPoint.latitude, refPoint.longitude, c.lat, c.lng);
+            if (d < bestDist) bestDist = d;
+          }
+          distanceMeters = bestDist;
+        }
+        if (distanceMeters === (place.distanceMeters ?? null)) {
+          return place;
+        }
+        return {
+          ...place,
+          distanceMeters,
+        };
+      })
+    : placesData;
 
   if (!showClosedPlaces) {
     result = result.filter((p) => !p.isClosed);

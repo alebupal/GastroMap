@@ -59,7 +59,7 @@
             "name": "GastroMap",
             "applicationCategory": "LifestyleApplication",
             "operatingSystem": "Web, Android, iOS, Linux (Docker)",
-            "softwareVersion": "0.5.4",
+            "softwareVersion": "0.7.1",
             "license": "https://www.gnu.org/licenses/gpl-3.0.html",
             "url": "https://gastromap.duckdns.org/",
             "sameAs": [
@@ -218,8 +218,9 @@
       </a>
 
       <nav class="nav-links" aria-label="Navegación principal">
+        <a href="#two-modes" data-i18n="nav.modes">Modos</a>
+        <a href="#sharing" data-i18n="nav.sharing">Compartir</a>
         <a href="#features" data-i18n="nav.features">Características</a>
-        <a href="#how-it-works" data-i18n="nav.how">Cómo funciona</a>
         <a href="#deploy" data-i18n="nav.deploy">Despliegue</a>
         <a href="#docs" data-i18n="nav.docs">Documentación</a>
         <a href="#faq" data-i18n="nav.faq">FAQ</a>
@@ -259,9 +260,9 @@
     </div>
 
     <div id="mobile-menu" class="mobile-menu container" hidden>
+      <a href="#two-modes" class="mobile-link" data-i18n="nav.modes">Modos</a>
+      <a href="#sharing" class="mobile-link" data-i18n="nav.sharing">Compartir</a>
       <a href="#features" class="mobile-link" data-i18n="nav.features">Características</a>
-      <a href="#how-it-works" class="mobile-link" data-i18n="nav.how">Cómo funciona</a>
-      <a href="#live-demo" class="mobile-link" data-i18n="nav.live_demo">Demo en vivo</a>
       <a href="#deploy" class="mobile-link" data-i18n="nav.deploy">Despliegue</a>
       <a href="#docs" class="mobile-link" data-i18n="nav.docs">Documentación</a>
       <a href="#faq" class="mobile-link" data-i18n="nav.faq">FAQ</a>
@@ -308,18 +309,18 @@
             <a href="#deploy" class="btn btn-secondary" data-i18n="hero.cta_deploy">
               Montar tu servidor
             </a>
-            <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
-              class="btn btn-ghost" data-i18n="hero.cta_demo">
-              Probar Demo en vivo ↗
-            </a>
-            <a href="view.html" class="btn btn-ghost" data-i18n="hero.cta_viewer">
-              Visor de listas
-            </a>
-            <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
-              class="btn btn-ghost" data-i18n="hero.cta_github">
-              GitHub ↗
-            </a>
           </div>
+
+          <p class="hero-footnote">
+            <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer"
+              data-i18n="hero.cta_demo" style="color: inherit; text-decoration: underline; text-underline-offset: 3px;">Probar Demo en vivo ↗</a>
+            &nbsp;·&nbsp;
+            <a href="view.html" data-i18n="hero.cta_viewer"
+              style="color: inherit; text-decoration: underline; text-underline-offset: 3px;">Visor de listas</a>
+            &nbsp;·&nbsp;
+            <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer"
+              data-i18n="hero.cta_github" style="color: inherit; text-decoration: underline; text-underline-offset: 3px;">GitHub ↗</a>
+          </p>
 
           <p class="hero-footnote" data-i18n="hero.footnote">
             Tus datos viven en tu móvil o en tu propio servidor. Sin cuentas obligatorias ni venta de datos.
@@ -1130,7 +1131,7 @@ volumes:
             <div class="feature-icon">🐳</div>
             <h3 data-i18n="plans.p1_title">Self-Hosted (Web / Docker)</h3>
             <p data-i18n="plans.p1_desc">
-              0 € para siempre · GPL-3.0. Grupos ilimitados, encuestas, guías públicas, PWA y cero publicidad.
+              0 € para siempre · GPL-3.0. Grupos ilimitados, encuestas, guías públicas y cero publicidad.
             </p>
             <a href="#deploy" class="doc-card-link" data-i18n="plans.p1_cta">Desplegar gratis →</a>
           </div>
@@ -1174,76 +1175,93 @@ volumes:
             </button>
             <div id="faq-panel-1" class="faq-panel" hidden>
               <p data-i18n="faq.a1">
-                No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y capa oscura sin clave) y
-                resolución gratuita por OpenStreetMap/Open Graph. Opcionalmente puedes añadir una clave de Google Places
-                API (New) con cupos mensuales configurables.
+                No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y modo oscuro sin clave) y
+                resolución gratuita de enlaces cortos (maps.app.goo.gl) por OpenStreetMap/Open Graph. Opcionalmente en
+                servidor puedes añadir una clave de Google Places API (New) con cupos mensuales.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
-              <span data-i18n="faq.q2">¿Cómo funciona en el móvil (PWA y App Android Dual)?</span>
+              <span data-i18n="faq.q2">¿Cómo comparto una lista sin que mis amigos instalen la app?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-2" class="faq-panel" hidden>
               <p data-i18n="faq.a2">
-                Puedes instalar la PWA en iOS y Android o usar la App Android en Modo Local (100 % offline en tu
-                dispositivo, sin servidor) o Modo Servidor (conectada a tu instancia Docker para grupos y encuestas),
-                migrando tus sitios cuando quieras.
+                Puedes generar un enlace directo al visor web (view.html) que abre la lista con mapa, categorías y
+                etiquetas en cualquier navegador (e incluye botón para importarla en la app), una imagen vertical formato
+                Story (1080×1920) con QR opcional para Instagram o WhatsApp, un PDF editorial o un archivo .gastromap.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
-              <span data-i18n="faq.q3">¿La versión self-hosted tiene anuncios o coste?</span>
+              <span data-i18n="faq.q3">¿Pierdo mis sitios si cambio de móvil o borro la app en Modo Local?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-3" class="faq-panel" hidden>
               <p data-i18n="faq.a3">
-                No. La edición web/Docker es 100 % gratuita y sin anuncios para siempre. Solo la app Android incluye un
-                banner discreto opcional que puedes quitar con una suscripción o pago único desde Google Play.
+                En Modo Local todos tus datos viven únicamente en tu móvil (sin cuentas ni servidor). La app te recuerda
+                guardar una copia .json periódicamente y te permite exportarla o importarla desde «Importar / Exportar» o
+                el panel «Administrar» para pasarla a otro móvil o a tu servidor cuando quieras.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4">
-              <span data-i18n="faq.q4">¿Cómo funcionan los grupos privados y las invitaciones?</span>
+              <span data-i18n="faq.q4">¿Por qué los grupos y votaciones solo están en el servidor?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-4" class="faq-panel" hidden>
               <p data-i18n="faq.a4">
-                Cada grupo y tu Mapa Personal están completamente aislados. Con un único enlace de invitación
-                (/groups/join/…), tus amigos pueden registrarse y unirse en un paso, incluso si el registro público está
-                cerrado.
+                El Modo Local no usa ningún servidor externo para proteger tu privacidad y funcionar 100 % offline. Si
+                conectas la app Android a tu propio servidor GastroMap, desbloqueas grupos privados, invitaciones,
+                encuestas en vivo y guías públicas (/guide/…), y los anuncios se desactivan automáticamente.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5">
-              <span data-i18n="faq.q5">¿Puedo importar mis sitios de Google Maps y compartir guías?</span>
+              <span data-i18n="faq.q5">¿Puedo importar mis sitios guardados de Google Maps?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-5" class="faq-panel" hidden>
               <p data-i18n="faq.a5">
-                Sí. Importa Google Takeout (CSV/GeoJSON), KML, GPX, JSON o listas pegadas de WhatsApp, y comparte guías
-                públicas (/guide/…) con mapa, exportación PDF/ICS/GPX o tarjetas PNG para WhatsApp.
+                Sí. En Android puedes usar el botón «Compartir» directamente desde Google Maps hacia GastroMap. Además,
+                tanto en la app como en la web puedes importar Google Takeout (CSV/GeoJSON), KML, GPX, JSON o pegar
+                enlaces y listas de WhatsApp evitando duplicados.
               </p>
             </div>
           </div>
 
           <div class="faq-item reveal">
             <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-6">
-              <span data-i18n="faq.q6">¿Qué privacidad y requisitos necesita mi servidor Docker?</span>
+              <span data-i18n="faq.q6">¿Tiene anuncios o algún coste?</span>
               <span class="faq-chevron" aria-hidden="true">+</span>
             </button>
             <div id="faq-panel-6" class="faq-panel" hidden>
               <p data-i18n="faq.a6">
-                100 % autohospedado (Docker + PostgreSQL/PostGIS), sin telemetría ni rastreo. Incluye copias completas en
-                JSON, papelera de 30 días y funciona con soltura desde unos 512 MB de RAM.
+                La versión web/Docker es 100 % gratuita, libre (GPL-3.0) y sin anuncios para siempre. En la app Android
+                el Modo Servidor tampoco muestra anuncios; solo el Modo Local gratuito incluye un banner discreto que
+                puedes quitar en Google Play (mensual, anual o pago único de por vida).
+              </p>
+            </div>
+          </div>
+
+          <div class="faq-item reveal">
+            <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-7">
+              <span data-i18n="faq.q7">¿Qué requisitos necesita mi servidor Docker (funciona en Raspberry Pi)?</span>
+              <span class="faq-chevron" aria-hidden="true">+</span>
+            </button>
+            <div id="faq-panel-7" class="faq-panel" hidden>
+              <p data-i18n="faq.a7">
+                Las imágenes Docker oficiales son multi-arquitectura (linux/amd64 y linux/arm64), por lo que funcionan
+                sin problemas en VPS, NAS o Raspberry Pi. Usa PostgreSQL con PostGIS, sin telemetría, copias completas
+                en JSON, papelera de 30 días y rinde con soltura desde unos 512 MB de RAM.
               </p>
             </div>
           </div>

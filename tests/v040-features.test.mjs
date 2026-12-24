@@ -95,7 +95,7 @@ test("v0.4.0 generatePlacesPdf handles dayLabel headers and stopNote cleanly", a
   assert.match(text, /%PDF-1\.4/);
   assert.match(text, /VIERNES/);
   assert.match(text, /Pedir ensaladilla/);
-  assert.match(text, /GastroMap v0\.4\.0/);
+  assert.match(text, /GastroMap\s+\|\s+gastromap\.duckdns\.org/);
 });
 
 test("v0.4.0 buildCanonicalGoogleMapsUrl converts share.google / Search redirects into Maps URLs", async () => {

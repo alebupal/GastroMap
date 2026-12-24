@@ -53,9 +53,19 @@ export function createPlaceMarkerIcon(
     badgeHtml = `<div style="position: absolute; top: -4px; right: -4px; width: 16px; height: 16px; border-radius: 9999px; background: #3b82f6; border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center; font-size: 9px; line-height: 1; box-shadow: 0 2px 4px rgba(0,0,0,0.35);">🕒</div>`;
   }
 
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const rawIconName = iconEmoji.startsWith("ms:") ? iconEmoji.slice(3).trim() : "";
+  const safeIconName = /^[a-z0-9_]+$/i.test(rawIconName) ? rawIconName : "restaurant";
   const iconContent = iconEmoji.startsWith("ms:")
-    ? `<span class="material-symbols-outlined" style="font-size: ${emojiSize}px; color: #ffffff; line-height: 1;">${iconEmoji.slice(3)}</span>`
-    : iconEmoji;
+    ? `<span class="material-symbols-outlined" style="font-size: ${emojiSize}px; color: #ffffff; line-height: 1;">${safeIconName}</span>`
+    : escapeHtml(iconEmoji);
 
   const selectedRadarHtml = isSelected
     ? `<div class="gm-pin-pulse" style="position: absolute; left: 50%; top: ${cy}px; width: ${w}px; height: ${w}px; margin-left: -${w / 2}px; margin-top: -${w / 2}px; border-radius: 9999px; border: 2.5px solid ${colors.bg}; background: ${colors.bg}22; pointer-events: none;"></div>`

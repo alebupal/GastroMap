@@ -122,8 +122,9 @@ export function UserHeader({
     };
   }, [workspace?.mode, workspace?.groupId]);
 
-  // Comprobar si hay nueva versión publicada en GitHub (caché de 30 min en servidor)
+  // Comprobar si hay nueva versión publicada en GitHub (solo en modo servidor)
   useEffect(() => {
+    if (isLocal) return;
     let active = true;
     fetch("/api/version")
       .then((res) => (res.ok ? res.json() : null))
@@ -142,7 +143,7 @@ export function UserHeader({
     return () => {
       active = false;
     };
-  }, []);
+  }, [isLocal]);
 
   const displayUsername = currentUser.username || currentUser.name.toLowerCase().replace(/\s+/g, "");
 
@@ -608,7 +609,7 @@ export function UserHeader({
                 </div>
                 {currentUser.role === "admin" && (
                   <span className="absolute -bottom-1 right-0 px-1 rounded-full bg-violet-600 text-white text-[8px] leading-tight font-black uppercase tracking-wider">
-                    Super
+                    {isLocal ? "Admin" : "Super"}
                   </span>
                 )}
               </div>
@@ -634,7 +635,7 @@ export function UserHeader({
                     </span>
                     {currentUser.role === "admin" && (
                       <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white uppercase tracking-wider">
-                        SUPERADMIN
+                        {isLocal ? "ADMIN" : "SUPERADMIN"}
                       </span>
                     )}
                   </div>
@@ -768,7 +769,7 @@ export function UserHeader({
                     </button>
                   </div>
 
-                  {/* Bloque 2: Ayuda y documentación */}
+                  {/* Bloque 2: Ayuda y proyecto */}
                   <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-0.5">
                     <button
                       type="button"
@@ -799,9 +800,93 @@ export function UserHeader({
                       </span>
                       <span>{t("nav.documentation")}</span>
                     </Link>
+
+                    <a
+                      href="https://gastromap.duckdns.org/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setIsMenuOpen(false)}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        language
+                      </span>
+                      <span>{t("nav.official_website")}</span>
+                    </a>
+
+                    {!isNativeAndroid && !isAndroidAppWebView && (
+                      <a
+                        href="https://www.paypal.me/alebupal"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setIsMenuOpen(false)}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/35 font-semibold transition cursor-pointer text-left group"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                          volunteer_activism
+                        </span>
+                        <span>{t("nav.donate_paypal")}</span>
+                      </a>
+                    )}
                   </div>
 
-                  {/* Bloque 3: Cuenta y sistema */}
+                  {/* Bloque 3: App Android y modo (solo cuando aplica) */}
+                  {(isAndroidBrowser || isNativeAndroid || isLocal || isAndroidAppWebView) && (
+                    <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-0.5">
+                      {isAndroidBrowser && (
+                        <a
+                          href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => setIsMenuOpen(false)}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/35 font-semibold transition cursor-pointer text-left group"
+                        >
+                          <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                            android
+                          </span>
+                          <span>{t("nav.get_android_app")}</span>
+                        </a>
+                      )}
+
+                      {isNativeAndroid && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setIsAdFreeModalOpen(true);
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
+                        >
+                          <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                            workspace_premium
+                          </span>
+                          <span>{t("monetization.title")}</span>
+                        </button>
+                      )}
+
+                      {(isNativeAndroid || isLocal || isAndroidAppWebView) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            if (isLocal) {
+                              window.dispatchEvent(new Event("gastromap:request-switch-mode"));
+                            } else {
+                              window.location.href = "https://localhost/?switchMode=1";
+                            }
+                          }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                        >
+                          <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                            swap_horiz
+                          </span>
+                          <span>{t("android_mode.switch_mode_btn")}</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Bloque 4: Cuenta y sistema */}
                   <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-0.5">
                     <button
                       type="button"
@@ -818,70 +903,16 @@ export function UserHeader({
                     </button>
 
                     {isLocal && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          window.dispatchEvent(new Event("gastromap:open-export-import"));
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
-                      >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
-                          cloud_upload
-                        </span>
-                        <span>{t("android_mode.export_backup_btn")}</span>
-                      </button>
-                    )}
-
-                    {isAndroidBrowser && (
-                      <a
-                        href="https://play.google.com/store/apps/details?id=com.alebupal.gastromap"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                      <Link
+                        href="/admin"
                         onClick={() => setIsMenuOpen(false)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/35 font-semibold transition cursor-pointer text-left group"
-                      >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
-                          android
-                        </span>
-                        <span>{t("nav.get_android_app")}</span>
-                      </a>
-                    )}
-
-                    {isNativeAndroid && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          setIsAdFreeModalOpen(true);
-                        }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
-                      >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
-                          workspace_premium
-                        </span>
-                        <span>{t("monetization.title")}</span>
-                      </button>
-                    )}
-
-                    {(isNativeAndroid || isLocal || isAndroidAppWebView) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMenuOpen(false);
-                          if (isLocal) {
-                            window.dispatchEvent(new Event("gastromap:request-switch-mode"));
-                          } else {
-                            window.location.href = "https://localhost/?switchMode=1";
-                          }
-                        }}
                         className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                       >
                         <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
-                          swap_horiz
+                          tune
                         </span>
-                        <span>{t("android_mode.switch_mode_btn")}</span>
-                      </button>
+                        <span>{t("nav.admin")}</span>
+                      </Link>
                     )}
 
                     <button
@@ -903,20 +934,22 @@ export function UserHeader({
                   </div>
                 </div>
 
-                {/* Divisor y botón de cerrar sesión */}
-                <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
-                  <form action={logoutAction}>
-                    <button
-                      type="submit"
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold transition cursor-pointer text-left text-xs"
-                    >
-                      <span className="material-symbols-outlined text-[18px] leading-none">
-                        logout
-                      </span>
-                      <span>{t("nav.logout")}</span>
-                    </button>
-                  </form>
-                </div>
+                {/* Divisor y botón de cerrar sesión (solo en modo servidor) */}
+                {!isLocal && (
+                  <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
+                    <form action={logoutAction}>
+                      <button
+                        type="submit"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold transition cursor-pointer text-left text-xs"
+                      >
+                        <span className="material-symbols-outlined text-[18px] leading-none">
+                          logout
+                        </span>
+                        <span>{t("nav.logout")}</span>
+                      </button>
+                    </form>
+                  </div>
+                )}
               </div>
               </>
             )}

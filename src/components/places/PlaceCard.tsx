@@ -23,7 +23,6 @@ import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getGoogleSearchHref, getMapsHref } from "@/lib/maps";
 import { copyText } from "@/lib/clipboard";
-import { downloadPlaceShareCardPng } from "@/lib/share-card-image";
 import { getTravelTimeEstimates } from "@/lib/route-order";
 
 interface FixedPopoverPosition {
@@ -2048,6 +2047,7 @@ function PlaceCardComponent({
                     onClick={async () => {
                       setShowShareMenu(false);
                       const firstOcc = place.occasions[0] ? occasionMap[place.occasions[0]]?.name : undefined;
+                      const { downloadPlaceShareCardPng } = await import("@/lib/share-card-image");
                       await downloadPlaceShareCardPng(
                         {
                           name: place.name,

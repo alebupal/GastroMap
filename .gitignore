@@ -47,6 +47,7 @@ lugares*
 android-app/.env.android
 android-app/public/runtime-config.js
 android-app/www/runtime-config.js
+android-app/www/
 android-app/dist/
 android-app/node_modules/
 android-app/android/

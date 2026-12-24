@@ -76,13 +76,14 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * Native-feeling Stitch mobile UI featuring a pill search bar with `List / Map` toggle, horizontal quick chips, an overlapping **Bottom Sheet** below the map («Featured Places»), **bottom-sheet modals with native swipe-to-close gesture**, scroll-preserving mobile menu, iOS input auto-zoom prevention, and a fixed **bottom navigation bar** (`Explore`, `Add`, `Stats`, `Menu`).
   * Quick action buttons (`🎯 Assistant`, `🎲 Random`, `📦 Import / Export`, `📍 Near me`) 100% justified in an adaptive grid to maximize full screen width.
   * Discreet floating «Back to Top» button positioned cleanly above the mobile bottom bar with glassmorphism styling that tracks both window and inner list scrolling.
-  * Installable on iOS and Android home screens as a Progressive Web App with **Service Worker, full offline caching (`/sw.js`), and an offline mutation queue**: star favorites, switch statuses (`Want to go` / `Visited`), and save private notes without connectivity, syncing automatically once back online.
+  * Optimized for mobile and desktop with local data caching for fast offline browsing.
   * Interactive Light and Dark Mode switcher (☀️ / 🌙) persisted in `localStorage` without FOUC (flash of unstyled content), keeping the mobile browser status bar matched to the active theme.
 
 * **🛡️ Security, Auditing & Backups:**
-  * In-memory rate limiting against brute force attacks on authentication and tokens.
-  * Strict security headers (CSP, X-Frame-Options, HSTS).
-  * One-click full JSON database backup and restore from the admin dashboard (preserving the active admin session) with audit trail.
+  * In-memory rate limiting with per-bucket expiration and entry cap, plus strict space permission checks and input range/length validation across all actions.
+  * Strict security headers (CSP, X-Frame-Options, automatic HSTS in production over HTTPS) and anti-XSS sanitization in Leaflet popups and markers.
+  * One-click full JSON database backup and restore (25 MB cap) from the admin dashboard (preserving the active admin session) with audit trail.
+  * Multi-architecture Docker images (`linux/amd64` and `linux/arm64`) published on every release.
 
 * **📚 In-App Documentation (`/docs`) & Public Landing Page (`/landing`):**
   * Official documentation and changelog viewer directly within the app, served straight from the local files packaged in the instance in Spanish 🇪🇸 / English 🇬🇧.
@@ -90,13 +91,13 @@ Built with a **mobile-first** approach and installable as a **PWA**, it lets you
   * **Automatic update alerts**: Checks GitHub Releases in the background and displays an interactive header pill whenever a newer version is published, plus a manual check button in `/admin > Settings`.
 
 * **📱 Dual Android App (Offline Local Mode & Self-Hosted Server):**
-  * Available on **[Google Play](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)** with a clear first-launch picker (**Local Mode** vs **Docker Server**) and one-tap mode switching anytime.
-  * **100% offline Local Mode**: Use your complete Personal Map on mobile (interactive map, filters, standout dishes, lists, and roulette) with no account or server required, shareable backups, and keyless Google Maps link parsing.
-  * **Connect to your server**: Switch anytime to connect to your Docker instance for groups, live polls/voting, and public guides.
+  * Available on **[Google Play](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)** with a clear first-launch picker (**Local Mode** vs **Connect to my server**) and quick mode switching from the user menu or `/login` (inside the Android app only).
+  * **100% offline Local Mode**: Full Personal Map on your device (interactive map, filters, standout dishes, sample lists, roulette, editable password-free local profile, and a lightweight **Admin** panel for venues, category/tag merging, and backups) with no account or server required.
+  * **Connect to your server**: Switch anytime to your self-hosted instance (automatically verified via `/api/health`) for groups, live polls/voting, and public guides (ads are automatically hidden).
 
 * **🔗 Serverless List Sharing (`view.html`, Story PNG & `.gastromap`):**
-  * **Static web viewer (`landing/view.html`)**: Open shared lists with an interactive map in any browser via compressed `#hash` links or external JSON (`?src=`).
-  * **Story PNG export (`1080×1920`)**: Generate vertical cards ready for Instagram Stories / WhatsApp client-side in 3 themes (`Warm`, `Dark`, `Light`) with an optional QR code.
+  * **Static web viewer (`https://gastromap.duckdns.org/view`)**: Open shared lists with an interactive map (no connecting route lines), **categories, and `#tags`** in any browser via compressed `#hash` links or external JSON (`?src=`), plus direct app import (`gastromap://import`).
+  * **Story PNG (`1080×1920`) & Editorial PDF**: Generate vertical cards ready for Instagram Stories / WhatsApp (3 themes + optional QR) or redesigned ES/EN editorial PDF catalogs.
   * **`.gastromap` file**: Export and import complete lists in a portable standard format from My Lists and public guides.
 
 * **🛠️ Admin Dashboard & Database Integrity:**

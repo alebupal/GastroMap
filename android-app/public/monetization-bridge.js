@@ -75,6 +75,20 @@
     return state.isAdFree;
   }
 
+  async function hideBanner() {
+    var plugins = getPlugins();
+    if (!state.isNative || !plugins.AdMob) {
+      state.bannerVisible = false;
+      return;
+    }
+    try {
+      await plugins.AdMob.removeBanner();
+    } catch (_) {
+      /* Silencioso */
+    }
+    state.bannerVisible = false;
+  }
+
   async function syncBanner() {
     var cfg = getConfig();
     var plugins = getPlugins();
@@ -85,12 +99,7 @@
 
     if (state.isAdFree || !cfg.admobBannerId) {
       if (state.bannerVisible) {
-        try {
-          await plugins.AdMob.removeBanner();
-        } catch (_) {
-          /* Silencioso */
-        }
-        state.bannerVisible = false;
+        await hideBanner();
       }
       return;
     }
@@ -183,7 +192,7 @@
     }
     try {
       var available = await fetchOfferingsPackages();
-      var target = matchPackageForPlan(available, planId) || available[0];
+      var target = matchPackageForPlan(available, planId);
       if (!target) {
         return {
           ok: false,
@@ -252,5 +261,6 @@
     purchasePlan: purchasePlan,
     restorePurchases: restorePurchases,
     syncBanner: syncBanner,
+    hideBanner: hideBanner,
   };
 })();

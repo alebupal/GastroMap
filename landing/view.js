@@ -569,7 +569,9 @@
       : Array.isArray(obj.items)
         ? obj.items
         : [];
+    var MAX_PLACES = 500;
     var places = rawPlaces
+      .slice(0, MAX_PLACES)
       .map(function (p) {
         if (!p || typeof p !== "object") return null;
         var name = String(p.name || "").trim();
@@ -589,6 +591,13 @@
           ? p.dishes
               .map(function (d) {
                 return typeof d === "string" ? d.trim() : String((d && d.name) || "").trim();
+              })
+              .filter(Boolean)
+          : [];
+        var occasions = Array.isArray(p.occasions)
+          ? p.occasions
+              .map(function (oc) {
+                return typeof oc === "string" ? oc.trim() : String((oc && oc.name) || "").trim();
               })
               .filter(Boolean)
           : [];
@@ -614,6 +623,7 @@
           latitude: validCoords ? lat : null,
           longitude: validCoords ? lng : null,
           googleMapsUrl: safeHttpUrl(p.googleMapsUrl || p.mapsUrl || ""),
+          occasions: occasions,
           tags: tags,
           dishes: dishes,
         };
@@ -751,7 +761,7 @@
     var visible = 0;
     places.forEach(function (p, idx) {
       var haystack = [p.name, p.city, p.address, p.note]
-        .concat(p.tags, p.dishes)
+        .concat(p.occasions || [], p.tags, p.dishes)
         .join(" ")
         .toLowerCase()
         .normalize("NFD")
@@ -803,9 +813,15 @@
         card.appendChild(note);
       }
 
-      if (p.dishes.length > 0 || p.tags.length > 0) {
+      if ((p.occasions && p.occasions.length > 0) || p.dishes.length > 0 || p.tags.length > 0) {
         var tagRow = document.createElement("div");
         tagRow.className = "viewer-tags";
+        (p.occasions || []).forEach(function (occ) {
+          var oc = document.createElement("span");
+          oc.className = "viewer-tag cat";
+          oc.textContent = occ;
+          tagRow.appendChild(oc);
+        });
         p.dishes.forEach(function (dish) {
           var dt = document.createElement("span");
           dt.className = "viewer-tag dish";
@@ -1005,9 +1021,27 @@
           renderAll();
           return;
         }
-        var res = await fetch(u.href, { cache: "no-store" });
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var abortTimer = controller
+          ? setTimeout(function () {
+              controller.abort();
+            }, 12000)
+          : null;
+        var res;
+        try {
+          res = await fetch(u.href, {
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined,
+          });
+        } finally {
+          if (abortTimer) clearTimeout(abortTimer);
+        }
         if (!res.ok) throw new Error("http");
-        var data = await res.json();
+        var contentLen = Number(res.headers.get("content-length") || "0");
+        if (contentLen > 2 * 1024 * 1024) throw new Error("too_large");
+        var rawText = await res.text();
+        if (rawText.length > 2 * 1024 * 1024) throw new Error("too_large");
+        var data = JSON.parse(rawText);
         var norm = normalizeListPayload(data);
         if (!norm) throw new Error("invalid");
         currentMode = "src";
@@ -1141,7 +1175,7 @@
             srcErrorEl.hidden = true;
             srcErrorEl.textContent = "";
           }
-          var compressed = LZ.compressToEncodedURIComponent(JSON.stringify(parsed));
+          var compressed = LZ.compressToEncodedURIComponent(JSON.stringify(normalized));
           window.history.replaceState({}, "", window.location.pathname + "#" + compressed);
           void loadFromSource();
         } catch (err) {

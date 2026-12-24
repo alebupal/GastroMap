@@ -15,29 +15,24 @@ export async function OPTIONS() {
 
 export async function GET() {
   try {
-    // Verificamos conectividad con la base de datos y versión de PostGIS
-    const result = await db.execute(sql`
-      SELECT 
-        version() as pg_version,
-        postgis_full_version() as postgis_version
-    `);
+    // Verificamos conectividad básica con la base de datos sin exponer versiones internas
+    await db.execute(sql`SELECT 1`);
 
     return NextResponse.json(
       {
+        app: "gastromap",
         status: "ok",
         timestamp: new Date().toISOString(),
         database: "connected",
-        details: result[0],
       },
       { headers: CORS_HEADERS }
     );
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       {
         status: "error",
         timestamp: new Date().toISOString(),
         database: "disconnected",
-        error: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 503, headers: CORS_HEADERS }
     );

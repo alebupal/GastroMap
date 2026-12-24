@@ -28,6 +28,24 @@ import {
 import { parseCityCountry, resolveFilterCity } from "@/lib/location";
 import { normalizeMapsUrlKey } from "@/lib/place-identity";
 import { normalizeSearchText } from "@/lib/search";
+import { KNOWN_OCCASIONS } from "@/data/occasions";
+
+async function buildOccasionNameMap(scopeKey?: string): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  for (const [id, info] of Object.entries(KNOWN_OCCASIONS)) {
+    map.set(id.toLowerCase(), info.name);
+  }
+  const rows = scopeKey
+    ? await db
+        .select({ id: occasions.id, name: occasions.name })
+        .from(occasions)
+        .where(eq(occasions.scopeKey, scopeKey))
+    : await db.select({ id: occasions.id, name: occasions.name }).from(occasions);
+  for (const r of rows) {
+    if (r.name) map.set(r.id.toLowerCase(), r.name);
+  }
+  return map;
+}
 
 export interface UserPlaceListSummary {
   id: string;
@@ -301,7 +319,10 @@ async function loadSpacePlacesWithMeta(
   }));
 }
 
-function toListPlaceItemDetails(rows: SpacePlaceWithMeta[]): ListPlaceItemDetail[] {
+function toListPlaceItemDetails(
+  rows: SpacePlaceWithMeta[],
+  occasionNameMap?: Map<string, string>
+): ListPlaceItemDetail[] {
   return rows.map((p, idx) => ({
     itemId: p.id,
     placeId: p.id,
@@ -316,7 +337,9 @@ function toListPlaceItemDetails(rows: SpacePlaceWithMeta[]): ListPlaceItemDetail
     priceRange: p.priceRange,
     googleMapsUrl: p.googleMapsUrl,
     notes: p.notes,
-    occasions: p.occasions,
+    occasions: occasionNameMap
+      ? p.occasions.map((id) => occasionNameMap.get(id.toLowerCase()) || id)
+      : p.occasions,
     tags: p.tags,
   }));
 }
@@ -334,16 +357,23 @@ export async function getListItemsAction(listId: string): Promise<ListPlaceItemD
   if (!list) return [];
   if (!(await canReadList(currentUser.id, currentUser.role, list))) return [];
 
+  const scopeKey = buildScopeKey(list.groupId ?? null, list.ownerId);
   if (list.isAuto && hasActiveListFilters(list.filterCriteria)) {
-    const spacePlaces = await loadSpacePlacesWithMeta(list.groupId ?? null, list.ownerId);
+    const [spacePlaces, occNameMap] = await Promise.all([
+      loadSpacePlacesWithMeta(list.groupId ?? null, list.ownerId),
+      buildOccasionNameMap(scopeKey),
+    ]);
     const matching = spacePlaces.filter((p) => matchesListFilterCriteria(p, list.filterCriteria));
-    return toListPlaceItemDetails(matching);
+    return toListPlaceItemDetails(matching, occNameMap);
   }
 
-  return loadListItemsWithMeta(list.id);
+  return loadListItemsWithMeta(list.id, scopeKey);
 }
 
-async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetail[]> {
+async function loadListItemsWithMeta(
+  listId: string,
+  scopeKey?: string
+): Promise<ListPlaceItemDetail[]> {
   const rows = await db
     .select({
       itemId: placeListItems.id,
@@ -368,7 +398,7 @@ async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetai
   if (rows.length === 0) return [];
 
   const placeIds = rows.map((r) => r.placeId);
-  const [occRows, tagRows] = await Promise.all([
+  const [occRows, tagRows, occNameMap] = await Promise.all([
     db
       .select({ placeId: placeOccasions.placeId, occasionId: placeOccasions.occasion })
       .from(placeOccasions)
@@ -377,12 +407,13 @@ async function loadListItemsWithMeta(listId: string): Promise<ListPlaceItemDetai
       .select({ placeId: placeTags.placeId, tag: placeTags.tag })
       .from(placeTags)
       .where(inArray(placeTags.placeId, placeIds)),
+    buildOccasionNameMap(scopeKey),
   ]);
 
   const occMap = new Map<string, string[]>();
   for (const r of occRows) {
     const arr = occMap.get(r.placeId) || [];
-    arr.push(r.occasionId);
+    arr.push(occNameMap.get(r.occasionId.toLowerCase()) || r.occasionId);
     occMap.set(r.placeId, arr);
   }
 

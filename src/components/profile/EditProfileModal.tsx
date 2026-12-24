@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { updateMyProfileAction } from "@/lib/actions/users";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import type { Locale } from "@/lib/i18n/config";
@@ -25,6 +26,7 @@ export function EditProfileModal({
   currentUser,
 }: EditProfileModalProps) {
   const { t, locale: currentContextLocale } = useT();
+  const { isLocal } = useAppMode();
   const sheet = useSwipeToClose(onClose);
   const [username, setUsername] = useState(currentUser.username || "");
   const [name, setName] = useState(currentUser.name || "");
@@ -199,8 +201,9 @@ export function EditProfileModal({
             />
           </div>
 
-          {/* Sección de cambio de contraseña */}
-          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+          {/* Sección de cambio de contraseña (solo en modo servidor) */}
+          {!isLocal && (
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={() => setShowPasswordFields(!showPasswordFields)}
@@ -261,6 +264,7 @@ export function EditProfileModal({
               </div>
             )}
           </div>
+          )}
         </form>
 
         <div className="px-4 sm:px-6 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">

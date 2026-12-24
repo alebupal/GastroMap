@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const rootDir = process.cwd();
-const srcDir = path.join(rootDir, "src");
+const targetDirs = [
+  path.join(rootDir, "src"),
+  path.join(rootDir, "android-app", "src"),
+  path.join(rootDir, "landing"),
+];
 const targetExtensions = new Set([".ts", ".tsx", ".js", ".mjs"]);
 
 /** Reglas estáticas alineadas con GitHub CodeQL para prevenir alertas pre-release. */
@@ -92,7 +96,7 @@ function collectSourceFiles(dir) {
   return results;
 }
 
-const files = collectSourceFiles(srcDir).sort();
+const files = targetDirs.flatMap((dir) => collectSourceFiles(dir)).sort();
 const findings = [];
 
 for (const filePath of files) {
@@ -138,4 +142,6 @@ if (findings.length > 0) {
   process.exit(1);
 }
 
-console.log(`✔ Seguridad estática OK (${files.length} archivos analizados en src/)`);
+console.log(
+  `✔ Seguridad estática OK (${files.length} archivos analizados en src/, android-app/src/ y landing/)`
+);

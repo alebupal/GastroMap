@@ -1,8 +1,10 @@
 name: docker-image-releases
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -51,6 +53,8 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/gastromap:${{ github.event.release.tag_name }}
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/gastromap:${{ github.ref_name }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/gastromap:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max

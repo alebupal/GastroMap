@@ -696,18 +696,13 @@ export function PlacesExplorer({
     } catch {
       // Silencioso
     }
-    const onOpenExportImport = () => {
-      setIsExportImportOpen(true);
-    };
     window.addEventListener("gastromap:open-poll", onOpenPoll);
     window.addEventListener("gastromap:focus-place", onFocusPlace);
     window.addEventListener("gastromap:filter-list", onFilterList);
-    window.addEventListener("gastromap:open-export-import", onOpenExportImport);
     return () => {
       window.removeEventListener("gastromap:open-poll", onOpenPoll);
       window.removeEventListener("gastromap:focus-place", onFocusPlace);
       window.removeEventListener("gastromap:filter-list", onFilterList);
-      window.removeEventListener("gastromap:open-export-import", onOpenExportImport);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -716,7 +711,7 @@ export function PlacesExplorer({
   useEffect(() => {
     if (typeof window === "undefined" || !urlHydratedRef.current) return;
     const params = new URLSearchParams();
-    if (textSearch.trim()) params.set("q", textSearch.trim());
+    if (deferredTextSearch.trim()) params.set("q", deferredTextSearch.trim());
     if (selectedCities.length > 0) params.set("city", selectedCities.join(","));
     if (selectedCountries.length > 0) params.set("country", selectedCountries.join(","));
     if (selectedPrices.length > 0) params.set("price", selectedPrices.join(","));
@@ -741,7 +736,7 @@ export function PlacesExplorer({
       window.history.replaceState(null, "", nextUrl);
     }
   }, [
-    textSearch,
+    deferredTextSearch,
     selectedCities,
     selectedCountries,
     selectedPrices,
@@ -766,25 +761,26 @@ export function PlacesExplorer({
     }
   }
 
-  // Caché offline de favoritos / pendientes (el ciclo del Service Worker se gestiona desde layout.tsx)
+  // Caché offline de favoritos / pendientes (escritura diferida para no bloquear el hilo principal)
   useEffect(() => {
     if (typeof window === "undefined") return;
-
-    // Guardar favoritos y pendientes en caché local para consulta sin cobertura
-    try {
-      const offlineCollection = placesData.filter(
-        (p) => p.isFavorite || p.personalStatus === "pending"
-      );
-      localStorage.setItem(
-        "gastromap_offline_collection_v1",
-        JSON.stringify({
-          updatedAt: new Date().toISOString(),
-          places: offlineCollection,
-        })
-      );
-    } catch {
-      // Ignorar si localStorage no está disponible
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const offlineCollection = placesData.filter(
+          (p) => p.isFavorite || p.personalStatus === "pending"
+        );
+        localStorage.setItem(
+          "gastromap_offline_collection_v1",
+          JSON.stringify({
+            updatedAt: new Date().toISOString(),
+            places: offlineCollection,
+          })
+        );
+      } catch {
+        // Ignorar si localStorage no está disponible
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
   }, [placesData]);
 
   const toggleComparePlace = useCallback((placeId: string) => {
@@ -2348,7 +2344,6 @@ export function PlacesExplorer({
                 radiusKm={radiusKm}
                 occasionMap={occasionMap}
                 isFiltered={isFiltered}
-                routePoints={activeListRoutePoints}
                 onSearchInBounds={(b) => {
                   setMapBoundsFilter(b);
                   setCurrentPage(1);
@@ -3106,7 +3101,7 @@ export function PlacesExplorer({
                   const cardCityKey = resolveFilterCity(place.city, place.address, place.country);
                   return (
                   <div
-                    key={`${place.id}-p${currentPage}-${layoutMode}-${compactView ? "c" : "n"}`}
+                    key={place.id}
                     className={`gm-list-item-in ${layoutMode === "grid" ? "h-full" : ""}`}
                     style={{ animationDelay: `${Math.min(idx, 5) * 28}ms` }}
                   >

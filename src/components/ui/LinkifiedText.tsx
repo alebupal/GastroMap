@@ -104,27 +104,57 @@ export function LinkifiedText({
   return <span className={className}>{parts}</span>;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
- * Función auxiliar para convertir URLs a enlaces en cadenas HTML (por ejemplo, para popups de Leaflet).
+ * Función auxiliar para convertir URLs a enlaces seguros en cadenas HTML (popups de Leaflet).
+ * Escapa siempre el texto plano antes de enlazar únicamente URLs http(s):.
  */
-export function linkifyHtml(rawHtml: string): string {
-  if (!rawHtml) return "";
-  return rawHtml.replace(
-    /(https?:\/\/[^\s<>"')]+)/gi,
-    (url) => {
-      let cleanUrl = url;
-      let trailing = "";
-      while (/[.,;:!?)'"]$/.test(cleanUrl)) {
-        trailing = cleanUrl.slice(-1) + trailing;
-        cleanUrl = cleanUrl.slice(0, -1);
+export function linkifyHtml(rawText: string): string {
+  if (!rawText) return "";
+  const urlRe = /(https?:\/\/[^\s<>"')]+)/gi;
+  let result = "";
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = urlRe.exec(rawText)) !== null) {
+    result += escapeHtml(rawText.slice(lastIndex, match.index));
+    let cleanUrl = match[0];
+    let trailing = "";
+    while (/[.,;:!?)'"]$/.test(cleanUrl)) {
+      trailing = cleanUrl.slice(-1) + trailing;
+      cleanUrl = cleanUrl.slice(0, -1);
+    }
+    let safeHref = "";
+    try {
+      const parsed = new URL(cleanUrl);
+      if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+        safeHref = escapeHtml(parsed.href);
       }
-      let label = cleanUrl;
+    } catch {
+      safeHref = "";
+    }
+    if (!safeHref) {
+      result += escapeHtml(match[0]);
+    } else {
+      let label = escapeHtml(cleanUrl);
       if (/instagram\.com\/(?:p|reel|stories)\//i.test(cleanUrl)) {
         label = "📸 Instagram ↗";
       } else if (/tiktok\.com\//i.test(cleanUrl)) {
         label = "🎵 TikTok ↗";
       }
-      return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: underline; font-weight: 600;">${label}</a>${trailing}`;
+      result += `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: underline; font-weight: 600;">${label}</a>${escapeHtml(trailing)}`;
     }
-  );
+    lastIndex = urlRe.lastIndex;
+  }
+
+  result += escapeHtml(rawText.slice(lastIndex));
+  return result;
 }

@@ -74,13 +74,14 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
   * Interfaz móvil nativa estilo Stitch con buscador píldora + botón `Lista / Mapa`, chips horizontales rápidos, **Bottom Sheet** deslizable bajo el mapa («Lugares Destacados»), todos los modales adaptados como **bottom-sheets con cierre deslizable hacia abajo (swipe-to-close)**, menú móvil sin pérdida de scroll, prevención de auto-zoom en campos de texto y **barra de navegación inferior fija** (`Explorar`, `Añadir`, `Estadísticas`, `Menú`).
   * Botones de acciones rápidas (`🎯 Asistente`, `🎲 Al azar`, `📦 Importar / Exportar`, `📍 Cerca de mí`) justificados al 100% en cuadrícula adaptable para aprovechar todo el espacio útil en pantalla.
   * Botón flotante discreto «Subir arriba» adaptado sobre la barra inferior móvil con estética *glassmorphism* que aparece al hacer scroll en la página o en la lista.
-  * Instalable en la pantalla de inicio de iOS y Android como Progressive Web App con **Service Worker, caché offline integral (`/sw.js`) y cola de escritura sin conexión**: puedes marcar favoritos, cambiar estados (`Quiero ir` / `Ya he ido`) y guardar notas privadas sin cobertura, y todo se sincroniza automáticamente al reconectar.
+  * Optimizada para móviles y escritorio con caché local de datos para consulta rápida sin cobertura.
   * Selector interactivo de Modo Claro y Modo Oscuro (☀️ / 🌙) persistente en `localStorage`, sin parpadeo (FOUC) y con sincronización de color en la barra superior del navegador móvil.
 
 * **🛡️ Seguridad, Auditoría y Copias de Seguridad:**
-  * Rate limiting en memoria para mitigación de ataques de fuerza bruta en inicio de sesión y endpoints críticos.
-  * Cabeceras de seguridad estrictas (CSP, X-Frame-Options, HSTS).
-  * Descarga y restauración completa de copias de seguridad íntegras de la base de datos en JSON desde el panel de administración (conservando la sesión activa).
+  * Rate limiting en memoria con expiración independiente por bucket y tope de entradas, además de validación estricta de permisos por espacio y rangos/longitudes en todas las acciones.
+  * Cabeceras de seguridad estrictas (CSP, X-Frame-Options, HSTS automático en producción bajo HTTPS) y sanitización anti-XSS en popups y pines de Leaflet.
+  * Descarga y restauración completa de copias de seguridad íntegras de la base de datos en JSON (límite de 25 MB) desde el panel de administración (conservando la sesión activa).
+  * Imágenes Docker multi-arquitectura (`linux/amd64` y `linux/arm64`) publicadas en cada release.
 
 * **📚 Documentación Integrada (`/docs`) y Landing Pública (`/landing`):**
   * Visor oficial de documentación y changelog integrado en la propia aplicación al estilo TVSPY, servido directamente desde los ficheros locales de la instancia en Español 🇪🇸 / Inglés 🇬🇧.
@@ -88,13 +89,13 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
   * **Aviso automático de actualizaciones**: Comprueba GitHub Releases en segundo plano y muestra una píldora interactiva en la cabecera cuando hay una nueva versión disponible, además de botón de comprobación manual en `/admin > Configuración`.
 
 * **📱 App Android Dual (Modo Local Offline y Servidor Propio):**
-  * Disponible en **[Google Play](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)** con pantalla inicial para elegir entre **Modo Local** o **Servidor Docker** y cambio rápido en cualquier momento.
-  * **Modo Local 100 % offline**: Usa tu Mapa Personal completo en el móvil (mapa interactivo, filtros, platos «Qué pedir», listas y ruleta) sin cuenta ni servidor, con copias de seguridad compartibles y resolución gratuita de enlaces de Google Maps.
-  * **Conexión a tu servidor**: En cualquier momento puedes cambiar para conectarte a tu instancia Docker y disfrutar de grupos, votaciones/encuestas y guías públicas.
+  * Disponible en **[Google Play](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)** con pantalla inicial para elegir entre **Modo Local** o **Conectar a mi servidor** y cambio rápido desde el menú o `/login` (solo dentro de la app Android).
+  * **Modo Local 100 % offline**: Usa tu Mapa Personal completo en el móvil (mapa interactivo, filtros, platos «Qué pedir», listas con ejemplos, ruleta, perfil local editable sin contraseña y panel **Administrar** con gestión de sitios, fusión de categorías/etiquetas y backups) sin cuenta ni servidor.
+  * **Conexión a tu servidor**: Cambia en cualquier momento a tu instancia propia (verificada automáticamente en `/api/health`) para disfrutar de grupos, votaciones/encuestas y guías públicas (los anuncios se ocultan automáticamente).
 
 * **🔗 Compartir Listas sin Servidor (`view.html`, Story PNG y `.gastromap`):**
-  * **Visor web estático (`landing/view.html`)**: Abre listas compartidas con mapa interactivo en el navegador mediante enlace directo comprimido (`#hash`) o archivo JSON externo (`?src=`).
-  * **Imagen formato Story (`1080×1920`)**: Genera en el propio navegador o móvil una tarjeta vertical lista para Instagram Stories / WhatsApp en 3 temas (`Cálido`, `Oscuro`, `Claro`) con QR opcional.
+  * **Visor web estático (`https://gastromap.duckdns.org/view`)**: Abre listas compartidas con mapa interactivo (sin líneas que unan puntos), **categorías y `#tags`** en el navegador mediante enlace directo comprimido (`#hash`) o archivo JSON externo (`?src=`), con botón para importar directo en la app (`gastromap://import`).
+  * **Imagen formato Story (`1080×1920`) y PDF editorial**: Genera tarjetas verticales listas para Instagram Stories / WhatsApp (3 temas + QR opcional) o catálogos PDF rediseñados en español e inglés.
   * **Archivo `.gastromap`**: Exporta e importa listas completas en formato estándar portable desde Mis listas y guías públicas.
 
 * **🛠️ Panel de Administración y Limpieza:**

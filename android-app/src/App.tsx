@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { I18nProvider } from "../../src/lib/i18n/client";
 import esMessages from "../../src/locales/es.json";
-import enMessages from "../../src/locales/en.json";
 import { ThemeProvider } from "../../src/components/theme/ThemeProvider";
 import { ToastProvider } from "../../src/components/ui/Toast";
 import { AppModeProvider } from "../../src/lib/app-mode";
@@ -11,28 +10,26 @@ import {
   RUNTIME_MODE_STORAGE_KEY,
   SERVER_URL_STORAGE_KEY,
 } from "../../src/lib/app-capabilities";
-import { GastroMapLogo } from "../../src/components/ui/GastroMapLogo";
+import { GastroMapIcon, GastroMapLogo } from "../../src/components/ui/GastroMapLogo";
+import androidVersion from "../version.json";
 import { navigateAndroidRoute } from "./shims/next/link";
 import { UserHeader } from "../../src/components/profile/UserHeader";
 import { PlacesExplorer } from "../../src/components/places/PlacesExplorer";
-import { NewPlaceForm } from "../../src/components/places/NewPlaceForm";
 import { MobileBottomNav } from "../../src/components/layout/MobileBottomNav";
-import DocsViewer from "../../src/components/docs/DocsViewer";
-import documentacionEs from "../../DOCUMENTACION.MD?raw";
-import documentationEn from "../../DOCUMENTATION.MD?raw";
-import changelogEs from "../../CHANGELOG_ES.MD?raw";
-import changelogEn from "../../CHANGELOG.MD?raw";
-import readmeEs from "../../README_ES.MD?raw";
-import readmeEn from "../../README.MD?raw";
+import {
+  getLocalProfile,
+  LOCAL_PROFILE_UPDATED_EVENT,
+  saveLocalProfile,
+  type LocalProfile,
+} from "./local/localProfile";
 
-const LOCAL_DOCS = {
-  "docs:es": { filename: "DOCUMENTACION.MD", content: documentacionEs },
-  "docs:en": { filename: "DOCUMENTATION.MD", content: documentationEn },
-  "changelog:es": { filename: "CHANGELOG_ES.MD", content: changelogEs },
-  "changelog:en": { filename: "CHANGELOG.MD", content: changelogEn },
-  "readme:es": { filename: "README_ES.MD", content: readmeEs },
-  "readme:en": { filename: "README.MD", content: readmeEn },
-} as const;
+const NewPlaceForm = lazy(() =>
+  import("../../src/components/places/NewPlaceForm").then((m) => ({ default: m.NewPlaceForm }))
+);
+const LocalAdminView = lazy(() =>
+  import("./local/LocalAdminView").then((m) => ({ default: m.LocalAdminView }))
+);
+const LocalDocsRoute = lazy(() => import("./local/LocalDocsRoute"));
 import {
   getLocalDishesMap,
   getLocalOccasions,
@@ -52,6 +49,29 @@ function ModeSelectorScreen({
   const [urlInput, setUrlInput] = useState(initialServerUrl);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showLocalSetup, setShowLocalSetup] = useState(false);
+  const [localName, setLocalName] = useState(() => {
+    const p = getLocalProfile();
+    return p.name === "Mi Mapa Local" ? "" : p.name;
+  });
+  const [localUsername, setLocalUsername] = useState(() => {
+    const p = getLocalProfile();
+    return p.username === "local" ? "" : p.username;
+  });
+  const [localEmail, setLocalEmail] = useState(() => {
+    const p = getLocalProfile();
+    return p.email === "local@gastromap.app" ? "" : p.email;
+  });
+
+  function handleConfirmLocal(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    saveLocalProfile({
+      name: localName,
+      username: localUsername,
+      email: localEmail,
+    });
+    onSelectLocal();
+  }
 
   async function handleConnect(e: React.FormEvent) {
     e.preventDefault();
@@ -62,26 +82,45 @@ function ModeSelectorScreen({
       return;
     }
     setChecking(true);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     try {
-      let reachable = false;
-      try {
-        const res = await fetch(`${normalized}/api/health`);
-        reachable = res.ok;
-      } catch {
-        // Fallback no-cors para servidores v0.5.x que aún no envían cabecera CORS en /api/health
-        const opaqueRes = await fetch(`${normalized}/api/health`, { mode: "no-cors" });
-        reachable = opaqueRes.type === "opaque" || opaqueRes.ok;
-      }
-      if (!reachable) {
+      const res = await fetch(`${normalized}/api/health`, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) {
         setError("El servidor respondió con error en /api/health.");
+        return;
+      }
+      let data: { app?: unknown; status?: unknown; database?: unknown } | null = null;
+      try {
+        data = (await res.json()) as { app?: unknown; status?: unknown; database?: unknown };
+      } catch {
+        data = null;
+      }
+      const isGastroMap = Boolean(
+        data &&
+          (data.app === "gastromap" ||
+            (data.status === "ok" && data.database === "connected"))
+      );
+      if (!isGastroMap) {
+        setError("Esa URL no corresponde a una instancia de GastroMap.");
         return;
       }
       localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "server");
       localStorage.setItem(SERVER_URL_STORAGE_KEY, normalized);
+      const bridge = (
+        window as unknown as {
+          GastroMapMonetization?: { hideBanner?: () => Promise<unknown> };
+        }
+      ).GastroMapMonetization;
+      await bridge?.hideBanner?.();
       window.location.href = normalized;
     } catch {
-      setError("No se pudo alcanzar ese servidor. Revisa la URL o tu conexión.");
+      setError("No se pudo verificar que sea una instancia de GastroMap. Revisa la URL o tu conexión.");
     } finally {
+      clearTimeout(timer);
       setChecking(false);
     }
   }
@@ -99,25 +138,64 @@ function ModeSelectorScreen({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={onSelectLocal}
-          className="w-full text-left p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-orange-500/70 hover:border-orange-600 shadow-sm transition space-y-2 cursor-pointer"
-        >
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300">
-            Sin cuenta · Gratis
-          </span>
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-              <span className="material-symbols-outlined text-orange-600">smartphone</span>
-              Modo Local (solo en este móvil)
+        <div className="w-full p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-orange-500/70 shadow-sm space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowLocalSetup((prev) => !prev)}
+            className="w-full text-left space-y-2 cursor-pointer"
+          >
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300">
+              Sin cuenta · Gratis
             </span>
-            <span className="material-symbols-outlined text-orange-600 text-lg">arrow_forward</span>
-          </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-            Tu Mapa Personal 100 % offline en el dispositivo: mapa, filtros, listas, platos y ruleta. Tus datos no salen del móvil.
-          </p>
-        </button>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                <span className="material-symbols-outlined text-orange-600">smartphone</span>
+                Modo Local (solo en este móvil)
+              </span>
+              <span className="material-symbols-outlined text-orange-600 text-lg">
+                {showLocalSetup ? "expand_less" : "arrow_forward"}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+              Tu Mapa Personal 100 % offline en el dispositivo: mapa, filtros, listas, platos y ruleta. Tus datos no salen del móvil.
+            </p>
+          </button>
+
+          {showLocalSetup && (
+            <form onSubmit={handleConfirmLocal} className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                Personaliza tu perfil local (opcional, solo se guarda en tu móvil):
+              </p>
+              <input
+                type="text"
+                value={localName}
+                onChange={(e) => setLocalName(e.target.value)}
+                placeholder="Tu nombre (ej. Alejandro)"
+                className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+              />
+              <input
+                type="text"
+                value={localUsername}
+                onChange={(e) => setLocalUsername(e.target.value)}
+                placeholder="@usuario (ej. alebupal)"
+                className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+              />
+              <input
+                type="email"
+                value={localEmail}
+                onChange={(e) => setLocalEmail(e.target.value)}
+                placeholder="Correo opcional (solo local)"
+                className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+              />
+              <button
+                type="submit"
+                className="w-full py-2.5 px-4 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs transition cursor-pointer"
+              >
+                Empezar en Modo Local
+              </button>
+            </form>
+          )}
+        </div>
 
         <form
           onSubmit={handleConnect}
@@ -174,10 +252,26 @@ function ModeSelectorScreen({
 const LAST_BACKUP_COUNT_KEY = "gastromap_local_last_backup_count";
 const BACKUP_DISMISSED_COUNT_KEY = "gastromap_local_backup_dismissed_count";
 
-function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
+function LocalGastroMapShell({
+  onSwitchMode,
+  locale,
+}: {
+  onSwitchMode: () => void;
+  locale: "es" | "en";
+}) {
   const [route, setRoute] = useState<string>("/");
   const [revision, setRevision] = useState(0);
   const [showSwitchConfirm, setShowSwitchConfirm] = useState(false);
+  const [localProfile, setLocalProfile] = useState<LocalProfile>(() => getLocalProfile());
+
+  useEffect(() => {
+    const onProfileUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<LocalProfile>).detail;
+      setLocalProfile(detail || getLocalProfile());
+    };
+    window.addEventListener(LOCAL_PROFILE_UPDATED_EVENT, onProfileUpdated);
+    return () => window.removeEventListener(LOCAL_PROFILE_UPDATED_EVENT, onProfileUpdated);
+  }, []);
   const [backupDismissedAt, setBackupDismissedAt] = useState<number>(() => {
     try {
       return parseInt(localStorage.getItem(BACKUP_DISMISSED_COUNT_KEY) || "0", 10) || 0;
@@ -364,11 +458,11 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
         <UserHeader
           currentUser={{
             id: "local-user",
-            username: "local",
-            name: "Mi Mapa Local",
-            email: "local@gastromap.app",
+            username: localProfile.username,
+            name: localProfile.name,
+            email: localProfile.email,
             role: "user",
-            locale: "es",
+            locale,
           }}
           workspace={{
             mode: "personal",
@@ -382,20 +476,6 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
           }}
           exploreListsEnabled={false}
         />
-        <div className="mt-1.5 flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 border border-slate-200/70 dark:border-slate-800 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300">
-            <span className="w-2 h-2 rounded-full bg-orange-500" aria-hidden="true" />
-            Modo Local (offline en este móvil)
-          </span>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("gastromap:request-switch-mode"))}
-            className="inline-flex items-center gap-1 font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-sm leading-none">swap_horiz</span>
-            <span>Cambiar a servidor</span>
-          </button>
-        </div>
       </div>
 
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 pt-3">
@@ -449,7 +529,20 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
             </button>
           </div>
         )}
-        {pathname === "/docs" ? (
+        {pathname === "/admin" ? (
+          <Suspense
+            fallback={
+              <div className="p-8 text-center text-xs font-semibold text-slate-400">
+                Cargando panel…
+              </div>
+            }
+          >
+            <LocalAdminView
+              onExportBackup={() => void handleExportLocalJson()}
+              onDataChanged={() => setRevision((r) => r + 1)}
+            />
+          </Suspense>
+        ) : pathname === "/docs" ? (
           <div className="space-y-3">
             <button
               type="button"
@@ -459,19 +552,34 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
               <span className="material-symbols-outlined text-base leading-none">arrow_back</span>
               <span>Volver al mapa</span>
             </button>
-            <DocsViewer hasGlobalHeader localDocs={LOCAL_DOCS} />
+            <Suspense
+              fallback={
+                <div className="p-8 text-center text-xs font-semibold text-slate-400">
+                  Cargando documentación…
+                </div>
+              }
+            >
+              <LocalDocsRoute />
+            </Suspense>
           </div>
         ) : pathname === "/new" ? (
-          <NewPlaceForm
-            currentUserId="local-user"
-            initialUrl={query?.get("url") || ""}
-            initialTitle={query?.get("title") || ""}
-            availableOccasions={occasions}
-            popularTags={tags.map((t) => t.name)}
-          />
+          <Suspense
+            fallback={
+              <div className="p-8 text-center text-xs font-semibold text-slate-400">
+                Cargando formulario…
+              </div>
+            }
+          >
+            <NewPlaceForm
+              currentUserId="local-user"
+              initialUrl={query?.get("url") || ""}
+              initialTitle={query?.get("title") || ""}
+              availableOccasions={occasions}
+              popularTags={tags.map((t) => t.name)}
+            />
+          </Suspense>
         ) : (
           <PlacesExplorer
-            key={`local-rev-${revision}`}
             initialPlaces={places}
             occasionsList={occasionsList}
             tagsList={tags}
@@ -485,6 +593,46 @@ function LocalGastroMapShell({ onSwitchMode }: { onSwitchMode: () => void }) {
           />
         )}
       </main>
+
+      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:py-6 lg:pb-6 mt-3 lg:mt-6">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center gap-2">
+            <GastroMapIcon className="w-6 h-6 shrink-0 shadow-xs rounded-[28%]" />
+            <span className="font-bold text-slate-900 dark:text-slate-100">
+              Gastro<span className="text-[#ea580c]">Map</span>
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              v{androidVersion.versionName}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
+            <a
+              href="https://gastromap.duckdns.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-orange-600 transition"
+            >
+              Web oficial
+            </a>
+            <button
+              type="button"
+              onClick={() => navigateAndroidRoute("/docs")}
+              className="hover:text-orange-600 transition cursor-pointer"
+            >
+              Documentación
+            </button>
+            <a
+              href="https://github.com/alebupal/GastroMap"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-orange-600 transition"
+            >
+              GitHub
+            </a>
+          </div>
+        </div>
+      </footer>
 
       <MobileBottomNav />
 
@@ -638,16 +786,38 @@ export function App() {
     return navigator.language?.startsWith("en") ? "en" : "es";
   }, []);
 
-  const messages = locale === "en" ? enMessages : esMessages;
+  const [enMessages, setEnMessages] = useState<Record<string, unknown> | null>(null);
+
+  useEffect(() => {
+    if (locale !== "en" || enMessages) return;
+    let active = true;
+    void import("../../src/locales/en.json").then((mod) => {
+      if (active) setEnMessages(mod.default as Record<string, unknown>);
+    });
+    return () => {
+      active = false;
+    };
+  }, [locale, enMessages]);
+
+  const messages = locale === "en" && enMessages ? enMessages : esMessages;
 
   useEffect(() => {
     const bridge = (
       window as unknown as {
-        GastroMapMonetization?: { bootstrap?: () => Promise<unknown> };
+        GastroMapMonetization?: {
+          bootstrap?: () => Promise<unknown>;
+          hideBanner?: () => Promise<unknown>;
+        };
       }
     ).GastroMapMonetization;
-    bridge?.bootstrap?.();
+    if (selectedMode === "local") {
+      void bridge?.bootstrap?.();
+    } else {
+      void bridge?.hideBanner?.();
+    }
+  }, [selectedMode]);
 
+  useEffect(() => {
     const processSharedText = (rawText?: string | null) => {
       const text = rawText?.trim();
       if (!text) return;
@@ -672,19 +842,216 @@ export function App() {
       }, 80);
     };
 
-    const win = window as unknown as { __gastromapPendingShare?: string };
+    const processDeepLink = async (rawUrl?: string | null) => {
+      const urlStr = rawUrl?.trim();
+      if (!urlStr || !urlStr.toLowerCase().startsWith("gastromap://")) return;
+      try {
+        const parsed = new URL(urlStr);
+        if (parsed.hostname.toLowerCase() !== "import") return;
+        const hashList = new URLSearchParams(parsed.hash.replace(/^#/, "")).get("list");
+        const srcUrl = parsed.searchParams.get("src");
+        let listPayload: unknown = null;
+
+        if (hashList) {
+          const { decodeGastromapHash } = await import("../../src/lib/gastromap-format");
+          listPayload = decodeGastromapHash(hashList);
+        } else if (srcUrl && srcUrl.startsWith("https://")) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 12000);
+          try {
+            const res = await fetch(srcUrl, { cache: "no-store", signal: controller.signal });
+            if (res.ok) listPayload = await res.json();
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+
+        if (!listPayload || typeof listPayload !== "object") return;
+        const data = listPayload as {
+          title?: string;
+          places?: Array<{
+            name?: string;
+            city?: string;
+            address?: string;
+            priceRange?: string;
+            note?: string;
+            notes?: string;
+            latitude?: number | null;
+            longitude?: number | null;
+            googleMapsUrl?: string | null;
+            tags?: string[];
+            occasions?: string[];
+          }>;
+        };
+        if (!Array.isArray(data.places) || data.places.length === 0) return;
+        localStorage.setItem(RUNTIME_MODE_STORAGE_KEY, "local");
+        setSelectedMode("local");
+        const {
+          getLocalPlaces,
+          saveLocalPlaces,
+          getLocalLists,
+          saveLocalLists,
+          getLocalOccasions,
+          getLocalTags,
+          saveLocalTags,
+          newLocalId,
+          emitLocalUpdate,
+        } = await import("./local/localStore");
+        const occList = getLocalOccasions();
+        const occByName = new Map(occList.map((o) => [o.name.toLowerCase(), o.id]));
+        const currentPlaces = getLocalPlaces();
+        const currentTags = getLocalTags();
+        const tagSet = new Set(currentTags.map((t) => t.name.toLowerCase()));
+        const createdIds: string[] = [];
+        const newPlaces = [...currentPlaces];
+        const newTags = [...currentTags];
+        const existingByUrl = new Map<string, string>();
+        const existingByNameCity = new Map<string, string>();
+        for (const p of currentPlaces) {
+          if (p.googleMapsUrl) existingByUrl.set(p.googleMapsUrl.trim().toLowerCase(), p.id);
+          existingByNameCity.set(
+            `${p.name.trim().toLowerCase()}::${(p.city || "").trim().toLowerCase()}`,
+            p.id
+          );
+        }
+        let importedCount = 0;
+        let reusedCount = 0;
+        const now = new Date();
+        for (const item of data.places.slice(0, 200)) {
+          const name = String(item.name || "").trim();
+          if (!name) continue;
+          const city = String(item.city || "").trim() || "Sin ciudad";
+          const mapsKey = item.googleMapsUrl ? String(item.googleMapsUrl).trim().toLowerCase() : "";
+          const nameCityKey = `${name.toLowerCase()}::${city.toLowerCase()}`;
+          const existingId =
+            (mapsKey && existingByUrl.get(mapsKey)) || existingByNameCity.get(nameCityKey);
+          if (existingId) {
+            createdIds.push(existingId);
+            reusedCount++;
+            continue;
+          }
+          const occasionIds = Array.isArray(item.occasions)
+            ? item.occasions
+                .map((oc) => occByName.get(String(oc).toLowerCase()))
+                .filter((id): id is string => Boolean(id))
+            : [];
+          const tags = Array.isArray(item.tags)
+            ? item.tags.map((tg) => String(tg).trim().replace(/^#/, "")).filter(Boolean)
+            : [];
+          for (const tg of tags) {
+            if (!tagSet.has(tg.toLowerCase())) {
+              tagSet.add(tg.toLowerCase());
+              newTags.push({ id: newLocalId(), name: tg });
+            }
+          }
+          const placeId = newLocalId();
+          newPlaces.unshift({
+            id: placeId,
+            name,
+            city,
+            country: "España",
+            address: item.address ? String(item.address).trim() : null,
+            priceRange: item.priceRange ? String(item.priceRange).trim() : "20-30",
+            latitude: typeof item.latitude === "number" ? item.latitude : null,
+            longitude: typeof item.longitude === "number" ? item.longitude : null,
+            googleMapsUrl: item.googleMapsUrl || "",
+            description: null,
+            notes: item.note || item.notes || null,
+            privateNotes: null,
+            status: "open",
+            isFavorite: false,
+            personalStatus: "pending",
+            rating: null,
+            triedAt: null,
+            createdById: "local-user",
+            createdByName: "Local",
+            createdByUsername: "local",
+            groupId: null,
+            createdAt: now,
+            updatedAt: now,
+            deletedAt: null,
+            occasions: occasionIds,
+            tags,
+            extraLocations: [],
+            commentsCount: 0,
+            dishesCount: 0,
+            topDishes: [],
+          } as Parameters<typeof saveLocalPlaces>[0][number]);
+          if (mapsKey) existingByUrl.set(mapsKey, placeId);
+          existingByNameCity.set(nameCityKey, placeId);
+          createdIds.push(placeId);
+          importedCount++;
+        }
+        if (createdIds.length > 0) {
+          if (importedCount > 0) saveLocalPlaces(newPlaces);
+          if (newTags.length !== currentTags.length) saveLocalTags(newTags);
+          if (data.title) {
+            const lists = getLocalLists();
+            lists.unshift({
+              id: newLocalId(),
+              name: String(data.title).trim().slice(0, 80),
+              description: null,
+              icon: "list",
+              isItinerary: false,
+              isPublic: false,
+              publicSlug: null,
+              createdAt: now.toISOString(),
+              updatedAt: now.toISOString(),
+              placeIds: Array.from(new Set(createdIds)),
+              itemMeta: {},
+            });
+            saveLocalLists(lists);
+          }
+          emitLocalUpdate();
+          const summaryParts: string[] = [];
+          if (importedCount > 0) summaryParts.push(`${importedCount} nuevos`);
+          if (reusedCount > 0) summaryParts.push(`${reusedCount} ya existentes`);
+          window.alert(
+            `Lista "${String(data.title || "Importada").trim()}" importada (${summaryParts.join(", ")}).`
+          );
+        }
+        navigateAndroidRoute("/");
+      } catch {
+        /* Ignorar enlace inválido */
+      }
+    };
+
+    const win = window as unknown as {
+      __gastromapPendingShare?: string;
+      __gastromapPendingDeepLink?: string;
+    };
     if (win.__gastromapPendingShare) {
       const pending = win.__gastromapPendingShare;
       delete win.__gastromapPendingShare;
       processSharedText(pending);
+    }
+    if (win.__gastromapPendingDeepLink) {
+      const pendingDl = win.__gastromapPendingDeepLink;
+      delete win.__gastromapPendingDeepLink;
+      void processDeepLink(pendingDl);
     }
 
     const onShareEvent = (e: Event) => {
       const text = (e as CustomEvent<{ text?: string }>).detail?.text;
       processSharedText(text);
     };
+    const onDeepLinkEvent = (e: Event) => {
+      const url = (e as CustomEvent<{ url?: string }>).detail?.url;
+      void processDeepLink(url);
+    };
+    const onStorageError = () => {
+      window.alert(
+        "El almacenamiento local está lleno. Exporta una copia de seguridad y elimina sitios antiguos antes de seguir guardando."
+      );
+    };
     window.addEventListener("gastromap:share-received", onShareEvent);
-    return () => window.removeEventListener("gastromap:share-received", onShareEvent);
+    window.addEventListener("gastromap:deep-link", onDeepLinkEvent);
+    window.addEventListener("gastromap:local-storage-error", onStorageError);
+    return () => {
+      window.removeEventListener("gastromap:share-received", onShareEvent);
+      window.removeEventListener("gastromap:deep-link", onDeepLinkEvent);
+      window.removeEventListener("gastromap:local-storage-error", onStorageError);
+    };
   }, []);
 
   return (
@@ -728,6 +1095,7 @@ export function App() {
             ) : (
               <AndroidErrorBoundary onReset={() => navigateAndroidRoute("/")}>
                 <LocalGastroMapShell
+                  locale={locale}
                   onSwitchMode={() => {
                     try {
                       localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
