@@ -1,0 +1,55 @@
+name: Create GitHub Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract release notes from CHANGELOG
+        id: notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VER="${TAG#v}"
+          VER="$VER" node -e '
+            const fs = require("fs");
+            const ver = process.env.VER;
+            const extract = (file) => {
+              if (!fs.existsSync(file)) return "";
+              const text = fs.readFileSync(file, "utf8");
+              const re = new RegExp(`^## \\[${ver.replace(/\./g, "\\.")}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|$)`, "m");
+              const m = text.match(re);
+              return m ? m[1].trim() : "";
+            };
+            const es = extract("CHANGELOG_ES.MD");
+            const en = extract("CHANGELOG.MD");
+            let body = "";
+            if (es && en) {
+              body = `${es}\n\n---\n\n<details>\n<summary>English changelog</summary>\n\n${en}\n\n</details>`;
+            } else {
+              body = es || en;
+            }
+            fs.writeFileSync("/tmp/release-notes.md", body, "utf8");
+          '
+          if [ -s /tmp/release-notes.md ]; then
+            echo "has_notes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_notes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create or update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: GastroMap ${{ github.ref_name }}
+          body_path: ${{ steps.notes.outputs.has_notes == 'true' && '/tmp/release-notes.md' || '' }}
+          generate_release_notes: true
