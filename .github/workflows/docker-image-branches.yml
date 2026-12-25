@@ -25,6 +25,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Install Android app dependencies (typecheck)
+        run: npm --prefix android-app ci
+
       - name: Run preflight checks
         run: npm run preflight
 
