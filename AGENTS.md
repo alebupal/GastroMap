@@ -17,6 +17,7 @@ cd GastroMap && <comando>
 
 ### Comandos Frecuentes
 - **Checklist completo pre-release (obligatorio antes de subir versión):** `npm run preflight`
+- **Subir y unificar versión (Web + Android + READMEs + `versionCode`):** `npm run bump -- X.Y.Z` (`versionCode = major*10000 + minor*100 + patch`; `android-app` `prebuild` lo sincroniza automáticamente y `preflight` ejecuta `npm run version:check`).
 - **Auditoría estática de seguridad (CodeQL local):** `npm run security:check`
 - **Comprobación de tipos TypeScript:** `npx tsc -p tsconfig.json --noEmit`
 - **Tests unitarios:** `npm test`
