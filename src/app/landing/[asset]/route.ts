@@ -10,6 +10,7 @@ type LandingFilename =
   | "view.html"
   | "privacy.html"
   | "terms.html"
+  | "sponsors.html"
   | "styles.css"
   | "script.js"
   | "docs.js"
@@ -65,6 +66,16 @@ const ALLOWED_ASSETS: Record<
   },
   terms: {
     filename: "terms.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  "sponsors.html": {
+    filename: "sponsors.html",
+    contentType: "text/html; charset=utf-8",
+    isHtml: true,
+  },
+  sponsors: {
+    filename: "sponsors.html",
     contentType: "text/html; charset=utf-8",
     isHtml: true,
   },
@@ -205,7 +216,8 @@ export async function GET(
       content = content
         .replaceAll('href="index.html"', 'href="/"')
         .replaceAll('href="privacy.html"', 'href="/privacy"')
-        .replaceAll('href="terms.html"', 'href="/terms"');
+        .replaceAll('href="terms.html"', 'href="/terms"')
+        .replaceAll('href="sponsors.html"', 'href="/sponsors"');
     } else {
       content = content
         .replaceAll('href="styles.css"', 'href="/landing/styles.css"')
@@ -220,7 +232,9 @@ export async function GET(
         .replaceAll('href="docs.html', 'href="/landing/docs.html')
         .replaceAll('href="view.html"', 'href="/landing/view"')
         .replaceAll('href="privacy.html"', 'href="/landing/privacy"')
-        .replaceAll('href="terms.html"', 'href="/landing/terms"');
+        .replaceAll('href="terms.html"', 'href="/landing/terms"')
+        .replaceAll('href="sponsors.html"', 'href="/landing/sponsors"')
+        .replaceAll('href="/sponsors"', 'href="/landing/sponsors"');
     }
   }
 
