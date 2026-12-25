@@ -5,6 +5,11 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.3] - 2026-12-25 *(App Android)*
+
+### 📱 App Android
+- **Bump de versión (`versionCode 709` / `0.8.3`)**: nuevo código de versión para la pista de prueba cerrada en Google Play, incluyendo la allowlist explícita `gastromap_local_v2_*` en el fallback de `localSqlite.ts` y el saneamiento de IDs persistidos.
+
 ## [0.8.2] - 2026-12-25
 
 ### 🌐 Web / Servidor (Docker)
