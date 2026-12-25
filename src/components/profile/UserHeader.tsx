@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -12,6 +13,7 @@ import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { GastroMapLogo, ChristmasHeaderDecor, isChristmasSeason } from "@/components/ui/GastroMapLogo";
 import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { clearAppOfflineCache } from "@/lib/cache";
+import { SITE_URL } from "@/lib/site-config";
 import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
 import type { ActiveWorkspace } from "@/lib/workspace";
@@ -83,12 +85,14 @@ export function UserHeader({
   const [spaceSearch, setSpaceSearch] = useState("");
   const [switchingSpace, setSwitchingSpace] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
+  const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [updateInfo, setUpdateInfo] = useState<{
     hasUpdate: boolean;
     latestVersion: string;
     releaseUrl: string;
   } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
   const spaceMenuRef = useRef<HTMLDivElement>(null);
 
   // Comprobar si hay actividad reciente sin leer en los grupos
@@ -223,8 +227,12 @@ export function UserHeader({
       if (targetEl?.closest?.('[data-mobile-menu-trigger="true"]')) {
         return;
       }
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+      const inMenu =
+        (menuRef.current && menuRef.current.contains(event.target as Node)) ||
+        (menuPanelRef.current && menuPanelRef.current.contains(event.target as Node));
+      if (!inMenu) {
         setIsMenuOpen(false);
+        setConfirmClearCache(false);
       }
       if (spaceMenuRef.current && !spaceMenuRef.current.contains(event.target as Node)) {
         setIsSpaceMenuOpen(false);
@@ -620,15 +628,25 @@ export function UserHeader({
               </span>
             </button>
 
-            {/* Menú Desplegable Flotante (en móvil fijado sobre la barra inferior sin perder scroll) */}
-            {isMenuOpen && (
+            {/* Menú Desplegable Flotante en Portal (en móvil sale desde abajo como BottomSheet, igual que Wrapped) */}
+            {isMenuOpen && typeof document !== "undefined" && createPortal(
               <>
                 <div
                   aria-hidden="true"
-                  onClick={() => setIsMenuOpen(false)}
-                  className="fixed inset-0 bg-slate-950/30 z-[965] sm:hidden"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setConfirmClearCache(false);
+                  }}
+                  className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[1190] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
                 />
-                <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] max-h-[75dvh] sm:inset-x-auto sm:bottom-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64 sm:max-h-[calc(100dvh-6.5rem-env(safe-area-inset-bottom,0px))] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-[970] sm:z-[1100] p-2 space-y-1 gm-popover-in">
+                <div
+                  ref={menuPanelRef}
+                  className="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up sm:inset-x-auto sm:bottom-auto sm:top-14 sm:right-4 lg:right-8 sm:w-64 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:pb-2 sm:gm-popover-in overflow-y-auto bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-2.5 sm:p-2 space-y-1"
+                >
+                {/* Tirador visual del BottomSheet en móvil */}
+                <div className="sm:hidden flex justify-center pt-0.5 pb-1.5" aria-hidden="true">
+                  <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
+                </div>
                 {/* Cabecera con datos del usuario */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-1">
@@ -804,7 +822,7 @@ export function UserHeader({
                     </Link>
 
                     <a
-                      href="https://gastromap.duckdns.org/"
+                      href={SITE_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setIsMenuOpen(false)}
@@ -921,17 +939,33 @@ export function UserHeader({
                       type="button"
                       disabled={clearingCache}
                       onClick={async () => {
-                        if (!confirm(t("nav.clear_cache_confirm"))) return;
+                        if (!confirmClearCache) {
+                          setConfirmClearCache(true);
+                          return;
+                        }
                         setClearingCache(true);
                         await clearAppOfflineCache();
-                        window.location.reload();
+                        setConfirmClearCache(false);
+                        setIsMenuOpen(false);
+                        setClearingCache(false);
+                        window.location.replace(window.location.pathname + window.location.search);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group disabled:opacity-50"
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold transition cursor-pointer text-left group disabled:opacity-50 ${
+                        confirmClearCache
+                          ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60"
+                          : "text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800"
+                      }`}
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                      <span className={`material-symbols-outlined text-[18px] leading-none ${confirmClearCache ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors"}`}>
                         cleaning_services
                       </span>
-                      <span>{clearingCache ? t("nav.clearing_cache") : t("nav.clear_cache")}</span>
+                      <span>
+                        {clearingCache
+                          ? t("nav.clearing_cache")
+                          : confirmClearCache
+                            ? t("nav.clear_cache_tap_confirm")
+                            : t("nav.clear_cache")}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -953,7 +987,8 @@ export function UserHeader({
                   </div>
                 )}
               </div>
-              </>
+              </>,
+              document.body
             )}
           </div>
         </div>

@@ -59,6 +59,7 @@ export function SettingsManager({
     cacheCount: 0,
   });
   const [clearingCache, setClearingCache] = useState(false);
+  const [confirmClearCache, setConfirmClearCache] = useState(false);
   const [versionInfo, setVersionInfo] = useState<{
     currentVersion: string;
     latestVersion: string;
@@ -103,10 +104,14 @@ export function SettingsManager({
   }, []);
 
   async function handleClearCache() {
-    if (!confirm(t("nav.clear_cache_confirm"))) return;
+    if (!confirmClearCache) {
+      setConfirmClearCache(true);
+      setTimeout(() => setConfirmClearCache(false), 5000);
+      return;
+    }
     setClearingCache(true);
     await clearAppOfflineCache();
-    window.location.reload();
+    window.location.replace(window.location.pathname + window.location.search);
   }
 
   async function handleResetApp() {
@@ -776,7 +781,13 @@ export function SettingsManager({
             title={t("nav.clear_cache")}
           >
             <span className="material-symbols-outlined text-sm leading-none">cleaning_services</span>
-            <span>{clearingCache ? "..." : t("nav.clear_cache")}</span>
+            <span>
+              {clearingCache
+                ? "..."
+                : confirmClearCache
+                  ? t("nav.clear_cache_tap_confirm")
+                  : t("nav.clear_cache")}
+            </span>
           </button>
         </div>
 

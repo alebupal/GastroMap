@@ -22,7 +22,8 @@
     "donate_paypal": "Donar con PayPal",
     "clear_cache": "Limpiar caché",
     "clearing_cache": "Limpiando caché...",
-    "clear_cache_confirm": "¿Limpiar toda la caché offline (mapas y archivos locales) y recargar la aplicación?"
+    "clear_cache_confirm": "¿Limpiar toda la caché offline (mapas y archivos locales) y recargar la aplicación?",
+    "clear_cache_tap_confirm": "Pulsa de nuevo para limpiar"
   },
   "theme": {
     "light": "Claro",

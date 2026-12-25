@@ -11,6 +11,7 @@ import { PlacesExplorer } from "@/components/places/PlacesExplorer";
 import type { CopyTargetSpaceOption } from "@/components/places/CopyPlaceModal";
 import { GastroMapIcon } from "@/components/ui/GastroMapLogo";
 import { APP_VERSION } from "@/lib/version";
+import { SITE_URL } from "@/lib/site-config";
 import { getT } from "@/lib/i18n/server";
 import { ensureDemoAutoResetIfDue } from "@/lib/demo-auto-reset";
 
@@ -117,11 +118,7 @@ export default async function Home() {
 
           <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
             <a
-              href={
-                process.env.LANDING_URL ||
-                process.env.NEXT_PUBLIC_LANDING_URL ||
-                "https://gastromap.duckdns.org/"
-              }
+              href={SITE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-orange-600 transition"

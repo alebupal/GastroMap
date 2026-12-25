@@ -2,6 +2,7 @@
 
 import { downloadBlob } from "@/lib/download-file";
 import { generateQrMatrix } from "@/lib/qr";
+import { SITE_DISPLAY_URL } from "@/lib/site-config";
 
 export type StoryTheme = "warm" | "dark" | "light";
 
@@ -260,9 +261,9 @@ export async function downloadPlaceShareCardPng(
     ctx.fillText(tagsStr, 112, height - 200);
   }
 
-  ctx.fillStyle = "#64748b";
+  ctx.fillStyle = "#94a3b8";
   ctx.font = "600 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Recomendado con GastroMap", 112, height - 130);
+  ctx.fillText(`Recomendado con GastroMap  ·  ${SITE_DISPLAY_URL}`, 112, height - 130);
 
   await exportCanvasPng(canvas, `${slugifyFilename(place.name)}.png`, place.name);
 }
@@ -321,9 +322,9 @@ export async function downloadPlanShareCardPng(
     cursorY += 236;
   }
 
-  ctx.fillStyle = "#64748b";
+  ctx.fillStyle = "#94a3b8";
   ctx.font = "600 22px system-ui, -apple-system, sans-serif";
-  ctx.fillText("Generado con GastroMap", 112, height - 130);
+  ctx.fillText(`Generado con GastroMap  ·  ${SITE_DISPLAY_URL}`, 112, height - 130);
 
   await exportCanvasPng(canvas, `gastromap-plan.png`, title);
 }
@@ -556,7 +557,7 @@ export async function downloadListStoryPng(
   if (!input.hideWatermark) {
     ctx.fillStyle = textPrimary;
     ctx.font = "800 30px system-ui, -apple-system, sans-serif";
-    ctx.fillText("GastroMap", ctaX, footerY + (drewQr ? 60 : 54));
+    ctx.fillText(`GastroMap  ·  ${SITE_DISPLAY_URL}`, ctaX, footerY + (drewQr ? 60 : 54));
   }
   ctx.fillStyle = textSecondary;
   ctx.font = "600 24px system-ui, -apple-system, sans-serif";

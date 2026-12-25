@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.1] - 2026-12-25
+
+### 🌐 Web / Server (Docker)
+- **User menu above all cards with BottomSheet animation (`UserHeader.tsx`)**: rendered through `createPortal(..., document.body)` at `z-[1200]` so it never slips underneath place cards or the map; on mobile it slides up from the bottom as a **BottomSheet** (matching *Wrapped*) with a blurred backdrop and drag handle.
+- **Global site URL (`src/lib/site-config.ts`)**: added `SITE_URL` / `SITE_DISPLAY_URL` (defaults to `https://gastromap.duckdns.org/`, configurable via `NEXT_PUBLIC_LANDING_URL`) used across place, plan, and Story PNG cards (`share-card-image.ts`), **Wrapped** text and PNG exports (`StatsModal.tsx`), `UserHeader.tsx`, and the web footer (`page.tsx`).
+- **Bilingual Sponsors docs (`SPONSORS_ES.MD`, `SPONSORS.MD`, `landing/docs.js`)**: fixed switching to the **Sponsors** tab on the landing docs viewer and split sponsors files into Spanish and English.
+
+### 📱 Android App
+- **Working cache clearing in WebView (`src/lib/cache.ts`, `UserHeader.tsx`, `SettingsManager.tsx`)**: replaced native `window.confirm()` (which could be ignored in Android WebView) with an inline two-tap confirmation, and also cleared `sessionStorage` and temporary `gastromap_cache_*` / `gastromap_offline_list_*` keys (preserving all user places, lists, profile, theme, and language).
+- **UI parity**: includes the BottomSheet user menu above place cards and the global `SITE_URL` in every generated/shared card and summary.
+- **Version bump (`versionCode 707` / `0.8.1`)**: fresh version code ready for Google Play.
+
 ## [0.8.0] - 2026-12-25
 
 ### 🌐 Web / Server (Docker)

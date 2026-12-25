@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { getUserStatsAction, type UserStatsData, type CountItem } from "@/lib/actions/stats";
 import { useT } from "@/lib/i18n/client";
+import { SITE_URL, SITE_DISPLAY_URL } from "@/lib/site-config";
 import { useAppMode } from "@/lib/app-mode";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -139,6 +140,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
       w.topCity ? `🏙️ Ciudad estrella: ${w.topCity}` : "",
       w.topOccasion ? `🎯 Plan predilecto: ${w.topOccasion.name} (${w.topOccasion.count} locales)` : "",
       w.topTag ? `🏷️ Especialidad: #${w.topTag.name}` : "",
+      `🌐 ${SITE_URL}`,
     ].filter(Boolean);
     return lines.join("\n");
   }
@@ -258,7 +260,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
     // Pie
     ctx.fillStyle = "rgba(255,255,255,0.82)";
     ctx.font = "600 18px sans-serif";
-    ctx.fillText(`GastroMap ${w.year}  •  @${username}`, 56, 628);
+    ctx.fillText(`GastroMap ${w.year}  •  @${username}  •  ${SITE_DISPLAY_URL}`, 56, 628);
 
     const { downloadDataUrl } = await import("@/lib/download-file");
     await downloadDataUrl(canvas.toDataURL("image/png"), `gastromap-wrapped-${w.year}-${username}.png`);

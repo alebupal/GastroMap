@@ -1430,6 +1430,7 @@ https://maps.apple.com/...
 "nav.admin","Superadmin","Superadmin"
 "nav.clear_cache","Limpiar caché","Clear cache"
 "nav.clear_cache_confirm","¿Limpiar toda la caché offline (mapas y archivos locales) y recargar la aplicación?","Clear all offline cache (map tiles and local files) and reload the app?"
+"nav.clear_cache_tap_confirm","Pulsa de nuevo para limpiar","Tap again to clear"
 "nav.clearing_cache","Limpiando caché...","Clearing cache..."
 "nav.docs","Docs","Docs"
 "nav.documentation","Documentación","Documentation"
