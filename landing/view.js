@@ -927,10 +927,11 @@
   function updateFunnelDeepLink() {
     var openApp = document.getElementById("viewer-open-app");
     if (!openApp) return;
-    var hash = window.location.hash ? window.location.hash.slice(1) : "";
+    var rawHash = window.location.hash ? window.location.hash.slice(1) : "";
+    var cleanHash = rawHash.replace(/^list=/i, "").trim();
     var src = new URLSearchParams(window.location.search).get("src") || "";
-    if (hash) {
-      openApp.href = "gastromap://import#list=" + encodeURIComponent(hash);
+    if (cleanHash) {
+      openApp.href = "gastromap://import#list=" + encodeURIComponent(cleanHash);
     } else if (src) {
       openApp.href = "gastromap://import?src=" + encodeURIComponent(src);
     } else {

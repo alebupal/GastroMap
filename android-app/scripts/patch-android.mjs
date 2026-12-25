@@ -352,7 +352,7 @@ if (mainJavaPath) {
                 }
             };
             if (delayed) {
-                new Handler(Looper.getMainLooper()).postDelayed(dispatch, 1500);
+                new Handler(Looper.getMainLooper()).postDelayed(dispatch, 450);
             } else {
                 runOnUiThread(dispatch);
             }
@@ -370,7 +370,7 @@ if (mainJavaPath) {
                     }
                 };
                 if (delayed) {
-                    new Handler(Looper.getMainLooper()).postDelayed(dispatch, 1500);
+                    new Handler(Looper.getMainLooper()).postDelayed(dispatch, 450);
                 } else {
                     runOnUiThread(dispatch);
                 }
