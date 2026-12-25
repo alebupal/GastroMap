@@ -598,7 +598,9 @@
     var langParam = params.get("lang");
 
     activeTab =
-      tabParam === "readme" || tabParam === "changelog" ? tabParam : "docs";
+      tabParam === "readme" || tabParam === "changelog" || tabParam === "sponsors"
+        ? tabParam
+        : "docs";
     currentLang = langParam === "en" ? "en" : "es";
 
     var initialTheme =
@@ -627,7 +629,7 @@
     document.querySelectorAll("[data-doc-tab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var tab = btn.getAttribute("data-doc-tab");
-        if (tab !== "docs" && tab !== "readme" && tab !== "changelog") return;
+        if (tab !== "docs" && tab !== "readme" && tab !== "changelog" && tab !== "sponsors") return;
         activeTab = tab;
         updateStaticUi();
         syncUrlState();
@@ -639,7 +641,7 @@
       anchor.addEventListener("click", function (ev) {
         ev.preventDefault();
         var tab = anchor.getAttribute("data-doc-tab-link");
-        if (tab !== "docs" && tab !== "readme" && tab !== "changelog") return;
+        if (tab !== "docs" && tab !== "readme" && tab !== "changelog" && tab !== "sponsors") return;
         activeTab = tab;
         updateStaticUi();
         syncUrlState();
