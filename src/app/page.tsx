@@ -129,6 +129,14 @@ export default async function Home() {
               {t("nav.official_website")}
             </a>
             <Link href="/docs" className="hover:text-orange-600 transition">{t("nav.documentation")}</Link>
+            <a
+              href="https://gastromap.duckdns.org/sponsors.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-orange-600 transition"
+            >
+              {t("nav.sponsors")}
+            </a>
             <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer" className="hover:text-orange-600 transition">GitHub</a>
             <a
               href="https://www.paypal.me/alebupal"
