@@ -733,9 +733,6 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
       const copy = new Uint8Array(pdfBytes.byteLength);
       copy.set(pdfBytes);
       const blob = new Blob([copy.buffer], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
       const slugBase =
         list.name
           .normalize("NFD")
@@ -743,11 +740,8 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "") || "lista";
-      a.download = `${slugBase}-gastromap.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const { downloadBlob } = await import("@/lib/download-file");
+      await downloadBlob(blob, `${slugBase}-gastromap.pdf`);
       toast(t("lists.pdf_downloaded_toast"), { kind: "success" });
     } finally {
       setBusyExportListId(null);

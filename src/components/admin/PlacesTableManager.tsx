@@ -424,20 +424,14 @@ export function PlacesTableManager({
   }
 
   // Backup masivo de los sitios seleccionados
-  function handleBulkBackup() {
+  async function handleBulkBackup() {
     const selectedPlaces = placesList.filter((p) => selectedIds.has(p.id));
     if (selectedPlaces.length === 0) return;
     const dateStamp = new Date().toISOString().slice(0, 10);
     const jsonStr = JSON.stringify(selectedPlaces, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gastromap-backup-sitios-${selectedPlaces.length}-${dateStamp}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const { downloadBlob } = await import("@/lib/download-file");
+    await downloadBlob(blob, `gastromap-backup-sitios-${selectedPlaces.length}-${dateStamp}.json`);
   }
 
   // Eliminación masiva / en bloque

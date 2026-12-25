@@ -23,6 +23,15 @@ function sanitizeUsername(raw: string): string {
   return cleaned || DEFAULT_LOCAL_PROFILE.username;
 }
 
+export function hasSavedLocalProfile(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return Boolean(localStorage.getItem(LOCAL_PROFILE_STORAGE_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function getLocalProfile(): LocalProfile {
   if (typeof window === "undefined") return { ...DEFAULT_LOCAL_PROFILE };
   try {

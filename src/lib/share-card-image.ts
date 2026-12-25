@@ -1,5 +1,6 @@
 "use client";
 
+import { downloadBlob } from "@/lib/download-file";
 import { generateQrMatrix } from "@/lib/qr";
 
 export type StoryTheme = "warm" | "dark" | "light";
@@ -172,14 +173,7 @@ async function exportCanvasPng(canvas: HTMLCanvasElement, filename: string, titl
     }
   }
 
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  await downloadBlob(blob, filename);
 }
 
 /**

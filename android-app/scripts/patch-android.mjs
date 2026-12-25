@@ -204,6 +204,11 @@ if (mainJavaPath) {
                     runOnUiThread(() -> {
                         try {
                             int color = android.graphics.Color.parseColor(hexColor);
+                            android.view.View cv = findViewById(android.R.id.content);
+                            if (cv != null) {
+                                cv.setBackgroundColor(color);
+                            }
+                            getWindow().getDecorView().setBackgroundColor(color);
                             getWindow().setStatusBarColor(color);
                             getWindow().setNavigationBarColor(color);
                             androidx.core.view.WindowInsetsControllerCompat ctrl =
@@ -216,6 +221,71 @@ if (mainJavaPath) {
                     });
                 }
             }, "GastroMapStatusBar");
+            getBridge().getWebView().addJavascriptInterface(new Object() {
+                @android.webkit.JavascriptInterface
+                public boolean saveFile(final String base64Data, final String filename, final String mimeType) {
+                    try {
+                        byte[] bytes = android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT);
+                        final String safeName = (filename == null || filename.trim().isEmpty())
+                            ? "gastromap-export"
+                            : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                        final String safeMime = (mimeType == null || mimeType.trim().isEmpty())
+                            ? "application/octet-stream"
+                            : mimeType;
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                            android.content.ContentValues values = new android.content.ContentValues();
+                            values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, safeName);
+                            values.put(android.provider.MediaStore.Downloads.MIME_TYPE, safeMime);
+                            values.put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/GastroMap");
+                            android.net.Uri uri = getContentResolver().insert(
+                                android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                                values
+                            );
+                            if (uri == null) return false;
+                            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                                if (out == null) return false;
+                                out.write(bytes);
+                                out.flush();
+                            }
+                            runOnUiThread(() ->
+                                android.widget.Toast.makeText(
+                                    MainActivity.this,
+                                    "Guardado en Descargas/GastroMap/" + safeName,
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            );
+                            return true;
+                        } else {
+                            java.io.File dir = android.os.Environment.getExternalStoragePublicDirectory(
+                                android.os.Environment.DIRECTORY_DOWNLOADS
+                            );
+                            if (!dir.exists()) dir.mkdirs();
+                            java.io.File outFile = new java.io.File(dir, safeName);
+                            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                                fos.write(bytes);
+                                fos.flush();
+                            }
+                            runOnUiThread(() ->
+                                android.widget.Toast.makeText(
+                                    MainActivity.this,
+                                    "Guardado en Descargas/" + safeName,
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            );
+                            return true;
+                        }
+                    } catch (Exception e) {
+                        runOnUiThread(() ->
+                            android.widget.Toast.makeText(
+                                MainActivity.this,
+                                "No se pudo guardar el archivo.",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        );
+                        return false;
+                    }
+                }
+            }, "GastroMapFiles");
             getBridge().getWebView().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
                 @Override
                 public boolean shouldOverrideUrlLoading(android.webkit.WebView view, android.webkit.WebResourceRequest request) {

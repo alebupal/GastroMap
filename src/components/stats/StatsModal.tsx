@@ -162,7 +162,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
     }
   }
 
-  function handleDownloadCard() {
+  async function handleDownloadCard() {
     if (!stats || typeof document === "undefined") return;
     const w = stats.wrapped;
     const canvas = document.createElement("canvas");
@@ -260,10 +260,8 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
     ctx.font = "600 18px sans-serif";
     ctx.fillText(`GastroMap ${w.year}  •  @${username}`, 56, 628);
 
-    const link = document.createElement("a");
-    link.download = `gastromap-wrapped-${w.year}-${username}.png`;
-    link.href = canvas.toDataURL("image/png");
-    link.click();
+    const { downloadDataUrl } = await import("@/lib/download-file");
+    await downloadDataUrl(canvas.toDataURL("image/png"), `gastromap-wrapped-${w.year}-${username}.png`);
   }
 
   return (

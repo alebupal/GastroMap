@@ -18,6 +18,7 @@ import { PlacesExplorer } from "../../src/components/places/PlacesExplorer";
 import { MobileBottomNav } from "../../src/components/layout/MobileBottomNav";
 import {
   getLocalProfile,
+  hasSavedLocalProfile,
   LOCAL_PROFILE_UPDATED_EVENT,
   saveLocalProfile,
   type LocalProfile,
@@ -49,6 +50,7 @@ function ModeSelectorScreen({
   const [urlInput, setUrlInput] = useState(initialServerUrl);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hasProfile] = useState(() => hasSavedLocalProfile());
   const [showLocalSetup, setShowLocalSetup] = useState(false);
   const [localName, setLocalName] = useState(() => {
     const p = getLocalProfile();
@@ -141,7 +143,13 @@ function ModeSelectorScreen({
         <div className="w-full p-5 rounded-3xl bg-white dark:bg-slate-900 border-2 border-orange-500/70 shadow-sm space-y-3">
           <button
             type="button"
-            onClick={() => setShowLocalSetup((prev) => !prev)}
+            onClick={() => {
+              if (hasProfile && !showLocalSetup) {
+                onSelectLocal();
+                return;
+              }
+              setShowLocalSetup((prev) => !prev);
+            }}
             className="w-full text-left space-y-2 cursor-pointer"
           >
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300">
@@ -160,6 +168,21 @@ function ModeSelectorScreen({
               Tu Mapa Personal 100 % offline en el dispositivo: mapa, filtros, listas, platos y ruleta. Tus datos no salen del móvil.
             </p>
           </button>
+
+          {hasProfile && !showLocalSetup && (
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px]">
+              <span className="text-slate-500 dark:text-slate-400 truncate">
+                Perfil guardado: <strong className="text-slate-700 dark:text-slate-200">{getLocalProfile().name}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowLocalSetup(true)}
+                className="font-bold text-orange-600 dark:text-orange-400 hover:underline shrink-0 cursor-pointer"
+              >
+                Editar datos
+              </button>
+            </div>
+          )}
 
           {showLocalSetup && (
             <form onSubmit={handleConfirmLocal} className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
@@ -427,14 +450,8 @@ function LocalGastroMapShell({
     }
 
     if (!shared) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      const { downloadBlob } = await import("../../src/lib/download-file");
+      await downloadBlob(blob, fileName);
     }
 
     try {

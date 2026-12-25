@@ -261,6 +261,7 @@ export function UserHeader({
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Link href="/" className="flex items-center group shrink-0">
             <GastroMapLogo
+              seasonal
               iconClassName="w-8 h-8 sm:w-9 sm:h-9 group-hover:scale-105 transition-transform"
               textClassName="hidden xs:inline sm:inline text-base sm:text-xl"
             />
