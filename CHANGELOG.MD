@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-25
+
+### 🌐 Web / Server (Docker)
+- **Calmer, less overwhelming UI (`PlacesExplorer.tsx`, `PlaceCard.tsx`, `UserHeader.tsx`, `page.tsx`)**:
+  - **Compact `⋯` actions menu**: *Random pick*, *Polls*, and *Import/Export* move under `⋯` to declutter the top toolbar (keeping *Search*, *Near me*, and *+ Add place*).
+  - **Progressive disclosure filters**: advanced filter row stays collapsed behind **`+ Filters`** until toggled or active; removed stray bottom border on *My filters* and pagination controls when ≤ 5 places.
+  - **Lighter `PlaceCard` cards**: show up to 2 `#tags` and collapse *signature dish, public notes, and private notes* behind **`Details` / `Less`** (plus *Comments* and *Compare* inside `⋯`).
+  - **Cleaner counter bar & alignment**: hid `Page 1 of 1` on single-page views, removed the redundant progress bar from the list header, added a dismissible contextual tip for *Random pick* / *Polls* in `⋯`, tightened header → search spacing, and aligned the list column top and bottom edges with the map (`flex flex-col gap-3.5` + `calc(100vh-12rem+2px)`).
+  - **Opaque sticky bar**: `lg:rounded-b-xl` with solid background so scrolled cards never peek through the top-left corner.
+- **Automatic Christmas decorations (Dec 15 – Jan 7) (`GastroMapLogo.tsx`, `UserHeader.tsx`, `globals.css`)**:
+  - Full-width Santa hat resting across the top of the logo icon, falling snow that piles up and is **shaken off every 16 s**, soft header snowflakes, and a **scalloped SVG fairy-light garland** with bulb sockets (`mb-4` spacing in Christmas season and `prefers-reduced-motion` support).
+- **Sponsors & documentation (`SPONSORS.md`, `Dockerfile`, `/docs`, `README*.MD`)**:
+  - Added bilingual `SPONSORS.md` featuring **`manueltomu`** as the first sponsor (without exposing email), discreet link in the web footer, **Sponsors** tab inside the Documentation Center (`/docs` & `/api/docs/sponsors`), and `/app/SPONSORS.md` in `Dockerfile`.
+  - Upgraded `README_ES.MD` / `README.MD` with Android APK/AAB build instructions and updated contributing guidelines (`npm run preflight`, i18n, dual parity).
+
+### 📱 Android App
+- **Upgraded to Capacitor 8 (0 npm vulnerabilities)**: bumped `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` to `^8`, `@capacitor/app` to `8.1.3`, `@capacitor/geolocation` to `8.2.7`, `@capacitor-community/sqlite` to `8.1.1`, `@capacitor-community/admob` to `8.5.1`, and `@revenuecat/purchases-capacitor` to `15.5.1`, resolving Dependabot `tar` alerts.
+- **Native SQLite with auto-migration (`android-app/src/local/localSqlite.ts`)**: added SQLite persistence over `@capacitor-community/sqlite` with a synchronous in-memory cache and one-time automatic migration from `localStorage`, wired into `localStore.ts`, `localProfile.ts`, and `App.tsx`.
+- **Deep link `gastromap://import` fixes (`App.tsx`, `patch-android.mjs`, `landing/view.js`)**: prevented premature server redirect when a deep link/share is pending, lowered native dispatch delay to `450 ms`, deferred the import summary alert until the UI renders, fixed `<GastroMapLogo>` props on splash/selector screens, and stripped any duplicate `list=` prefix.
+- **UI parity & offline docs (`LocalDocsRoute.tsx`)**: includes offline **Sponsors** tab (`SPONSORS.md?raw`), all UX decluttering updates, and shared Christmas decorations (without external donation links inside the app UI).
+- **Version bump (`versionCode 706` / `0.8.0`)**: fresh version code ready for Google Play.
+
+### 🏠 Landing / Common
+- **Public Sponsors page (`/sponsors`) (`landing/sponsors.html`, `landing/index.html`, `landing/docs.html`, `landing/docs.js`)**: dedicated page showcasing **`manueltomu`** as the first sponsor, clean `/sponsors` URL, footer link on the landing page, and 4th *Sponsors* tab in the docs viewer.
+
 ## [0.7.4] - 2026-12-25
 
 ### 🌐 Web / Server (Docker)
