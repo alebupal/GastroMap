@@ -269,9 +269,16 @@ Why is this change needed? What user scenario or issue does it address?
 If GastroMap helps you organize and discover delicious places, consider supporting its maintenance:
 
 - ☕ **Donate with PayPal**: [paypal.me/alebupal](https://www.paypal.me/alebupal)
-- ❤️ **Sponsors & supporters**: see [SPONSORS.md](SPONSORS.md) or the public page [gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors).
 - ⭐ **Star the repository** on GitHub.
 - 🐳 **Rate the image** on Docker Hub: [alebupal/gastromap](https://hub.docker.com/r/alebupal/gastromap/)
+
+### ❤️ Sponsors & Supporters
+
+Thanks to everyone helping keep GastroMap growing:
+
+- **manueltomu** *(First sponsor)* ❤️
+
+See the full list and how to be featured in [SPONSORS.md](SPONSORS.md) or at [gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors).
 
 ---
 
