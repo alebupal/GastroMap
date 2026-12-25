@@ -1884,7 +1884,7 @@ export function PlacesExplorer({
         {/* Fila 1: Colección básica + botón «Filtros» (revelación progresiva) */}
         <div
           className={`flex flex-wrap items-center justify-between gap-2 ${
-            showDesktopFiltersRow || activeFiltersCount > 0 || isSaveFilterOpen
+            showDesktopFiltersRow || activeFiltersCount > 0 || isSaveFilterOpen || savedFilters.length > 0
               ? "border-b border-slate-100 dark:border-slate-800/60 pb-2"
               : ""
           }`}
@@ -2052,7 +2052,13 @@ export function PlacesExplorer({
 
         {/* Barra de filtros guardados del usuario */}
         {savedFilters.length > 0 && (
-          <div className="flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800/60 pb-2 overflow-x-auto no-scrollbar">
+          <div
+            className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar ${
+              showDesktopFiltersRow || activeFiltersCount > 0
+                ? "border-b border-slate-100 dark:border-slate-800/60 pb-2"
+                : ""
+            }`}
+          >
             <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 shrink-0">
               <span className="material-symbols-outlined text-sm text-orange-600 leading-none">bookmark</span>
               <span>Mis filtros:</span>
