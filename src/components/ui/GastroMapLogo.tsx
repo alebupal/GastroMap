@@ -212,6 +212,30 @@ export function ChristmasHeaderDecor() {
             {flake.char}
           </span>
         ))}
+
+        {/* Nieve suave acumulada en la base del header que se va quedando */}
+        <svg
+          viewBox="0 0 1200 20"
+          preserveAspectRatio="none"
+          className="gm-xmas-snow-pile-soft absolute bottom-0 inset-x-0 w-full h-3.5 text-sky-100/80 dark:text-slate-200/35"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 15 C70 9, 130 16, 210 11 C290 6, 360 15, 450 10 C540 5, 620 15, 710 11 C800 7, 880 15, 970 10 C1050 6, 1130 14, 1200 11 L1200 20 L0 20 Z"
+            fill="currentColor"
+          />
+        </svg>
+        <svg
+          viewBox="0 0 1200 16"
+          preserveAspectRatio="none"
+          className="gm-xmas-snow-pile absolute bottom-0 inset-x-0 w-full h-2.5 text-white/95 dark:text-slate-100/55"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 12 C90 7, 170 13, 260 9 C350 5, 430 12, 520 8 C610 4, 700 12, 790 8 C880 4, 960 12, 1050 9 C1120 6, 1165 11, 1200 9 L1200 16 L0 16 Z"
+            fill="currentColor"
+          />
+        </svg>
       </div>
 
       {/* Guirnalda minimalista de mini luces sobre el borde inferior del header */}
