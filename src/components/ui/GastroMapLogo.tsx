@@ -29,14 +29,52 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
       className={className}
       aria-hidden="true"
     >
+      {showXmas && (
+        <defs>
+          <clipPath id="gm-logo-xmas-clip">
+            <rect width="64" height="64" rx="18" />
+          </clipPath>
+        </defs>
+      )}
       <rect width="64" height="64" rx="18" fill="#ea580c" />
       <circle cx="32" cy="32" r="22.5" stroke="#ffffff" strokeWidth="2.6" strokeOpacity="0.45" />
       <circle cx="32" cy="32" r="14" stroke="#ffffff" strokeWidth="4.2" />
       <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
       {showXmas && (
-        <g aria-hidden="true">
-          <circle cx="51" cy="51" r="2.2" fill="#fde047" />
-          <circle cx="13" cy="51" r="1.6" fill="#fef9c3" fillOpacity="0.9" />
+        <g clipPath="url(#gm-logo-xmas-clip)" aria-hidden="true">
+          {/* Copitos blancos nevando dentro del logo */}
+          <circle className="gm-xmas-icon-flake" cx="16" cy="-4" r="1.9" fill="#ffffff" style={{ animationDuration: "3.4s", animationDelay: "-0.4s" }} />
+          <circle className="gm-xmas-icon-flake" cx="28" cy="-4" r="1.3" fill="#ffffff" fillOpacity="0.9" style={{ animationDuration: "4.1s", animationDelay: "-2.1s" }} />
+          <circle className="gm-xmas-icon-flake" cx="42" cy="-4" r="2.1" fill="#ffffff" style={{ animationDuration: "3.8s", animationDelay: "-1.3s" }} />
+          <circle className="gm-xmas-icon-flake" cx="52" cy="-4" r="1.4" fill="#ffffff" fillOpacity="0.88" style={{ animationDuration: "4.5s", animationDelay: "-3.0s" }} />
+          <circle className="gm-xmas-icon-flake" cx="22" cy="-4" r="1.1" fill="#f0f9ff" fillOpacity="0.85" style={{ animationDuration: "3.2s", animationDelay: "-1.9s" }} />
+          <circle className="gm-xmas-icon-flake" cx="35" cy="-4" r="1.6" fill="#ffffff" fillOpacity="0.92" style={{ animationDuration: "4.7s", animationDelay: "-0.9s" }} />
+
+          {/* Nieve acumulada en el fondo que se va quedando */}
+          <path
+            className="gm-xmas-snow-pile"
+            d="M0 57 C8 54, 14 58, 22 56 C30 53.5, 38 57.5, 46 55.5 C53 53.8, 59 56.5, 64 55 L64 64 L0 64 Z"
+            fill="#ffffff"
+            fillOpacity="0.95"
+          />
+          <path
+            className="gm-xmas-snow-pile-soft"
+            d="M0 60 C11 58, 20 61, 32 59.5 C44 58, 54 60.5, 64 59 L64 64 L0 64 Z"
+            fill="#e0f2fe"
+            fillOpacity="0.85"
+          />
+
+          {/* Copo posado en la esquina superior derecha */}
+          <path
+            className="gm-xmas-snow-cap"
+            d="M36 0 L64 0 L64 14 C60 12.5, 57 9.5, 53 10.5 C49 11.5, 45 7, 41 6.5 C38 6, 36.5 3, 36 0 Z"
+            fill="#ffffff"
+            fillOpacity="0.92"
+          />
+
+          {/* Destellos dorados */}
+          <circle cx="51" cy="49" r="2.1" fill="#fde047" />
+          <circle cx="13" cy="49" r="1.6" fill="#fef9c3" fillOpacity="0.95" />
         </g>
       )}
     </svg>

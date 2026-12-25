@@ -568,6 +568,57 @@ html:not(.dark) .leaflet-container {
   animation-iteration-count: infinite;
 }
 
+@keyframes gm-xmas-icon-fall {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.95;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(3px, 64px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes gm-xmas-snow-grow {
+  0% {
+    transform: scaleY(0.18);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.gm-xmas-icon-flake {
+  animation-name: gm-xmas-icon-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.gm-xmas-snow-pile,
+.gm-xmas-snow-pile-soft {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: gm-xmas-snow-grow 14s ease-out forwards;
+}
+
+.gm-xmas-snow-pile-soft {
+  animation-duration: 18s;
+}
+
+.gm-xmas-snow-cap {
+  transform-box: fill-box;
+  transform-origin: right top;
+  animation: gm-xmas-snow-grow 12s ease-out forwards;
+}
+
 /* Accesibilidad: desactivar animaciones si el usuario prefiere movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   .gm-backdrop-in,
@@ -592,7 +643,11 @@ html:not(.dark) .leaflet-container {
   .gm-animate-radar-delayed,
   .gm-animate-fade-up,
   .gm-xmas-flake,
-  .gm-xmas-light {
+  .gm-xmas-light,
+  .gm-xmas-icon-flake,
+  .gm-xmas-snow-pile,
+  .gm-xmas-snow-pile-soft,
+  .gm-xmas-snow-cap {
     animation: none !important;
   }
 
