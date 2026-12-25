@@ -50,15 +50,15 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
           <circle className="gm-xmas-icon-flake" cx="22" cy="-4" r="1.1" fill="#f0f9ff" fillOpacity="0.85" style={{ animationDuration: "3.2s", animationDelay: "-1.9s" }} />
           <circle className="gm-xmas-icon-flake" cx="35" cy="-4" r="1.6" fill="#ffffff" fillOpacity="0.92" style={{ animationDuration: "4.7s", animationDelay: "-0.9s" }} />
 
-          {/* Nieve acumulada en el fondo que se va quedando */}
+          {/* Nieve acumulada en el fondo que se va quedando y se limpia al sacudirse */}
           <path
-            className="gm-xmas-snow-pile"
+            className="gm-xmas-icon-pile"
             d="M0 57 C8 54, 14 58, 22 56 C30 53.5, 38 57.5, 46 55.5 C53 53.8, 59 56.5, 64 55 L64 64 L0 64 Z"
             fill="#ffffff"
             fillOpacity="0.95"
           />
           <path
-            className="gm-xmas-snow-pile-soft"
+            className="gm-xmas-icon-pile"
             d="M0 60 C11 58, 20 61, 32 59.5 C44 58, 54 60.5, 64 59 L64 64 L0 64 Z"
             fill="#e0f2fe"
             fillOpacity="0.85"
@@ -66,7 +66,7 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
 
           {/* Copo posado en la esquina superior derecha */}
           <path
-            className="gm-xmas-snow-cap"
+            className="gm-xmas-icon-cap"
             d="M36 0 L64 0 L64 14 C60 12.5, 57 9.5, 53 10.5 C49 11.5, 45 7, 41 6.5 C38 6, 36.5 3, 36 0 Z"
             fill="#ffffff"
             fillOpacity="0.92"
@@ -83,7 +83,7 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
   if (!showXmas) return iconSvg;
 
   return (
-    <span className="relative inline-flex shrink-0">
+    <span className="gm-xmas-logo-shake relative inline-flex shrink-0">
       {iconSvg}
       <svg
         xmlns="http://www.w3.org/2000/svg"

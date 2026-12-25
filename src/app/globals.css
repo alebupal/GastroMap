@@ -619,6 +619,102 @@ html:not(.dark) .leaflet-container {
   animation: gm-xmas-snow-grow 12s ease-out forwards;
 }
 
+/* Ciclo sincronizado de 16s: el logo acumula nieve, se sacude y la suelta */
+@keyframes gm-xmas-logo-wiggle {
+  0%, 81%, 91%, 100% {
+    transform: rotate(0deg) translateX(0);
+  }
+  82.5% {
+    transform: rotate(-7deg) translateX(-1.5px);
+  }
+  84% {
+    transform: rotate(7deg) translateX(1.5px);
+  }
+  85.5% {
+    transform: rotate(-5.5deg) translateX(-1px);
+  }
+  87% {
+    transform: rotate(5deg) translateX(1px);
+  }
+  88.5% {
+    transform: rotate(-3deg) translateX(-0.5px);
+  }
+  89.5% {
+    transform: rotate(2deg) translateX(0.5px);
+  }
+}
+
+@keyframes gm-xmas-pile-cycle {
+  0% {
+    transform: translateY(0) scaleY(0.12);
+    opacity: 0.7;
+  }
+  70% {
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(0) scaleY(1);
+    opacity: 1;
+  }
+  89% {
+    transform: translateY(12px) scaleY(0.2);
+    opacity: 0;
+  }
+  95% {
+    transform: translateY(0) scaleY(0.08);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scaleY(0.12);
+    opacity: 0.7;
+  }
+}
+
+@keyframes gm-xmas-cap-cycle {
+  0% {
+    transform: translateY(0) scale(0.35);
+    opacity: 0.7;
+  }
+  70% {
+    transform: translateY(0) scale(1);
+    opacity: 0.95;
+  }
+  82% {
+    transform: translateY(0) scale(1);
+    opacity: 0.95;
+  }
+  89% {
+    transform: translate(6px, 26px) scale(0.4);
+    opacity: 0;
+  }
+  95% {
+    transform: translate(0, 0) scale(0.25);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(0.35);
+    opacity: 0.7;
+  }
+}
+
+.gm-xmas-logo-shake {
+  transform-origin: center bottom;
+  animation: gm-xmas-logo-wiggle 16s ease-in-out infinite;
+}
+
+.gm-xmas-icon-pile {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: gm-xmas-pile-cycle 16s ease-in-out infinite;
+}
+
+.gm-xmas-icon-cap {
+  transform-box: fill-box;
+  transform-origin: right top;
+  animation: gm-xmas-cap-cycle 16s ease-in-out infinite;
+}
+
 /* Accesibilidad: desactivar animaciones si el usuario prefiere movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   .gm-backdrop-in,
@@ -647,7 +743,10 @@ html:not(.dark) .leaflet-container {
   .gm-xmas-icon-flake,
   .gm-xmas-snow-pile,
   .gm-xmas-snow-pile-soft,
-  .gm-xmas-snow-cap {
+  .gm-xmas-snow-cap,
+  .gm-xmas-logo-shake,
+  .gm-xmas-icon-pile,
+  .gm-xmas-icon-cap {
     animation: none !important;
   }
 
