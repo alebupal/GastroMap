@@ -419,6 +419,7 @@ function PlaceCardComponent({
     };
   }, [showActionsMenu, showNavigateMenu, showMapBranchMenu, showShareMenu]);
   const [showAllTags, setShowAllTags] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   const [copiedAddress, setCopiedAddress] = useState(false);
 
   // Sincronizar estado local si cambian los datos externos (ej. importación o edición)
@@ -1291,7 +1292,7 @@ function PlaceCardComponent({
                 </span>
               );
             })}
-            {(showAllTags ? place.tags : place.tags.slice(0, 5)).map((tg) => {
+            {(showAllTags || showDetails ? place.tags : place.tags.slice(0, 2)).map((tg) => {
               const isTagActive = activeTags.includes(tg);
               const tagCls = `px-1.5 py-0.5 rounded-md text-[11px] transition ${
                 isTagActive
@@ -1317,7 +1318,7 @@ function PlaceCardComponent({
                 </span>
               );
             })}
-            {place.tags.length > 5 && (
+            {!showDetails && place.tags.length > 2 && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -1328,12 +1329,33 @@ function PlaceCardComponent({
               >
                 {showAllTags
                   ? t("assistant.show_less")
-                  : t("assistant.more_tags", { count: place.tags.length - 5 })}
+                  : t("assistant.more_tags", { count: place.tags.length - 2 })}
               </button>
             )}
           </div>
         )}
 
+        {/* Detalles secundarios (plato estrella, notas públicas y privadas): ocultos por defecto para una tarjeta más limpia */}
+        {(Boolean(place.notes) || Boolean(privateNotes) || (place.dishes && place.dishes.length > 0)) && (
+          <div className="mt-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowDetails((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 transition cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[15px] leading-none">
+                {showDetails ? "expand_less" : "expand_more"}
+              </span>
+              <span>{showDetails ? t("cards.hide_details") : t("cards.show_details")}</span>
+            </button>
+          </div>
+        )}
+
+        {showDetails && (
+          <>
         {/* Plato estrella («Qué pedir») */}
         {place.dishes && place.dishes.length > 0 && (
           <div className="mt-1.5 mb-2.5 flex items-center gap-1.5 flex-wrap">
@@ -1400,6 +1422,8 @@ function PlaceCardComponent({
               {t("common.edit")}
             </button>
           </div>
+        )}
+          </>
         )}
 
         {/* Barra de Colección Personal (Quiero ir, Ya he ido, Mi nota) */}
