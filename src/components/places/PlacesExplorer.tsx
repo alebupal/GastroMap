@@ -368,6 +368,7 @@ export function PlacesExplorer({
   const [isRandomModalOpen, setIsRandomModalOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isExportImportOpen, setIsExportImportOpen] = useState(false);
+  const [showMoreActions, setShowMoreActions] = useState(false);
   const [isBulkAddListOpen, setIsBulkAddListOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -1711,52 +1712,8 @@ export function PlacesExplorer({
             </button>
           </div>
 
-          {/* Acciones Rápidas en píldoras horizontales */}
-          <div className="flex items-center gap-1.5 w-full md:w-auto shrink-0 justify-between md:justify-start overflow-x-auto">
-            {/* Al azar */}
-            <button
-              type="button"
-              onClick={() => setIsRandomModalOpen(true)}
-              disabled={filteredPlaces.length === 0}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0 cursor-pointer disabled:opacity-40"
-              title={t("places.roulette_tooltip")}
-            >
-              <span className="material-symbols-outlined text-amber-500 text-base leading-none">casino</span>
-              <span className="hidden sm:inline">{t("places.roulette")}</span>
-            </button>
-
-            {workspaceMode !== "personal" && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPollPreselectedIds([]);
-                  setInitialPollId(null);
-                  setIsPollsOpen(true);
-                }}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition shrink-0 cursor-pointer"
-                title={t("polls.title")}
-              >
-                <span>🗳️</span>
-                <span className="hidden sm:inline">{t("polls.short_button")}</span>
-                {openPollsCount > 0 && (
-                  <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
-                    {openPollsCount}
-                  </span>
-                )}
-              </button>
-            )}
-
-            {/* Importar / Exportar */}
-            <button
-              type="button"
-              onClick={() => setIsExportImportOpen(true)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition shrink-0 cursor-pointer"
-              title={t("places.export_import_tooltip")}
-            >
-              <span className="material-symbols-outlined text-slate-500 text-base leading-none">import_export</span>
-              <span className="hidden sm:inline">{t("places.export_import")}</span>
-            </button>
-
+          {/* Acciones esenciales + menú desplegable «Más» para no abrumar */}
+          <div className="flex items-center gap-1.5 w-full md:w-auto shrink-0 justify-between md:justify-start">
             {/* Cerca de mí */}
             {!userLocation ? (
               <button
@@ -1785,6 +1742,82 @@ export function PlacesExplorer({
                 </button>
               </div>
             )}
+
+            {/* Menú desplegable de herramientas secundarias (Al azar, Encuestas, Importar/Exportar) */}
+            <div className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowMoreActions((prev) => !prev)}
+                aria-expanded={showMoreActions}
+                className="relative flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
+                title={t("places.more_filters")}
+              >
+                <span className="material-symbols-outlined text-base leading-none">more_horiz</span>
+                {workspaceMode !== "personal" && openPollsCount > 0 && (
+                  <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                    {openPollsCount}
+                  </span>
+                )}
+              </button>
+              {showMoreActions && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setShowMoreActions(false)}
+                    className="fixed inset-0 z-[900]"
+                  />
+                  <div className="absolute right-0 top-full mt-1.5 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-[910] p-1.5 space-y-0.5 text-xs gm-popover-in">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreActions(false);
+                        setIsRandomModalOpen(true);
+                      }}
+                      disabled={filteredPlaces.length === 0}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left disabled:opacity-40"
+                    >
+                      <span className="material-symbols-outlined text-amber-500 text-base leading-none">casino</span>
+                      <span>{t("places.roulette")}</span>
+                    </button>
+
+                    {workspaceMode !== "personal" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMoreActions(false);
+                          setPollPreselectedIds([]);
+                          setInitialPollId(null);
+                          setIsPollsOpen(true);
+                        }}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 font-semibold transition cursor-pointer text-left"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span>🗳️</span>
+                          <span>{t("polls.short_button")}</span>
+                        </span>
+                        {openPollsCount > 0 && (
+                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                            {openPollsCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMoreActions(false);
+                        setIsExportImportOpen(true);
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-slate-500 text-base leading-none">import_export</span>
+                      <span>{t("places.export_import")}</span>
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
 
             {/* Botón Añadir */}
             <a

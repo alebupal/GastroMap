@@ -19,10 +19,12 @@ import { MobileBottomNav } from "../../src/components/layout/MobileBottomNav";
 import {
   getLocalProfile,
   hasSavedLocalProfile,
+  LOCAL_PROFILE_STORAGE_KEY,
   LOCAL_PROFILE_UPDATED_EVENT,
   saveLocalProfile,
   type LocalProfile,
 } from "./local/localProfile";
+import { initLocalSqlite } from "./local/localSqlite";
 
 const NewPlaceForm = lazy(() =>
   import("../../src/components/places/NewPlaceForm").then((m) => ({ default: m.NewPlaceForm }))
@@ -37,6 +39,7 @@ import {
   getLocalPlaces,
   getLocalSavedFilters,
   getLocalTags,
+  LOCAL_STORAGE_KEYS,
   seedLocalDemoPlaces,
 } from "./local/localStore";
 
@@ -801,6 +804,21 @@ export function App() {
       /* Ignorar */
     }
     return navigator.language?.startsWith("en") ? "en" : "es";
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void initLocalSqlite([...Object.values(LOCAL_STORAGE_KEYS), LOCAL_PROFILE_STORAGE_KEY]).then(
+      () => {
+        if (active) {
+          window.dispatchEvent(new Event("gastromap:local-updated"));
+          window.dispatchEvent(new CustomEvent(LOCAL_PROFILE_UPDATED_EVENT));
+        }
+      }
+    );
+    return () => {
+      active = false;
+    };
   }, []);
 
   const [enMessages, setEnMessages] = useState<Record<string, unknown> | null>(null);

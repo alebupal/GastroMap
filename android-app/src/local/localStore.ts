@@ -3,8 +3,9 @@ import type { UserPlaceListSummary, ListPlaceItemDetail } from "../../../src/lib
 import type { SavedFilterItem } from "../../../src/lib/actions/saved-filters";
 import type { PlaceDishItem } from "../../../src/lib/dishes";
 import { KNOWN_OCCASIONS } from "../../../src/data/occasions";
+import { readLocalKv, writeLocalKv } from "./localSqlite";
 
-const STORAGE_KEYS = {
+export const LOCAL_STORAGE_KEYS = {
   PLACES: "gastromap_local_v2_places",
   LISTS: "gastromap_local_v2_lists",
   FILTERS: "gastromap_local_v2_saved_filters",
@@ -13,6 +14,7 @@ const STORAGE_KEYS = {
   DISHES: "gastromap_local_v2_dishes",
   TRASH: "gastromap_local_v2_trash",
 } as const;
+const STORAGE_KEYS = LOCAL_STORAGE_KEYS;
 
 export interface LocalListRecord extends UserPlaceListSummary {
   items: Array<{
@@ -55,7 +57,7 @@ export function newLocalId(): string {
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readLocalKv(key);
     if (!raw) return fallback;
     return JSON.parse(raw) as T;
   } catch {
@@ -66,18 +68,8 @@ function readJson<T>(key: string, fallback: T): T {
 function writeJson<T>(key: string, value: T): boolean {
   if (typeof window === "undefined") return false;
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-    return true;
-  } catch (err) {
-    try {
-      window.dispatchEvent(
-        new CustomEvent("gastromap:local-storage-error", {
-          detail: { key, error: err instanceof Error ? err.message : "quota_exceeded" },
-        })
-      );
-    } catch {
-      /* Silencioso */
-    }
+    return writeLocalKv(key, JSON.stringify(value));
+  } catch {
     return false;
   }
 }
