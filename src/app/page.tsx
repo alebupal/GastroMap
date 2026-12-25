@@ -75,7 +75,7 @@ export default async function Home() {
   return (
     <div className="min-h-screen bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 flex flex-col justify-between transition-colors duration-200">
       {/* Contenedor principal responsive ancho completo Stitch */}
-      <div className="max-w-[1720px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-3 flex-1 flex flex-col gap-3">
+      <div className="max-w-[1720px] mx-auto w-full px-3 sm:px-6 lg:px-8 py-2 flex-1 flex flex-col gap-1">
         {/* 1. Barra de navegación, selector de espacio y usuario */}
         <UserHeader
           currentUser={currentUser}
