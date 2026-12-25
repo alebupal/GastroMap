@@ -130,7 +130,7 @@ export default async function Home() {
             </a>
             <Link href="/docs" className="hover:text-orange-600 transition">{t("nav.documentation")}</Link>
             <a
-              href="https://gastromap.duckdns.org/sponsors.html"
+              href="https://gastromap.duckdns.org/sponsors"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-orange-600 transition"
