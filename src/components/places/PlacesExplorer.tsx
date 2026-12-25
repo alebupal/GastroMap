@@ -187,12 +187,15 @@ export function PlacesExplorer({
       const next = new Set(prev);
       next.add(placeId);
       try {
-        const safeIds = Array.from(next)
-          .filter((id) => /^[\w-]+$/.test(id))
-          .slice(-500);
-        localStorage.setItem(
+        const cleanIds: string[] = [];
+        for (const rawId of next) {
+          if (typeof rawId === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(rawId)) {
+            cleanIds.push(rawId);
+          }
+        }
+        window.localStorage.setItem(
           "gastromap_post_visit_dismissed_v1",
-          JSON.stringify(safeIds)
+          JSON.stringify(cleanIds.slice(-500))
         );
       } catch {
         // Silencioso
@@ -208,12 +211,15 @@ export function PlacesExplorer({
         next.add(id);
       }
       try {
-        const safeIds = Array.from(next)
-          .filter((id) => /^[\w-]+$/.test(id))
-          .slice(-1000);
-        localStorage.setItem(
+        const cleanIds: string[] = [];
+        for (const rawId of next) {
+          if (typeof rawId === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(rawId)) {
+            cleanIds.push(rawId);
+          }
+        }
+        window.localStorage.setItem(
           "gastromap_post_visit_dismissed_v1",
-          JSON.stringify(safeIds)
+          JSON.stringify(cleanIds.slice(-1000))
         );
       } catch {
         // Silencioso
