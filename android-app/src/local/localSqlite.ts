@@ -60,9 +60,17 @@ export function writeLocalKv(key: string, serializedValue: string): boolean {
 
   if (typeof window === "undefined") return false;
   try {
-    // En fallback sin SQLite nativo no guardamos claves de perfil/credenciales en localStorage
-    const isSensitiveKey = /profile|email|password|token|secret/i.test(key);
-    if (key.startsWith("gastromap_") && !isSensitiveKey) {
+    // En fallback sin SQLite nativo permitimos únicamente claves explícitas de catálogo (nunca perfil ni credenciales)
+    const ALLOWED_FALLBACK_KEYS = new Set<string>([
+      "gastromap_local_v2_places",
+      "gastromap_local_v2_lists",
+      "gastromap_local_v2_saved_filters",
+      "gastromap_local_v2_occasions",
+      "gastromap_local_v2_tags",
+      "gastromap_local_v2_dishes",
+      "gastromap_local_v2_trash",
+    ]);
+    if (ALLOWED_FALLBACK_KEYS.has(key)) {
       window.localStorage.setItem(key, String(serializedValue));
     }
     return true;
