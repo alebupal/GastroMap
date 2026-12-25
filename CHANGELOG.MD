@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.2] - 2026-12-25
+
+### 🌐 Web / Server (Docker)
+- **Security hardening (18 CodeQL alerts addressed)**:
+  - Added `src/lib/safe-url.ts` (`safeExternalHref` / `safeHttpHref`) and applied it to dynamic links in `LinkifiedText.tsx`, `PlaceCard.tsx`, and `PlacesExplorer.tsx` to reject unsafe URL schemes (`javascript:`, `data:`).
+  - `PlacesExplorer.tsx`: sanitized IDs persisted in `gastromap_post_visit_dismissed_v1` and stored only non-sensitive place fields in `gastromap_offline_collection_v1`.
+  - `scripts/reset-admin-password.mjs`: switched to unbiased `crypto.randomInt()` and saved generated temporary passwords to an owner-only (`0600`) file instead of printing secrets to container logs.
+  - `landing/script.js` & `tests/engineering-quality.test.mjs`: explicit allowlist for `data-doc-link` tabs and stricter URL assertions.
+
+### 📱 Android App
+- **Safer shims & SQLite storage (`android-app/src/shims/actions/places.ts`, `android-app/src/local/localSqlite.ts`)**: single-pass HTML entity decoding (`ENTITY_MAP`) to prevent double unescaping and excluded local profile keys from the `localStorage` mirror when native SQLite is active.
+- **Version bump (`versionCode 708` / `0.8.2`)**: fresh version code ready for Google Play.
+
 ## [0.8.1] - 2026-12-25
 
 ### 🌐 Web / Server (Docker)

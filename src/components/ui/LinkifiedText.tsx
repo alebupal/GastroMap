@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { safeHttpHref } from "@/lib/safe-url";
 
 interface LinkifiedTextProps {
   text: string;
@@ -60,15 +61,22 @@ export function LinkifiedText({
         displayText = "🎵 TikTok ↗";
       }
 
+      const safeLinkHref = safeHttpHref(href);
+      if (!safeLinkHref) {
+        parts.push(fullMatch);
+        lastIndex = regex.lastIndex;
+        continue;
+      }
+
       parts.push(
         <a
           key={matchIndex}
-          href={href}
+          href={safeLinkHref}
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
           className={`font-semibold underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors break-all ${linkClassName}`}
-          title={href}
+          title={safeLinkHref}
         >
           {displayText}
         </a>
@@ -80,15 +88,22 @@ export function LinkifiedText({
       continue;
     }
 
+    const safeMdHref = safeHttpHref(href);
+    if (!safeMdHref) {
+      parts.push(fullMatch);
+      lastIndex = regex.lastIndex;
+      continue;
+    }
+
     parts.push(
       <a
         key={matchIndex}
-        href={href}
+        href={safeMdHref}
         target="_blank"
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
         className={`font-semibold underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors break-all ${linkClassName}`}
-        title={href}
+        title={safeMdHref}
       >
         {displayText}
       </a>

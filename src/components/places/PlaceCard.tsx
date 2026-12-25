@@ -18,6 +18,7 @@ import { enqueueOfflineMutation } from "@/lib/offlineQueue";
 import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
 import { buildNativeMapUrl, isNativeAndroidPlatform } from "@/lib/app-capabilities";
+import { safeExternalHref } from "@/lib/safe-url";
 import { useToast } from "@/components/ui/Toast";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -335,9 +336,9 @@ function PlaceCardComponent({
                     </span>
                   </button>
                 )}
-                {branchMapsHref && (
+                {branchMapsHref && safeExternalHref(branchMapsHref) && (
                   <a
-                    href={branchMapsHref}
+                    href={safeExternalHref(branchMapsHref) || undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
@@ -1942,12 +1943,14 @@ function PlaceCardComponent({
                       {effectiveMapsHref && (
                         <a
                           href={
-                            buildNativeMapUrl({
-                              latitude: activeNavBranch.latitude,
-                              longitude: activeNavBranch.longitude,
-                              name: place.name,
-                              fallbackUrl: effectiveMapsHref,
-                            }) || effectiveMapsHref
+                            safeExternalHref(
+                              buildNativeMapUrl({
+                                latitude: activeNavBranch.latitude,
+                                longitude: activeNavBranch.longitude,
+                                name: place.name,
+                                fallbackUrl: effectiveMapsHref,
+                              }) || effectiveMapsHref
+                            ) || undefined
                           }
                           target="_blank"
                           rel="noopener noreferrer"
@@ -1962,7 +1965,11 @@ function PlaceCardComponent({
                         <>
                           {!isNativeAndroidPlatform() && (
                             <a
-                              href={`https://maps.apple.com/?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&q=${encodeURIComponent(place.name)}`}
+                              href={
+                                safeExternalHref(
+                                  `https://maps.apple.com/?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&q=${encodeURIComponent(place.name)}`
+                                ) || undefined
+                              }
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => setShowNavigateMenu(false)}
@@ -1973,7 +1980,11 @@ function PlaceCardComponent({
                             </a>
                           )}
                           <a
-                            href={`https://waze.com/ul?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&navigate=yes`}
+                            href={
+                              safeExternalHref(
+                                `https://waze.com/ul?ll=${activeNavBranch.latitude},${activeNavBranch.longitude}&navigate=yes`
+                              ) || undefined
+                            }
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setShowNavigateMenu(false)}

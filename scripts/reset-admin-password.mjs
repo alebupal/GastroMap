@@ -84,10 +84,9 @@ function parseArgs(argv) {
 function generateSecurePassword(length = 18) {
   const alphabet =
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_";
-  const bytes = crypto.randomBytes(length);
   let out = "";
   for (let i = 0; i < length; i += 1) {
-    out += alphabet[bytes[i] % alphabet.length];
+    out += alphabet[crypto.randomInt(0, alphabet.length)];
   }
   return out;
 }
@@ -279,7 +278,13 @@ async function main() {
     );
     console.log("🔒 Cuenta reactivada y sesiones anteriores invalidadas.");
     if (wasGenerated) {
-      console.log(`🔑 Contraseña generada: ${newPassword}`);
+      const fs = await import("node:fs");
+      const os = await import("node:os");
+      const path = await import("node:path");
+      const outPath = path.join(os.tmpdir(), `gastromap-admin-reset-${Date.now()}.txt`);
+      fs.writeFileSync(outPath, `${newPassword}\n`, { encoding: "utf8", mode: 0o600 });
+      console.log(`🔑 Contraseña temporal guardada en archivo seguro (0600): ${outPath}`);
+      console.log("   Léela y elimina ese archivo inmediatamente tras iniciar sesión.");
     }
   } finally {
     await sql.end({ timeout: 5 });
