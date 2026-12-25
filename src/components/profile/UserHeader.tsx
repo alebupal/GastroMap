@@ -9,7 +9,7 @@ import { switchActiveSpaceAction } from "@/lib/actions/groups";
 import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
-import { GastroMapLogo, ChristmasHeaderDecor } from "@/components/ui/GastroMapLogo";
+import { GastroMapLogo, ChristmasHeaderDecor, isChristmasSeason } from "@/components/ui/GastroMapLogo";
 import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { clearAppOfflineCache } from "@/lib/cache";
 import { useT } from "@/lib/i18n/client";
@@ -256,7 +256,7 @@ export function UserHeader({
 
   return (
     <>
-      <header className="relative w-full flex items-center justify-between py-1.5 sm:py-2 mb-2 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
+      <header className={`relative w-full flex items-center justify-between py-1.5 sm:py-2 ${isChristmasSeason() ? "mb-4" : "mb-2"} border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3`}>
         <ChristmasHeaderDecor />
         {/* Brand / Logo + Selector rápido de Espacio / Grupo (v2) */}
         <div className="relative z-10 flex items-center gap-2 sm:gap-3 min-w-0">

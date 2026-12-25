@@ -82,7 +82,7 @@
     "per_page": "/ page",
     "showing_range": "Showing {start} - {end} of {total}",
     "page_of": "Page {current} of {total}",
-    "tip_more_menu": "Not sure where to go? Try the Roulette or Polls in the ⋯ menu.",
+    "tip_more_menu": "Not sure where to go? Try Random pick or Polls in the ⋯ menu.",
     "previous": "Previous",
     "next": "Next",
     "get_directions": "Directions",
