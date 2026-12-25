@@ -1,33 +1,31 @@
-# ❤️ Patrocinadores y Colaboradores / Sponsors & Supporters
+# ❤️ Sponsors & Supporters
 
-Gracias a todas las personas que apoyan el desarrollo continuo de **GastroMap**.
-
-*Thank you to everyone supporting the ongoing development of **GastroMap**.*
+Thank you to everyone supporting the ongoing development of **GastroMap**.
 
 ---
 
-## ⭐ Patrocinadores / Sponsors
+## ⭐ Sponsors
 
-Apoyos recurrentes o contribuciones destacadas.
+Recurring support or featured contributions.
 
-| Nombre / Name | Enlace / Link |
+| Name | Link |
 | --- | --- |
-| **manueltomu** | *Primer patrocinador de GastroMap* ❤️ |
+| **manueltomu** | *First GastroMap sponsor* ❤️ |
 
-## ☕ Supporters / Apoyos puntuales
+## ☕ Supporters
 
-Personas que han invitado a un café o realizado una donación puntual.
+One-time donations and coffee supporters.
 
-| Nombre / Name | Enlace / Link |
+| Name | Link |
 | --- | --- |
-| *Tu nombre puede aparecer aquí* | [Donar con PayPal](https://www.paypal.me/alebupal) |
+| *Your name could appear here* | [Donate with PayPal](https://www.paypal.me/alebupal) |
 
 ---
 
-## 💬 ¿Cómo aparecer en esta lista? / How to be listed?
+## 💬 How to be listed?
 
-1. Realiza una donación desde [PayPal](https://www.paypal.me/alebupal).
-2. Indica en el mensaje (o contáctame por [GitHub](https://github.com/alebupal/GastroMap/issues)) **si deseas aparecer** en la lista pública, con qué **nombre o nick** y un **enlace opcional** (web, GitHub o perfil social).
-3. Lo añadiré manualmente aquí y en la página pública de patrocinadores ([gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors)).
+1. Make a donation via [PayPal](https://www.paypal.me/alebupal).
+2. Mention in the note (or reach out on [GitHub](https://github.com/alebupal/GastroMap/issues)) **whether you want to be listed publicly**, which **name or handle** to display, and an **optional link** (website, GitHub, or social profile).
+3. I will add you manually here and on the public sponsors page ([gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors)).
 
-> **Privacidad / Privacy:** Nunca se publicarán nombres reales ni correos electrónicos sin consentimiento explícito. Si prefieres mantenerte en el anonimato, puedes aparecer como *Supporter anónimo* o no figurar en la lista.
+> **Privacy:** Real names and email addresses are never published without explicit consent. If you prefer to stay private, you can be listed as an *Anonymous supporter* or remain unlisted.

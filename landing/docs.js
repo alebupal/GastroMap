@@ -5,7 +5,7 @@
     docs: { es: "DOCUMENTACION.MD", en: "DOCUMENTATION.MD" },
     readme: { es: "README_ES.MD", en: "README.MD" },
     changelog: { es: "CHANGELOG_ES.MD", en: "CHANGELOG.MD" },
-    sponsors: { es: "SPONSORS.MD", en: "SPONSORS.MD" },
+    sponsors: { es: "SPONSORS_ES.MD", en: "SPONSORS.MD" },
   };
 
   var LOCAL_LINK_MAP = {
@@ -15,7 +15,8 @@
     "readme.md": { tab: "readme", lang: "en" },
     "changelog_es.md": { tab: "changelog", lang: "es" },
     "changelog.md": { tab: "changelog", lang: "en" },
-    "sponsors.md": { tab: "sponsors", lang: "es" },
+    "sponsors_es.md": { tab: "sponsors", lang: "es" },
+    "sponsors.md": { tab: "sponsors", lang: "en" },
   };
 
   var TRANSLATIONS = {
