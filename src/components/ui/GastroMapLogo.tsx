@@ -85,63 +85,63 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
   return (
     <span className="gm-xmas-logo-shake relative inline-flex shrink-0">
       {iconSvg}
-      {/* Gorrito de Papá Noel integrado y apoyado sobre la esquina superior izquierda del icono */}
+      {/* Gorrito de Papá Noel cubriendo todo el ancho superior del icono */}
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 46 34"
+        viewBox="0 0 74 34"
         fill="none"
-        className="pointer-events-none absolute -top-[8px] -left-[6px] w-[28px] h-[21px] sm:w-[30px] sm:h-[22px] -rotate-[16deg]"
+        className="pointer-events-none absolute -top-[12px] -left-[2px] w-[calc(100%+8px)] h-[21px]"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="gm-hat-red" x1="6" y1="22" x2="36" y2="8" gradientUnits="userSpaceOnUse">
+          <linearGradient id="gm-hat-red" x1="8" y1="22" x2="62" y2="8" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#ef4444" />
             <stop offset="55%" stopColor="#dc2626" />
             <stop offset="100%" stopColor="#991b1b" />
           </linearGradient>
-          <linearGradient id="gm-hat-fur" x1="4" y1="20" x2="4" y2="29" gradientUnits="userSpaceOnUse">
+          <linearGradient id="gm-hat-fur" x1="0" y1="18" x2="0" y2="28" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="70%" stopColor="#f1f5f9" />
+            <stop offset="68%" stopColor="#f1f5f9" />
             <stop offset="100%" stopColor="#cbd5e1" />
           </linearGradient>
           <radialGradient id="gm-hat-pom" cx="35%" cy="35%" r="65%">
             <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="75%" stopColor="#f1f5f9" />
+            <stop offset="72%" stopColor="#f1f5f9" />
             <stop offset="100%" stopColor="#cbd5e1" />
           </radialGradient>
         </defs>
-        {/* Sombra de contacto proyectada sobre la esquina del icono */}
+        {/* Sombra de contacto proyectada sobre el borde superior del cuadrado naranja */}
         <path
-          d="M5 26 C11 23, 21 22.5, 31 24 C30 27.5, 22 29.5, 13 29.5 C8.5 29.5, 5.5 28, 5 26 Z"
+          d="M5 24.5 C16 23.2, 46 23.2, 59 24.5 C59 27.6, 51 29.5, 32 29.5 C13 29.5, 5 27.6, 5 24.5 Z"
           fill="#7c2d12"
           fillOpacity="0.28"
         />
-        {/* Cuerpo principal del gorrito */}
+        {/* Cuerpo principal del gorro: abarca todo el ancho y cae hacia la derecha */}
         <path
-          d="M6.5 22 C8 10.5, 17.5 3.5, 29.5 5 C34.5 5.6, 38.5 8.5, 39.5 13.5 L34.5 15 C33.5 11.5, 31 9.5, 28.5 9.2 C27 13, 27.5 17.5, 29 22 Z"
+          d="M7 22 C11 9.5, 25 2.5, 42 3.8 C54 4.8, 63 9.5, 65.5 16.5 L59.5 18 C57 12.5, 53 9.6, 48.5 9.2 C51.5 13, 54 17.5, 56 22 Z"
           fill="url(#gm-hat-red)"
         />
-        {/* Pliegue suave / brillo lateral izquierdo */}
+        {/* Brillo suave en el lomo izquierdo */}
         <path
-          d="M9.5 20 C10.8 12.2, 16.5 7, 23 6.3 C19.5 8.5, 15.8 13.5, 14.5 20 Z"
+          d="M12.5 20.5 C16 11.2, 26 6.2, 37.5 6 C30 8.5, 22 13.5, 19.5 20.5 Z"
           fill="#ffffff"
-          fillOpacity="0.16"
+          fillOpacity="0.18"
         />
-        {/* Sombra del pliegue derecho */}
+        {/* Sombra de pliegue bajo la caída derecha */}
         <path
-          d="M25.5 5.3 C28 5.2, 29.5 5.2, 31 5.6 C27.8 9.8, 27.5 15.8, 29 22 L23.8 22 C23.2 15.5, 23.8 9.6, 25.5 5.3 Z"
+          d="M44 5.5 C48.5 6, 51.5 7.5, 53.5 9.5 C51 12.5, 53.5 17.5, 56 22 L46 22 C44.5 15.5, 43.8 10.2, 44 5.5 Z"
           fill="#7f1d1d"
-          fillOpacity="0.32"
+          fillOpacity="0.3"
         />
-        {/* Ribete de borreguito mullido con borde suave para destacar en fondo claro */}
+        {/* Ribete de borreguito a lo ancho de todo el borde superior */}
         <path
-          d="M4.5 23.8 C4.5 21.2, 7.2 19.6, 10.4 19.8 C13.5 18.8, 17.5 18.6, 21.5 19.3 C25.8 18.8, 30.8 20, 30.8 23 C30.8 26, 28 27.2, 24.5 27 C20.5 27.8, 15.5 28, 11 27.3 C7.2 27.5, 4.5 26.2, 4.5 23.8 Z"
+          d="M3 22.8 C3 19.6, 6.2 18, 10.5 18.6 C16 17.6, 23 17.3, 32 17.5 C41 17.3, 48 17.6, 53.5 18.6 C57.8 18, 61 19.6, 61 22.8 C61 25.6, 57.5 26.8, 52.5 26.4 C46.5 27.4, 39.5 27.7, 32 27.7 C24.5 27.7, 17.5 27.4, 11.5 26.4 C6.5 26.8, 3 25.6, 3 22.8 Z"
           fill="url(#gm-hat-fur)"
           stroke="#cbd5e1"
-          strokeWidth="0.8"
+          strokeWidth="0.9"
         />
-        {/* Pompón redondo con sombreado suave */}
-        <circle cx="38.2" cy="15.8" r="4.3" fill="url(#gm-hat-pom)" stroke="#cbd5e1" strokeWidth="0.7" />
+        {/* Pompón blanco colgando a la derecha */}
+        <circle cx="64.5" cy="19.5" r="5" fill="url(#gm-hat-pom)" stroke="#cbd5e1" strokeWidth="0.85" />
       </svg>
     </span>
   );
@@ -201,15 +201,15 @@ const XMAS_FLAKES: Array<{
   { left: "96%", size: "8px", duration: "6.7s", delay: "-0.9s", drift: "-8px", opacity: "0.45", char: "✦" },
 ];
 
-const XMAS_LIGHTS = [
-  "bg-red-500/80 shadow-[0_0_6px_rgba(239,68,68,0.55)]",
-  "bg-amber-400/85 shadow-[0_0_6px_rgba(251,191,36,0.55)]",
-  "bg-emerald-500/80 shadow-[0_0_6px_rgba(16,185,129,0.55)]",
-  "bg-orange-500/85 shadow-[0_0_6px_rgba(249,115,22,0.55)]",
+const XMAS_LIGHT_COLORS = [
+  { fill: "#ef4444", glow: "rgba(239,68,68,0.45)" },
+  { fill: "#f59e0b", glow: "rgba(245,158,11,0.45)" },
+  { fill: "#10b981", glow: "rgba(16,185,129,0.45)" },
+  { fill: "#ea580c", glow: "rgba(234,88,12,0.45)" },
 ];
 
 /**
- * Decoración navideña sutil para el header (copos de nieve cayendo y mini luces en el borde inferior).
+ * Decoración navideña sutil para el header (copos de nieve cayendo, nieve acumulada y guirnalda de bombillas).
  * Se activa y desactiva automáticamente según `isChristmasSeason()` (15 dic – 7 ene).
  */
 export function ChristmasHeaderDecor() {
@@ -241,11 +241,11 @@ export function ChristmasHeaderDecor() {
           </span>
         ))}
 
-        {/* Nieve suave acumulada en la base del header que se va quedando */}
+        {/* Nieve suave acumulada en la base del header: sincronizada con la sacudida del logo (16s) */}
         <svg
           viewBox="0 0 1200 20"
           preserveAspectRatio="none"
-          className="gm-xmas-snow-pile-soft absolute bottom-0 inset-x-0 w-full h-3.5 text-sky-100/80 dark:text-slate-200/35"
+          className="gm-xmas-icon-pile absolute bottom-0 inset-x-0 w-full h-3.5 text-sky-100/80 dark:text-slate-200/35"
           aria-hidden="true"
         >
           <path
@@ -256,7 +256,7 @@ export function ChristmasHeaderDecor() {
         <svg
           viewBox="0 0 1200 16"
           preserveAspectRatio="none"
-          className="gm-xmas-snow-pile absolute bottom-0 inset-x-0 w-full h-2.5 text-white/95 dark:text-slate-100/55"
+          className="gm-xmas-icon-pile absolute bottom-0 inset-x-0 w-full h-2.5 text-white/95 dark:text-slate-100/55"
           aria-hidden="true"
         >
           <path
@@ -266,23 +266,55 @@ export function ChristmasHeaderDecor() {
         </svg>
       </div>
 
-      {/* Guirnalda minimalista de mini luces sobre el borde inferior del header */}
+      {/* Guirnalda SVG de bombillas navideñas colgando bajo el borde del header */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none absolute bottom-0 inset-x-0 z-0 flex items-center justify-around px-3 translate-y-[2.5px]"
+        className="pointer-events-none select-none absolute -bottom-[11px] inset-x-0 z-0 h-[14px]"
       >
-        {Array.from({ length: 16 }).map((_, idx) => (
-          <span
-            key={idx}
-            className={`gm-xmas-light h-[5px] w-[5px] rounded-full ${XMAS_LIGHTS[idx % XMAS_LIGHTS.length]} ${
-              idx % 2 === 1 ? "hidden sm:inline-block" : "inline-block"
-            }`}
-            style={{
-              animationDuration: `${2.2 + (idx % 4) * 0.55}s`,
-              animationDelay: `${(idx % 5) * -0.45}s`,
-            }}
+        <svg
+          viewBox="0 0 1440 16"
+          preserveAspectRatio="xMidYMin slice"
+          className="w-full h-full overflow-visible"
+          aria-hidden="true"
+        >
+          {/* Cable oscuro sutil ligeramente ondulado */}
+          <path
+            d="M0 2 Q45 9 90 2 Q135 9 180 2 Q225 9 270 2 Q315 9 360 2 Q405 9 450 2 Q495 9 540 2 Q585 9 630 2 Q675 9 720 2 Q765 9 810 2 Q855 9 900 2 Q945 9 990 2 Q1035 9 1080 2 Q1125 9 1170 2 Q1215 9 1260 2 Q1305 9 1350 2 Q1395 9 1440 2"
+            fill="none"
+            className="stroke-slate-400/70 dark:stroke-slate-600/80"
+            strokeWidth="1.2"
           />
-        ))}
+          {Array.from({ length: 16 }).map((_, idx) => {
+            const x = 45 + idx * 90;
+            const c = XMAS_LIGHT_COLORS[idx % XMAS_LIGHT_COLORS.length];
+            return (
+              <g key={idx}>
+                {/* Casquillo */}
+                <rect
+                  x={x - 1.8}
+                  y="4.2"
+                  width="3.6"
+                  height="2.8"
+                  rx="0.8"
+                  className="fill-slate-500 dark:fill-slate-400"
+                />
+                {/* Bombilla con brillo suave */}
+                <g
+                  className="gm-xmas-light"
+                  style={{
+                    transformOrigin: `${x}px 9px`,
+                    animationDuration: `${2.2 + (idx % 4) * 0.6}s`,
+                    animationDelay: `${(idx % 5) * -0.45}s`,
+                  }}
+                >
+                  <circle cx={x} cy="9.5" r="5.5" fill={c.glow} />
+                  <ellipse cx={x} cy="9.2" rx="2.7" ry="3.4" fill={c.fill} />
+                  <circle cx={x - 0.8} cy="8.1" r="0.85" fill="#ffffff" fillOpacity="0.8" />
+                </g>
+              </g>
+            );
+          })}
+        </svg>
       </div>
     </>
   );
