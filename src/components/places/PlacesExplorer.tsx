@@ -369,6 +369,7 @@ export function PlacesExplorer({
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isExportImportOpen, setIsExportImportOpen] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
+  const [showDesktopFiltersRow, setShowDesktopFiltersRow] = useState(false);
   const [isBulkAddListOpen, setIsBulkAddListOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -1880,8 +1881,14 @@ export function PlacesExplorer({
           2. TAXONOMÍAS, FILTROS Y ESTADOS (Desktop): Fila 1 y Fila 2 estilo Stitch
          ========================================================================= */}
       <section className="hidden lg:flex flex-col gap-2.5 bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800/70">
-        {/* Fila 1: Píldoras de Experiencia / Colección + Filtros Guardados */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800/60 pb-2">
+        {/* Fila 1: Colección básica + botón «Filtros» (revelación progresiva) */}
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 ${
+            showDesktopFiltersRow || activeFiltersCount > 0 || isSaveFilterOpen
+              ? "border-b border-slate-100 dark:border-slate-800/60 pb-2"
+              : ""
+          }`}
+        >
           <div className="relative flex items-stretch gap-1 bg-[#f2f3ff] dark:bg-slate-800/70 p-1 rounded-full overflow-x-auto scrollbar-none text-xs font-semibold">
             {[
               { key: "all", icon: null, iconClass: "", label: `${t("places.all")} (${experienceCounts.total})` },
@@ -1943,7 +1950,7 @@ export function PlacesExplorer({
           </div>
 
           <div className="flex items-center gap-2 text-xs">
-            {quickPollCandidateIds.length >= 2 && (
+            {(showDesktopFiltersRow || activeFiltersCount > 0) && quickPollCandidateIds.length >= 2 && (
               <button
                 type="button"
                 onClick={() => {
@@ -1958,7 +1965,7 @@ export function PlacesExplorer({
                 <span>{t("polls.from_filters_btn", { count: quickPollCandidateIds.length })}</span>
               </button>
             )}
-            {filteredPlaces.length > 0 && (
+            {(showDesktopFiltersRow || activeFiltersCount > 0) && filteredPlaces.length > 0 && (
               <button
                 type="button"
                 onClick={() => setIsBulkAddListOpen(true)}
@@ -1980,14 +1987,34 @@ export function PlacesExplorer({
                 <span className="hidden sm:inline">{t("places.share_view")}</span>
               </button>
             )}
+            {(showDesktopFiltersRow || activeFiltersCount > 0) && (
+              <button
+                type="button"
+                onClick={() => setIsSaveFilterOpen((v) => !v)}
+                className="flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer"
+                title={t("places.save_filter_tooltip")}
+              >
+                <span className="material-symbols-outlined text-sm text-amber-600 leading-none">bookmark</span>
+                <span>{t("places.save_filter")}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setIsSaveFilterOpen((v) => !v)}
-              className="flex items-center gap-1 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition cursor-pointer"
-              title={t("places.save_filter_tooltip")}
+              onClick={() => setShowDesktopFiltersRow((v) => !v)}
+              aria-expanded={showDesktopFiltersRow || activeFiltersCount > 0}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer border ${
+                showDesktopFiltersRow || activeFiltersCount > 0
+                  ? "bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border-orange-200 dark:border-orange-800/60"
+                  : "bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200/70 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700"
+              }`}
             >
-              <span className="material-symbols-outlined text-sm text-amber-600 leading-none">bookmark</span>
-              <span>{t("places.save_filter")}</span>
+              <span className="material-symbols-outlined text-sm leading-none">tune</span>
+              <span>{t("places.more_filters")}</span>
+              {activeFiltersCount > 0 && (
+                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                  {activeFiltersCount}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -2056,7 +2083,8 @@ export function PlacesExplorer({
           </div>
         )}
 
-        {/* Fila 2: Segmentación por Grupos, Ubicación, Precios, Categorías y Tags */}
+        {/* Fila 2: Segmentación por Grupos, Ubicación, Precios, Categorías y Tags (oculta hasta pulsar «Filtros») */}
+        {(showDesktopFiltersRow || activeFiltersCount > 0) && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {/* Filtro por Espacio (solo en vista combinada 'all') */}
@@ -2351,6 +2379,7 @@ export function PlacesExplorer({
             )}
           </div>
         </div>
+        )}
       </section>
 
       {/* =========================================================================
@@ -2972,20 +3001,22 @@ export function PlacesExplorer({
                     )}
                   </div>
 
-                  <CustomSelect
-                    value={String(pageSize)}
-                    onChange={(val) => handleChangePageSize(Number(val))}
-                    ariaLabel={t("places.page_size")}
-                    align="right"
-                    buttonClassName="!py-1.5 !px-2.5 !text-[11px]"
-                    options={[
-                      { value: "5", label: `5 ${t("places.per_page")}` },
-                      { value: "10", label: `10 ${t("places.per_page")}` },
-                      { value: "20", label: `20 ${t("places.per_page")}` },
-                      { value: "50", label: `50 ${t("places.per_page")}` },
-                      { value: "10000", label: t("places.all") },
-                    ]}
-                  />
+                  {filteredPlaces.length > 5 && (
+                    <CustomSelect
+                      value={String(pageSize)}
+                      onChange={(val) => handleChangePageSize(Number(val))}
+                      ariaLabel={t("places.page_size")}
+                      align="right"
+                      buttonClassName="!py-1.5 !px-2.5 !text-[11px]"
+                      options={[
+                        { value: "5", label: `5 ${t("places.per_page")}` },
+                        { value: "10", label: `10 ${t("places.per_page")}` },
+                        { value: "20", label: `20 ${t("places.per_page")}` },
+                        { value: "50", label: `50 ${t("places.per_page")}` },
+                        { value: "10000", label: t("places.all") },
+                      ]}
+                    />
+                  )}
 
                   <div
                     role="group"
