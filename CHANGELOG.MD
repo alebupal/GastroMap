@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Local Mode onboarding & cleaner menu (`App.tsx`, `UserHeader.tsx`)**: unified empty state with *Add my first place* and *Import examples* (removing the old duplicate banner), renamed *Superadmin* to **`Local management`** in Local Mode, and removed the duplicate `pb-20` under the mobile footer.
 - **Working offline docs (`DocsViewer.tsx`, `AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: replaced the last direct `process.env.NEXT_PUBLIC_LANDING_URL` reads with `SITE_URL`, fixing `process is not defined` in Vite/Android.
 - **Strict TypeScript in `android-app/` (`android-app/tsconfig.json`, `localStore.ts`, `shims/`)**: added a dedicated `tsconfig.json`, fixed all 48 real type errors (including `LocalListRecord` during deep-link import and `votedByMe`/`authorName` on local dishes), and wired `tsc -p android-app/tsconfig.json --noEmit` into `npm run preflight`.
-- **Version bump (`versionCode 709` / `0.8.3`)**: version code ready for the Google Play closed testing track, including the explicit `gastromap_local_v2_*` fallback allowlist in `localSqlite.ts`.
+- **Version bump (`versionCode 803` / `0.8.3`)**: version code automatically derived from `package.json` (`major*10000 + minor*100 + patch` via `scripts/bump-version.mjs`), ready for the Google Play closed testing track.
 
 ## [0.8.2] - 2026-12-25
 

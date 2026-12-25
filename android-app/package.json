@@ -6,6 +6,7 @@
   "description": "GastroMap Android shell (Capacitor + SQLite local + AdMob + Play Billing)",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node ../scripts/bump-version.mjs --sync",
     "build": "vite build",
     "prepare:config": "node scripts/generate-runtime-config.mjs",
     "sync": "npm run prepare:config && npm run build && npx cap sync android",

@@ -24,7 +24,7 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Onboarding en Modo Local y menú limpio (`App.tsx`, `UserHeader.tsx`)**: unificado el estado vacío con botones *Añadir mi primer sitio* e *Importar ejemplos* (eliminado el banner antiguo duplicado), renombrado *Superadmin* a **`Gestión local`** en Modo Local y corregido el doble `pb-20` bajo el footer móvil.
 - **Documentación offline funcional (`DocsViewer.tsx`, `AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: sustituidos los últimos usos directos de `process.env.NEXT_PUBLIC_LANDING_URL` por `SITE_URL`, corrigiendo el error `process is not defined` en Vite/Android.
 - **Tipado estricto en `android-app/` (`android-app/tsconfig.json`, `localStore.ts`, `shims/`)**: creado `tsconfig.json` propio, corregidos los 48 errores reales de tipos (incluyendo `LocalListRecord` en importación por deep link y `votedByMe`/`authorName` en platos locales) e integrado `tsc -p android-app/tsconfig.json --noEmit` en `npm run preflight`.
-- **Bump de versión (`versionCode 709` / `0.8.3`)**: código de versión listo para la pista de prueba cerrada en Google Play, incluyendo la allowlist explícita `gastromap_local_v2_*` en el fallback de `localSqlite.ts`.
+- **Bump de versión (`versionCode 803` / `0.8.3`)**: código de versión calculado automáticamente desde `package.json` (`major*10000 + minor*100 + patch` mediante `scripts/bump-version.mjs`), listo para la pista de prueba cerrada en Google Play.
 
 ## [0.8.2] - 2026-12-25
 
