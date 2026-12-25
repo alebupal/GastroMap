@@ -215,17 +215,33 @@ export function sanitizeGastromapFilename(title: string): string {
 export function downloadGastromapFile(input: GastromapListInput): GastromapListFile {
   const doc = buildGastromapList(input);
   if (typeof document !== "undefined" && typeof URL !== "undefined") {
+    const finalName = sanitizeGastromapFilename(doc.title);
     const blob = new Blob([serializeGastromapFile(doc)], {
       type: "application/json;charset=utf-8",
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = sanitizeGastromapFilename(doc.title);
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
+    const bridge = (
+      window as unknown as {
+        GastroMapFiles?: { saveFile?: (base64: string, filename: string, mimeType: string) => boolean };
+      }
+    ).GastroMapFiles;
+    if (bridge?.saveFile) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || "");
+        const idx = result.indexOf(",");
+        bridge.saveFile?.(idx >= 0 ? result.slice(idx + 1) : result, finalName, "application/json");
+      };
+      reader.readAsDataURL(blob);
+    } else {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = finalName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
   return doc;
 }

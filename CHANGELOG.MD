@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.4] - 2026-12-25
+
+### 🌐 Web / Server (Docker)
+- **Seasonal Christmas header logo (`GastroMapLogo.tsx`, `UserHeader.tsx`)**: from Dec 15 to Jan 7, the header logo displays a Santa hat and golden sparkles (only inside the header, leaving favicons and other pages untouched).
+- **Universal file download helper (`src/lib/download-file.ts`)**: unifies PDF, Story PNG, Wrapped PNG, `.gastromap`, JSON, CSV, GPX, KML, GeoJSON, admin backup, and ICS downloads with native Android WebView support.
+
+### 📱 Android App
+- **Dark mode system bars fix (`patch-android.mjs`)**: `setSystemBars` now also paints `contentView` and `decorView`, fixing status/navigation bar colors on Android 15/16 (edge-to-edge).
+- **Real downloads to `Downloads/GastroMap/` (`patch-android.mjs`, `download-file.ts`)**: new native `window.GastroMapFiles.saveFile(...)` bridge via `MediaStore.Downloads` with a confirmation Toast so images, PDFs, and backups actually save from the WebView.
+- **Remembered local profile (`localProfile.ts`, `App.tsx`)**: once your local profile is configured, tapping *Local Mode* opens straight into the app without prompting again (with a discreet *«Edit details»* link).
+- **Version bump (`versionCode 705` / `0.7.4`)**: fresh version code ready for Google Play.
+
 ## [0.7.3] - 2026-12-24
 
 ### 🌐 Web / Server (Docker)

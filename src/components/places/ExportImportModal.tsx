@@ -19,16 +19,11 @@ interface ExportImportModalProps {
   targetSpace?: string;
 }
 
+import { downloadBlob } from "@/lib/download-file";
+
 function downloadFile(content: string, filename: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  void downloadBlob(blob, filename);
 }
 
 function escapeCsv(val: string | number | null | undefined): string {
@@ -438,14 +433,7 @@ export function ExportImportModal({ isOpen, onClose, places, targetSpace }: Expo
   function handleExportPdf() {
     const pdfBytes = generatePlacesPdf(places);
     const blob = new Blob([pdfBytes as unknown as BlobPart], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gastromap-${dateStamp}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void downloadBlob(blob, `gastromap-${dateStamp}.pdf`);
   }
 
   function handleExportCsv() {

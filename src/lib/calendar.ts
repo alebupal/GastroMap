@@ -114,10 +114,26 @@ export function downloadIcsFile(filename: string, icsContent: string): void {
     .replace(/[^a-z0-9-_]+/g, "-")
     .replace(/^-+|-+$/g, "") || "plan-gastromap";
   const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
+  const finalName = safeName.endsWith(".ics") ? safeName : `${safeName}.ics`;
+  const bridge = (
+    window as unknown as {
+      GastroMapFiles?: { saveFile?: (base64: string, filename: string, mimeType: string) => boolean };
+    }
+  ).GastroMapFiles;
+  if (bridge?.saveFile) {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = String(reader.result || "");
+      const idx = result.indexOf(",");
+      bridge.saveFile?.(idx >= 0 ? result.slice(idx + 1) : result, finalName, "text/calendar");
+    };
+    reader.readAsDataURL(blob);
+    return;
+  }
   const blobUrl = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = blobUrl;
-  anchor.download = safeName.endsWith(".ics") ? safeName : `${safeName}.ics`;
+  anchor.download = finalName;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

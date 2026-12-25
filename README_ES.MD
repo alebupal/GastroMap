@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.7.3-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.7.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -90,7 +90,7 @@ Diseñada con un enfoque **mobile-first** e instalable como **PWA**, permite añ
 
 * **📱 App Android Dual (Modo Local Offline y Servidor Propio):**
   * Disponible en **[Google Play](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)** con pantalla inicial para elegir entre **Modo Local** o **Conectar a mi servidor** y cambio rápido desde el menú o `/login` (solo dentro de la app Android).
-  * **Modo Local 100 % offline**: Usa tu Mapa Personal completo en el móvil (mapa interactivo, filtros, platos «Qué pedir», listas con ejemplos, ruleta, perfil local editable sin contraseña y panel **Administrar** con gestión de sitios, fusión de categorías/etiquetas y backups) sin cuenta ni servidor.
+  * **Modo Local 100 % offline**: Usa tu Mapa Personal completo en el móvil (mapa interactivo, filtros, platos «Qué pedir», listas con ejemplos, ruleta, perfil local recordado sin contraseña y panel **Administrar** con gestión de sitios, fusión de categorías/etiquetas y backups guardados en `Descargas/GastroMap/`) sin cuenta ni servidor.
   * **Conexión a tu servidor**: Cambia en cualquier momento a tu instancia propia (verificada automáticamente en `/api/health`) para disfrutar de grupos, votaciones/encuestas y guías públicas (los anuncios se ocultan automáticamente).
 
 * **🔗 Compartir Listas sin Servidor (`view.html`, Story PNG y `.gastromap`):**

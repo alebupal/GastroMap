@@ -321,7 +321,7 @@ export function PublicGuideView({
     }
   }
 
-  function handleDownloadPdf() {
+  async function handleDownloadPdf() {
     if (typeof window === "undefined" || visibleItems.length === 0) return;
     const pdfBytes = generatePlacesPdf(
       visibleItems.map((item) => ({
@@ -345,14 +345,8 @@ export function PublicGuideView({
     const copy = new Uint8Array(pdfBytes.byteLength);
     copy.set(pdfBytes);
     const blob = new Blob([copy.buffer], { type: "application/pdf" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${guide.shareSlug || "guia"}-gastromap.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    const { downloadBlob } = await import("@/lib/download-file");
+    await downloadBlob(blob, `${guide.shareSlug || "guia"}-gastromap.pdf`);
   }
 
   async function handleDownloadStoryPng(theme: StoryTheme) {
