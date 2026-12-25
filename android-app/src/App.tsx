@@ -134,7 +134,7 @@ function ModeSelectorScreen({
     <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-5">
         <div className="flex flex-col items-center text-center gap-2">
-          <GastroMapLogo size={52} />
+          <GastroMapLogo iconClassName="w-12 h-12" textClassName="text-2xl" />
           <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
             GastroMap
           </h1>
@@ -717,7 +717,7 @@ class AndroidErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center gap-4">
-          <GastroMapLogo size={48} />
+          <GastroMapLogo iconClassName="w-11 h-11" textClassName="text-2xl" />
           <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
             Algo ha fallado al cargar esta vista
           </p>
@@ -766,6 +766,11 @@ export function App() {
 
   useEffect(() => {
     if (selectedMode !== "connecting" || !savedServerUrl) return;
+    const w = window as unknown as {
+      __gastromapPendingDeepLink?: string;
+      __gastromapPendingShare?: string;
+    };
+    if (w.__gastromapPendingDeepLink || w.__gastromapPendingShare) return;
     let cancelled = false;
     const controller = new AbortController();
     const abortTimer = setTimeout(() => controller.abort(), 3500);
@@ -883,7 +888,8 @@ export function App() {
       try {
         const parsed = new URL(urlStr);
         if (parsed.hostname.toLowerCase() !== "import") return;
-        const hashList = new URLSearchParams(parsed.hash.replace(/^#/, "")).get("list");
+        const rawHashList = new URLSearchParams(parsed.hash.replace(/^#/, "")).get("list");
+        const hashList = rawHashList ? rawHashList.replace(/^list=/i, "").trim() : null;
         const srcUrl = parsed.searchParams.get("src");
         let listPayload: unknown = null;
 
@@ -1041,9 +1047,14 @@ export function App() {
           const summaryParts: string[] = [];
           if (importedCount > 0) summaryParts.push(`${importedCount} nuevos`);
           if (reusedCount > 0) summaryParts.push(`${reusedCount} ya existentes`);
-          window.alert(
-            `Lista "${String(data.title || "Importada").trim()}" importada (${summaryParts.join(", ")}).`
-          );
+          const listTitle = String(data.title || "Importada").trim();
+          navigateAndroidRoute("/");
+          setTimeout(() => {
+            window.alert(
+              `Lista "${listTitle}" importada (${summaryParts.join(", ")}).`
+            );
+          }, 250);
+          return;
         }
         navigateAndroidRoute("/");
       } catch {
@@ -1096,7 +1107,7 @@ export function App() {
           <ToastProvider>
             {selectedMode === "connecting" ? (
               <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center gap-4">
-                <GastroMapLogo size={52} />
+                <GastroMapLogo iconClassName="w-12 h-12" textClassName="text-2xl" />
                 <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
                   Conectando con tu servidor GastroMap…
                 </p>
