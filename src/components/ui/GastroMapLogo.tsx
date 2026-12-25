@@ -85,21 +85,21 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
   return (
     <span className="gm-xmas-logo-shake relative inline-flex shrink-0">
       {iconSvg}
-      {/* Gorrito de Papá Noel cubriendo todo el ancho superior del icono */}
+      {/* Gorrito de Papá Noel con altura y volumen natural sobre el icono */}
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 74 34"
+        viewBox="0 0 74 44"
         fill="none"
-        className="pointer-events-none absolute -top-[12px] -left-[2px] w-[calc(100%+8px)] h-[21px]"
+        className="pointer-events-none absolute -top-[15px] sm:-top-[16px] -left-[3px] w-[calc(100%+10px)] h-auto overflow-visible"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="gm-hat-red" x1="8" y1="22" x2="62" y2="8" gradientUnits="userSpaceOnUse">
+          <linearGradient id="gm-hat-red" x1="10" y1="32" x2="60" y2="6" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#ef4444" />
-            <stop offset="55%" stopColor="#dc2626" />
+            <stop offset="52%" stopColor="#dc2626" />
             <stop offset="100%" stopColor="#991b1b" />
           </linearGradient>
-          <linearGradient id="gm-hat-fur" x1="0" y1="18" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+          <linearGradient id="gm-hat-fur" x1="0" y1="28" x2="0" y2="39" gradientUnits="userSpaceOnUse">
             <stop offset="0%" stopColor="#ffffff" />
             <stop offset="68%" stopColor="#f1f5f9" />
             <stop offset="100%" stopColor="#cbd5e1" />
@@ -112,36 +112,36 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
         </defs>
         {/* Sombra de contacto proyectada sobre el borde superior del cuadrado naranja */}
         <path
-          d="M5 24.5 C16 23.2, 46 23.2, 59 24.5 C59 27.6, 51 29.5, 32 29.5 C13 29.5, 5 27.6, 5 24.5 Z"
+          d="M5 35.5 C16 34.2, 46 34.2, 59 35.5 C59 38.8, 51 40.8, 32 40.8 C13 40.8, 5 38.8, 5 35.5 Z"
           fill="#7c2d12"
           fillOpacity="0.28"
         />
-        {/* Cuerpo principal del gorro: abarca todo el ancho y cae hacia la derecha */}
+        {/* Cuerpo principal del gorro: copa alta y curva elegante cayendo hacia la derecha */}
         <path
-          d="M7 22 C11 9.5, 25 2.5, 42 3.8 C54 4.8, 63 9.5, 65.5 16.5 L59.5 18 C57 12.5, 53 9.6, 48.5 9.2 C51.5 13, 54 17.5, 56 22 Z"
+          d="M8 32 C10.5 14, 21.5 3.5, 36.5 3.2 C48.5 3, 59.5 10.5, 65 22.5 L57.5 25 C54.5 17.5, 50.5 13.5, 46.5 13 C50 18.5, 53 25, 55.5 32 Z"
           fill="url(#gm-hat-red)"
         />
         {/* Brillo suave en el lomo izquierdo */}
         <path
-          d="M12.5 20.5 C16 11.2, 26 6.2, 37.5 6 C30 8.5, 22 13.5, 19.5 20.5 Z"
+          d="M14 30.5 C16 16.5, 24 7.5, 35 6 C27.5 10, 21.5 18.5, 19.5 30.5 Z"
           fill="#ffffff"
-          fillOpacity="0.18"
+          fillOpacity="0.2"
         />
         {/* Sombra de pliegue bajo la caída derecha */}
         <path
-          d="M44 5.5 C48.5 6, 51.5 7.5, 53.5 9.5 C51 12.5, 53.5 17.5, 56 22 L46 22 C44.5 15.5, 43.8 10.2, 44 5.5 Z"
+          d="M41 5.5 C46 7, 50 10.2, 52.5 13.5 C49.5 18, 53 25, 55.5 32 L44.5 32 C43 22.5, 41.5 13, 41 5.5 Z"
           fill="#7f1d1d"
-          fillOpacity="0.3"
+          fillOpacity="0.28"
         />
-        {/* Ribete de borreguito a lo ancho de todo el borde superior */}
+        {/* Ribete de borreguito abrazando todo el borde superior */}
         <path
-          d="M3 22.8 C3 19.6, 6.2 18, 10.5 18.6 C16 17.6, 23 17.3, 32 17.5 C41 17.3, 48 17.6, 53.5 18.6 C57.8 18, 61 19.6, 61 22.8 C61 25.6, 57.5 26.8, 52.5 26.4 C46.5 27.4, 39.5 27.7, 32 27.7 C24.5 27.7, 17.5 27.4, 11.5 26.4 C6.5 26.8, 3 25.6, 3 22.8 Z"
+          d="M3 33.8 C3 30.2, 6.4 28.4, 10.8 29 C16.5 27.9, 23.2 27.6, 32 27.8 C40.8 27.6, 47.5 27.9, 53.2 29 C57.6 28.4, 61 30.2, 61 33.8 C61 36.8, 57.5 38.2, 52.5 37.8 C46.5 38.8, 39.5 39.1, 32 39.1 C24.5 39.1, 17.5 38.8, 11.5 37.8 C6.5 38.2, 3 36.8, 3 33.8 Z"
           fill="url(#gm-hat-fur)"
           stroke="#cbd5e1"
-          strokeWidth="0.9"
+          strokeWidth="0.95"
         />
         {/* Pompón blanco colgando a la derecha */}
-        <circle cx="64.5" cy="19.5" r="5" fill="url(#gm-hat-pom)" stroke="#cbd5e1" strokeWidth="0.85" />
+        <circle cx="64.5" cy="26.5" r="5.5" fill="url(#gm-hat-pom)" stroke="#cbd5e1" strokeWidth="0.9" />
       </svg>
     </span>
   );

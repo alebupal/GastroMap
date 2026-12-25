@@ -3,7 +3,7 @@ import type {
   ListPlaceItemDetail,
   PublicGuideData,
   UserPlaceListSummary,
-} from "../../../../../src/lib/actions/lists";
+} from "../../../../src/lib/actions/lists";
 import {
   getLocalLists,
   getLocalOccasions,

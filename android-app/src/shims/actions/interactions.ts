@@ -1,4 +1,4 @@
-import type { CommentWithAuthor } from "../../../../../src/lib/actions/interactions";
+import type { CommentWithAuthor } from "../../../../src/lib/actions/interactions";
 import { getLocalPlaces, saveLocalPlaces } from "../../local/localStore";
 
 export type { CommentWithAuthor };

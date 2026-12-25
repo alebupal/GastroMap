@@ -1,4 +1,4 @@
-import type { AssignableAuthorOption, SafeUser } from "../../../../../src/lib/actions/users";
+import type { AssignableAuthorOption, SafeUser } from "../../../../src/lib/actions/users";
 import { saveLocalProfile } from "../../local/localProfile";
 export type { AssignableAuthorOption, SafeUser };
 const SERVER_ONLY = { error: "Disponible en Modo Servidor" };
@@ -7,12 +7,18 @@ export async function getAllUsersAction(): Promise<SafeUser[]> { return []; }
 export async function updateMyProfileAction(
   input: FormData | { name?: string; username?: string; email?: string }
 ) {
-  const isFormData = typeof FormData !== "undefined" && input instanceof FormData;
-  const profile = saveLocalProfile({
-    name: isFormData ? String(input.get("name") || "") : input?.name,
-    username: isFormData ? String(input.get("username") || "") : input?.username,
-    email: isFormData ? String(input.get("email") || "") : input?.email,
-  });
+  const profile =
+    typeof FormData !== "undefined" && input instanceof FormData
+      ? saveLocalProfile({
+          name: String(input.get("name") || ""),
+          username: String(input.get("username") || ""),
+          email: String(input.get("email") || ""),
+        })
+      : saveLocalProfile({
+          name: (input as { name?: string })?.name,
+          username: (input as { username?: string })?.username,
+          email: (input as { email?: string })?.email,
+        });
   return { success: true, profile };
 }
 export async function createUserDirectlyAction() { return SERVER_ONLY; }

@@ -1,5 +1,5 @@
-import type { ImportPlacePayload } from "../../../../../src/lib/actions/export-import";
-import type { PlaceWithDetails } from "../../../../../src/lib/actions/places";
+import type { ImportPlacePayload } from "../../../../src/lib/actions/export-import";
+import type { PlaceWithDetails } from "../../../../src/lib/actions/places";
 import {
   getLocalDishesMap,
   getLocalPlaces,
@@ -39,12 +39,11 @@ export async function importPlacesAction(items: ExtendedImportPayload[]) {
             id: newLocalId(),
             placeId,
             name,
-            normalizedName: name.toLowerCase(),
             createdById: "local-user",
-            createdByName: "Yo (Local)",
+            authorName: "Yo (Local)",
             createdAt: new Date().toISOString(),
             votesCount,
-            hasMyVote: true,
+            votedByMe: true,
           };
         })
         .filter((d): d is NonNullable<typeof d> => Boolean(d));
@@ -63,12 +62,17 @@ export async function importPlacesAction(items: ExtendedImportPayload[]) {
       return {
         id: placeId,
         name: item.name.trim(),
-        description: null,
+        notes: item.notes ?? null,
         address: item.address ?? null,
         city: item.city ?? null,
         country: item.country ?? null,
         latitude: Number(item.latitude ?? 0) || 0,
         longitude: Number(item.longitude ?? 0) || 0,
+        updatedAt: new Date(),
+        communityPublished: false,
+        googlePlaceId: null,
+        mapsUrlKey: null,
+        deletedAt: null,
         priceRange: (item.priceRange as PlaceWithDetails["priceRange"]) || "< 20 €",
         googleMapsUrl: item.googleMapsUrl ?? null,
         isClosed: false,
@@ -95,7 +99,7 @@ export async function importPlacesAction(items: ExtendedImportPayload[]) {
         dishes: dishRecords.map((d) => ({
           id: d.id,
           name: d.name,
-          normalizedName: d.normalizedName,
+          normalizedName: d.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(),
           votesCount: d.votesCount,
         })),
         canEdit: true,

@@ -1,4 +1,4 @@
-import type { SafeInvitation } from "../../../../../src/lib/actions/auth";
+import type { SafeInvitation } from "../../../../src/lib/actions/auth";
 export type { SafeInvitation };
 const SERVER_ONLY = { error: "Disponible en Modo Servidor" };
 export async function loginAction() { return SERVER_ONLY; }

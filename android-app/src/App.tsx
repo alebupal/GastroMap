@@ -11,6 +11,8 @@ import {
   SERVER_URL_STORAGE_KEY,
 } from "../../src/lib/app-capabilities";
 import { GastroMapIcon, GastroMapLogo } from "../../src/components/ui/GastroMapLogo";
+import { SITE_URL, SITE_DISPLAY_URL } from "../../src/lib/site-config";
+import type { Messages } from "../../src/lib/i18n/messages";
 import androidVersion from "../version.json";
 import { navigateAndroidRoute } from "./shims/next/link";
 import { UserHeader } from "../../src/components/profile/UserHeader";
@@ -265,6 +267,20 @@ function ModeSelectorScreen({
           >
             {checking ? "Comprobando servidor..." : "Probar y conectar"}
           </button>
+          <p className="pt-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+            ¿No tienes servidor propio? No hace falta Docker: usa el{" "}
+            <strong className="text-slate-700 dark:text-slate-200">Modo Local</strong> de arriba o
+            mira cómo desplegar el tuyo en{" "}
+            <a
+              href={SITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-orange-600 dark:text-orange-400 hover:underline"
+            >
+              {SITE_DISPLAY_URL} ↗
+            </a>
+            .
+          </p>
         </form>
 
         <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
@@ -356,16 +372,26 @@ function LocalGastroMapShell({
     };
   }, [route]);
 
-  const places = useMemo(() => getLocalPlaces(), [revision]);
-  const occasions = useMemo(() => getLocalOccasions(), [revision]);
+  const places = useMemo(() => {
+    void revision;
+    return getLocalPlaces();
+  }, [revision]);
+  const occasions = useMemo(() => {
+    void revision;
+    return getLocalOccasions();
+  }, [revision]);
   const tags = useMemo(() => {
+    void revision;
     const rawTags = getLocalTags();
     return rawTags.map((t) => ({
       ...t,
       placesCount: places.filter((p) => p.tags.includes(t.name)).length,
     }));
   }, [places, revision]);
-  const savedFilters = useMemo(() => getLocalSavedFilters(), [revision]);
+  const savedFilters = useMemo(() => {
+    void revision;
+    return getLocalSavedFilters();
+  }, [revision]);
 
   const occasionMap = useMemo(() => {
     const map: Record<string, { name: string; icon: string }> = {};
@@ -473,7 +499,7 @@ function LocalGastroMapShell({
     places.length !== backupDismissedAt;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf8ff] dark:bg-slate-950 pb-20 lg:pb-6">
+    <div className="min-h-screen flex flex-col bg-[#faf8ff] dark:bg-slate-950">
       <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6">
         <UserHeader
           currentUser={{
@@ -487,12 +513,11 @@ function LocalGastroMapShell({
           workspace={{
             mode: "personal",
             groupId: null,
-            groupName: "Mi Mapa Personal (Local)",
-            groupIcon: "📱",
-            role: null,
+            scopeKey: "personal:local-user",
             group: null,
             isSpaceAdmin: false,
             myGroups: [],
+            personalPlacesCount: places.length,
           }}
           exploreListsEnabled={false}
         />
@@ -533,20 +558,6 @@ function LocalGastroMapShell({
                 <span className="material-symbols-outlined text-base leading-none">close</span>
               </button>
             </div>
-          </div>
-        )}
-        {pathname !== "/new" && pathname !== "/docs" && places.length === 0 && (
-          <div className="mb-3 p-3.5 rounded-2xl bg-orange-50/90 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-800/50 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs font-semibold text-orange-900 dark:text-orange-200">
-              ¿Quieres probar cómo queda el mapa y la ruleta con datos reales?
-            </p>
-            <button
-              type="button"
-              onClick={() => seedLocalDemoPlaces()}
-              className="px-3.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
-            >
-              Cargar 5 sitios de ejemplo
-            </button>
           </div>
         )}
         {pathname === "/admin" ? (
@@ -594,7 +605,11 @@ function LocalGastroMapShell({
               currentUserId="local-user"
               initialUrl={query?.get("url") || ""}
               initialTitle={query?.get("title") || ""}
-              availableOccasions={occasions}
+              availableOccasions={occasions.map((o) => ({
+                ...o,
+                scopeKey: "personal:local-user",
+                createdAt: new Date(0),
+              }))}
               popularTags={tags.map((t) => t.name)}
             />
           </Suspense>
@@ -610,11 +625,14 @@ function LocalGastroMapShell({
             workspaceMode="personal"
             activeSpaceName="Mi Mapa Personal (Local)"
             isSpaceAdmin={false}
+            onSeedDemoPlaces={() => {
+              seedLocalDemoPlaces();
+            }}
           />
         )}
       </main>
 
-      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:py-6 lg:pb-6 mt-3 lg:mt-6">
+      <footer className="w-full bg-[#f2f3ff] dark:bg-slate-900/60 border-t border-slate-200/60 dark:border-slate-800/60 pt-4 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] lg:py-6 lg:pb-6 mt-3 lg:mt-6">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <GastroMapIcon className="w-6 h-6 shrink-0 shadow-xs rounded-[28%]" />
@@ -865,6 +883,7 @@ export function App() {
         const mode = localStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
         const srv = localStorage.getItem(SERVER_URL_STORAGE_KEY);
         if (mode === "server" && srv) {
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = `${srv}/new?url=${encodeURIComponent(text)}`;
           return;
         }
@@ -996,6 +1015,10 @@ export function App() {
             latitude: typeof item.latitude === "number" ? item.latitude : null,
             longitude: typeof item.longitude === "number" ? item.longitude : null,
             googleMapsUrl: item.googleMapsUrl || "",
+            mapsUrlKey: mapsKey || null,
+            googlePlaceId: null,
+            communityPublished: false,
+            isClosed: false,
             description: null,
             notes: item.note || item.notes || null,
             privateNotes: null,
@@ -1017,7 +1040,7 @@ export function App() {
             commentsCount: 0,
             dishesCount: 0,
             topDishes: [],
-          } as Parameters<typeof saveLocalPlaces>[0][number]);
+          } as unknown as Parameters<typeof saveLocalPlaces>[0][number]);
           if (mapsKey) existingByUrl.set(mapsKey, placeId);
           existingByNameCity.set(nameCityKey, placeId);
           createdIds.push(placeId);
@@ -1027,19 +1050,30 @@ export function App() {
           if (importedCount > 0) saveLocalPlaces(newPlaces);
           if (newTags.length !== currentTags.length) saveLocalTags(newTags);
           if (data.title) {
+            const uniquePlaceIds = Array.from(new Set(createdIds));
             const lists = getLocalLists();
             lists.unshift({
               id: newLocalId(),
+              groupId: null,
               name: String(data.title).trim().slice(0, 80),
               description: null,
               icon: "list",
-              isItinerary: false,
               isPublic: false,
-              publicSlug: null,
-              createdAt: now.toISOString(),
-              updatedAt: now.toISOString(),
-              placeIds: Array.from(new Set(createdIds)),
-              itemMeta: {},
+              shareSlug: null,
+              isAuto: false,
+              filterCriteria: null,
+              placesCount: uniquePlaceIds.length,
+              placeIds: uniquePlaceIds,
+              canManage: true,
+              createdAt: now,
+              updatedAt: now,
+              items: uniquePlaceIds.map((pid, idx) => ({
+                placeId: pid,
+                position: idx,
+                dayLabel: null,
+                stopNote: null,
+                addedAt: now.toISOString(),
+              })),
             });
             saveLocalLists(lists);
           }
@@ -1101,30 +1135,16 @@ export function App() {
   }, []);
 
   return (
-    <I18nProvider locale={locale} messages={messages as Record<string, unknown>}>
+    <I18nProvider locale={locale} messages={messages as unknown as Messages}>
       <ThemeProvider>
         <AppModeProvider initialMode="local">
           <ToastProvider>
             {selectedMode === "connecting" ? (
-              <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center gap-4">
+              <div className="min-h-screen bg-[#faf8ff] dark:bg-slate-950 flex flex-col items-center justify-center p-6 text-center gap-3">
                 <GastroMapLogo iconClassName="w-12 h-12" textClassName="text-2xl" />
-                <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                   Conectando con tu servidor GastroMap…
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      localStorage.removeItem(RUNTIME_MODE_STORAGE_KEY);
-                    } catch {
-                      /* Ignorar */
-                    }
-                    setSelectedMode("selector");
-                  }}
-                  className="px-4 py-2 rounded-full border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
-                >
-                  Cambiar modo o servidor
-                </button>
               </div>
             ) : selectedMode === "selector" ? (
               <ModeSelectorScreen

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 
 export const MOBILE_NAV_EVENTS = {
+  OPEN_LISTS: "gastromap:open-lists",
   OPEN_STATS: "gastromap:open-stats",
   OPEN_MENU: "gastromap:open-mobile-menu",
   OPEN_COMMAND_PALETTE: "gastromap:open-command-palette",
@@ -74,18 +75,18 @@ export function MobileBottomNav({ onExploreClick }: MobileBottomNavProps) {
           <span className="text-[10px] leading-tight truncate max-w-full whitespace-nowrap px-1">{t("mobile_nav.add")}</span>
         </Link>
 
-        {/* 3. Estadísticas */}
+        {/* 3. Listas */}
         <button
           type="button"
           onClick={() => {
             if (typeof window !== "undefined") {
-              window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_STATS));
+              window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_LISTS));
             }
           }}
           className="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 hover:text-orange-600 font-semibold cursor-pointer active:scale-95 transition min-w-0"
         >
-          <span className="material-symbols-outlined text-[22px] leading-none">bar_chart</span>
-          <span className="text-[10px] leading-tight truncate max-w-full whitespace-nowrap px-1">{t("mobile_nav.stats")}</span>
+          <span className="material-symbols-outlined text-[22px] leading-none">bookmarks</span>
+          <span className="text-[10px] leading-tight truncate max-w-full whitespace-nowrap px-1">{t("mobile_nav.lists")}</span>
         </button>
 
         {/* 4. Menú */}

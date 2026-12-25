@@ -5,10 +5,26 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
-## [0.8.3] - 2026-12-25 *(App Android)*
+## [0.8.3] - 2026-12-25
+
+### 🌐 Web / Servidor (Docker)
+- **Alineación de versión (`0.8.3`)**: igualada la versión de la web/servidor con la app Android (`package.json`, `README_ES.MD`, `README.MD`).
+- **Interfaz más limpia en móvil y en primera visita (`PlacesExplorer.tsx`, `MobileBottomNav.tsx`, `UserHeader.tsx`, `DocsViewer.tsx`)**:
+  - **Barra inferior móvil**: sustituido *Estadísticas* por **`Listas`** (`Explorar · Añadir · Listas · Menú`); *Estadísticas / Wrapped* sigue accesible desde *Menú*.
+  - **Estado vacío despejado**: cuando no hay sitios guardados se ocultan el mapa vacío, el tirador de *BottomSheet*, `0 sitios`, `Pág. 1 de 1`, `Recientes` y `10 / pág.`, dejando centrado el onboarding (*Añadir mi primer sitio*).
+  - **Menú de usuario en desktop y móvil (`UserHeader.tsx`)**: corregida la posición en desktop para que se abra siempre alineado bajo el avatar (`sm:left-auto` + cálculo dinámico de `top`/`right`), y compactado el menú móvil ocultando la redundancia de *Web oficial*.
+  - **Documentación móvil (`DocsViewer.tsx`)**: pestañas en cuadrícula **2×2** en móvil para que los 4 títulos se lean completos y eliminado el botón *Volver* duplicado cuando hay cabecera global.
+  - **Footer móvil (`page.tsx`, `App.tsx`)**: ajustado el espacio inferior sobre la barra de navegación.
+- **Banner discreto de «Novedades» (`src/lib/whats-new.ts`)**: nuevo aviso descartable por versión que solo se muestra si `LATEST_RELEASE_HIGHLIGHT.version === APP_VERSION`, con enlace directo a `/docs?tab=changelog`.
+- **Gorro navideño rediseñado (`GastroMapLogo.tsx`, `UserHeader.tsx`)**: mayor altura y curva natural con `h-auto` para evitar el efecto aplastado y margen superior ajustado en Navidad.
 
 ### 📱 App Android
-- **Bump de versión (`versionCode 709` / `0.8.3`)**: nuevo código de versión para la pista de prueba cerrada en Google Play, incluyendo la allowlist explícita `gastromap_local_v2_*` en el fallback de `localSqlite.ts` y el saneamiento de IDs persistidos.
+- **Corrección de pantalla en blanco al abrir el teclado (`android-app/scripts/patch-android.mjs`)**: separados los insets de sistema (`systemBars() | displayCutout()`) y del teclado (`ime()`), aplicado `bottom = Math.max(sys.bottom, ime.bottom)` devolviendo `windowInsets` sin consumirlos y fondo transparente en el `WebView`.
+- **Pantalla de conexión y nota «sin Docker» (`android-app/src/App.tsx`)**: eliminado el botón temporal *Cambiar modo o servidor* en `connecting` y añadida una nota dentro de *Conectar a mi servidor* aclarando que no hace falta Docker para el Modo Local, con enlace a la landing (`SITE_URL`).
+- **Onboarding en Modo Local y menú limpio (`App.tsx`, `UserHeader.tsx`)**: unificado el estado vacío con botones *Añadir mi primer sitio* e *Importar ejemplos* (eliminado el banner antiguo duplicado), renombrado *Superadmin* a **`Gestión local`** en Modo Local y corregido el doble `pb-20` bajo el footer móvil.
+- **Documentación offline funcional (`DocsViewer.tsx`, `AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: sustituidos los últimos usos directos de `process.env.NEXT_PUBLIC_LANDING_URL` por `SITE_URL`, corrigiendo el error `process is not defined` en Vite/Android.
+- **Tipado estricto en `android-app/` (`android-app/tsconfig.json`, `localStore.ts`, `shims/`)**: creado `tsconfig.json` propio, corregidos los 48 errores reales de tipos (incluyendo `LocalListRecord` en importación por deep link y `votedByMe`/`authorName` en platos locales) e integrado `tsc -p android-app/tsconfig.json --noEmit` en `npm run preflight`.
+- **Bump de versión (`versionCode 709` / `0.8.3`)**: código de versión listo para la pista de prueba cerrada en Google Play, incluyendo la allowlist explícita `gastromap_local_v2_*` en el fallback de `localSqlite.ts`.
 
 ## [0.8.2] - 2026-12-25
 

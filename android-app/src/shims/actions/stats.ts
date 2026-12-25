@@ -4,7 +4,7 @@ import type {
   GroupStatsData,
   TopDishStat,
   UserStatsData,
-} from "../../../../../src/lib/actions/stats";
+} from "../../../../src/lib/actions/stats";
 import { getLocalDishesMap, getLocalOccasions, getLocalPlaces } from "../../local/localStore";
 
 export type { AdminStatsData, CountItem, GroupStatsData, UserStatsData };
@@ -126,7 +126,8 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
         ...val,
       })),
       cities: Array.from(cityPassport.entries()).map(([city, val]) => ({
-        city,
+        name: city,
+        flag: "📍",
         ...val,
       })),
     },

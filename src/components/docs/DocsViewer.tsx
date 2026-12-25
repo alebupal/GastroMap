@@ -6,6 +6,7 @@ import { GastroMapIcon, GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useT } from "@/lib/i18n/client";
 import { APP_VERSION } from "@/lib/version";
+import { SITE_URL } from "@/lib/site-config";
 
 type DocTab = "docs" | "changelog" | "readme" | "sponsors";
 
@@ -640,12 +641,12 @@ export default function DocsViewer({
             </div>
           </div>
 
-          {/* Pestañas segmentadas con píldora deslizante animada */}
+          {/* Pestañas segmentadas: 2×2 legibles en móvil, 4 en fila con píldora deslizante en desktop */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <div className="relative inline-grid grid-cols-4 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 w-full sm:w-auto sm:min-w-[480px]">
+            <div className="relative grid grid-cols-2 gap-1 p-1.5 rounded-2xl sm:inline-grid sm:grid-cols-4 sm:gap-0 sm:p-1 sm:rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 w-full sm:w-auto sm:min-w-[480px]">
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-full bg-orange-600 shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`hidden sm:block pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-full bg-orange-600 shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   activeTab === "docs"
                     ? "translate-x-0"
                     : activeTab === "changelog"
@@ -659,35 +660,35 @@ export default function DocsViewer({
               <button
                 type="button"
                 onClick={() => setActiveTab("docs")}
-                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   activeTab === "docs"
-                    ? "text-white"
+                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <span className="material-symbols-outlined text-sm leading-none">book</span>
-                <span className="truncate">{t("docs.user_guide")}</span>
+                <span>{t("docs.user_guide")}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("changelog")}
-                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   activeTab === "changelog"
-                    ? "text-white"
+                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
                 <span className="material-symbols-outlined text-sm leading-none">history</span>
-                <span className="truncate">Changelog</span>
+                <span>Changelog</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveTab("readme")}
-                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   activeTab === "readme"
-                    ? "text-white"
+                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -698,9 +699,9 @@ export default function DocsViewer({
               <button
                 type="button"
                 onClick={() => setActiveTab("sponsors")}
-                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
                   activeTab === "sponsors"
-                    ? "text-white"
+                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                 }`}
               >
@@ -709,13 +710,15 @@ export default function DocsViewer({
               </button>
             </div>
 
-            <Link
-              href="/"
-              className="sm:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold"
-            >
-              <span className="material-symbols-outlined text-sm leading-none">arrow_back</span>
-              <span>{t("docs.back_to_explorer")}</span>
-            </Link>
+            {!hasGlobalHeader && (
+              <Link
+                href="/"
+                className="sm:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold"
+              >
+                <span className="material-symbols-outlined text-sm leading-none">arrow_back</span>
+                <span>{t("docs.back_to_explorer")}</span>
+              </Link>
+            )}
           </div>
         </section>
 
@@ -766,7 +769,7 @@ export default function DocsViewer({
 
           <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
             <a
-              href={process.env.NEXT_PUBLIC_LANDING_URL || "https://gastromap.duckdns.org/"}
+              href={SITE_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-orange-600 transition"

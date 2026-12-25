@@ -1,5 +1,5 @@
-import type { SavedFilterItem } from "../../../../../src/lib/actions/saved-filters";
-import type { SavedFilterCriteria } from "../../../../../src/lib/saved-filter-criteria";
+import type { SavedFilterItem } from "../../../../src/lib/actions/saved-filters";
+import type { SavedFilterCriteria } from "../../../../src/lib/saved-filter-criteria";
 import {
   getLocalSavedFilters,
   newLocalId,
@@ -18,7 +18,6 @@ export async function createSavedFilterAction(
   const created: SavedFilterItem = {
     id: newLocalId(),
     name: clean,
-    icon: "filter_alt",
     criteria,
     createdAt: new Date(),
   };
