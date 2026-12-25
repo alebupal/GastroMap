@@ -316,7 +316,7 @@ Thanks to everyone helping keep GastroMap growing:
 
 - **manueltomu** *(First sponsor)* ❤️
 
-See the full list and how to be featured in [SPONSORS.MD](SPONSORS.MD) or at [gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors).
+See the full list and how to be featured in [SPONSORS.MD](SPONSORS.MD) or at [gastromap.duckdns.org/docs.html?tab=sponsors&lang=en](https://gastromap.duckdns.org/docs.html?tab=sponsors&lang=en).
 
 ---
 
