@@ -12,7 +12,7 @@ Apoyos recurrentes o contribuciones destacadas.
 
 | Nombre / Name | Enlace / Link |
 | --- | --- |
-| *Sé el primero en apoyar GastroMap* | [Donar con PayPal](https://www.paypal.me/alebupal) |
+| **manueltomu** | *Primer patrocinador de GastroMap* ❤️ |
 
 ## ☕ Supporters / Apoyos puntuales
 

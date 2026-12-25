@@ -6,6 +6,7 @@ import changelogEs from "../../../CHANGELOG_ES.MD?raw";
 import changelogEn from "../../../CHANGELOG.MD?raw";
 import readmeEs from "../../../README_ES.MD?raw";
 import readmeEn from "../../../README.MD?raw";
+import sponsorsMd from "../../../SPONSORS.md?raw";
 
 const LOCAL_DOCS = {
   "docs:es": { filename: "DOCUMENTACION.MD", content: documentacionEs },
@@ -14,6 +15,8 @@ const LOCAL_DOCS = {
   "changelog:en": { filename: "CHANGELOG.MD", content: changelogEn },
   "readme:es": { filename: "README_ES.MD", content: readmeEs },
   "readme:en": { filename: "README.MD", content: readmeEn },
+  "sponsors:es": { filename: "SPONSORS.md", content: sponsorsMd },
+  "sponsors:en": { filename: "SPONSORS.md", content: sponsorsMd },
 } as const;
 
 export default function LocalDocsRoute() {

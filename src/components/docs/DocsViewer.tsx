@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useT } from "@/lib/i18n/client";
 import { APP_VERSION } from "@/lib/version";
 
-type DocTab = "docs" | "changelog" | "readme";
+type DocTab = "docs" | "changelog" | "readme" | "sponsors";
 
 const LOCAL_DOC_LINK_MAP: Record<string, { tab: DocTab; lang: "es" | "en" }> = {
   "readme_es.md": { tab: "readme", lang: "es" },
@@ -16,6 +16,7 @@ const LOCAL_DOC_LINK_MAP: Record<string, { tab: DocTab; lang: "es" | "en" }> = {
   "changelog.md": { tab: "changelog", lang: "en" },
   "documentacion.md": { tab: "docs", lang: "es" },
   "documentation.md": { tab: "docs", lang: "en" },
+  "sponsors.md": { tab: "sponsors", lang: "es" },
 };
 
 interface DocsViewerProps {
@@ -640,22 +641,24 @@ export default function DocsViewer({
 
           {/* Pestañas segmentadas con píldora deslizante animada */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <div className="relative inline-grid grid-cols-3 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 w-full sm:w-auto sm:min-w-[380px]">
+            <div className="relative inline-grid grid-cols-4 p-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 w-full sm:w-auto sm:min-w-[480px]">
               <span
                 aria-hidden="true"
-                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-full bg-orange-600 shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-full bg-orange-600 shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                   activeTab === "docs"
                     ? "translate-x-0"
                     : activeTab === "changelog"
                     ? "translate-x-full"
-                    : "translate-x-[200%]"
+                    : activeTab === "readme"
+                    ? "translate-x-[200%]"
+                    : "translate-x-[300%]"
                 }`}
               />
 
               <button
                 type="button"
                 onClick={() => setActiveTab("docs")}
-                className={`relative z-10 px-2 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
                   activeTab === "docs"
                     ? "text-white"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -668,7 +671,7 @@ export default function DocsViewer({
               <button
                 type="button"
                 onClick={() => setActiveTab("changelog")}
-                className={`relative z-10 px-2 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
                   activeTab === "changelog"
                     ? "text-white"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -681,7 +684,7 @@ export default function DocsViewer({
               <button
                 type="button"
                 onClick={() => setActiveTab("readme")}
-                className={`relative z-10 px-2 sm:px-4 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
                   activeTab === "readme"
                     ? "text-white"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -689,6 +692,19 @@ export default function DocsViewer({
               >
                 <span className="material-symbols-outlined text-sm leading-none">code</span>
                 <span>README</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("sponsors")}
+                className={`relative z-10 px-2 sm:px-3.5 py-2 rounded-full text-[11px] sm:text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
+                  activeTab === "sponsors"
+                    ? "text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                }`}
+              >
+                <span className="material-symbols-outlined text-sm leading-none">favorite</span>
+                <span>Sponsors</span>
               </button>
             </div>
 
