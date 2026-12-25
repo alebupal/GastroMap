@@ -256,7 +256,7 @@ export function UserHeader({
 
   return (
     <>
-      <header className="relative w-full flex items-center justify-between py-2 sm:py-2.5 mb-1.5 lg:mb-4 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
+      <header className="relative w-full flex items-center justify-between py-1.5 sm:py-2 mb-2 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
         <ChristmasHeaderDecor />
         {/* Brand / Logo + Selector rápido de Espacio / Grupo (v2) */}
         <div className="relative z-10 flex items-center gap-2 sm:gap-3 min-w-0">
