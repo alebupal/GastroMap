@@ -111,3 +111,89 @@ export function GastroMapLogo({
     </span>
   );
 }
+
+const XMAS_FLAKES: Array<{
+  left: string;
+  size: string;
+  duration: string;
+  delay: string;
+  drift: string;
+  opacity: string;
+  char: string;
+}> = [
+  { left: "4%", size: "11px", duration: "6.5s", delay: "-1.2s", drift: "10px", opacity: "0.55", char: "❄" },
+  { left: "11%", size: "8px", duration: "7.8s", delay: "-3.8s", drift: "-8px", opacity: "0.45", char: "•" },
+  { left: "19%", size: "10px", duration: "8.2s", delay: "-2.1s", drift: "12px", opacity: "0.5", char: "❄" },
+  { left: "28%", size: "7px", duration: "6.8s", delay: "-5.0s", drift: "-6px", opacity: "0.4", char: "✦" },
+  { left: "37%", size: "11px", duration: "7.4s", delay: "-0.6s", drift: "14px", opacity: "0.48", char: "❄" },
+  { left: "46%", size: "7px", duration: "9.0s", delay: "-4.2s", drift: "-10px", opacity: "0.4", char: "•" },
+  { left: "55%", size: "10px", duration: "7.1s", delay: "-2.7s", drift: "9px", opacity: "0.48", char: "❄" },
+  { left: "64%", size: "8px", duration: "8.5s", delay: "-6.1s", drift: "-12px", opacity: "0.42", char: "✦" },
+  { left: "73%", size: "11px", duration: "6.9s", delay: "-1.8s", drift: "11px", opacity: "0.5", char: "❄" },
+  { left: "82%", size: "7px", duration: "7.6s", delay: "-3.4s", drift: "-7px", opacity: "0.42", char: "•" },
+  { left: "90%", size: "10px", duration: "8.1s", delay: "-5.3s", drift: "10px", opacity: "0.52", char: "❄" },
+  { left: "96%", size: "8px", duration: "6.7s", delay: "-0.9s", drift: "-8px", opacity: "0.45", char: "✦" },
+];
+
+const XMAS_LIGHTS = [
+  "bg-red-500/80 shadow-[0_0_6px_rgba(239,68,68,0.55)]",
+  "bg-amber-400/85 shadow-[0_0_6px_rgba(251,191,36,0.55)]",
+  "bg-emerald-500/80 shadow-[0_0_6px_rgba(16,185,129,0.55)]",
+  "bg-orange-500/85 shadow-[0_0_6px_rgba(249,115,22,0.55)]",
+];
+
+/**
+ * Decoración navideña sutil para el header (copos de nieve cayendo y mini luces en el borde inferior).
+ * Se activa y desactiva automáticamente según `isChristmasSeason()` (15 dic – 7 ene).
+ */
+export function ChristmasHeaderDecor() {
+  if (!isChristmasSeason()) return null;
+
+  return (
+    <>
+      {/* Copos de nieve muy suaves cayendo dentro del área del header */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-0 overflow-hidden z-0"
+      >
+        {XMAS_FLAKES.map((flake, idx) => (
+          <span
+            key={idx}
+            className="gm-xmas-flake absolute top-0 text-sky-400/70 dark:text-slate-200/70 leading-none"
+            style={
+              {
+                left: flake.left,
+                fontSize: flake.size,
+                animationDuration: flake.duration,
+                animationDelay: flake.delay,
+                "--gm-flake-drift": flake.drift,
+                "--gm-flake-opacity": flake.opacity,
+              } as React.CSSProperties
+            }
+          >
+            {flake.char}
+          </span>
+        ))}
+      </div>
+
+      {/* Guirnalda minimalista de mini luces sobre el borde inferior del header */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute bottom-0 inset-x-0 z-0 flex items-center justify-around px-3 translate-y-[2.5px]"
+      >
+        {Array.from({ length: 16 }).map((_, idx) => (
+          <span
+            key={idx}
+            className={`gm-xmas-light h-[5px] w-[5px] rounded-full ${XMAS_LIGHTS[idx % XMAS_LIGHTS.length]} ${
+              idx % 2 === 1 ? "hidden sm:inline-block" : "inline-block"
+            }`}
+            style={{
+              animationDuration: `${2.2 + (idx % 4) * 0.55}s`,
+              animationDelay: `${(idx % 5) * -0.45}s`,
+            }}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
