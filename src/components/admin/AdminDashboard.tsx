@@ -13,6 +13,7 @@ import { AdminStatsPanel } from "./AdminStatsPanel";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
+import { SITE_URL } from "@/lib/site-config";
 import { GastroMapIcon, GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { APP_VERSION } from "@/lib/version";
 import { useT } from "@/lib/i18n/client";
@@ -461,7 +462,7 @@ export function AdminDashboard({
             </div>
             <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
               <a
-                href={process.env.NEXT_PUBLIC_LANDING_URL || "https://gastromap.duckdns.org/"}
+                href={SITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-orange-600 transition"

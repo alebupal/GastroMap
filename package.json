@@ -1,6 +1,6 @@
 {
   "name": "gastromap",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
@@ -18,7 +18,7 @@
     "i18n:import": "node scripts/i18n-csv.mjs import",
     "i18n:check": "node scripts/i18n-csv.mjs check",
     "security:check": "node scripts/security-check.mjs",
-    "preflight": "npm run i18n:check && npm run security:check && npx tsc -p tsconfig.json --noEmit && npm run lint -- --quiet && npm test",
+    "preflight": "npm run i18n:check && npm run security:check && npx tsc -p tsconfig.json --noEmit && npx tsc -p android-app/tsconfig.json --noEmit && npm run lint -- --quiet && npm test",
     "import:lugares": "node scripts/import-user-places.mjs",
     "admin:reset-password": "node scripts/reset-admin-password.mjs",
     "test": "node --test tests/*.test.mjs"

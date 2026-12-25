@@ -54,6 +54,8 @@ Reglas estáticas verificadas por `npm run security:check` para prevenir alertas
 
 ## 🔀 Flujo de Ramas y Releases (Git Flow)
 - **`main`**: Rama estable de producción. Cada release publicada lleva su tag `vX.Y.Z` (+ GitHub Release, que dispara `docker-image-releases.yml`).
+- **Banner de Novedades (`src/lib/whats-new.ts`):** Al preparar cada nueva versión, actualizar `LATEST_RELEASE_HIGHLIGHT` (`version` y `summary` en `es`/`en`, 1–2 líneas orientadas al usuario) **solo si hay novedades visibles**. Si solo hay fixes internos o ajustes técnicos, dejarlo sin tocar para no mostrar un aviso innecesario.
+- **No subir cambios sueltos sin versión:** Nunca hacer `git push` de cambios a `origin/main` sin haberlos asociado a una versión y sin confirmación explícita del usuario.
 - **`dev`**: Rama de integración continua y pruebas (puede contener `tasks/*` en evaluación que aún no saldrán en la próxima release).
 - **`tasks/<nombre-funcionalidad>`**:
   - ⚠️ **REGLA OBLIGATORIA:** Cada rama `tasks/*` debe nacer **siempre desde `main`** (o desde la rama `release/X.Y.Z` activa si depende de ella), **NUNCA desde `dev`**, para evitar arrastrar a producción funcionalidades experimentales de `dev`.

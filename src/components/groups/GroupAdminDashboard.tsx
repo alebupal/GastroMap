@@ -3,6 +3,7 @@
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { SITE_URL } from "@/lib/site-config";
 import {
   switchActiveSpaceAction,
   updateGroupSettingsAction,
@@ -1505,7 +1506,7 @@ export function GroupAdminDashboard({
             </div>
             <div className="flex items-center gap-4 font-semibold flex-wrap justify-center">
               <a
-                href={process.env.NEXT_PUBLIC_LANDING_URL || "https://gastromap.duckdns.org/"}
+                href={SITE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hover:text-orange-600 transition"

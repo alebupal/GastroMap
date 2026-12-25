@@ -184,20 +184,25 @@ if (mainJavaPath) {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // Respetar barras de sistema, notch/cutout y teclado en Android 15/16 (edge-to-edge obligatorio en API 35+)
+        // Sin consumir los insets para evitar que el WebView quede en blanco al abrir el teclado.
         android.view.View contentView = findViewById(android.R.id.content);
         if (contentView != null) {
             androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(contentView, (v, windowInsets) -> {
-                androidx.core.graphics.Insets insets = windowInsets.getInsets(
+                androidx.core.graphics.Insets sys = windowInsets.getInsets(
                     androidx.core.view.WindowInsetsCompat.Type.systemBars()
                     | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-                    | androidx.core.view.WindowInsetsCompat.Type.ime()
                 );
-                v.setPadding(insets.left, insets.top, insets.right, insets.bottom);
-                return androidx.core.view.WindowInsetsCompat.CONSUMED;
+                androidx.core.graphics.Insets ime = windowInsets.getInsets(
+                    androidx.core.view.WindowInsetsCompat.Type.ime()
+                );
+                int bottom = Math.max(sys.bottom, ime.bottom);
+                v.setPadding(sys.left, sys.top, sys.right, bottom);
+                return windowInsets;
             });
             androidx.core.view.ViewCompat.requestApplyInsets(contentView);
         }
         if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(android.graphics.Color.TRANSPARENT);
             getBridge().getWebView().addJavascriptInterface(new Object() {
                 @android.webkit.JavascriptInterface
                 public void setSystemBars(final String hexColor, final boolean isLight) {

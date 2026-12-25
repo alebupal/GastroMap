@@ -1,7 +1,7 @@
 import type { PlaceWithDetails } from "../../../src/lib/actions/places";
 import type { UserPlaceListSummary, ListPlaceItemDetail } from "../../../src/lib/actions/lists";
 import type { SavedFilterItem } from "../../../src/lib/actions/saved-filters";
-import type { PlaceDishItem } from "../../../src/lib/dishes";
+import { normalizeDishName, type PlaceDishItem } from "../../../src/lib/dishes";
 import { KNOWN_OCCASIONS } from "../../../src/data/occasions";
 import { readLocalKv, writeLocalKv } from "./localSqlite";
 
@@ -130,7 +130,7 @@ export function getLocalPlaces(): PlaceWithDetails[] {
         ? localDishes.map((d) => ({
             id: d.id,
             name: d.name,
-            normalizedName: d.normalizedName,
+            normalizedName: normalizeDishName(d.name),
             votesCount: d.votesCount,
           }))
         : [];
@@ -155,11 +155,13 @@ export function saveLocalPlaces(places: PlaceWithDetails[]) {
   emitLocalUpdate();
 }
 
-export function getLocalTrash(): Array<PlaceWithDetails & { deletedAt: string }> {
-  return readJson<Array<PlaceWithDetails & { deletedAt: string }>>(STORAGE_KEYS.TRASH, []);
+export type LocalTrashPlace = Omit<PlaceWithDetails, "deletedAt"> & { deletedAt: string };
+
+export function getLocalTrash(): LocalTrashPlace[] {
+  return readJson<LocalTrashPlace[]>(STORAGE_KEYS.TRASH, []);
 }
 
-export function saveLocalTrash(items: Array<PlaceWithDetails & { deletedAt: string }>) {
+export function saveLocalTrash(items: LocalTrashPlace[]) {
   writeJson(STORAGE_KEYS.TRASH, items);
   emitLocalUpdate();
 }
@@ -335,24 +337,28 @@ export function seedLocalDemoPlaces(): number {
           id: dishId,
           placeId: id,
           name: d.dish,
-          normalizedName: d.dish.toLowerCase(),
           createdById: "local-user",
-          createdByName: "Yo (Local)",
+          authorName: "Yo (Local)",
           createdAt: new Date().toISOString(),
           votesCount: 1,
-          hasMyVote: true,
+          votedByMe: true,
         },
       ];
     }
     return {
       id,
       name: d.name,
-      description: null,
+      notes: d.note ?? null,
       address: d.address,
       city: d.city,
       country: d.country,
       latitude: d.lat,
       longitude: d.lng,
+      updatedAt: new Date(),
+      communityPublished: false,
+      googlePlaceId: null,
+      mapsUrlKey: null,
+      deletedAt: null,
       priceRange: d.price,
       googleMapsUrl: `https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lng}`,
       isClosed: false,

@@ -3,7 +3,7 @@ import type {
   GroupInviteItem,
   GroupJoinRequestItem,
   SharingGroupWithMembers,
-} from "../../../../../src/lib/actions/groups";
+} from "../../../../src/lib/actions/groups";
 export type {
   AdminGroupOverviewItem,
   GroupInviteItem,

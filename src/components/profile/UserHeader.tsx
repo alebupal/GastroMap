@@ -81,6 +81,7 @@ export function UserHeader({
   const [hasUnreadActivity, setHasUnreadActivity] = useState(false);
   const [hasSeenGuide, setHasSeenGuide] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; right: number } | null>(null);
   const [isSpaceMenuOpen, setIsSpaceMenuOpen] = useState(false);
   const [spaceSearch, setSpaceSearch] = useState("");
   const [switchingSpace, setSwitchingSpace] = useState(false);
@@ -94,6 +95,25 @@ export function UserHeader({
   const menuRef = useRef<HTMLDivElement>(null);
   const menuPanelRef = useRef<HTMLDivElement>(null);
   const spaceMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const updateMenuPos = () => {
+      const rect = menuRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setMenuPos({
+        top: Math.round(rect.bottom + 8),
+        right: Math.max(12, Math.round(window.innerWidth - rect.right)),
+      });
+    };
+    updateMenuPos();
+    window.addEventListener("resize", updateMenuPos);
+    window.addEventListener("scroll", updateMenuPos, true);
+    return () => {
+      window.removeEventListener("resize", updateMenuPos);
+      window.removeEventListener("scroll", updateMenuPos, true);
+    };
+  }, [isMenuOpen]);
 
   // Comprobar si hay actividad reciente sin leer en los grupos
   useEffect(() => {
@@ -206,15 +226,20 @@ export function UserHeader({
         );
       }
     }
+    function handleOpenLists() {
+      setIsListsOpen(true);
+    }
     function handleOpenStats() {
       setIsStatsOpen(true);
     }
     function handleOpenMenu() {
       setIsMenuOpen((prev) => !prev);
     }
+    window.addEventListener(MOBILE_NAV_EVENTS.OPEN_LISTS, handleOpenLists);
     window.addEventListener(MOBILE_NAV_EVENTS.OPEN_STATS, handleOpenStats);
     window.addEventListener(MOBILE_NAV_EVENTS.OPEN_MENU, handleOpenMenu);
     return () => {
+      window.removeEventListener(MOBILE_NAV_EVENTS.OPEN_LISTS, handleOpenLists);
       window.removeEventListener(MOBILE_NAV_EVENTS.OPEN_STATS, handleOpenStats);
       window.removeEventListener(MOBILE_NAV_EVENTS.OPEN_MENU, handleOpenMenu);
     };
@@ -264,7 +289,7 @@ export function UserHeader({
 
   return (
     <>
-      <header className={`relative w-full flex items-center justify-between py-1.5 sm:py-2 ${isChristmasSeason() ? "mb-4" : "mb-2"} border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3`}>
+      <header className={`relative w-full flex items-center justify-between ${isChristmasSeason() ? "pt-3 pb-1.5 sm:pt-3.5 sm:pb-2 mb-4" : "py-1.5 sm:py-2 mb-2"} border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3`}>
         <ChristmasHeaderDecor />
         {/* Brand / Logo + Selector rápido de Espacio / Grupo (v2) */}
         <div className="relative z-10 flex items-center gap-2 sm:gap-3 min-w-0">
@@ -641,7 +666,15 @@ export function UserHeader({
                 />
                 <div
                   ref={menuPanelRef}
-                  className="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up sm:inset-x-auto sm:bottom-auto sm:top-14 sm:right-4 lg:right-8 sm:w-64 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:pb-2 sm:gm-popover-in overflow-y-auto bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-2.5 sm:p-2 space-y-1"
+                  style={
+                    menuPos
+                      ? ({
+                          "--gm-menu-top": `${menuPos.top}px`,
+                          "--gm-menu-right": `${menuPos.right}px`,
+                        } as React.CSSProperties)
+                      : undefined
+                  }
+                  className="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up sm:left-auto sm:bottom-auto sm:top-[var(--gm-menu-top,3.5rem)] sm:right-[var(--gm-menu-right,1rem)] sm:w-64 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:pb-2 sm:gm-popover-in overflow-y-auto bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-2.5 sm:p-2 space-y-1"
                 >
                 {/* Tirador visual del BottomSheet en móvil */}
                 <div className="sm:hidden flex justify-center pt-0.5 pb-1.5" aria-hidden="true">
@@ -826,7 +859,7 @@ export function UserHeader({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setIsMenuOpen(false)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="hidden sm:flex w-full items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
                       <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                         language
@@ -931,7 +964,7 @@ export function UserHeader({
                         <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
                           tune
                         </span>
-                        <span>{t("nav.admin")}</span>
+                        <span>{t("nav.local_settings")}</span>
                       </Link>
                     )}
 

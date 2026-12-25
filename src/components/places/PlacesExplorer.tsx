@@ -40,6 +40,8 @@ import { useToast } from "@/components/ui/Toast";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { copyText } from "@/lib/clipboard";
 import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
+import { APP_VERSION } from "@/lib/version";
+import { LATEST_RELEASE_HIGHLIGHT } from "@/lib/whats-new";
 
 const RandomPickerModal = dynamic(() =>
   import("./RandomPickerModal").then((m) => m.RandomPickerModal)
@@ -76,6 +78,7 @@ interface PlacesExplorerProps {
   activeSpaceName?: string | null;
   isSpaceAdmin?: boolean;
   availableSpaces?: CopyTargetSpaceOption[];
+  onSeedDemoPlaces?: () => void;
 }
 
 const MOBILE_PIN_PRICE_LABELS: Record<string, string> = {
@@ -107,9 +110,11 @@ export function PlacesExplorer({
   activeSpaceName = null,
   isSpaceAdmin = false,
   availableSpaces = [],
+  onSeedDemoPlaces,
 }: PlacesExplorerProps) {
   const { t, locale } = useT();
-  const { canUsePolls } = useAppMode();
+  const { isLocal, canUsePolls } = useAppMode();
+  const [showWhatsNewBanner, setShowWhatsNewBanner] = useState(false);
   const { toast } = useToast();
   // Catálogo local sincronizado para reflejar micro-interacciones en 0 ms sin revalidatePath("/")
   const [placesData, setPlacesData] = useState<PlaceWithDetails[]>(initialPlaces);
@@ -169,6 +174,12 @@ export function PlacesExplorer({
       }
       if (localStorage.getItem("gastromap_tip_more_dismissed") !== "1") {
         setShowMoreMenuTip(true);
+      }
+      if (
+        LATEST_RELEASE_HIGHLIGHT.version === APP_VERSION &&
+        localStorage.getItem("gastromap_whats_new_seen_version") !== APP_VERSION
+      ) {
+        setShowWhatsNewBanner(true);
       }
       const rawDismissed = localStorage.getItem("gastromap_post_visit_dismissed_v1");
       if (rawDismissed) {
@@ -1570,8 +1581,45 @@ export function PlacesExplorer({
         </div>
       )}
 
+      {/* Aviso discreto de «Novedades» tras actualizar */}
+      {showWhatsNewBanner && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/70 dark:border-orange-800/50 text-[11.5px] text-slate-700 dark:text-slate-200">
+          <div className="flex items-start gap-2 min-w-0">
+            <span className="material-symbols-outlined text-base text-orange-600 dark:text-orange-400 leading-none shrink-0 mt-0.5">
+              new_releases
+            </span>
+            <p className="leading-snug min-w-0">
+              <strong className="font-extrabold text-slate-900 dark:text-slate-100 mr-1.5">
+                {t("help.whats_new_title", { version: APP_VERSION })}
+              </strong>
+              <span>{LATEST_RELEASE_HIGHLIGHT.summary[locale]}</span>{" "}
+              <Link
+                href="/docs?tab=changelog"
+                className="font-bold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap"
+              >
+                {t("help.whats_new_changelog")} →
+              </Link>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setShowWhatsNewBanner(false);
+              try {
+                localStorage.setItem("gastromap_whats_new_seen_version", APP_VERSION);
+              } catch {
+                /* Silencioso */
+              }
+            }}
+            className="self-end sm:self-center shrink-0 px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition cursor-pointer"
+          >
+            {t("help.whats_new_dismiss")}
+          </button>
+        </div>
+      )}
+
       {/* Recordatorio suave de descubrimiento progresivo (Ruleta / Encuestas en ⋯) */}
-      {!showOnboardingBanner && showMoreMenuTip && placesData.length >= 5 && (
+      {!showOnboardingBanner && !showWhatsNewBanner && showMoreMenuTip && placesData.length >= 5 && (
         <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50 text-[11px] text-indigo-800 dark:text-indigo-200">
           <span className="inline-flex items-center gap-1.5 min-w-0">
             <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none shrink-0">
@@ -2449,7 +2497,8 @@ export function PlacesExplorer({
           LAYOUT RESPONSIVE SPLIT-VIEW (Desktop 2 columnas, Móvil Mapa + Sheet o Lista completa)
          ========================================================================= */}
       <div className="flex flex-col lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start pt-0 lg:pt-2">
-        {/* Columna Mapa: en desktop visible salvo si hideDesktopMap; en móvil visible arriba cuando activeMobileView === "map" */}
+        {/* Columna Mapa: oculta cuando no hay sitios o si el usuario oculta el mapa en desktop */}
+        {placesData.length > 0 && (
         <div
           className={`w-full lg:col-span-7 ${
             layoutMode === "grid" ? "2xl:col-span-6" : "xl:col-span-7"
@@ -2542,21 +2591,22 @@ export function PlacesExplorer({
             )}
           </div>
         </div>
+        )}
 
         {/* Columna Lista de Tarjetas: en desktop siempre visible; en móvil Bottom Sheet bajo el mapa o lista completa */}
         <div
           id="places-list-top"
           className={`flex flex-col gap-3.5 ${
-            hideDesktopMap
+            hideDesktopMap || placesData.length === 0
               ? "lg:col-span-12"
               : `lg:col-span-5 ${layoutMode === "grid" ? "2xl:col-span-6" : "xl:col-span-5"}`
-          } lg:order-1 order-2 w-full ${activeMobileView === "map"
+          } lg:order-1 order-2 w-full ${activeMobileView === "map" && placesData.length > 0
             ? `${customMapPoint ? "mt-2" : "-mt-5"} relative z-[450] rounded-t-[28px] rounded-b-2xl bg-white dark:bg-slate-950 border-t border-slate-200/80 dark:border-slate-800 shadow-[0_-10px_28px_rgba(15,23,42,0.10)] px-3 pt-3 pb-4 lg:mt-0 lg:z-auto lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:shadow-none lg:p-0`
             : "pb-4 lg:pb-0"
             }`}
         >
           {/* Tirador superior y cabecera Stitch del Bottom Sheet en móvil */}
-          {activeMobileView === "map" && (
+          {activeMobileView === "map" && placesData.length > 0 && (
             <div className="lg:hidden space-y-2.5 pb-1">
               <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto" />
               <div className="space-y-1.5 px-0.5">
@@ -2593,15 +2643,19 @@ export function PlacesExplorer({
                     </button>
                   )}
                 </div>
+                {placesData.length > 0 && (
+                <>
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
                       {filteredPlaces.length}{" "}
                       {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
                     </p>
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
-                      {t("places.page_of", { current: currentPage, total: totalPages })}
-                    </span>
+                    {totalPages > 1 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
+                        {t("places.page_of", { current: currentPage, total: totalPages })}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -2694,6 +2748,8 @@ export function PlacesExplorer({
                     )}
                   </div>
                 </div>
+                </>
+                )}
 
                 {filteredPlaces.length > 0 && (
                   <div className="flex items-center gap-2 pt-0.5">
@@ -2731,10 +2787,10 @@ export function PlacesExplorer({
                 </div>
                 <div className="space-y-1.5 max-w-sm mx-auto">
                   <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                    {t("help.empty_space_title")}
+                    {isLocal && onSeedDemoPlaces ? t("help.empty_local_title") : t("help.empty_space_title")}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                    {t("help.empty_space_desc")}
+                    {isLocal && onSeedDemoPlaces ? t("help.empty_local_desc") : t("help.empty_space_desc")}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -2743,19 +2799,32 @@ export function PlacesExplorer({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-bold text-xs shadow-sm transition active:scale-95"
                   >
                     <span className="material-symbols-outlined text-base leading-none">add_location_alt</span>
-                    <span>{t("help.empty_space_add")}</span>
+                    <span>
+                      {isLocal && onSeedDemoPlaces ? t("help.empty_local_add") : t("help.empty_space_add")}
+                    </span>
                   </Link>
-                  <button
-                    type="button"
-                    onClick={() => setIsExportImportOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
-                  >
-                    <span className="material-symbols-outlined text-base leading-none">upload_file</span>
-                    <span>{t("help.empty_space_import")}</span>
-                  </button>
+                  {isLocal && onSeedDemoPlaces ? (
+                    <button
+                      type="button"
+                      onClick={onSeedDemoPlaces}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none">auto_awesome</span>
+                      <span>{t("help.empty_local_seed")}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsExportImportOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200/70 dark:border-slate-700 transition cursor-pointer active:scale-95"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none">upload_file</span>
+                      <span>{t("help.empty_space_import")}</span>
+                    </button>
+                  )}
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-                  {t("help.empty_space_switch_hint")}
+                  {isLocal && onSeedDemoPlaces ? t("help.empty_local_hint") : t("help.empty_space_switch_hint")}
                 </p>
               </div>
             ) : (

@@ -1,4 +1,4 @@
-import type { PlaceDishItem } from "../../../../../src/lib/dishes";
+import { normalizeDishName, type PlaceDishItem } from "../../../../src/lib/dishes";
 import {
   getLocalDishesMap,
   getLocalPlaces,
@@ -19,7 +19,7 @@ function syncPlaceDishSummary(placeId: string, dishes: PlaceDishItem[]) {
             dishes: sorted.map((d) => ({
               id: d.id,
               name: d.name,
-              normalizedName: d.normalizedName,
+              normalizedName: normalizeDishName(d.name),
               votesCount: d.votesCount,
             })),
           }
@@ -39,11 +39,11 @@ export async function addPlaceDishAction(placeId: string, rawName: string) {
 
   const map = getLocalDishesMap();
   const list = [...(map[placeId] ?? [])];
-  const normalizedName = name.toLowerCase();
-  const existing = list.find((d) => d.normalizedName === normalizedName);
+  const normalizedName = normalizeDishName(name);
+  const existing = list.find((d) => normalizeDishName(d.name) === normalizedName);
   if (existing) {
     existing.votesCount += 1;
-    existing.hasMyVote = true;
+    existing.votedByMe = true;
     saveLocalDishesMap({ ...map, [placeId]: list });
     syncPlaceDishSummary(placeId, list);
     return { success: true, alreadyExisted: true, dish: existing };
@@ -53,12 +53,11 @@ export async function addPlaceDishAction(placeId: string, rawName: string) {
     id: newLocalId(),
     placeId,
     name,
-    normalizedName,
     createdById: "local-user",
-    createdByName: "Yo (Local)",
+    authorName: "Yo (Local)",
     createdAt: new Date().toISOString(),
     votesCount: 1,
-    hasMyVote: true,
+    votedByMe: true,
   };
   list.push(created);
   saveLocalDishesMap({ ...map, [placeId]: list });
@@ -73,10 +72,10 @@ export async function togglePlaceDishVoteAction(dishId: string) {
     if (idx !== -1) {
       const next = [...list];
       const item = next[idx];
-      const nextVoted = !item.hasMyVote;
+      const nextVoted = !item.votedByMe;
       next[idx] = {
         ...item,
-        hasMyVote: nextVoted,
+        votedByMe: nextVoted,
         votesCount: Math.max(0, item.votesCount + (nextVoted ? 1 : -1)),
       };
       saveLocalDishesMap({ ...map, [placeId]: next });

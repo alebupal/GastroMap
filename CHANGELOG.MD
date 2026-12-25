@@ -5,10 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.8.3] - 2026-12-25 *(Android App)*
+## [0.8.3] - 2026-12-25
+
+### 🌐 Web / Server (Docker)
+- **Version alignment (`0.8.3`)**: aligned web/server version with the Android app (`package.json`, `README_ES.MD`, `README.MD`).
+- **Cleaner mobile & first-run experience (`PlacesExplorer.tsx`, `MobileBottomNav.tsx`, `UserHeader.tsx`, `DocsViewer.tsx`)**:
+  - **Mobile bottom bar**: replaced *Stats* with **`Lists`** (`Explore · Add · Lists · Menu`); *Stats / Wrapped* remains available inside *Menu*.
+  - **Calm empty state**: when there are no saved places yet, the empty map, *BottomSheet* handle, `0 places`, `Page 1 of 1`, `Recent`, and `10 / page` controls are hidden so onboarding stands cleanly on its own.
+  - **Desktop & mobile user menu (`UserHeader.tsx`)**: fixed desktop positioning so it always opens directly below the avatar (`sm:left-auto` + dynamic `top`/`right`), and compacted the mobile menu by hiding redundant *Official website* (already in the footer).
+  - **Mobile docs (`DocsViewer.tsx`)**: switched tabs to a **2×2 grid** on mobile so all 4 labels read in full, and removed the duplicate *Back* button when a global header is present.
+  - **Mobile footer (`page.tsx`, `App.tsx`)**: tightened bottom padding above the bottom navigation bar.
+- **Discreet “What's new” banner (`src/lib/whats-new.ts`)**: dismissible per-version highlight shown only when `LATEST_RELEASE_HIGHLIGHT.version === APP_VERSION`, linking straight to `/docs?tab=changelog`.
+- **Redesigned Santa hat (`GastroMapLogo.tsx`, `UserHeader.tsx`)**: taller natural curve with `h-auto` so it no longer looks squashed, plus seasonal top header padding.
 
 ### 📱 Android App
-- **Version bump (`versionCode 709` / `0.8.3`)**: fresh version code for the Google Play closed testing track, including the explicit `gastromap_local_v2_*` fallback allowlist in `localSqlite.ts` and persisted ID sanitization.
+- **Fixed blank screen when keyboard opens (`android-app/scripts/patch-android.mjs`)**: separated system insets (`systemBars() | displayCutout()`) and IME insets (`ime()`), applied `bottom = Math.max(sys.bottom, ime.bottom)` returning `windowInsets` unconsumed, and set a transparent `WebView` background.
+- **Cleaner connecting screen & “no Docker” note (`android-app/src/App.tsx`)**: removed the temporary *Cambiar modo o servidor* button on `connecting` and added a note inside *Conectar a mi servidor* clarifying that Docker is not needed for Local Mode, with a link to the landing page (`SITE_URL`).
+- **Local Mode onboarding & cleaner menu (`App.tsx`, `UserHeader.tsx`)**: unified empty state with *Add my first place* and *Import examples* (removing the old duplicate banner), renamed *Superadmin* to **`Local management`** in Local Mode, and removed the duplicate `pb-20` under the mobile footer.
+- **Working offline docs (`DocsViewer.tsx`, `AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: replaced the last direct `process.env.NEXT_PUBLIC_LANDING_URL` reads with `SITE_URL`, fixing `process is not defined` in Vite/Android.
+- **Strict TypeScript in `android-app/` (`android-app/tsconfig.json`, `localStore.ts`, `shims/`)**: added a dedicated `tsconfig.json`, fixed all 48 real type errors (including `LocalListRecord` during deep-link import and `votedByMe`/`authorName` on local dishes), and wired `tsc -p android-app/tsconfig.json --noEmit` into `npm run preflight`.
+- **Version bump (`versionCode 709` / `0.8.3`)**: version code ready for the Google Play closed testing track, including the explicit `gastromap_local_v2_*` fallback allowlist in `localSqlite.ts`.
 
 ## [0.8.2] - 2026-12-25
 

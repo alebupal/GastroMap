@@ -37,6 +37,11 @@ export function useRouter() {
   };
 }
 
+export function redirect(url: string): never {
+  navigateAndroidRoute(url);
+  throw new Error(`NEXT_REDIRECT:${url}`);
+}
+
 export function useSearchParams() {
   const route = getCurrentPath();
   const query = route.includes("?") ? route.slice(route.indexOf("?") + 1) : "";

@@ -483,12 +483,17 @@ export async function createPlaceAction(formData: FormData) {
   const newPlace: PlaceWithDetails = {
     id: newLocalId(),
     name,
-    description: String(formData.get("description") || "").trim() || null,
+    notes: String(formData.get("notes") || formData.get("description") || "").trim() || null,
     address: String(formData.get("address") || "").trim() || null,
     city: String(formData.get("city") || "").trim() || null,
     country: String(formData.get("country") || "").trim() || null,
     latitude: lat,
     longitude: lng,
+    updatedAt: new Date(),
+    communityPublished: false,
+    googlePlaceId: null,
+    mapsUrlKey: null,
+    deletedAt: null,
     priceRange: (String(formData.get("priceRange") || "< 20 €") as PlaceWithDetails["priceRange"]),
     googleMapsUrl: String(formData.get("googleMapsUrl") || "").trim() || null,
     isClosed: false,
@@ -534,9 +539,9 @@ export async function updatePlaceAction(placeId: string, formData: FormData) {
   const updated: PlaceWithDetails = {
     ...current,
     name: name || current.name,
-    description: formData.has("description")
-      ? String(formData.get("description") || "").trim() || null
-      : current.description,
+    notes: formData.has("notes") || formData.has("description")
+      ? String(formData.get("notes") || formData.get("description") || "").trim() || null
+      : current.notes,
     address: formData.has("address")
       ? String(formData.get("address") || "").trim() || null
       : current.address,
@@ -599,7 +604,10 @@ export async function restorePlaceAction(placeId: string) {
   if (!item) return { error: "No encontrado" };
   const { deletedAt: _, ...place } = item;
   saveLocalTrash(trash.filter((t) => t.id !== placeId));
-  saveLocalPlaces([place, ...getLocalPlaces()]);
+  saveLocalPlaces([
+    { ...place, deletedAt: null },
+    ...getLocalPlaces(),
+  ]);
   return { success: true };
 }
 export async function purgePlaceAction(placeId: string) {
