@@ -213,16 +213,18 @@ npm run dev
 ```
 *(Este comando levanta automáticamente la base de datos PostGIS en Docker y arranca Next.js en `http://localhost:3000`)*.
 
-#### 3. Reglas de Código que la IA / Desarrollador debe cumplir
+#### 3. Reglas de Código y Contribución
 * **Tipado estricto:** Todo el código nuevo debe estar en TypeScript con tipos explícitos. No usar `any` sin justificación.
+* **Idiomas (i18n):** Todo texto visible nuevo debe añadirse en `src/locales/es.json` y `src/locales/en.json`, y sincronizarse ejecutando `node scripts/i18n-csv.mjs export`.
+* **Paridad dual (Web ↔ Android):** Si cambias un contrato de Server Action, una validación o un modal compartido, actualiza también su equivalente en `android-app/` (`src/shims/actions/*` y `src/local/*`) y comprueba que compila `cd android-app && npm run build`.
 * **Cambios en base de datos:** Si modificas `src/db/schema.ts`, genera la migración correspondiente ejecutando:
   ```bash
   npm run db:generate
   npm run db:migrate
   ```
-* **No subir secretos ni documentación privada:** Nunca añadas archivos `.env`, tokens ni ficheros dentro de `docs/`.
+* **Documentación actualizada:** Ante novedades o cambios funcionales, actualiza `CHANGELOG_ES.MD` / `CHANGELOG.MD` (divididos en **Web / Servidor (Docker)** y **App Android**), `README_ES.MD` / `README.MD` y `DOCUMENTACION.MD` / `DOCUMENTATION.MD`.
+* **Seguridad y secretos:** Nunca subas archivos `.env`, `.env.android`, keystores (`*.jks`, `*.keystore`), binarios (`*.apk`, `*.aab`) ni documentación privada. Evita `Math.random()`, `eval()`, `sql.raw()` o HTML sin sanitizar.
 * **Formato de Commits (Conventional Commits):**
-  Usa mensajes claros con el prefijo adecuado:
   * `feat: ...` para nuevas funcionalidades.
   * `fix: ...` para corrección de fallos.
   * `docs: ...` para cambios de documentación.
@@ -230,11 +232,43 @@ npm run dev
   * `style: ...` para ajustes de interfaz o Tailwind.
 
 #### 4. Verificación obligatoria antes de enviar la PR
-Antes de hacer commit y push, comprueba que el proyecto compila sin errores:
+Antes de hacer commit y push, ejecuta la batería completa de comprobaciones (i18n, seguridad estática, TypeScript, ESLint y tests):
 ```bash
+npm run preflight
 npm run build
 ```
-*(Si `npm run build` falla por tipos o rutas, corrígelo antes de continuar)*.
+*(Si has tocado UI o lógica compartida con Android, verifica también `cd android-app && npm run build`)*.
+
+---
+
+### 📱 Compilar el APK / AAB de Android
+
+Si quieres generar tu propia APK de GastroMap desde `android-app/`:
+
+```bash
+# 1. Instalar dependencias en la raíz y en android-app/
+npm ci
+cd android-app
+npm ci
+
+# 2. Compilar el bundle web/móvil (genera www/)
+npm run build
+
+# 3. Generar y sincronizar el proyecto nativo Capacitor
+npx cap add android
+npx cap sync android
+
+# 4. Aplicar iconos, MainActivity, deep links, SDK 36 y versión (version.json)
+node scripts/patch-android.mjs
+
+# 5. Compilar APK instalable de depuración (sin keystore)
+cd android
+./gradlew assembleDebug --no-daemon
+# Salida: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+* **Generar AAB firmado para Google Play:** desde `android-app/`, ejecuta `bash scripts/build-aab.sh` (requiere tu `.env.android` y keystore local).
+* **Compilación automática en GitHub Actions:** el workflow `.github/workflows/android-apk.yml` genera la APK en cada tag de release (firmada si están configurados los secrets `ANDROID_KEYSTORE_*`, o `debug` en caso contrario).
 
 ---
 
@@ -255,10 +289,12 @@ Explicación clara y concisa de lo que añade o soluciona esta Pull Request.
 ¿Por qué es necesario este cambio? ¿Qué problema resuelve o qué caso de uso cubre?
 
 ### 🧪 ¿Cómo se ha probado?
-- [ ] Compilación verificada con `npm run build` sin errores ni advertencias.
-- [ ] Probado en entorno local (`http://localhost:3000`).
-- [ ] Verificado en vista móvil / responsive.
+- [ ] `npm run preflight` pasa sin errores (i18n, seguridad, tsc, eslint y tests).
+- [ ] Compilación verificada con `npm run build` (y `cd android-app && npm run build` si aplica).
+- [ ] Probado en entorno local (`http://localhost:3000`) y vista móvil / responsive.
+- [ ] Textos añadidos en `es.json` + `en.json` y sincronizados en `translations.csv`.
 - [ ] Migraciones de Drizzle generadas y aplicadas (si aplica cambios de BD).
+- [ ] Documentación y `CHANGELOG*.MD` actualizados (separando Web/Servidor y App Android).
 
 ### 📸 Capturas de pantalla o logs (opcional)
 *(Añadir si hay cambios visuales en la interfaz)*
