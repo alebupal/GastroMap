@@ -12,7 +12,7 @@ export const metadata = {
 };
 
 interface DocsPageProps {
-  searchParams: Promise<{ tab?: "docs" | "changelog" | "readme"; lang?: "es" | "en" }>;
+  searchParams: Promise<{ tab?: "docs" | "changelog" | "readme" | "sponsors"; lang?: "es" | "en" }>;
 }
 
 export default async function DocsPage({ searchParams }: DocsPageProps) {
@@ -23,7 +23,9 @@ export default async function DocsPage({ searchParams }: DocsPageProps) {
     isExploreListsEnabled(),
   ]);
   const initialTab =
-    params.tab === "readme" || params.tab === "changelog" ? params.tab : "docs";
+    params.tab === "readme" || params.tab === "changelog" || params.tab === "sponsors"
+      ? params.tab
+      : "docs";
   const initialLang = params.lang === "en" ? "en" : "es";
 
   return (

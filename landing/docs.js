@@ -5,6 +5,7 @@
     docs: { es: "DOCUMENTACION.MD", en: "DOCUMENTATION.MD" },
     readme: { es: "README_ES.MD", en: "README.MD" },
     changelog: { es: "CHANGELOG_ES.MD", en: "CHANGELOG.MD" },
+    sponsors: { es: "SPONSORS.md", en: "SPONSORS.md" },
   };
 
   var LOCAL_LINK_MAP = {
@@ -14,6 +15,7 @@
     "readme.md": { tab: "readme", lang: "en" },
     "changelog_es.md": { tab: "changelog", lang: "es" },
     "changelog.md": { tab: "changelog", lang: "en" },
+    "sponsors.md": { tab: "sponsors", lang: "es" },
   };
 
   var TRANSLATIONS = {
@@ -36,6 +38,7 @@
       "docs.tab_docs": "Documentación",
       "docs.tab_readme": "README",
       "docs.tab_changelog": "Changelog",
+      "docs.tab_sponsors": "Sponsors",
       "docs.toc_title": "Contenido",
       "docs.loading": "Cargando documento...",
       "docs.error": "No se pudo cargar el documento localmente en este contexto.",
@@ -66,6 +69,7 @@
       "docs.tab_docs": "Documentation",
       "docs.tab_readme": "README",
       "docs.tab_changelog": "Changelog",
+      "docs.tab_sponsors": "Sponsors",
       "docs.toc_title": "Contents",
       "docs.loading": "Loading document...",
       "docs.error": "Could not load the document locally in this context.",
