@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.1] - 2026-12-25
+
+### 🌐 Web / Servidor (Docker)
+- **Menú de usuario por encima de todo con animación desde abajo (`UserHeader.tsx`)**: renderizado mediante `createPortal(..., document.body)` con `z-[1200]` para no quedar nunca debajo de las tarjetas ni del mapa; en móvil se abre como un **BottomSheet** deslizándose desde abajo (igual que *Wrapped*) con fondo difuminado y tirador superior.
+- **URL pública global (`src/lib/site-config.ts`)**: nueva constante global `SITE_URL` / `SITE_DISPLAY_URL` (`https://gastromap.duckdns.org/` por defecto, configurable vía `NEXT_PUBLIC_LANDING_URL`) aplicada automáticamente en las imágenes compartibles de locales, planes y Stories (`share-card-image.ts`), en el texto y PNG de **Wrapped** (`StatsModal.tsx`), en `UserHeader.tsx` y en el footer web (`page.tsx`).
+- **Documentación y Sponsors bilingües (`SPONSORS_ES.MD`, `SPONSORS.MD`, `landing/docs.js`)**: corregido el cambio a la pestaña **Sponsors** en la landing y separados los archivos de patrocinadores en español e inglés.
+
+### 📱 App Android
+- **Limpiar caché funcional en WebView (`src/lib/cache.ts`, `UserHeader.tsx`, `SettingsManager.tsx`)**: sustituido el `window.confirm()` nativo (que fallaba en Android WebView) por confirmación en dos toques dentro del botón, además de limpiar `sessionStorage` y claves temporales `gastromap_cache_*` / `gastromap_offline_list_*` (conservando todos tus sitios, listas, perfil, tema e idioma).
+- **Paridad UI**: incluye el menú de usuario en BottomSheet por encima de los locales y la URL global `SITE_URL` en todas las imágenes y resúmenes generados desde la app.
+- **Bump de versión (`versionCode 707` / `0.8.1`)**: nuevo código de versión listo para Google Play.
+
 ## [0.8.0] - 2026-12-25
 
 ### 🌐 Web / Servidor (Docker)

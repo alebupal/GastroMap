@@ -12,7 +12,7 @@ Proyecto Capacitor aislado del servidor web/Docker de GastroMap.
 - `.env.android.example`: plantilla de IDs de AdMob y RevenueCat (copiar a `.env.android`, nunca subir claves reales a Git).
 
 ## Versionado independiente (Android vs. Web)
-- La app Android lleva su propia versión en [version.json](./version.json) (`versionName: "0.8.0"`, `versionCode: 706`) y [package.json](./package.json), independiente de la versión del servidor web (`../package.json`).
+- La app Android lleva su propia versión en [version.json](./version.json) (`versionName: "0.8.1"`, `versionCode: 707`) y [package.json](./package.json), independiente de la versión del servidor web (`../package.json`).
 - En cada nueva subida a Google Play (`.aab` o APK), incrementa siempre `versionCode` en `version.json` (y `versionName` cuando proceda).
 - `scripts/generate-runtime-config.mjs` inyecta automáticamente `appVersion` y `androidVersionCode` en `public/runtime-config.js`.
 

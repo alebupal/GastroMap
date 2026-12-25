@@ -61,6 +61,25 @@ export async function clearAppOfflineCache(): Promise<number> {
       const registrations = await navigator.serviceWorker.getRegistrations();
       await Promise.all(registrations.map((reg) => reg.unregister()));
     }
+
+    // Limpiar solo claves temporales de caché sin tocar datos del usuario (sitios, listas, perfil, tema, idioma)
+    try {
+      window.sessionStorage.clear();
+      const cachePrefixes = ["gastromap_cache_", "gastromap_offline_list_"];
+      const toRemove: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && cachePrefixes.some((p) => k.startsWith(p))) {
+          toRemove.push(k);
+        }
+      }
+      for (const k of toRemove) {
+        window.localStorage.removeItem(k);
+        deletedCount++;
+      }
+    } catch {
+      // Ignorar si storage está restringido
+    }
   } catch {
     // Continuar con recarga aunque falle algún paso
   }
