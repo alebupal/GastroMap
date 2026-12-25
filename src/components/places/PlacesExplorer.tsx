@@ -2906,7 +2906,7 @@ export function PlacesExplorer({
               <div
                 className={`${
                   activeMobileView === "map" ? "hidden lg:block" : "block"
-                } lg:sticky lg:top-0 lg:z-20 lg:bg-[#faf8ff]/95 dark:lg:bg-[#0b1120]/95 lg:backdrop-blur-md lg:py-2 lg:px-1.5 lg:rounded-xl lg:border-b lg:border-slate-200/60 dark:lg:border-slate-800/60`}
+                } lg:sticky lg:top-0 lg:z-20 lg:bg-[#faf8ff] dark:lg:bg-[#0b1120] lg:py-2 lg:px-1.5 lg:rounded-b-xl lg:border-b lg:border-slate-200/60 dark:lg:border-slate-800/60`}
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium px-1 lg:px-0 flex-wrap">
                   <div className="flex items-center gap-1.5 min-w-0 shrink-0">
