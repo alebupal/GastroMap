@@ -1,3 +1,5 @@
+import { readLocalKv, writeLocalKv } from "./localSqlite";
+
 export interface LocalProfile {
   name: string;
   username: string;
@@ -26,7 +28,7 @@ function sanitizeUsername(raw: string): string {
 export function hasSavedLocalProfile(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return Boolean(localStorage.getItem(LOCAL_PROFILE_STORAGE_KEY));
+    return Boolean(readLocalKv(LOCAL_PROFILE_STORAGE_KEY));
   } catch {
     return false;
   }
@@ -35,7 +37,7 @@ export function hasSavedLocalProfile(): boolean {
 export function getLocalProfile(): LocalProfile {
   if (typeof window === "undefined") return { ...DEFAULT_LOCAL_PROFILE };
   try {
-    const raw = localStorage.getItem(LOCAL_PROFILE_STORAGE_KEY);
+    const raw = readLocalKv(LOCAL_PROFILE_STORAGE_KEY);
     if (!raw) return { ...DEFAULT_LOCAL_PROFILE };
     const parsed = JSON.parse(raw) as Partial<LocalProfile>;
     return {
@@ -61,7 +63,7 @@ export function saveLocalProfile(patch: Partial<LocalProfile>): LocalProfile {
   };
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(LOCAL_PROFILE_STORAGE_KEY, JSON.stringify(next));
+      writeLocalKv(LOCAL_PROFILE_STORAGE_KEY, JSON.stringify(next));
       window.dispatchEvent(new CustomEvent(LOCAL_PROFILE_UPDATED_EVENT, { detail: next }));
     } catch {
       /* Ignorar si storage está bloqueado */

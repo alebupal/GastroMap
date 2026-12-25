@@ -820,6 +820,42 @@ function PlaceCardComponent({
                       type="button"
                       onClick={() => {
                         setShowActionsMenu(false);
+                        setShowComments(!showComments);
+                      }}
+                      className="w-full flex items-center justify-between gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span className="material-symbols-outlined text-base leading-none text-slate-500 shrink-0">chat_bubble_outline</span>
+                        <span className="whitespace-nowrap truncate">{t("cards.comments")}</span>
+                      </span>
+                      {commentsCount > 0 && (
+                        <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center leading-none">
+                          {commentsCount}
+                        </span>
+                      )}
+                    </button>
+                    {(onToggleCompareId || onToggleCompare) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowActionsMenu(false);
+                          if (onToggleCompareId) onToggleCompareId(place.id);
+                          else onToggleCompare?.();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      >
+                        <span className={`material-symbols-outlined text-base leading-none shrink-0 ${isCompared ? "text-orange-600" : "text-slate-500"}`}>
+                          compare_arrows
+                        </span>
+                        <span className="whitespace-nowrap truncate">
+                          {isCompared ? t("places.remove_compare") : t("cards.compare")}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowActionsMenu(false);
                         setShowAddToListModal(true);
                       }}
                       className="w-full flex items-center gap-2 px-2.5 py-2 sm:py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
@@ -1601,27 +1637,27 @@ function PlaceCardComponent({
               : "justify-between sm:justify-end gap-1 sm:gap-1.5 sm:flex-wrap w-full sm:w-auto"
           }`}
         >
-          {/* Botón de comentarios */}
-          <button
-            type="button"
-            onClick={() => setShowComments(!showComments)}
-            aria-label={`${t("cards.comments")} (${commentsCount})`}
-            className={`transition cursor-pointer whitespace-nowrap ${
-              isDense
-                ? "inline-flex items-center gap-0.5 p-1 rounded-lg hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
-                : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
-            }`}
-            title={`${t("cards.comments")}${commentsCount > 0 ? ` (${commentsCount})` : ""}`}
-          >
-            <span className="relative inline-flex items-center justify-center">
-              <span
-                className={`material-symbols-outlined text-[16px] sm:text-sm leading-none ${
-                  isDense && commentsCount > 0 ? "text-orange-600 dark:text-orange-400" : ""
-                }`}
-              >
-                chat_bubble_outline
-              </span>
-              {commentsCount > 0 && (
+          {/* Botón de comentarios inline solo si el sitio ya tiene comentarios (si no, en el menú ⋯) */}
+          {commentsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowComments(!showComments)}
+              aria-label={`${t("cards.comments")} (${commentsCount})`}
+              className={`transition cursor-pointer whitespace-nowrap ${
+                isDense
+                  ? "inline-flex items-center gap-0.5 p-1 rounded-lg hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
+                  : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
+              }`}
+              title={`${t("cards.comments")} (${commentsCount})`}
+            >
+              <span className="relative inline-flex items-center justify-center">
+                <span
+                  className={`material-symbols-outlined text-[16px] sm:text-sm leading-none ${
+                    isDense ? "text-orange-600 dark:text-orange-400" : ""
+                  }`}
+                >
+                  chat_bubble_outline
+                </span>
                 <span
                   className={
                     isDense
@@ -1631,38 +1667,27 @@ function PlaceCardComponent({
                 >
                   {commentsCount}
                 </span>
-              )}
-            </span>
-            {!isDense && (
-              <span className="text-[9.5px] sm:text-[11px] leading-tight">
-                <span className="sm:hidden">{t("cards.comments")}</span>
-                <span className="hidden sm:inline">
-                  {commentsCount > 0 ? `${t("cards.comments")} (${commentsCount})` : t("cards.comments")}
-                </span>
               </span>
-            )}
-          </button>
+              {!isDense && (
+                <span className="text-[9.5px] sm:text-[11px] leading-tight">
+                  <span className="sm:hidden">{t("cards.comments")}</span>
+                  <span className="hidden sm:inline">
+                    {`${t("cards.comments")} (${commentsCount})`}
+                  </span>
+                </span>
+              )}
+            </button>
+          )}
 
-          {(onToggleCompareId || onToggleCompare) && (
+          {/* Comparar inline solo si está seleccionado para comparar (si no, en el menú ⋯) */}
+          {isCompared && (onToggleCompareId || onToggleCompare) && (
             <button
               type="button"
               onClick={() => (onToggleCompareId ? onToggleCompareId(place.id) : onToggleCompare?.())}
               aria-pressed={isCompared}
-              aria-label={isCompared ? t("places.remove_compare") : t("places.add_compare")}
-              title={isCompared ? t("places.remove_compare") : t("places.compare_side_by_side")}
-              className={`transition cursor-pointer whitespace-nowrap ${
-                isDense
-                  ? `${gridMode ? "hidden sm:inline-flex" : "inline-flex"} items-center justify-center p-1 rounded-lg ${
-                      isCompared
-                        ? "bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400"
-                        : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
-                    }`
-                  : `hidden sm:flex flex-row items-center justify-center gap-1 rounded-xl py-0.5 px-1 ${
-                      isCompared
-                        ? "sm:px-2 sm:rounded-full bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 font-bold"
-                        : "hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent"
-                    }`
-              }`}
+              aria-label={t("places.remove_compare")}
+              title={t("places.remove_compare")}
+              className="flex flex-row items-center justify-center gap-1 rounded-full py-0.5 px-2 bg-orange-50 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 font-bold transition cursor-pointer whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[16px] sm:text-sm leading-none">compare_arrows</span>
               <span className={isDense ? "hidden" : "text-[9.5px] sm:text-[11px] leading-tight"}>
