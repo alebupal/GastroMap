@@ -55,26 +55,15 @@ export function writeLocalKv(key: string, serializedValue: string): boolean {
       .catch((err) => {
         console.warn("[SQLite] Error persistiendo clave", key, err);
       });
-    // Espejo ligero opcional solo para claves de catálogo no sensibles cuando caben en localStorage
-    if (
-      typeof window !== "undefined" &&
-      !key.includes("profile") &&
-      serializedValue.length < 512_000
-    ) {
-      try {
-        window.localStorage.setItem(key, serializedValue);
-      } catch {
-        /* En modo SQLite, la cuota llena de localStorage no es un error */
-      }
-    }
     return true;
   }
 
   if (typeof window === "undefined") return false;
   try {
-    // En navegador/fallback sin SQLite nativo persistimos solo si la clave pertenece al prefijo local de GastroMap
-    if (key.startsWith("gastromap_")) {
-      window.localStorage.setItem(key, serializedValue);
+    // En fallback sin SQLite nativo no guardamos claves de perfil/credenciales en localStorage
+    const isSensitiveKey = /profile|email|password|token|secret/i.test(key);
+    if (key.startsWith("gastromap_") && !isSensitiveKey) {
+      window.localStorage.setItem(key, String(serializedValue));
     }
     return true;
   } catch (err) {
