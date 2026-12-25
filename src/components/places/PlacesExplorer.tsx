@@ -2900,7 +2900,7 @@ export function PlacesExplorer({
             <div
               ref={listScrollRef}
               className={`space-y-3 ${
-                hideDesktopMap ? "" : "lg:max-h-[calc(100vh-14rem)] lg:overflow-y-auto lg:pr-1"
+                hideDesktopMap ? "" : "lg:max-h-[calc(100vh-12rem+2px)] lg:min-h-[382px] lg:overflow-y-auto lg:pr-1"
               } no-scrollbar pb-2 lg:pb-0`}
             >
               <div
