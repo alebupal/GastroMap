@@ -11,6 +11,7 @@ import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
 import { buildNativeMapUrl } from "@/lib/app-capabilities";
+import { safeExternalHref } from "@/lib/safe-url";
 import { normalizeSearchText } from "@/lib/search";
 import { buildTasteProfile, scorePlaceByTaste, getTasteSummary } from "@/lib/taste";
 import type { PlaceWithDetails, CommunityUserSummary } from "@/lib/actions/places";
@@ -186,9 +187,12 @@ export function PlacesExplorer({
       const next = new Set(prev);
       next.add(placeId);
       try {
+        const safeIds = Array.from(next)
+          .filter((id) => /^[\w-]+$/.test(id))
+          .slice(-500);
         localStorage.setItem(
           "gastromap_post_visit_dismissed_v1",
-          JSON.stringify(Array.from(next).slice(-500))
+          JSON.stringify(safeIds)
         );
       } catch {
         // Silencioso
@@ -204,9 +208,12 @@ export function PlacesExplorer({
         next.add(id);
       }
       try {
+        const safeIds = Array.from(next)
+          .filter((id) => /^[\w-]+$/.test(id))
+          .slice(-1000);
         localStorage.setItem(
           "gastromap_post_visit_dismissed_v1",
-          JSON.stringify(Array.from(next).slice(-1000))
+          JSON.stringify(safeIds)
         );
       } catch {
         // Silencioso
@@ -772,9 +779,22 @@ export function PlacesExplorer({
     if (typeof window === "undefined") return;
     const timer = window.setTimeout(() => {
       try {
-        const offlineCollection = placesData.filter(
-          (p) => p.isFavorite || p.personalStatus === "pending"
-        );
+        const offlineCollection = placesData
+          .filter((p) => p.isFavorite || p.personalStatus === "pending")
+          .map((p) => ({
+            id: p.id,
+            name: p.name,
+            city: p.city,
+            country: p.country,
+            address: p.address,
+            priceRange: p.priceRange,
+            latitude: p.latitude,
+            longitude: p.longitude,
+            googleMapsUrl: p.googleMapsUrl,
+            isFavorite: p.isFavorite,
+            personalStatus: p.personalStatus,
+            rating: p.rating,
+          }));
         localStorage.setItem(
           "gastromap_offline_collection_v1",
           JSON.stringify({
@@ -3542,13 +3562,15 @@ export function PlacesExplorer({
             {selectedPlace.latitude != null && selectedPlace.longitude != null && (
               <a
                 href={
-                  buildNativeMapUrl({
-                    latitude: selectedPlace.latitude,
-                    longitude: selectedPlace.longitude,
-                    name: selectedPlace.name,
-                    fallbackUrl: `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`,
-                  }) ||
-                  `https://www.google.com/maps/dir/?api=1&destination=${selectedPlace.latitude},${selectedPlace.longitude}`
+                  safeExternalHref(
+                    buildNativeMapUrl({
+                      latitude: selectedPlace.latitude,
+                      longitude: selectedPlace.longitude,
+                      name: selectedPlace.name,
+                      fallbackUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(selectedPlace.latitude))},${encodeURIComponent(String(selectedPlace.longitude))}`,
+                    }) ||
+                      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(selectedPlace.latitude))},${encodeURIComponent(String(selectedPlace.longitude))}`
+                  ) || undefined
                 }
                 target="_blank"
                 rel="noopener noreferrer"

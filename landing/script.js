@@ -664,14 +664,17 @@
   }
 
   function syncDocLinks() {
+    var ALLOWED_DOC_KINDS = { docs: true, readme: true, changelog: true, sponsors: true };
     var isUnderLandingRoute =
       (window.location.protocol === "http:" || window.location.protocol === "https:") &&
       window.location.pathname.indexOf("/landing") === 0;
     var basePath = isUnderLandingRoute ? "/landing/docs.html" : "docs.html";
     document.querySelectorAll("[data-doc-link]").forEach(function (anchor) {
       var kind = anchor.getAttribute("data-doc-link");
-      if (!kind) return;
-      anchor.setAttribute("href", basePath + "?tab=" + kind + "&lang=" + currentLang);
+      if (!kind || !Object.prototype.hasOwnProperty.call(ALLOWED_DOC_KINDS, kind)) return;
+      var safeKind = encodeURIComponent(kind);
+      var safeLang = currentLang === "en" ? "en" : "es";
+      anchor.setAttribute("href", basePath + "?tab=" + safeKind + "&lang=" + safeLang);
       anchor.removeAttribute("target");
       anchor.removeAttribute("rel");
     });

@@ -141,10 +141,15 @@ function extractMetaContent(html: string, propertyName: string): string | null {
   );
   const m = html.match(regex);
   if (!m?.[1]) return null;
+  const ENTITY_MAP: Record<string, string> = {
+    "&amp;": "&",
+    "&quot;": '"',
+    "&#39;": "'",
+    "&lt;": "<",
+    "&gt;": ">",
+  };
   const cleaned = m[1]
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&(amp|quot|#39|lt|gt);/g, (ent) => ENTITY_MAP[ent] ?? ent)
     .replace(/\s*[-·|]\s*Google Maps\s*$/i, "")
     .trim();
   return isGenericGoogleTitle(cleaned) ? null : cleaned;

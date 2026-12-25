@@ -73,7 +73,7 @@ test("Documentación local: /api/docs lee exclusivamente disco y Dockerfile copi
   const dockerfile = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
   const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
 
-  assert.equal(apiDocs.includes("raw.githubusercontent.com"), false);
+  assert.equal(/\braw\.githubusercontent\.com\b/.test(apiDocs), false);
   assert.equal(apiDocs.includes("fetch("), false);
 
   for (const docFile of [
@@ -160,7 +160,7 @@ test("CLI Docker reset admin, cuentas demo/demo y SEO de landing", () => {
   assert.ok(engine.includes('username: "demo"'));
   assert.ok(loginPage.includes("isDemoActive"));
   assert.ok(loginPage.includes("demo / demo"));
-  assert.ok(landingHtml.includes("https://demo.gastromap.duckdns.org/"));
+  assert.ok(/https:\/\/demo\.gastromap\.duckdns\.org\//.test(landingHtml));
   assert.ok(landingHtml.includes("application/ld+json"));
   assert.ok(docsApi.includes("Access-Control-Allow-Origin"));
   assert.ok(fs.existsSync(path.join(root, "landing/robots.txt")));
