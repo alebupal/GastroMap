@@ -52,7 +52,7 @@ export function writeLocalKv(key: string, serializedValue: string): boolean {
         "INSERT OR REPLACE INTO local_kv (key, value, updated_at) VALUES (?, ?, ?)",
         [key, serializedValue, Date.now()]
       )
-      .catch((err) => {
+      .catch((err: unknown) => {
         console.warn("[SQLite] Error persistiendo clave", key, err);
       });
     return true;
