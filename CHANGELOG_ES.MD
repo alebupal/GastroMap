@@ -16,15 +16,15 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
   - **Barra sticky opaca**: `lg:rounded-b-xl` y fondo sólido para que ninguna tarjeta asome por la esquina superior izquierda al hacer scroll.
 - **Decoración navideña automática (15 dic – 7 ene) (`GastroMapLogo.tsx`, `UserHeader.tsx`, `globals.css`)**:
   - Gorrito de Papá Noel cubriendo todo el borde superior del icono, nieve cayendo y acumulándose en el logo con **sacudida cada 16 s** que la suelta, copos suaves en el header y **guirnalda SVG de bombillas** con cable ondulado y casquillos (margen inferior automático `mb-4` en Navidad y soporte `prefers-reduced-motion`).
-- **Patrocinadores y documentación (`SPONSORS.md`, `Dockerfile`, `/docs`, `README*.MD`)**:
-  - Nuevo archivo `SPONSORS.md` bilingüe con **`manueltomu`** como primer sponsor (sin exponer email), enlace discreto en el footer web, pestaña **Sponsors** en el Centro de Documentación (`/docs` y `/api/docs/sponsors`) y copia de `/app/SPONSORS.md` en `Dockerfile`.
+- **Patrocinadores y documentación (`SPONSORS.MD`, `Dockerfile`, `/docs`, `README*.MD`)**:
+  - Nuevo archivo `SPONSORS.MD` bilingüe con **`manueltomu`** como primer sponsor (sin exponer email), enlace discreto en el footer web, pestaña **Sponsors** en el Centro de Documentación (`/docs` y `/api/docs/sponsors`) y copia de `/app/SPONSORS.MD` en `Dockerfile`.
   - Documentación mejorada en `README_ES.MD` / `README.MD` con pasos para compilar APK/AAB y guía de contribución actualizada (`npm run preflight`, i18n, paridad dual).
 
 ### 📱 App Android
 - **Migración a Capacitor 8 (0 vulnerabilidades npm)**: actualizados `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` a `^8`, `@capacitor/app` a `8.1.3`, `@capacitor/geolocation` a `8.2.7`, `@capacitor-community/sqlite` a `8.1.1`, `@capacitor-community/admob` a `8.5.1` y `@revenuecat/purchases-capacitor` a `15.5.1`, eliminando las alertas de Dependabot en `tar`.
 - **SQLite nativo con auto-migración (`android-app/src/local/localSqlite.ts`)**: nueva capa SQLite sobre `@capacitor-community/sqlite` con caché síncrona en memoria y migración automática única desde `localStorage`, integrada en `localStore.ts`, `localProfile.ts` y `App.tsx`.
 - **Deep link `gastromap://import` corregido (`App.tsx`, `patch-android.mjs`, `landing/view.js`)**: evitada la redirección prematura al servidor cuando hay deep link/share pendiente, reducido el retardo nativo a `450 ms`, diferida la alerta de importación hasta pintar la app, corregido el tamaño del logo en las pantallas de carga/selector y limpiado cualquier doble prefijo `list=`.
-- **Paridad UI y documentación offline (`LocalDocsRoute.tsx`)**: incluye la pestaña offline **Sponsors** (`SPONSORS.md?raw`), las mejoras de simplificación UX y la decoración navideña compartida (sin enlazar pagos externos en la interfaz de la app).
+- **Paridad UI y documentación offline (`LocalDocsRoute.tsx`)**: incluye la pestaña offline **Sponsors** (`SPONSORS.MD?raw`), las mejoras de simplificación UX y la decoración navideña compartida (sin enlazar pagos externos en la interfaz de la app).
 - **Bump de versión (`versionCode 706` / `0.8.0`)**: nuevo código de versión listo para Google Play.
 
 ### 🏠 Landing / Común

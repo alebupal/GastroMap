@@ -5,7 +5,7 @@
     docs: { es: "DOCUMENTACION.MD", en: "DOCUMENTATION.MD" },
     readme: { es: "README_ES.MD", en: "README.MD" },
     changelog: { es: "CHANGELOG_ES.MD", en: "CHANGELOG.MD" },
-    sponsors: { es: "SPONSORS.md", en: "SPONSORS.md" },
+    sponsors: { es: "SPONSORS.MD", en: "SPONSORS.MD" },
   };
 
   var LOCAL_LINK_MAP = {
