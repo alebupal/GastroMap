@@ -85,35 +85,63 @@ export function GastroMapIcon({ className = "w-8 h-8", seasonal = false }: Gastr
   return (
     <span className="gm-xmas-logo-shake relative inline-flex shrink-0">
       {iconSvg}
+      {/* Gorrito de Papá Noel integrado y apoyado sobre la esquina superior izquierda del icono */}
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 40 30"
+        viewBox="0 0 46 34"
         fill="none"
-        className="pointer-events-none absolute -top-2.5 -left-2 w-6 h-5 drop-shadow-xs -rotate-12"
+        className="pointer-events-none absolute -top-[8px] -left-[6px] w-[28px] h-[21px] sm:w-[30px] sm:h-[22px] -rotate-[16deg]"
         aria-hidden="true"
       >
-        {/* Cuerpo rojo del gorrito */}
+        <defs>
+          <linearGradient id="gm-hat-red" x1="6" y1="22" x2="36" y2="8" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ef4444" />
+            <stop offset="55%" stopColor="#dc2626" />
+            <stop offset="100%" stopColor="#991b1b" />
+          </linearGradient>
+          <linearGradient id="gm-hat-fur" x1="4" y1="20" x2="4" y2="29" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="70%" stopColor="#f1f5f9" />
+            <stop offset="100%" stopColor="#cbd5e1" />
+          </linearGradient>
+          <radialGradient id="gm-hat-pom" cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="75%" stopColor="#f1f5f9" />
+            <stop offset="100%" stopColor="#cbd5e1" />
+          </radialGradient>
+        </defs>
+        {/* Sombra de contacto proyectada sobre la esquina del icono */}
         <path
-          d="M5 23 C8 10, 19 3, 31 6 C27 11, 27 17, 29 22 Z"
-          fill="#dc2626"
+          d="M5 26 C11 23, 21 22.5, 31 24 C30 27.5, 22 29.5, 13 29.5 C8.5 29.5, 5.5 28, 5 26 Z"
+          fill="#7c2d12"
+          fillOpacity="0.28"
         />
-        {/* Sombra suave lateral */}
+        {/* Cuerpo principal del gorrito */}
         <path
-          d="M21 5 C25 5, 29 6, 31 6 C27 11, 27 17, 29 22 L23 22 C22 15, 22 9, 21 5 Z"
-          fill="#b91c1c"
-          fillOpacity="0.45"
+          d="M6.5 22 C8 10.5, 17.5 3.5, 29.5 5 C34.5 5.6, 38.5 8.5, 39.5 13.5 L34.5 15 C33.5 11.5, 31 9.5, 28.5 9.2 C27 13, 27.5 17.5, 29 22 Z"
+          fill="url(#gm-hat-red)"
         />
-        {/* Cola caída hacia la derecha */}
+        {/* Pliegue suave / brillo lateral izquierdo */}
         <path
-          d="M29 6 C33 6, 35 10, 35 14 L31 15 C31 11, 30 9, 28 8 Z"
-          fill="#dc2626"
+          d="M9.5 20 C10.8 12.2, 16.5 7, 23 6.3 C19.5 8.5, 15.8 13.5, 14.5 20 Z"
+          fill="#ffffff"
+          fillOpacity="0.16"
         />
-        {/* Ribete blanco de borreguito */}
-        <rect x="3" y="20" width="27" height="6.5" rx="3.25" fill="#ffffff" />
-        {/* Pompón blanco */}
-        <circle cx="34.5" cy="15.5" r="3.8" fill="#ffffff" />
-        {/* Destello dorado */}
-        <path d="M12 1.5 L12.8 3.6 L15 4.4 L12.8 5.2 L12 7.3 L11.2 5.2 L9 4.4 L11.2 3.6 Z" fill="#fde047" />
+        {/* Sombra del pliegue derecho */}
+        <path
+          d="M25.5 5.3 C28 5.2, 29.5 5.2, 31 5.6 C27.8 9.8, 27.5 15.8, 29 22 L23.8 22 C23.2 15.5, 23.8 9.6, 25.5 5.3 Z"
+          fill="#7f1d1d"
+          fillOpacity="0.32"
+        />
+        {/* Ribete de borreguito mullido con borde suave para destacar en fondo claro */}
+        <path
+          d="M4.5 23.8 C4.5 21.2, 7.2 19.6, 10.4 19.8 C13.5 18.8, 17.5 18.6, 21.5 19.3 C25.8 18.8, 30.8 20, 30.8 23 C30.8 26, 28 27.2, 24.5 27 C20.5 27.8, 15.5 28, 11 27.3 C7.2 27.5, 4.5 26.2, 4.5 23.8 Z"
+          fill="url(#gm-hat-fur)"
+          stroke="#cbd5e1"
+          strokeWidth="0.8"
+        />
+        {/* Pompón redondo con sombreado suave */}
+        <circle cx="38.2" cy="15.8" r="4.3" fill="url(#gm-hat-pom)" stroke="#cbd5e1" strokeWidth="0.7" />
       </svg>
     </span>
   );
