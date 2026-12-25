@@ -156,6 +156,7 @@ export function PlacesExplorer({
     placeIds: string[];
   } | null>(null);
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
+  const [showMoreMenuTip, setShowMoreMenuTip] = useState(false);
   const [dismissedPostVisitIds, setDismissedPostVisitIds] = useState<Set<string>>(() => new Set());
   const [recentVisitedPlaceId, setRecentVisitedPlaceId] = useState<string | null>(null);
 
@@ -164,6 +165,9 @@ export function PlacesExplorer({
     try {
       if (localStorage.getItem("gastromap_onboarding_dismissed") !== "1") {
         setShowOnboardingBanner(true);
+      }
+      if (localStorage.getItem("gastromap_tip_more_dismissed") !== "1") {
+        setShowMoreMenuTip(true);
       }
       const rawDismissed = localStorage.getItem("gastromap_post_visit_dismissed_v1");
       if (rawDismissed) {
@@ -1540,6 +1544,33 @@ export function PlacesExplorer({
         </div>
       )}
 
+      {/* Recordatorio suave de descubrimiento progresivo (Ruleta / Encuestas en ⋯) */}
+      {!showOnboardingBanner && showMoreMenuTip && placesData.length >= 5 && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50 text-[11px] text-indigo-800 dark:text-indigo-200">
+          <span className="inline-flex items-center gap-1.5 min-w-0">
+            <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none shrink-0">
+              tips_and_updates
+            </span>
+            <span className="truncate">{t("places.tip_more_menu")}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setShowMoreMenuTip(false);
+              try {
+                localStorage.setItem("gastromap_tip_more_dismissed", "1");
+              } catch {
+                /* Silencioso */
+              }
+            }}
+            aria-label={t("common.close")}
+            className="text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-bold shrink-0 cursor-pointer px-1"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Recordatorio suave post-visita para valorar en 1 toque sitios ya visitados sin nota */}
       {postVisitReminder && (
         <PostVisitReminderCard
@@ -2913,14 +2944,13 @@ export function PlacesExplorer({
                     <span className="font-extrabold text-orange-600 text-sm whitespace-nowrap">
                       {filteredPlaces.length} {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
                     </span>
-                    <span className="text-slate-300 dark:text-slate-700">•</span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[11px] font-bold shadow-2xs whitespace-nowrap">
-                      {t("places.page_of", { current: currentPage, total: totalPages })}
-                    </span>
-                    {textSearch && (
-                      <span className="hidden 2xl:inline text-slate-400 text-xs truncate max-w-[120px]">
-                        • «{textSearch}»
-                      </span>
+                    {totalPages > 1 && (
+                      <>
+                        <span className="text-slate-300 dark:text-slate-700">•</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[11px] font-bold shadow-2xs whitespace-nowrap">
+                          {t("places.page_of", { current: currentPage, total: totalPages })}
+                        </span>
+                      </>
                     )}
                   </div>
 
@@ -3088,31 +3118,6 @@ export function PlacesExplorer({
                   </button>
                 </div>
                 </div>
-                {filteredPlaces.length > 0 && (
-                  <div className="mt-1.5 flex items-center gap-2 px-1 lg:px-0">
-                    <div
-                      className="h-[3px] flex-1 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden"
-                      aria-hidden="true"
-                    >
-                      <div
-                        className="h-full bg-gradient-to-r from-orange-500 to-emerald-500 transition-all duration-300"
-                        style={{ width: `${visitedFilteredPct}%` }}
-                      />
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 whitespace-nowrap shrink-0">
-                      <span className="material-symbols-outlined text-[12px] leading-none">
-                        check_circle
-                      </span>
-                      <span>
-                        {t("places.visited_progress", {
-                          visited: visitedFilteredCount,
-                          total: filteredPlaces.length,
-                          pct: visitedFilteredPct,
-                        })}
-                      </span>
-                    </span>
-                  </div>
-                )}
               </div>
 
               {sortBy === "for_you" && (
