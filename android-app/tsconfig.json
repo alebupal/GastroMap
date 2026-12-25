@@ -16,9 +16,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "jsx": "react-jsx",
-    "types": [
-      "vite/client"
-    ],
     "paths": {
       "next/link": [
         "./src/shims/next/link.tsx"
