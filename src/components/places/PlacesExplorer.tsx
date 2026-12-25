@@ -2489,7 +2489,7 @@ export function PlacesExplorer({
         {/* Columna Lista de Tarjetas: en desktop siempre visible; en móvil Bottom Sheet bajo el mapa o lista completa */}
         <div
           id="places-list-top"
-          className={`space-y-3.5 ${
+          className={`flex flex-col gap-3.5 ${
             hideDesktopMap
               ? "lg:col-span-12"
               : `lg:col-span-5 ${layoutMode === "grid" ? "2xl:col-span-6" : "xl:col-span-5"}`
