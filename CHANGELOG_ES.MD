@@ -10,12 +10,12 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 ### 🌐 Web / Servidor (Docker)
 - **Endurecimiento de seguridad (18 alertas CodeQL resueltas)**:
   - Nuevo helper `src/lib/safe-url.ts` (`safeExternalHref` / `safeHttpHref`) aplicado en todos los enlaces dinámicos de `LinkifiedText.tsx`, `PlaceCard.tsx` y `PlacesExplorer.tsx` para bloquear esquemas no seguros (`javascript:`, `data:`).
-  - `PlacesExplorer.tsx`: saneados los IDs guardados en `gastromap_post_visit_dismissed_v1` y filtrados solo campos no sensibles en la caché offline `gastromap_offline_collection_v1`.
+  - `PlacesExplorer.tsx`: saneados los IDs guardados en `gastromap_post_visit_dismissed_v1` (reconstruidos validando `/^[a-zA-Z0-9_-]{1,64}$/`) y filtrados solo campos no sensibles en la caché offline `gastromap_offline_collection_v1`.
   - `scripts/reset-admin-password.mjs`: generación sin sesgo mediante `crypto.randomInt()` y almacenamiento de contraseña temporal en archivo seguro (`0600`) en lugar de imprimirla en los logs del contenedor.
   - `landing/script.js` y `tests/engineering-quality.test.mjs`: allowlist explícita de pestañas `data-doc-link` y comprobaciones estrictas de URLs.
 
 ### 📱 App Android
-- **Seguridad en shims y almacenamiento SQLite (`android-app/src/shims/actions/places.ts`, `android-app/src/local/localSqlite.ts`)**: decodificación HTML en una sola pasada (`ENTITY_MAP`) para evitar doble unescaping y exclusión del perfil local del espejo en `localStorage` cuando SQLite nativo está activo.
+- **Seguridad en shims y almacenamiento SQLite (`android-app/src/shims/actions/places.ts`, `android-app/src/local/localSqlite.ts`)**: decodificación HTML en una sola pasada (`ENTITY_MAP`) para evitar doble unescaping, eliminación del espejo redundante en `localStorage` cuando SQLite nativo está activo y allowlist explícita (`gastromap_local_v2_*`) en el fallback de navegador para no escribir nunca perfil ni credenciales.
 - **Bump de versión (`versionCode 708` / `0.8.2`)**: nuevo código de versión listo para Google Play.
 
 ## [0.8.1] - 2026-12-25
