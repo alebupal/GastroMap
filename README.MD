@@ -213,15 +213,18 @@ npm run dev
 ```
 *(This automatically boots the PostgreSQL/PostGIS container in Docker and starts Next.js on `http://localhost:3000`)*.
 
-#### 3. Coding & Commit Guidelines
+#### 3. Coding, Parity & Commit Guidelines
 * **Strict Types:** All new code must be fully typed in TypeScript without unjustified `any`.
+* **Translations (i18n):** Every new visible string must be added to both `src/locales/es.json` and `src/locales/en.json`, then synced via `node scripts/i18n-csv.mjs export`.
+* **Dual Parity (Web ↔ Android):** If you change a Server Action contract, validation, or shared modal, update its counterpart inside `android-app/` (`src/shims/actions/*` and `src/local/*`) and verify `cd android-app && npm run build`.
 * **Database Changes:** If you modify `src/db/schema.ts`, generate and apply migrations:
   ```bash
   npm run db:generate
   npm run db:migrate
   ```
-* **No Secrets or Private Files:** Never commit `.env` files or files inside `docs/`.
-* **Conventional Commits:** Use standard prefixes:
+* **Keep Docs Updated:** For feature changes, update `CHANGELOG_ES.MD` / `CHANGELOG.MD` (split into **Web / Server (Docker)** and **Android App**), `README_ES.MD` / `README.MD`, and `DOCUMENTACION.MD` / `DOCUMENTATION.MD`.
+* **Security & Secrets:** Never commit `.env`, `.env.android`, keystores (`*.jks`, `*.keystore`), binaries (`*.apk`, `*.aab`), or private files. Avoid `Math.random()`, `eval()`, `sql.raw()`, or unsanitized HTML.
+* **Conventional Commits:**
   * `feat: ...` for new capabilities.
   * `fix: ...` for bug fixes.
   * `docs: ...` for documentation updates.
@@ -229,10 +232,43 @@ npm run dev
   * `style: ...` for UI/Tailwind polish.
 
 #### 4. Mandatory Pre-Flight Verification
-Before committing and pushing, ensure the build passes cleanly:
+Before committing and pushing, run the full verification suite (i18n, static security, TypeScript, ESLint, and tests):
 ```bash
+npm run preflight
 npm run build
 ```
+*(If you touched shared UI or Android logic, also verify `cd android-app && npm run build`)*.
+
+---
+
+### 📱 Building the Android APK / AAB
+
+To build your own GastroMap APK from `android-app/`:
+
+```bash
+# 1. Install dependencies in root and android-app/
+npm ci
+cd android-app
+npm ci
+
+# 2. Build the web/mobile bundle (outputs to www/)
+npm run build
+
+# 3. Generate and sync the native Capacitor project
+npx cap add android
+npx cap sync android
+
+# 4. Apply icons, MainActivity, deep links, SDK 36, and version (version.json)
+node scripts/patch-android.mjs
+
+# 5. Build an installable debug APK (no keystore required)
+cd android
+./gradlew assembleDebug --no-daemon
+# Output: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+* **Signed AAB for Google Play:** from `android-app/`, run `bash scripts/build-aab.sh` (requires your local `.env.android` and keystore).
+* **Automated GitHub Actions build:** `.github/workflows/android-apk.yml` builds the APK on each release tag (signed when `ANDROID_KEYSTORE_*` secrets are configured, or `debug` otherwise).
 
 ---
 
@@ -253,10 +289,12 @@ A concise summary of what this PR introduces or fixes.
 Why is this change needed? What user scenario or issue does it address?
 
 ### 🧪 How Was This Tested?
-- [ ] Production build verified via `npm run build` without errors.
-- [ ] Tested locally on `http://localhost:3000`.
-- [ ] Verified on mobile/responsive viewport.
+- [ ] `npm run preflight` passes cleanly (i18n, security, tsc, eslint, and tests).
+- [ ] Production build verified via `npm run build` (and `cd android-app && npm run build` if applicable).
+- [ ] Tested locally on `http://localhost:3000` and mobile/responsive viewport.
+- [ ] Strings added to `es.json` + `en.json` and synced in `translations.csv`.
 - [ ] Drizzle migrations generated and applied (if DB changed).
+- [ ] Docs and `CHANGELOG*.MD` updated (splitting Web/Server and Android App).
 
 ### 📸 Screenshots or Logs (optional)
 *(Add if there are UI or visual updates)*
