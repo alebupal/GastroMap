@@ -16,7 +16,8 @@ const LOCAL_DOC_LINK_MAP: Record<string, { tab: DocTab; lang: "es" | "en" }> = {
   "changelog.md": { tab: "changelog", lang: "en" },
   "documentacion.md": { tab: "docs", lang: "es" },
   "documentation.md": { tab: "docs", lang: "en" },
-  "sponsors.md": { tab: "sponsors", lang: "es" },
+  "sponsors_es.md": { tab: "sponsors", lang: "es" },
+  "sponsors.md": { tab: "sponsors", lang: "en" },
 };
 
 interface DocsViewerProps {

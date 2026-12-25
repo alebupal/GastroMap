@@ -62,7 +62,7 @@ export async function GET(
     if (type === "readme") {
       filename = lang === "en" ? "README.MD" : "README_ES.MD";
     } else if (type === "sponsors") {
-      filename = "SPONSORS.MD";
+      filename = lang === "en" ? "SPONSORS.MD" : "SPONSORS_ES.MD";
     } else if (type === "docs" || type === "documentation") {
       filename = lang === "en" ? "DOCUMENTATION.MD" : "DOCUMENTACION.MD";
     } else {
