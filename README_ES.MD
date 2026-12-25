@@ -271,9 +271,16 @@ Explicación clara y concisa de lo que añade o soluciona esta Pull Request.
 Si GastroMap te resulta útil para descubrir y organizar tus sitios gastronómicos favoritos, considera apoyar su desarrollo continuo:
 
 - ☕ **Donar con PayPal**: [paypal.me/alebupal](https://www.paypal.me/alebupal)
-- ❤️ **Patrocinadores y colaboradores**: consulta [SPONSORS.md](SPONSORS.md) o la página pública [gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors).
 - ⭐ **Dar una estrella** al repositorio en GitHub.
 - 🐳 **Valorar la imagen** en Docker Hub: [alebupal/gastromap](https://hub.docker.com/r/alebupal/gastromap/)
+
+### ❤️ Patrocinadores y Supporters
+
+Gracias a quienes hacen posible seguir mejorando GastroMap:
+
+- **manueltomu** *(Primer sponsor)* ❤️
+
+Consulta la lista completa y cómo aparecer en [SPONSORS.md](SPONSORS.md) o en [gastromap.duckdns.org/sponsors](https://gastromap.duckdns.org/sponsors).
 
 ---
 
