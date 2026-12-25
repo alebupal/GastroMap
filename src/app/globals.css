@@ -526,6 +526,48 @@ html:not(.dark) .leaflet-container {
   background-size: 200% 100%;
 }
 
+/* Decoración navideña sutil (solo activa del 15 dic al 7 ene) */
+@keyframes gm-xmas-snow {
+  0% {
+    transform: translate3d(0, -10px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: var(--gm-flake-opacity, 0.55);
+  }
+  80% {
+    opacity: var(--gm-flake-opacity, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--gm-flake-drift, 14px), 66px, 0) rotate(120deg);
+    opacity: 0;
+  }
+}
+
+@keyframes gm-xmas-twinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+.gm-xmas-flake {
+  animation-name: gm-xmas-snow;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.gm-xmas-light {
+  animation-name: gm-xmas-twinkle;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
 /* Accesibilidad: desactivar animaciones si el usuario prefiere movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   .gm-backdrop-in,
@@ -548,7 +590,9 @@ html:not(.dark) .leaflet-container {
   .gm-animate-float-slow,
   .gm-animate-radar,
   .gm-animate-radar-delayed,
-  .gm-animate-fade-up {
+  .gm-animate-fade-up,
+  .gm-xmas-flake,
+  .gm-xmas-light {
     animation: none !important;
   }
 

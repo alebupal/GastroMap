@@ -9,7 +9,7 @@ import { switchActiveSpaceAction } from "@/lib/actions/groups";
 import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
-import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
+import { GastroMapLogo, ChristmasHeaderDecor } from "@/components/ui/GastroMapLogo";
 import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { clearAppOfflineCache } from "@/lib/cache";
 import { useT } from "@/lib/i18n/client";
@@ -256,9 +256,10 @@ export function UserHeader({
 
   return (
     <>
-      <header className="w-full flex items-center justify-between py-2 sm:py-2.5 mb-1.5 lg:mb-4 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
+      <header className="relative w-full flex items-center justify-between py-2 sm:py-2.5 mb-1.5 lg:mb-4 border-b border-slate-200/60 dark:border-slate-800/80 gap-2 sm:gap-3">
+        <ChristmasHeaderDecor />
         {/* Brand / Logo + Selector rápido de Espacio / Grupo (v2) */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="relative z-10 flex items-center gap-2 sm:gap-3 min-w-0">
           <Link href="/" className="flex items-center group shrink-0">
             <GastroMapLogo
               seasonal
@@ -484,7 +485,7 @@ export function UserHeader({
         </div>
 
         {/* User profile pill & controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div className="relative z-10 flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Actividad reciente del grupo */}
           {workspace && workspace.mode !== "personal" && (
             <button
