@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.4] - 2026-12-26
+
+### 📱 Android App
+- **Fixed double keyboard shrinking in search inputs (`android-app/scripts/patch-android.mjs`)**: prevented the `WebView` from collapsing twice on Android 15/16 (which caused a large blank gap and pushed the bottom bar to the top when typing in search boxes or Admin user search). `contentView` now applies padding strictly for `systemBars() | displayCutout()` (`bottom = 0` while the IME is visible) and forwards `windowInsets` with those insets cleared so `adjustResize` handles the keyboard once.
+- **Removed duplicate top gap in `/admin` and `/group-admin` (`AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: removed redundant `env(safe-area-inset-top)` padding on the header and mobile drawer so Android no longer adds double status-bar spacing.
+- **Version bump (`versionCode 804` / `0.8.4`)**: automatically synced via `npm run bump -- 0.8.4`.
+
 ## [0.8.3] - 2026-12-25
 
 ### 🌐 Web / Server (Docker)

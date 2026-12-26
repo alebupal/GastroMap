@@ -5,6 +5,13 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.4] - 2026-12-26
+
+### 📱 App Android
+- **Corrección definitiva de teclado e insets en buscadores (`android-app/scripts/patch-android.mjs`)**: evitado el doble encogimiento del `WebView` en Android 15/16 (que dejaba un bloque blanco/oscuro y subía la barra inferior al escribir en buscadores o en usuarios del panel Admin). `contentView` ahora aplica padding únicamente para `systemBars() | displayCutout()` (`0` en `bottom` cuando el IME está visible) y reenvía los `windowInsets` con esos insets ya consumidos para que `adjustResize` gestione el teclado una sola vez.
+- **Sin espacio superior duplicado en `/admin` y `/group-admin` (`AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: eliminado el `env(safe-area-inset-top)` redundante en la cabecera y el menú lateral móvil para evitar el hueco doble bajo la barra de estado de Android.
+- **Bump de versión (`versionCode 804` / `0.8.4`)**: sincronizado automáticamente mediante `npm run bump -- 0.8.4`.
+
 ## [0.8.3] - 2026-12-25
 
 ### 🌐 Web / Servidor (Docker)

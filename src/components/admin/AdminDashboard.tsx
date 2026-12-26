@@ -241,7 +241,7 @@ export function AdminDashboard({
             className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[82vw] h-full bg-[#f2f3ff] dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto overflow-x-hidden pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+          <aside className="relative z-10 w-64 max-w-[82vw] h-full bg-[#f2f3ff] dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl overflow-y-auto overflow-x-hidden pb-[env(safe-area-inset-bottom,0px)]">
             {sidebarContent}
           </aside>
         </div>
@@ -250,7 +250,7 @@ export function AdminDashboard({
       {/* Columna principal */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Cabecera superior estilo Stitch */}
-        <header className="sticky top-0 z-30 bg-[#faf8ff]/90 dark:bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 px-3 sm:px-6 lg:px-8 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 bg-[#faf8ff]/90 dark:bg-[#0b1120]/90 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 px-3 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
