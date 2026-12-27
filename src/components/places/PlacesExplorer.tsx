@@ -2605,52 +2605,17 @@ export function PlacesExplorer({
             : "pb-4 lg:pb-0"
             }`}
         >
-          {/* Tirador superior y cabecera Stitch del Bottom Sheet en móvil */}
+          {/* Tirador superior y cabecera compacta del Bottom Sheet en móvil */}
           {activeMobileView === "map" && placesData.length > 0 && (
-            <div className="lg:hidden space-y-2.5 pb-1">
+            <div className="lg:hidden space-y-2 pb-0">
               <div className="w-10 h-1 rounded-full bg-slate-200 dark:bg-slate-700 mx-auto" />
-              <div className="space-y-1.5 px-0.5">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100 tracking-tight truncate">
-                    {isFiltered ? t("mobile_nav.filtered_title") : t("mobile_nav.featured_title")}
-                  </h2>
-                  {activeListFilter && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveListFilter(null);
-                        setCurrentPage(1);
-                      }}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-300/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 transition"
-                      title={t("places.clear_filter")}
-                    >
-                      <span className="material-symbols-outlined text-xs leading-none text-orange-600 dark:text-orange-400">
-                        {activeListFilter.icon || "bookmark"}
-                      </span>
-                      <span className="max-w-[110px] truncate">{activeListFilter.name}</span>
-                      <span className="text-amber-700/70 dark:text-amber-300/70">✕</span>
-                    </button>
-                  )}
-
-            {activeFiltersCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 text-[10.5px] font-bold shrink-0 cursor-pointer active:scale-95 transition"
-                    >
-                      <span className="material-symbols-outlined text-[13px] leading-none">filter_alt_off</span>
-                      <span>{t("places.clear_filter")} ({activeFiltersCount})</span>
-                    </button>
-                  )}
-                </div>
-                {placesData.length > 0 && (
-                <>
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 truncate">
+                    <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0">
                       {filteredPlaces.length}{" "}
                       {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
-                    </p>
+                    </span>
                     {totalPages > 1 && (
                       <span className="px-1.5 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
                         {t("places.page_of", { current: currentPage, total: totalPages })}
@@ -2658,7 +2623,7 @@ export function PlacesExplorer({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <div
                       role="group"
                       aria-label={t("places.view_list")}
@@ -2677,7 +2642,7 @@ export function PlacesExplorer({
                           title={opt.label}
                           aria-label={opt.label}
                           aria-pressed={layoutMode === opt.id}
-                          className={`inline-flex items-center justify-center min-w-[34px] min-h-[34px] p-1.5 rounded-full transition cursor-pointer ${
+                          className={`inline-flex items-center justify-center w-7 h-7 p-1 rounded-full transition cursor-pointer ${
                             layoutMode === opt.id
                               ? "bg-orange-600 text-white shadow-xs"
                               : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -2695,7 +2660,7 @@ export function PlacesExplorer({
                       title={t("places.view_compact")}
                       aria-label={t("places.view_compact")}
                       aria-pressed={compactView}
-                      className={`inline-flex items-center justify-center min-w-[34px] min-h-[34px] p-1.5 rounded-full border transition cursor-pointer shrink-0 ${
+                      className={`inline-flex items-center justify-center w-7 h-7 p-1 rounded-full border transition cursor-pointer shrink-0 ${
                         compactView
                           ? "bg-orange-600 border-orange-600 text-white shadow-xs"
                           : "bg-[#f2f3ff] dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
@@ -2708,16 +2673,16 @@ export function PlacesExplorer({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-1.5 flex-wrap">
+                <div className="flex items-center justify-between gap-2 flex-wrap min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                      <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                    <label className="relative inline-flex items-center gap-1 pl-2.5 pr-6 py-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                      <span className="material-symbols-outlined text-[13px] text-orange-600 leading-none">
                         sort
                       </span>
                       <select
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-                        className="bg-transparent focus:outline-none cursor-pointer font-bold max-w-[125px] truncate"
+                        className="gm-compact-select appearance-none bg-transparent focus:outline-none cursor-pointer text-[11px] leading-tight font-bold pr-1"
                         aria-label={t("places.sort_by")}
                       >
                         <option value="recent">{t("places.sort_recent")}</option>
@@ -2728,30 +2693,59 @@ export function PlacesExplorer({
                         <option value="price_asc">{t("places.sort_price_asc")}</option>
                         <option value="price_desc">{t("places.sort_price_desc")}</option>
                       </select>
-                    </label>
-                    <label className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
-                      <select
-                        value={pageSize}
-                        onChange={(e) => handleChangePageSize(Number(e.target.value))}
-                        className="bg-transparent focus:outline-none cursor-pointer font-bold"
-                        aria-label={t("places.page_size")}
-                      >
-                        <option value={5}>5 {t("places.per_page")}</option>
-                        <option value={10}>10 {t("places.per_page")}</option>
-                        <option value={20}>20 {t("places.per_page")}</option>
-                        <option value={50}>50 {t("places.per_page")}</option>
-                        <option value={10000}>{t("places.all")}</option>
-                      </select>
+                      <span className="pointer-events-none material-symbols-outlined text-[14px] text-slate-400 leading-none absolute right-1.5">
+                        expand_more
+                      </span>
                     </label>
                     {sortBy === "for_you" && (
                       <HelpTip text={t("help.tip_for_you")} align="right" />
                     )}
+                    {activeListFilter && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveListFilter(null);
+                          setCurrentPage(1);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700/60 text-amber-900 dark:text-amber-200 text-[10.5px] font-bold shrink-0 cursor-pointer"
+                        title={t("places.clear_filter")}
+                      >
+                        <span className="max-w-[90px] truncate">{activeListFilter.name}</span>
+                        <span>✕</span>
+                      </button>
+                    )}
+                    {activeFiltersCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={resetAllFilters}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 border border-rose-200/70 dark:border-rose-800/60 text-[10.5px] font-bold shrink-0 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[12px] leading-none">filter_alt_off</span>
+                        <span>({activeFiltersCount})</span>
+                      </button>
+                    )}
                   </div>
-                </div>
-                </>
-                )}
 
-                {filteredPlaces.length > 0 && (
+                  <label className="relative inline-flex items-center pl-2.5 pr-6 py-1 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 shrink-0">
+                    <select
+                      value={pageSize}
+                      onChange={(e) => handleChangePageSize(Number(e.target.value))}
+                      className="gm-compact-select appearance-none bg-transparent focus:outline-none cursor-pointer text-[11px] leading-tight font-bold pr-1"
+                      aria-label={t("places.page_size")}
+                    >
+                      <option value={5}>5 {t("places.per_page")}</option>
+                      <option value={10}>10 {t("places.per_page")}</option>
+                      <option value={20}>20 {t("places.per_page")}</option>
+                      <option value={50}>50 {t("places.per_page")}</option>
+                      <option value={10000}>{t("places.all")}</option>
+                    </select>
+                    <span className="pointer-events-none material-symbols-outlined text-[14px] text-slate-400 leading-none absolute right-1.5">
+                      expand_more
+                    </span>
+                  </label>
+                </div>
+
+                {false && filteredPlaces.length > 0 && (
                   <div className="flex items-center gap-2 pt-0.5">
                     <div
                       className="h-[3px] flex-1 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden"

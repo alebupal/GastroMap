@@ -58,6 +58,8 @@ export function PublicGuideView({
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [showQr, setShowQr] = useState(false);
   const [showStoryPicker, setShowStoryPicker] = useState(false);
+  const [showShareMenu, setShowShareMenu] = useState(false);
+  const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [generatingStory, setGeneratingStory] = useState(false);
   const [saveModalTarget, setSaveModalTarget] = useState<
     | { mode: "guide" }
@@ -449,55 +451,56 @@ export function PublicGuideView({
       </header>
 
       <main className="max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-6">
-        {/* Hero de la guía */}
-        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-7">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 border border-orange-200/60 dark:border-orange-800/50">
-                <span className="material-symbols-outlined text-2xl sm:text-3xl leading-none">
-                  {guide.icon || "bookmark"}
+        {/* Hero de la guía: título a ancho completo + barra limpia de acciones */}
+        <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 sm:p-6 space-y-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0 border border-orange-200/60 dark:border-orange-800/50">
+              <span className="material-symbols-outlined text-2xl sm:text-3xl leading-none">
+                {guide.icon || "bookmark"}
+              </span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 flex-wrap mb-1">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                  <span className="material-symbols-outlined text-[13px] leading-none">public</span>
+                  {t("lists.public_guide_badge")}
+                </span>
+                {guide.isAuto && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+                    <span className="material-symbols-outlined text-[13px] leading-none">bolt</span>
+                    {t("lists.auto_badge")}
+                  </span>
+                )}
+                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  {t("lists.public_guide_by", { author: authorHandle })}
+                </span>
+                <span className="text-xs text-slate-300 dark:text-slate-700">•</span>
+                <span className="text-xs font-bold text-orange-600 dark:text-orange-400">
+                  {guide.items.length}{" "}
+                  {guide.items.length === 1 ? t("places.locale_single") : t("places.locales_count")}
                 </span>
               </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-1">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
-                    <span className="material-symbols-outlined text-[13px] leading-none">public</span>
-                    {t("lists.public_guide_badge")}
-                  </span>
-                  {guide.isAuto && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
-                      <span className="material-symbols-outlined text-[13px] leading-none">bolt</span>
-                      {t("lists.auto_badge")}
-                    </span>
-                  )}
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    {t("lists.public_guide_by", { author: authorHandle })}
-                  </span>
-                  <span className="text-xs text-slate-300 dark:text-slate-700">•</span>
-                  <span className="text-xs font-bold text-orange-600 dark:text-orange-400">
-                    {t("lists.places_count", { count: guide.items.length })}
-                  </span>
-                </div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words">
-                  {guide.name}
-                </h1>
-                {guide.description && (
-                  <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5 max-w-2xl leading-relaxed">
-                    {guide.description}
-                  </p>
-                )}
-              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight break-words">
+                {guide.name}
+              </h1>
+              {guide.description && (
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl leading-relaxed">
+                  {guide.description}
+                </p>
+              )}
             </div>
+          </div>
 
-            {/* Acciones rápidas de la guía */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {/* Barra limpia de acciones: principales a la izquierda, Compartir y ⋯ a la derecha */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2">
               {canVote ? (
                 <button
                   type="button"
                   disabled={voting}
                   onClick={handleToggleUpvote}
                   aria-pressed={userHasVoted}
-                  className={`inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-xs font-extrabold transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-extrabold transition cursor-pointer ${
                     userHasVoted
                       ? "bg-orange-600 text-white border-orange-600 shadow-xs"
                       : "bg-[#f8f9ff] dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-400"
@@ -511,7 +514,7 @@ export function PublicGuideView({
               ) : (
                 <Link
                   href={`/login?callbackUrl=${encodeURIComponent(`/guide/${guide.shareSlug}`)}`}
-                  className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-[#f8f9ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f8f9ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-400 text-slate-700 dark:text-slate-200 text-xs font-extrabold transition"
                 >
                   <span className="material-symbols-outlined text-base leading-none">
                     arrow_drop_up
@@ -524,111 +527,200 @@ export function PublicGuideView({
                   href={googleRouteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition shadow-xs"
                 >
                   <span className="material-symbols-outlined text-base leading-none">route</span>
                   <span>{t("lists.open_google_route")}</span>
                 </a>
               )}
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-base leading-none">share</span>
-                <span>{t("lists.share_guide")}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleWhatsApp}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-bold transition cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-base leading-none">chat</span>
-                <span>WhatsApp</span>
-              </button>
-              {guide.items.length > 0 && (
-                <button
-                  type="button"
-                  onClick={handleDownloadPdf}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-base leading-none text-rose-600">picture_as_pdf</span>
-                  <span>PDF</span>
-                </button>
-              )}
-              {visibleItems.length > 0 && (
-                <div className="relative inline-flex items-center gap-1.5 flex-wrap">
-                  <button
-                    type="button"
-                    disabled={generatingStory}
-                    onClick={() => setShowStoryPicker((prev) => !prev)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-40 ${
-                      showStoryPicker
-                        ? "bg-orange-600 text-white"
-                        : "bg-orange-50 dark:bg-orange-950/50 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-800/50"
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-base leading-none">smartphone</span>
-                    <span>{t("lists.story_btn")}</span>
-                  </button>
-                  {showStoryPicker && (
-                    <div className="inline-flex items-center gap-1">
-                      {(
-                        [
-                          { id: "warm", label: t("lists.story_theme_warm"), cls: "bg-gradient-to-r from-orange-600 to-amber-700 text-white" },
-                          { id: "dark", label: t("lists.story_theme_dark"), cls: "bg-slate-900 text-white" },
-                          { id: "light", label: t("lists.story_theme_light"), cls: "bg-white text-slate-800 border border-slate-300" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => handleDownloadStoryPng(opt.id)}
-                          className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow-xs hover:opacity-90 transition cursor-pointer ${opt.cls}`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={handleDownloadGastromap}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
-                  >
-                    <span className="material-symbols-outlined text-base leading-none text-slate-600 dark:text-slate-300">data_object</span>
-                    <span>.gastromap</span>
-                  </button>
-                </div>
-              )}
-              {visibleItems.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowTripCalendarModal(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold transition cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-base leading-none">date_range</span>
-                  <span>{t("lists.export_trip_ics_btn")}</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowQr(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
-                title={t("groups.qr_btn")}
-              >
-                <span className="material-symbols-outlined text-base leading-none">qr_code_2</span>
-                <span>QR</span>
-              </button>
               {availableSpaces.length > 0 && guide.items.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSaveModalTarget({ mode: "guide" })}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold transition cursor-pointer"
                 >
                   <span className="material-symbols-outlined text-base leading-none">library_add</span>
                   <span>{t("lists.save_guide_to_gastromap")}</span>
                 </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 relative">
+              {/* Menú Compartir */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMoreMenu(false);
+                    setShowShareMenu((prev) => !prev);
+                  }}
+                  className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-bold transition cursor-pointer ${
+                    showShareMenu
+                      ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white"
+                      : "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-orange-400"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">share</span>
+                  <span>{t("lists.share_toggle_btn")}</span>
+                  <span className="material-symbols-outlined text-sm leading-none">
+                    {showShareMenu ? "expand_less" : "expand_more"}
+                  </span>
+                </button>
+                {showShareMenu && (
+                  <div className="absolute right-0 top-full mt-1.5 z-40 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 space-y-0.5 gm-popover-in">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowShareMenu(false);
+                        void handleShare();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none text-orange-600">
+                        content_copy
+                      </span>
+                      <span>{t("lists.copy_link")}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowShareMenu(false);
+                        handleWhatsApp();
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none">chat</span>
+                      <span>WhatsApp</span>
+                    </button>
+                    {visibleItems.length > 0 && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={generatingStory}
+                          onClick={() => setShowStoryPicker((prev) => !prev)}
+                          className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/40 transition cursor-pointer text-left disabled:opacity-40"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <span className="material-symbols-outlined text-base leading-none">
+                              smartphone
+                            </span>
+                            <span>{t("lists.story_btn")}</span>
+                          </span>
+                          <span className="material-symbols-outlined text-sm leading-none">
+                            {showStoryPicker ? "expand_less" : "expand_more"}
+                          </span>
+                        </button>
+                        {showStoryPicker && (
+                          <div className="flex flex-wrap gap-1 px-2 py-1">
+                            {(
+                              [
+                                { id: "warm", label: t("lists.story_theme_warm"), cls: "bg-gradient-to-r from-orange-600 to-amber-700 text-white" },
+                                { id: "dark", label: t("lists.story_theme_dark"), cls: "bg-slate-900 text-white" },
+                                { id: "light", label: t("lists.story_theme_light"), cls: "bg-white text-slate-800 border border-slate-300" },
+                              ] as const
+                            ).map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                  setShowShareMenu(false);
+                                  setShowStoryPicker(false);
+                                  void handleDownloadStoryPng(opt.id);
+                                }}
+                                className={`px-2 py-1 rounded-full text-[10.5px] font-bold shadow-xs hover:opacity-90 transition cursor-pointer ${opt.cls}`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowShareMenu(false);
+                        setShowQr(true);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none text-slate-500">
+                        qr_code_2
+                      </span>
+                      <span>QR</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Menú ⋯ (archivos / exportación) */}
+              {guide.items.length > 0 && (
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowShareMenu(false);
+                      setShowMoreMenu((prev) => !prev);
+                    }}
+                    aria-label={t("lists.more_actions_aria")}
+                    title={t("lists.more_actions_aria")}
+                    className="w-8 h-8 inline-flex items-center justify-center rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-slate-400 transition cursor-pointer"
+                  >
+                    <span className="material-symbols-outlined text-lg leading-none">
+                      more_horiz
+                    </span>
+                  </button>
+                  {showMoreMenu && (
+                    <div className="absolute right-0 top-full mt-1.5 z-40 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 space-y-0.5 gm-popover-in">
+                      <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        {t("lists.export_toggle_btn")}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowMoreMenu(false);
+                          void handleDownloadPdf();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none text-rose-500">
+                          picture_as_pdf
+                        </span>
+                        <span>{t("lists.download_pdf_btn")}</span>
+                      </button>
+                      {visibleItems.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMoreMenu(false);
+                              setShowTripCalendarModal(true);
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                          >
+                            <span className="material-symbols-outlined text-base leading-none text-indigo-500">
+                              date_range
+                            </span>
+                            <span>{t("lists.export_trip_ics_btn")}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMoreMenu(false);
+                              handleDownloadGastromap();
+                            }}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                          >
+                            <span className="material-symbols-outlined text-base leading-none text-slate-500">
+                              data_object
+                            </span>
+                            <span>{t("lists.export_gastromap_btn")}</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -668,6 +760,7 @@ export function PublicGuideView({
                 const doneCount = guide.items.filter((it) =>
                   checkedPlaceIds.includes(it.placeId)
                 ).length;
+                if (doneCount === 0) return null;
                 return (
                   <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-xs shadow-2xs">
                     <span className="font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5">
@@ -695,12 +788,12 @@ export function PublicGuideView({
               })()}
 
               {hasDayLabels && (
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1 p-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs self-start">
                     <button
                       type="button"
                       onClick={() => setViewMode("itinerary")}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                      className={`px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer ${
                         viewMode === "itinerary"
                           ? "bg-indigo-600 text-white shadow-xs"
                           : "text-slate-600 dark:text-slate-300 hover:text-indigo-600"
@@ -711,7 +804,7 @@ export function PublicGuideView({
                     <button
                       type="button"
                       onClick={() => setViewMode("list")}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer ${
+                      className={`px-3 py-1 rounded-full text-xs font-extrabold transition cursor-pointer ${
                         viewMode === "list"
                           ? "bg-orange-600 text-white shadow-xs"
                           : "text-slate-600 dark:text-slate-300 hover:text-orange-600"
@@ -722,7 +815,7 @@ export function PublicGuideView({
                   </div>
 
                   {/* Píldoras de filtro por día (actualizan mapa, tarjetas y PDF) */}
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
                     <button
                       type="button"
                       onClick={() => setSelectedDayFilter(null)}
@@ -942,7 +1035,8 @@ export function PublicGuideView({
                                   🗓️ {dayKey || t("lists.unassigned_day")}
                                 </span>
                                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400 shrink-0">
-                                  {t("lists.places_count", { count: entries.length })}
+                                  {entries.length}{" "}
+                                  {entries.length === 1 ? t("places.locale_single") : t("places.locales_count")}
                                 </span>
                               </div>
                               {dayRouteUrl && (

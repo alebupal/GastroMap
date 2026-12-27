@@ -759,7 +759,7 @@ html:not(.dark) .leaflet-container {
 @media (max-width: 639px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   textarea,
-  select {
+  select:not(.gm-compact-select) {
     font-size: 16px !important;
   }
 }

@@ -5,6 +5,22 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.5] - 2026-12-27
+
+### 🌐 Web / Servidor (Docker)
+- **Gestión de listas más intuitiva y limpia (`ListsModal.tsx`)**:
+  - **Auto-abrir al crear**: al crear una lista manual, se despliega automáticamente y abre el selector *Añadir / quitar sitios*.
+  - **3 botones claros por tarjeta cerrada**: **`+ Añadir sitios`** / **`Ver / editar sitios ⌄`** (con chevron), **`Compartir ▾`** (*Copiar enlace*, *Abrir guía*, *WhatsApp*, *Story PNG* con 3 temas y *#list*) y **`⋯`** (*Filtrar en mapa*, *PDF*, *Calendario `.ics`*, *`.gastromap`*, *Offline*, *Duplicar*, *Editar nombre* y *Eliminar*).
+  - **Estado vacío útil** dentro de una lista sin sitios y etiqueta **`Ruta Día X`** en las píldoras multi-parada.
+- **Guía pública rediseñada (`PublicGuideView.tsx`)**: título a ancho completo, barra limpia (`Up`, *Ruta en Google Maps*, *Guardar en mi GastroMap*, `Compartir ▾` y `⋯`), *Checklist del viaje* visible solo cuando hay sitios marcados, toggle `Itinerario / Lista` y píldoras de día en una sola fila y corrección singular/plural (`1 sitio`).
+- **Botón `Comentarios` siempre visible en `PlaceCard.tsx`**: permite añadir un comentario en 1 toque aunque todavía no haya ninguno (el contador solo se muestra si hay comentarios).
+- **Cabecera móvil más compacta (`PlacesExplorer.tsx`, `globals.css`)**: eliminado el título *Lugares Destacados* y la barra de progreso redundante, reducida a 2 líneas limpias (`N sitios` + vistas; `Recientes ▾` + `50 / pág. ▾` con `appearance-none` y clase `gm-compact-select` a `11px`).
+- **Coletilla con web al compartir (`PlaceCard.tsx`, `ListsModal.tsx`)**: añadida `cards.shared_via_gastromap` con `SITE_URL` al copiar datos del sitio, compartir nativo, WhatsApp e Instagram.
+- **Banner de novedades (`src/lib/whats-new.ts`)**: actualizado a `0.8.5`.
+
+### 📱 App Android
+- **Paridad UI y versionado (`versionCode 805` / `0.8.5`)**: incluye todas las mejoras de `ListsModal.tsx`, `PlaceCard.tsx`, cabecera móvil compacta, coletilla `SITE_URL` y sincronización automática con `npm run bump -- 0.8.5`.
+
 ## [0.8.4] - 2026-12-26
 
 ### 📱 App Android
