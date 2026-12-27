@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.8.3",
+  version: "0.8.5",
   summary: {
-    es: "Vista principal más limpia: descubre Azar, Encuestas y Comparar en el menú ⋯, despliega los filtros avanzados con «+ Filtros» y disfruta del nuevo onboarding en Modo Local.",
-    en: "Cleaner main view: find Random pick, Polls, and Compare inside the ⋯ menu, expand advanced filters via «+ Filters», and try the new Local Mode onboarding.",
+    es: "Listas mucho más intuitivas (se abren solas al crearlas, con 3 botones claros: Ver/editar, Compartir y ⋯), guía pública rediseñada, botón Comentarios siempre visible y cabecera móvil más compacta.",
+    en: "Much easier lists (auto-open on creation with 3 clear buttons: View/edit, Share, and ⋯), cleaner public guide header, Comments button always visible, and a tighter mobile header.",
   },
 };

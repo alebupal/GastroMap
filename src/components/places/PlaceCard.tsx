@@ -19,6 +19,7 @@ import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
 import { buildNativeMapUrl, isNativeAndroidPlatform } from "@/lib/app-capabilities";
 import { safeExternalHref } from "@/lib/safe-url";
+import { SITE_URL } from "@/lib/site-config";
 import { useToast } from "@/components/ui/Toast";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -447,7 +448,8 @@ function PlaceCardComponent({
     }
     const mapsLink = getMapsHref(place) || "";
     if (mapsLink) parts.push(mapsLink);
-    return { text: parts.join(" — "), mapsLink };
+    const footer = t("cards.shared_via_gastromap", { url: SITE_URL });
+    return { text: `${parts.join(" — ")}\n${footer}`, mapsLink };
   }
 
   async function handleCopyPlace() {
@@ -1662,27 +1664,27 @@ function PlaceCardComponent({
               : "justify-between sm:justify-end gap-1 sm:gap-1.5 sm:flex-wrap w-full sm:w-auto"
           }`}
         >
-          {/* Botón de comentarios inline solo si el sitio ya tiene comentarios (si no, en el menú ⋯) */}
-          {commentsCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowComments(!showComments)}
-              aria-label={`${t("cards.comments")} (${commentsCount})`}
-              className={`transition cursor-pointer whitespace-nowrap ${
-                isDense
-                  ? "inline-flex items-center gap-0.5 p-1 rounded-lg hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
-                  : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
-              }`}
-              title={`${t("cards.comments")} (${commentsCount})`}
-            >
-              <span className="relative inline-flex items-center justify-center">
-                <span
-                  className={`material-symbols-outlined text-[16px] sm:text-sm leading-none ${
-                    isDense ? "text-orange-600 dark:text-orange-400" : ""
-                  }`}
-                >
-                  chat_bubble_outline
-                </span>
+          {/* Botón de comentarios siempre visible para añadir uno rápido */}
+          <button
+            type="button"
+            onClick={() => setShowComments(!showComments)}
+            aria-label={commentsCount > 0 ? `${t("cards.comments")} (${commentsCount})` : t("cards.comments")}
+            className={`transition cursor-pointer whitespace-nowrap ${
+              isDense
+                ? "inline-flex items-center gap-0.5 p-1 rounded-lg hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80"
+                : "flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 hover:text-orange-600 hover:bg-[#f2f3ff] dark:hover:bg-slate-800/80 sm:hover:bg-transparent py-1.5 sm:py-0.5 px-0.5 sm:px-1 rounded-xl"
+            }`}
+            title={commentsCount > 0 ? `${t("cards.comments")} (${commentsCount})` : t("cards.comments")}
+          >
+            <span className="relative inline-flex items-center justify-center">
+              <span
+                className={`material-symbols-outlined text-[16px] sm:text-sm leading-none ${
+                  isDense && commentsCount > 0 ? "text-orange-600 dark:text-orange-400" : ""
+                }`}
+              >
+                chat_bubble_outline
+              </span>
+              {commentsCount > 0 && (
                 <span
                   className={
                     isDense
@@ -1692,17 +1694,17 @@ function PlaceCardComponent({
                 >
                   {commentsCount}
                 </span>
-              </span>
-              {!isDense && (
-                <span className="text-[9.5px] sm:text-[11px] leading-tight">
-                  <span className="sm:hidden">{t("cards.comments")}</span>
-                  <span className="hidden sm:inline">
-                    {`${t("cards.comments")} (${commentsCount})`}
-                  </span>
-                </span>
               )}
-            </button>
-          )}
+            </span>
+            {!isDense && (
+              <span className="text-[9.5px] sm:text-[11px] leading-tight">
+                <span className="sm:hidden">{t("cards.comments")}</span>
+                <span className="hidden sm:inline">
+                  {commentsCount > 0 ? `${t("cards.comments")} (${commentsCount})` : t("cards.comments")}
+                </span>
+              </span>
+            )}
+          </button>
 
           {/* Comparar inline solo si está seleccionado para comparar (si no, en el menú ⋯) */}
           {isCompared && (onToggleCompareId || onToggleCompare) && (

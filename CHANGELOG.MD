@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.5] - 2026-12-27
+
+### 🌐 Web / Server (Docker)
+- **More intuitive, cleaner lists (`ListsModal.tsx`)**:
+  - **Auto-open on creation**: newly created manual lists expand automatically straight into *Add / remove places*.
+  - **3 clear buttons per collapsed card**: **`+ Add places`** / **`View / edit places ⌄`** (with chevron), **`Share ▾`** (*Copy link*, *Open guide*, *WhatsApp*, *Story PNG* with 3 themes, and *#list*), and **`⋯`** (*Filter on map*, *PDF*, *Calendar `.ics`*, *`.gastromap`*, *Offline*, *Duplicate*, *Edit name*, and *Delete*).
+  - **Helpful empty state** inside empty lists and **`Route Day X`** label on multi-stop day chips.
+- **Redesigned public guide (`PublicGuideView.tsx`)**: full-width title, cleaner action bar (`Up`, *Route in Google Maps*, *Save to my GastroMap*, `Share ▾`, and `⋯`), *Trip checklist* shown only once at least one place is checked, `Itinerary / List` toggle and day chips on one row, and singular/plural fix (`1 place`).
+- **`Comments` button always visible in `PlaceCard.tsx`**: add a comment in one tap even when none exist yet (count badge shows only when > 0).
+- **Compact mobile header (`PlacesExplorer.tsx`, `globals.css`)**: removed *Featured Places* title and redundant progress bar, reduced to 2 clean rows (`N places` + view toggles; `Recent ▾` + `50 / page ▾` using `appearance-none` and `gm-compact-select` at `11px`).
+- **Website footer when sharing (`PlaceCard.tsx`, `ListsModal.tsx`)**: added `cards.shared_via_gastromap` with `SITE_URL` across Copy details, native Share, WhatsApp, and Instagram.
+- **What's new banner (`src/lib/whats-new.ts`)**: updated to `0.8.5`.
+
+### 📱 Android App
+- **UI parity & versioning (`versionCode 805` / `0.8.5`)**: includes all `ListsModal.tsx`, `PlaceCard.tsx`, compact mobile header, and `SITE_URL` share footer improvements, automatically synced via `npm run bump -- 0.8.5`.
+
 ## [0.8.4] - 2026-12-26
 
 ### 📱 Android App

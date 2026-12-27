@@ -25,7 +25,7 @@ import {
   buildGastromapViewUrl,
 } from "@/lib/gastromap-format";
 import { ExportTripCalendarModal } from "@/components/places/ExportTripCalendarModal";
-import { ListExportActions } from "@/components/profile/ListExportActions";
+import { SITE_URL } from "@/lib/site-config";
 import {
   hasActiveListFilters,
   matchesListFilterCriteria,
@@ -74,6 +74,8 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
 
   // Lista desplegada y sus paradas
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [openMenuListId, setOpenMenuListId] = useState<string | null>(null);
+  const [openExportListId, setOpenExportListId] = useState<string | null>(null);
   const [itemsByList, setItemsByList] = useState<Record<string, ListPlaceItemDetail[]>>({});
   const [loadingItemsId, setLoadingItemsId] = useState<string | null>(null);
 
@@ -310,6 +312,17 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     setNewDesc("");
     toast(t("lists.created_toast"), { kind: "success" });
     await loadLists();
+    if (res.list?.id) {
+      setExpandedId(res.list.id);
+      if (!res.list.isAuto) {
+        await handleOpenTable({
+          ...res.list,
+          placesCount: 0,
+          placeIds: [],
+          canManage: true,
+        });
+      }
+    }
   }
 
   async function handleToggleExpand(listId: string) {
@@ -444,7 +457,8 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   function handleShareWhatsApp(list: UserPlaceListSummary) {
     if (!list.shareSlug) return;
     const url = getGuideUrl(list.shareSlug);
-    const text = `${list.name}\n${url}`;
+    const footer = t("cards.shared_via_gastromap", { url: SITE_URL });
+    const text = `${list.name}\n${url}\n${footer}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
   }
 
@@ -1001,141 +1015,337 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           </div>
                         </button>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0 relative">
+                          {/* Botón principal obvio para abrir / añadir sitios */}
+                          {l.canManage && !l.isAuto && l.placesCount === 0 && !isExpanded ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuListId(null);
+                                setExpandedId(l.id);
+                                void handleOpenTable(l);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition cursor-pointer whitespace-nowrap active:scale-95"
+                            >
+                              <span className="material-symbols-outlined text-sm leading-none">add</span>
+                              <span>{t("lists.add_places_cta")}</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuListId(null);
+                                void handleToggleExpand(l.id);
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-slate-900 hover:bg-orange-50 dark:hover:bg-orange-950/40 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-slate-700 text-[11px] font-bold transition cursor-pointer whitespace-nowrap"
+                            >
+                              <span className="hidden sm:inline">{t("lists.manage_places_btn")}</span>
+                              <span className="material-symbols-outlined text-base leading-none text-slate-500">
+                                {isExpanded ? "expand_less" : "expand_more"}
+                              </span>
+                            </button>
+                          )}
+
+                          {/* Menú ⋯ compacto para acciones secundarias */}
                           <button
                             type="button"
-                            disabled={preparingOfflineId === l.id}
-                            onClick={() => handleToggleOfflinePrepare(l)}
-                            className={`p-1.5 rounded-lg transition cursor-pointer disabled:opacity-40 ${
-                              offlineSnapshots[l.id]
-                                ? "text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100"
-                                : "text-slate-400 hover:text-emerald-600 hover:bg-white dark:hover:bg-slate-900"
-                            }`}
-                            title={
-                              offlineSnapshots[l.id]
-                                ? t("lists.offline_remove_btn")
-                                : t("lists.offline_prepare_btn")
-                            }
+                            onClick={() => setOpenMenuListId((prev) => (prev === l.id ? null : l.id))}
+                            aria-label={t("lists.more_actions_aria")}
+                            title={t("lists.more_actions_aria")}
+                            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-base leading-none">
-                              {offlineSnapshots[l.id] ? "offline_pin" : "download_for_offline"}
+                            <span className="material-symbols-outlined text-lg leading-none">
+                              more_horiz
                             </span>
                           </button>
-                          <button
-                            type="button"
-                            disabled={duplicatingId === l.id}
-                            onClick={() => handleDuplicateList(l)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer disabled:opacity-40"
-                            title={t("lists.duplicate_btn")}
-                          >
-                            <span className="material-symbols-outlined text-base leading-none">
-                              library_add
-                            </span>
-                          </button>
-                          {l.canManage && (
-                            <>
+
+                          {openMenuListId === l.id && (
+                            <div className="absolute right-0 top-full mt-1.5 z-40 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 space-y-0.5 gm-popover-in">
+                              {l.placesCount > 0 && (
+                                <>
+                                  <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                                    {t("lists.export_toggle_btn")}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenMenuListId(null);
+                                      handleFilterOnMap(l);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                                  >
+                                    <span className="material-symbols-outlined text-base leading-none text-orange-600">
+                                      map
+                                    </span>
+                                    <span>{t("lists.filter_on_map_btn")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busyExportListId === l.id}
+                                    onClick={() => {
+                                      setOpenMenuListId(null);
+                                      void handleDownloadPdf(l);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left disabled:opacity-40"
+                                  >
+                                    <span className="material-symbols-outlined text-base leading-none text-rose-500">
+                                      picture_as_pdf
+                                    </span>
+                                    <span>{t("lists.download_pdf_btn")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busyExportListId === l.id}
+                                    onClick={() => {
+                                      setOpenMenuListId(null);
+                                      void handleOpenTripCalendar(l);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left disabled:opacity-40"
+                                  >
+                                    <span className="material-symbols-outlined text-base leading-none text-indigo-500">
+                                      date_range
+                                    </span>
+                                    <span>{t("lists.export_trip_ics_btn")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busyExportListId === l.id}
+                                    onClick={() => {
+                                      setOpenMenuListId(null);
+                                      void handleDownloadGastromap(l);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left disabled:opacity-40"
+                                  >
+                                    <span className="material-symbols-outlined text-base leading-none text-slate-500">
+                                      data_object
+                                    </span>
+                                    <span>{t("lists.export_gastromap_btn")}</span>
+                                  </button>
+                                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                                </>
+                              )}
                               <button
                                 type="button"
+                                disabled={preparingOfflineId === l.id}
                                 onClick={() => {
-                                  setEditingId(l.id);
-                                  setEditName(l.name);
-                                  setEditDesc(l.description || "");
+                                  setOpenMenuListId(null);
+                                  void handleToggleOfflinePrepare(l);
                                 }}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-orange-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
-                                title={t("common.edit")}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left disabled:opacity-40"
                               >
-                                <span className="material-symbols-outlined text-base leading-none">
-                                  edit
+                                <span
+                                  className={`material-symbols-outlined text-base leading-none ${
+                                    offlineSnapshots[l.id] ? "text-emerald-600" : "text-slate-400"
+                                  }`}
+                                >
+                                  {offlineSnapshots[l.id] ? "offline_pin" : "download_for_offline"}
+                                </span>
+                                <span>
+                                  {offlineSnapshots[l.id]
+                                    ? t("lists.offline_remove_btn")
+                                    : t("lists.offline_prepare_btn")}
                                 </span>
                               </button>
                               <button
                                 type="button"
-                                onClick={() => handleDelete(l)}
-                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
-                                title={t("common.delete")}
+                                disabled={duplicatingId === l.id}
+                                onClick={() => {
+                                  setOpenMenuListId(null);
+                                  void handleDuplicateList(l);
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left disabled:opacity-40"
                               >
-                                <span className="material-symbols-outlined text-base leading-none">
-                                  delete
+                                <span className="material-symbols-outlined text-base leading-none text-indigo-500">
+                                  library_add
                                 </span>
+                                <span>{t("lists.duplicate_btn")}</span>
                               </button>
-                            </>
+                              {l.canManage && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenMenuListId(null);
+                                      setEditingId(l.id);
+                                      setEditName(l.name);
+                                      setEditDesc(l.description || "");
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                                  >
+                                    <span className="material-symbols-outlined text-base leading-none text-orange-600">
+                                      edit
+                                    </span>
+                                    <span>{t("lists.edit_details_btn")}</span>
+                                  </button>
+                                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setOpenMenuListId(null);
+                                      void handleDelete(l);
+                                    }}
+                                    className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer text-left"
+                                  >
+                                    <span className="material-symbols-outlined text-base leading-none">
+                                      delete
+                                    </span>
+                                    <span>{t("common.delete")}</span>
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           )}
                         </div>
                       </div>
                     )}
 
-                    {/* Acciones rápidas de visualización / exportación de lista */}
-                    {l.placesCount > 0 && (
-                      <ListExportActions
-                        list={l}
-                        busy={busyExportListId === l.id}
-                        storyPickerOpen={storyPickerListId === l.id}
-                        onFilterOnMap={handleFilterOnMap}
-                        onDownloadPdf={handleDownloadPdf}
-                        onToggleStoryPicker={(id) =>
-                          setStoryPickerListId((prev) => (prev === id ? null : id))
-                        }
-                        onDownloadStoryPng={handleDownloadStoryPng}
-                        onOpenTripCalendar={handleOpenTripCalendar}
-                        onDownloadGastromap={handleDownloadGastromap}
-                        onCopyHashLink={handleCopyHashLink}
-                      />
-                    )}
-
-                    {/* Barra de acciones públicas / enlace */}
-                    {canSharePublicLinks && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/50">
-                      <button
-                        type="button"
-                        onClick={() => handleTogglePublic(l)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-base leading-none">
-                          {l.isPublic ? "lock" : "public"}
-                        </span>
-                        <span>
-                          {l.isPublic ? t("lists.disable_public_link") : t("lists.enable_public_link")}
-                        </span>
-                      </button>
-
-                      {l.isPublic && l.shareSlug && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <a
-                            href={`/guide/${l.shareSlug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-400 text-[11px] font-bold transition"
-                          >
-                            <span className="material-symbols-outlined text-sm leading-none">
-                              open_in_new
-                            </span>
-                            <span>{t("lists.open_guide")}</span>
-                          </a>
+                    {/* Barra de acciones públicas / enlace + Compartir */}
+                    {(canSharePublicLinks || l.placesCount > 0) && (
+                    <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/50">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {canSharePublicLinks ? (
                           <button
                             type="button"
-                            onClick={() => handleCopyShareLink(l)}
-                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                              isCopied
-                                ? "bg-emerald-600 text-white"
-                                : "bg-orange-600 hover:bg-orange-700 text-white"
-                            }`}
+                            onClick={() => handleTogglePublic(l)}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-orange-600 cursor-pointer"
                           >
-                            <span className="material-symbols-outlined text-sm leading-none">
-                              {isCopied ? "check" : "content_copy"}
+                            <span className="material-symbols-outlined text-base leading-none">
+                              {l.isPublic ? "lock" : "public"}
                             </span>
-                            <span>{isCopied ? t("common.copied") : t("lists.copy_link")}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleShareWhatsApp(l)}
-                            className="inline-flex items-center justify-center p-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 transition cursor-pointer"
-                            title={t("lists.share_guide")}
-                            aria-label={t("lists.share_guide")}
-                          >
-                            <span className="material-symbols-outlined text-sm leading-none">
-                              share
+                            <span>
+                              {l.isPublic ? t("lists.disable_public_link") : t("lists.enable_public_link")}
                             </span>
                           </button>
+                        ) : (
+                          <span />
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenExportListId((prev) => (prev === l.id ? null : l.id))
+                          }
+                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                            openExportListId === l.id
+                              ? "bg-orange-600 text-white"
+                              : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400"
+                          }`}
+                        >
+                          <span className="material-symbols-outlined text-sm leading-none">
+                            share
+                          </span>
+                          <span>{t("lists.share_toggle_btn")}</span>
+                          <span className="material-symbols-outlined text-sm leading-none">
+                            {openExportListId === l.id ? "expand_less" : "expand_more"}
+                          </span>
+                        </button>
+                      </div>
+
+                      {openExportListId === l.id && (
+                        <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-2xl bg-white/85 dark:bg-slate-900/75 border border-slate-200/70 dark:border-slate-700/70">
+                          {canSharePublicLinks && l.isPublic && l.shareSlug && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyShareLink(l)}
+                                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                                  isCopied
+                                    ? "bg-emerald-600 text-white"
+                                    : "bg-orange-600 hover:bg-orange-700 text-white"
+                                }`}
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  {isCopied ? "check" : "content_copy"}
+                                </span>
+                                <span>{isCopied ? t("common.copied") : t("lists.copy_link")}</span>
+                              </button>
+                              <a
+                                href={`/guide/${l.shareSlug}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-400 text-[11px] font-bold transition"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  open_in_new
+                                </span>
+                                <span>{t("lists.open_guide")}</span>
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => handleShareWhatsApp(l)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 text-[11px] font-bold transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  chat
+                                </span>
+                                <span>WhatsApp</span>
+                              </button>
+                            </>
+                          )}
+                          {l.placesCount > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busyExportListId === l.id}
+                                onClick={() =>
+                                  setStoryPickerListId((prev) => (prev === l.id ? null : l.id))
+                                }
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-fuchsia-50 dark:bg-fuchsia-950/40 text-fuchsia-700 dark:text-fuchsia-300 border border-fuchsia-200 dark:border-fuchsia-800/60 hover:bg-fuchsia-100 text-[11px] font-bold transition cursor-pointer disabled:opacity-40"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  smartphone
+                                </span>
+                                <span>{t("lists.story_btn")}</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyExportListId === l.id}
+                                onClick={() => void handleCopyHashLink(l)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 text-[11px] font-bold transition cursor-pointer disabled:opacity-40"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  link
+                                </span>
+                                <span>{t("lists.copy_hash_link_btn")}</span>
+                              </button>
+                            </>
+                          )}
+                          {storyPickerListId === l.id && (
+                            <div className="w-full flex flex-wrap gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                              {(
+                                [
+                                  {
+                                    id: "warm",
+                                    label: t("lists.story_theme_warm"),
+                                    cls: "bg-gradient-to-r from-orange-600 to-amber-700 text-white",
+                                  },
+                                  {
+                                    id: "dark",
+                                    label: t("lists.story_theme_dark"),
+                                    cls: "bg-slate-900 text-white",
+                                  },
+                                  {
+                                    id: "light",
+                                    label: t("lists.story_theme_light"),
+                                    cls: "bg-amber-50 text-slate-900 border border-amber-200",
+                                  },
+                                ] as const
+                              ).map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  disabled={busyExportListId === l.id}
+                                  onClick={() => void handleDownloadStoryPng(l, opt.id)}
+                                  className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold shadow-xs hover:opacity-90 transition cursor-pointer ${opt.cls}`}
+                                >
+                                  <span className="material-symbols-outlined text-xs leading-none">
+                                    download
+                                  </span>
+                                  <span>{opt.label}</span>
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1186,7 +1396,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 hover:bg-indigo-100"
                                 >
                                   <span>🗺️</span>
-                                  <span>{seg.dayLabel}</span>
+                                  <span>{t("lists.day_route_chip", { day: seg.dayLabel })}</span>
                                 </a>
                               ))}
                             </div>
@@ -1741,9 +1951,27 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                         {loadingItemsId === l.id ? (
                           <div className="h-12 rounded-xl gm-shimmer" />
                         ) : items.length === 0 ? (
-                          <p className="text-[11px] text-slate-400 italic text-center py-2">
-                            {l.isAuto ? t("lists.auto_empty_hint") : t("lists.no_places_in_list")}
-                          </p>
+                          <div className="rounded-2xl border border-dashed border-orange-200 dark:border-orange-900/50 bg-orange-50/40 dark:bg-orange-950/20 p-4 text-center space-y-2.5">
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                              {l.isAuto ? t("lists.auto_empty_hint") : t("lists.no_places_in_list")}
+                            </p>
+                            {l.canManage && !isTableOpen && !isFilterOpen && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  l.isAuto ? void handleOpenFilterEditor(l) : void handleOpenTable(l)
+                                }
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  {l.isAuto ? "tune" : "add"}
+                                </span>
+                                <span>
+                                  {l.isAuto ? t("lists.edit_filters_btn") : t("lists.add_places_cta")}
+                                </span>
+                              </button>
+                            )}
+                          </div>
                         ) : (
                           items.map((item, idx) => (
                             <div
