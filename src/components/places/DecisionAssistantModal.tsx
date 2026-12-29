@@ -21,7 +21,7 @@ interface DecisionAssistantModalProps {
   occasions: Array<{ id: string; name: string; icon: string; placesCount?: number }>;
   selectedOccasions: string[];
   onSelectOccasions: (occs: string[]) => void;
-  tags?: Array<{ id: string; name: string; placesCount: number }>;
+  tags?: Array<{ id: string; name: string; placesCount: number; synonyms?: string[] }>;
   selectedTags?: string[];
   onSelectTags?: (tags: string[]) => void;
   dishes?: Array<{ normalizedName: string; name: string; placesCount: number }>;
@@ -245,15 +245,34 @@ export function DecisionAssistantModal({
 
   const visibleTags = useMemo(() => {
     const q = normalizeSearchText(tagQuery);
-    const list = q ? tags.filter((tg) => normalizeSearchText(tg.name).includes(q)) : tags;
-    return q || showAllTags ? list : list.slice(0, 14);
-  }, [tags, tagQuery, showAllTags]);
+    const filtered = q
+      ? tags.filter(
+          (tg) =>
+            normalizeSearchText(tg.name).includes(q) ||
+            (Array.isArray(tg.synonyms) &&
+              tg.synonyms.some((syn) => normalizeSearchText(syn).includes(q)))
+        )
+      : tags;
+    const selectedSet = new Set(selectedTags);
+    const sorted = [...filtered].sort((a, b) => {
+      const aSel = selectedSet.has(a.id) ? 0 : 1;
+      const bSel = selectedSet.has(b.id) ? 0 : 1;
+      return aSel - bSel;
+    });
+    return q || showAllTags ? sorted : sorted.slice(0, Math.max(14, selectedTags.length));
+  }, [tags, tagQuery, showAllTags, selectedTags]);
 
   const visibleDishes = useMemo(() => {
     const q = normalizeSearchText(dishQuery);
-    const list = q ? dishes.filter((d) => normalizeSearchText(d.name).includes(q)) : dishes;
-    return q || showAllDishes ? list : list.slice(0, 12);
-  }, [dishes, dishQuery, showAllDishes]);
+    const filtered = q ? dishes.filter((d) => normalizeSearchText(d.name).includes(q)) : dishes;
+    const selectedSet = new Set(selectedDishes);
+    const sorted = [...filtered].sort((a, b) => {
+      const aSel = selectedSet.has(a.normalizedName) ? 0 : 1;
+      const bSel = selectedSet.has(b.normalizedName) ? 0 : 1;
+      return aSel - bSel;
+    });
+    return q || showAllDishes ? sorted : sorted.slice(0, Math.max(12, selectedDishes.length));
+  }, [dishes, dishQuery, showAllDishes, selectedDishes]);
 
   if (!isOpen) return null;
 

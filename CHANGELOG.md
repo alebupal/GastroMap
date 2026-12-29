@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.6] - 2026-12-30
+
+### 🌐 Web / Server (Docker)
+- **Tag search inside Filters (`DecisionAssistantModal.tsx`)**: now matches configured **tag synonyms** as well (e.g. typing `biscuit` shows `#cookie`), and **selected tags and standout dishes** always float to the front without getting hidden by the initial cap.
+
+### 📱 Android App
+- **Full parity** with synonym search and selected-first sorting inside the Filters modal.
+
 ## [0.9.5] - 2026-12-30
 
 ### 🌐 Web / Server (Docker)
