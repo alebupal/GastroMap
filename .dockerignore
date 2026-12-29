@@ -9,6 +9,14 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 *.md
+!PRIVACY.md
+!PRIVACY_ES.md
+!SECURITY.md
+!SECURITY_ES.md
+!CONTRIBUTING.md
+!CONTRIBUTING_ES.md
+!SELF_HOSTING.md
+!SELF_HOSTING_ES.md
 LICENSE
 android-app
 lugares
