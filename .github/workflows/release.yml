@@ -51,7 +51,7 @@ jobs:
           fi
 
       - name: Create or update GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: GastroMap ${{ github.ref_name }}
           body_path: ${{ steps.notes.outputs.has_notes == 'true' && '/tmp/release-notes.md' || '' }}
