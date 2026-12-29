@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.8.5",
+  version: "0.8.6",
   summary: {
-    es: "Listas mucho más intuitivas (se abren solas al crearlas, con 3 botones claros: Ver/editar, Compartir y ⋯), guía pública rediseñada, botón Comentarios siempre visible y cabecera móvil más compacta.",
-    en: "Much easier lists (auto-open on creation with 3 clear buttons: View/edit, Share, and ⋯), cleaner public guide header, Comments button always visible, and a tighter mobile header.",
+    es: "Nuevo «Apunte rápido» (bandeja Por completar): guarda recomendaciones en segundos y complétalas luego con calma. Además, los enlaces externos en Android ahora se abren en Chrome.",
+    en: "New “Quick note” inbox (To complete): jot down recommendations in seconds and finish adding them later. External links in Android now open in Chrome.",
   },
 };

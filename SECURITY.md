@@ -1,5 +1,7 @@
 # Security Policy
 
+*(Versión en español: [SECURITY_ES.md](SECURITY_ES.md))*
+
 ## Supported Versions
 
 Only the latest minor release line receives security fixes and dependency updates:
@@ -53,4 +55,4 @@ When deploying GastroMap in production:
 2. **Serve behind HTTPS** using a reverse proxy (Nginx Proxy Manager, Traefik, Caddy) that forwards `X-Forwarded-Proto: https`.
 3. **Keep PostgreSQL private:** Do not expose port `5432` to the public internet; keep the database reachable only over the internal Docker network.
 4. **Restrict registration if private:** If your instance is only for a closed group, switch to **Invite Only** in `/admin > System & Audit`.
-5. **Keep updated:** Update to the latest Docker image / GitHub release (`v0.2.x`) to receive security and dependency patches.
+5. **Keep updated:** Update to the latest Docker image / GitHub release (`0.8.x`) to receive security and dependency patches.

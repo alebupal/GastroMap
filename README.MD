@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.MD)
 
-[![Version](https://img.shields.io/badge/version-0.8.5-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.8.6-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
@@ -319,6 +319,13 @@ Thanks to everyone helping keep GastroMap growing:
 See the full list and how to be featured in [SPONSORS.MD](SPONSORS.MD) or at [gastromap.duckdns.org/docs.html?tab=sponsors&lang=en](https://gastromap.duckdns.org/docs.html?tab=sponsors&lang=en).
 
 ---
+
+## 📄 Documentation & Governance
+
+- [PRIVACY.md](PRIVACY.md) — Privacy & outbound connections table ([ES](PRIVACY_ES.md))
+- [SECURITY.md](SECURITY.md) — Security policy & private reporting ([ES](SECURITY_ES.md))
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Contributing guide & license table ([ES](CONTRIBUTING_ES.md))
+- [SELF_HOSTING.md](SELF_HOSTING.md) — Caddy, Traefik, NPM & `pg_dump` backup examples ([ES](SELF_HOSTING_ES.md))
 
 ## 📄 License
 

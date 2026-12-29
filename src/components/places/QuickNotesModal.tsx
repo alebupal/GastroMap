@@ -1,0 +1,265 @@
+"use client";
+
+import { useState } from "react";
+import { StickyNote, Plus, ArrowRight, Pencil, Trash2, Check, X, MapPin } from "lucide-react";
+import { useT } from "@/lib/i18n/client";
+import { useToast } from "@/components/ui/Toast";
+import { getRelativeQuickNoteDate, parseQuickNoteForForm } from "@/lib/quick-notes-utils";
+import {
+  createQuickNoteAction,
+  deleteQuickNoteAction,
+  updateQuickNoteAction,
+  type QuickPlaceNoteItem,
+} from "@/lib/actions/quick-notes";
+
+interface QuickNotesModalProps {
+  notes: QuickPlaceNoteItem[];
+  groupId?: string | null;
+  onClose: () => void;
+  onNotesChange: (next: QuickPlaceNoteItem[]) => void;
+  onCompleteNote: (note: QuickPlaceNoteItem) => void;
+}
+
+export function QuickNotesModal({
+  notes,
+  groupId,
+  onClose,
+  onNotesChange,
+  onCompleteNote,
+}: QuickNotesModalProps) {
+  const { t } = useT();
+  const { toast } = useToast();
+  const [newText, setNewText] = useState("");
+  const [savingNew, setSavingNew] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = newText.trim();
+    if (!clean || savingNew) return;
+    setSavingNew(true);
+    const res = await createQuickNoteAction(clean, groupId);
+    setSavingNew(false);
+    if (res.error || !res.note) {
+      toast(res.error || t("quick_notes.error_save"), { kind: "error" });
+      return;
+    }
+    onNotesChange([res.note, ...notes]);
+    setNewText("");
+    toast(t("quick_notes.saved_toast"), { kind: "success" });
+  }
+
+  async function handleSaveEdit(id: string) {
+    const clean = editingText.trim();
+    if (!clean || busyId) return;
+    setBusyId(id);
+    const res = await updateQuickNoteAction(id, clean);
+    setBusyId(null);
+    if (res.error || !res.note) {
+      toast(res.error || t("quick_notes.error_save"), { kind: "error" });
+      return;
+    }
+    onNotesChange(notes.map((n) => (n.id === id ? res.note! : n)));
+    setEditingId(null);
+    setEditingText("");
+  }
+
+  async function handleDelete(id: string) {
+    if (busyId) return;
+    setBusyId(id);
+    const res = await deleteQuickNoteAction(id);
+    setBusyId(null);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    onNotesChange(notes.filter((n) => n.id !== id));
+    toast(t("quick_notes.deleted_toast"), { kind: "success" });
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("quick_notes.title")}
+        className="w-full sm:max-w-lg max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 shrink-0">
+              <StickyNote className="h-4.5 w-4.5" />
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white truncate">
+                {t("quick_notes.title")}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                {t("quick_notes.subtitle")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          >
+            <X className="h-4.5 w-4.5" />
+          </button>
+        </div>
+
+        <form onSubmit={handleAdd} className="p-4 border-b border-slate-100 dark:border-slate-800 flex gap-2">
+          <input
+            type="text"
+            value={newText}
+            onChange={(e) => setNewText(e.target.value)}
+            maxLength={500}
+            placeholder={t("quick_notes.placeholder")}
+            className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
+          />
+          <button
+            type="submit"
+            disabled={savingNew || !newText.trim()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition cursor-pointer shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">{t("quick_notes.add_btn")}</span>
+          </button>
+        </form>
+
+        <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+          {notes.length === 0 ? (
+            <div className="py-10 text-center space-y-2">
+              <StickyNote className="h-8 w-8 mx-auto text-slate-300 dark:text-slate-600" />
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                {t("quick_notes.empty_title")}
+              </p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 max-w-xs mx-auto">
+                {t("quick_notes.empty_desc")}
+              </p>
+            </div>
+          ) : (
+            notes.map((note) => {
+              const isEditing = editingId === note.id;
+              return (
+                <div
+                  key={note.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5"
+                >
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <textarea
+                        value={editingText}
+                        onChange={(e) => setEditingText(e.target.value)}
+                        rows={2}
+                        maxLength={500}
+                        className="w-full rounded-xl border border-amber-400 dark:border-amber-600 bg-white dark:bg-slate-900 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/40 resize-none"
+                      />
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingId(null);
+                            setEditingText("");
+                          }}
+                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700 cursor-pointer"
+                        >
+                          {t("common.cancel")}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === note.id || !editingText.trim()}
+                          onClick={() => handleSaveEdit(note.id)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          {t("common.save")}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="space-y-1">
+                        <p
+                          onClick={() => onCompleteNote(note)}
+                          title={t("quick_notes.complete_btn")}
+                          className="text-sm font-medium text-slate-800 dark:text-slate-100 whitespace-pre-wrap break-words leading-relaxed cursor-pointer hover:text-orange-600 dark:hover:text-orange-400 transition"
+                        >
+                          {note.text}
+                        </p>
+                        {(() => {
+                          const rel = getRelativeQuickNoteDate(note.createdAt);
+                          const label =
+                            rel.kind === "today"
+                              ? t("quick_notes.date_today")
+                              : rel.kind === "yesterday"
+                              ? t("quick_notes.date_yesterday")
+                              : t("quick_notes.date_days_ago", { count: rel.days ?? 2 });
+                          return (
+                            <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                              {label}
+                            </p>
+                          );
+                        })()}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => onCompleteNote(note)}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                          >
+                            <span>{t("quick_notes.complete_btn")}</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(parseQuickNoteForForm(note.text).title)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition"
+                          >
+                            <MapPin className="h-3.5 w-3.5 text-orange-500" />
+                            <span>{t("quick_notes.search_maps_btn")}</span>
+                          </a>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(note.id);
+                              setEditingText(note.text);
+                            }}
+                            aria-label={t("quick_notes.edit_btn")}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === note.id}
+                            onClick={() => handleDelete(note.id)}
+                            aria-label={t("quick_notes.delete_btn")}
+                            className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 transition cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

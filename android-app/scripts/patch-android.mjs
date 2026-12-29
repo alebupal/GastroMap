@@ -297,7 +297,8 @@ if (mainJavaPath) {
                 @Override
                 public boolean shouldOverrideUrlLoading(android.webkit.WebView view, android.webkit.WebResourceRequest request) {
                     android.net.Uri uri = request.getUrl();
-                    if (uri != null && shouldOpenExternalIntent(uri)) {
+                    String currentUrl = view != null ? view.getUrl() : null;
+                    if (uri != null && request.isForMainFrame() && shouldOpenExternalIntent(uri, currentUrl)) {
                         openExternalUri(uri);
                         return true;
                     }
@@ -308,17 +309,35 @@ if (mainJavaPath) {
         handleIncomingIntent(getIntent(), true);
     }
 
-    private boolean shouldOpenExternalIntent(android.net.Uri uri) {
+    private boolean shouldOpenExternalIntent(android.net.Uri uri, String currentUrl) {
         String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
         if ("geo".equals(scheme) || "waze".equals(scheme) || "intent".equals(scheme) || "tel".equals(scheme) || "mailto".equals(scheme)) {
             return true;
+        }
+        if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            return false;
         }
         String host = uri.getHost() != null ? uri.getHost().toLowerCase() : "";
         String path = uri.getPath() != null ? uri.getPath().toLowerCase() : "";
         if (host.equals("maps.google.com") || host.equals("maps.app.goo.gl") || host.equals("maps.apple.com") || host.equals("waze.com") || host.endsWith(".waze.com")) {
             return true;
         }
-        return (host.equals("www.google.com") || host.equals("google.com")) && path.startsWith("/maps");
+        if ((host.equals("www.google.com") || host.equals("google.com")) && path.startsWith("/maps")) {
+            return true;
+        }
+        if (host.equals("localhost") || host.equals("127.0.0.1")) {
+            return false;
+        }
+        if (currentUrl != null && !currentUrl.isEmpty()) {
+            try {
+                android.net.Uri cur = android.net.Uri.parse(currentUrl);
+                String currentHost = cur.getHost() != null ? cur.getHost().toLowerCase() : "";
+                if (!currentHost.isEmpty() && host.equals(currentHost)) {
+                    return false;
+                }
+            } catch (Exception ignored) {}
+        }
+        return !host.isEmpty();
     }
 
     private void openExternalUri(android.net.Uri uri) {

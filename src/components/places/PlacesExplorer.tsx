@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef, useCallback, useDeferredValue } f
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PlaceCard } from "./PlaceCard";
 import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 import { MapContainerWrapper } from "@/components/map/MapContainerWrapper";
@@ -27,7 +28,16 @@ import {
 import { buildSearchIndexMap, filterAndSortPlaces } from "@/lib/explorer-filters";
 import { countGroupGems, getTimeBasedOccasionIds } from "@/lib/smart-presets";
 import { getPostVisitReminderIds, pickPostVisitReminderPlace } from "@/lib/post-visit";
-import { PostVisitReminderCard } from "./PostVisitReminderCard";
+import { ExplorerBanners } from "./explorer/ExplorerBanners";
+import { ExplorerMobileMapCard } from "./explorer/ExplorerMobileMapCard";
+import { ExplorerPagination } from "./explorer/ExplorerPagination";
+import { ExplorerCompareBar } from "./explorer/ExplorerCompareBar";
+import { ExplorerMoreMenu } from "./explorer/ExplorerMoreMenu";
+import { ExplorerRadiusBar } from "./explorer/ExplorerRadiusBar";
+import { ExplorerSavedFiltersBar } from "./explorer/ExplorerSavedFiltersBar";
+import { ExplorerForYouBanner } from "./explorer/ExplorerForYouBanner";
+import { ExplorerCustomPointBar } from "./explorer/ExplorerCustomPointBar";
+import { ExplorerModals } from "./explorer/ExplorerModals";
 import { parseCityCountry, findCountry, resolveFilterCity } from "@/lib/location";
 import { MultiSearchableSelect } from "@/components/ui/MultiSearchableSelect";
 import { CustomSelect, type CustomSelectOption } from "@/components/ui/CustomSelect";
@@ -40,29 +50,13 @@ import { useToast } from "@/components/ui/Toast";
 import { HelpTip } from "@/components/ui/HelpTip";
 import { copyText } from "@/lib/clipboard";
 import { getGroupPulseBadgeAction } from "@/lib/actions/activity";
+import { getQuickNotesAction, type QuickPlaceNoteItem } from "@/lib/actions/quick-notes";
+import { parseQuickNoteForForm } from "@/lib/quick-notes-utils";
 import { APP_VERSION } from "@/lib/version";
 import { LATEST_RELEASE_HIGHLIGHT } from "@/lib/whats-new";
 
-const RandomPickerModal = dynamic(() =>
-  import("./RandomPickerModal").then((m) => m.RandomPickerModal)
-);
 const DecisionAssistantModal = dynamic(() =>
   import("./DecisionAssistantModal").then((m) => m.DecisionAssistantModal)
-);
-const ExportImportModal = dynamic(() =>
-  import("./ExportImportModal").then((m) => m.ExportImportModal)
-);
-const ComparePlacesModal = dynamic(() =>
-  import("./ComparePlacesModal").then((m) => m.ComparePlacesModal)
-);
-const CommandPalette = dynamic(() =>
-  import("@/components/ui/CommandPalette").then((m) => m.CommandPalette)
-);
-const BulkAddToListModal = dynamic(() =>
-  import("./BulkAddToListModal").then((m) => m.BulkAddToListModal)
-);
-const GroupPollsModal = dynamic(() =>
-  import("@/components/groups/GroupPollsModal").then((m) => m.GroupPollsModal)
 );
 
 interface PlacesExplorerProps {
@@ -80,22 +74,6 @@ interface PlacesExplorerProps {
   availableSpaces?: CopyTargetSpaceOption[];
   onSeedDemoPlaces?: () => void;
 }
-
-const MOBILE_PIN_PRICE_LABELS: Record<string, string> = {
-  "€": "< 20 €",
-  "€€": "20-30 €",
-  "€€€": "30-40 €",
-  "€€€€": "> 40 €",
-  "???": "???",
-};
-
-const MOBILE_PIN_PRICE_STYLES: Record<string, string> = {
-  "€": "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
-  "€€": "bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300",
-  "€€€": "bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300",
-  "€€€€": "bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300",
-  "???": "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
-};
 
 export function PlacesExplorer({
   initialPlaces,
@@ -406,6 +384,30 @@ export function PlacesExplorer({
   const [initialPollId, setInitialPollId] = useState<string | null>(null);
   const [pollPreselectedIds, setPollPreselectedIds] = useState<string[]>([]);
   const [openPollsCount, setOpenPollsCount] = useState<number>(0);
+  const [quickNotes, setQuickNotes] = useState<QuickPlaceNoteItem[]>([]);
+  const [isQuickNotesOpen, setIsQuickNotesOpen] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+    const loadQuickNotes = () => {
+      getQuickNotesAction()
+        .then((res) => {
+          if (active && Array.isArray(res.notes)) {
+            setQuickNotes(res.notes);
+          }
+        })
+        .catch(() => {
+          // Silencioso
+        });
+    };
+    loadQuickNotes();
+    window.addEventListener("gastromap:local-updated", loadQuickNotes);
+    return () => {
+      active = false;
+      window.removeEventListener("gastromap:local-updated", loadQuickNotes);
+    };
+  }, [workspaceMode, activeSpaceName]);
 
   useEffect(() => {
     if (workspaceMode === "personal") {
@@ -1540,129 +1542,27 @@ export function PlacesExplorer({
       {/* Banner de modo offline y sincronización de cola IndexedDB */}
       <OfflineSyncBanner />
 
-      {/* Banner de bienvenida descartable (explica qué es un grupo compartido vs Mapa Personal) */}
-      {showOnboardingBanner && (
-        <div className="p-3.5 sm:px-4 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs">
-          <div className="flex items-start gap-2.5 w-full sm:w-auto flex-1 min-w-0">
-            <span className="text-lg leading-none shrink-0 mt-0.5">👋</span>
-            <div className="min-w-0 flex-1">
-              <p className="font-extrabold text-slate-900 dark:text-slate-100 break-words leading-snug">
-                {workspaceMode === "group" && activeSpaceName
-                  ? t("spaces.onboarding_group_title", { space: activeSpaceName })
-                  : workspaceMode === "personal"
-                  ? t("spaces.onboarding_personal_title")
-                  : t("spaces.onboarding_all_title")}
-              </p>
-              <p className="text-[11.5px] sm:text-[11px] text-slate-600 dark:text-slate-300 mt-1 leading-relaxed break-words">
-                {workspaceMode === "group" && activeSpaceName
-                  ? t("spaces.onboarding_group_desc")
-                  : workspaceMode === "personal"
-                  ? t("spaces.onboarding_personal_desc")
-                  : t("spaces.onboarding_all_desc")}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new CustomEvent("gastromap:open-quick-guide"))}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full bg-white dark:bg-slate-800 hover:bg-orange-50 dark:hover:bg-slate-700 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-[11px] font-bold transition whitespace-nowrap cursor-pointer"
-            >
-              ❓ {t("help.quick_guide_btn")}
-            </button>
-            <button
-              type="button"
-              onClick={handleDismissOnboarding}
-              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 sm:py-1.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition whitespace-nowrap cursor-pointer"
-            >
-              {t("spaces.onboarding_dismiss")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Aviso discreto de «Novedades» tras actualizar */}
-      {showWhatsNewBanner && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/70 dark:border-orange-800/50 text-[11.5px] text-slate-700 dark:text-slate-200">
-          <div className="flex items-start gap-2 min-w-0">
-            <span className="material-symbols-outlined text-base text-orange-600 dark:text-orange-400 leading-none shrink-0 mt-0.5">
-              new_releases
-            </span>
-            <p className="leading-snug min-w-0">
-              <strong className="font-extrabold text-slate-900 dark:text-slate-100 mr-1.5">
-                {t("help.whats_new_title", { version: APP_VERSION })}
-              </strong>
-              <span>{LATEST_RELEASE_HIGHLIGHT.summary[locale]}</span>{" "}
-              <Link
-                href="/docs?tab=changelog"
-                className="font-bold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap"
-              >
-                {t("help.whats_new_changelog")} →
-              </Link>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setShowWhatsNewBanner(false);
-              try {
-                localStorage.setItem("gastromap_whats_new_seen_version", APP_VERSION);
-              } catch {
-                /* Silencioso */
-              }
-            }}
-            className="self-end sm:self-center shrink-0 px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition cursor-pointer"
-          >
-            {t("help.whats_new_dismiss")}
-          </button>
-        </div>
-      )}
-
-      {/* Recordatorio suave de descubrimiento progresivo (Ruleta / Encuestas en ⋯) */}
-      {!showOnboardingBanner && !showWhatsNewBanner && showMoreMenuTip && placesData.length >= 5 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50 text-[11px] text-indigo-800 dark:text-indigo-200">
-          <span className="inline-flex items-center gap-1.5 min-w-0">
-            <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none shrink-0">
-              tips_and_updates
-            </span>
-            <span className="truncate">{t("places.tip_more_menu")}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setShowMoreMenuTip(false);
-              try {
-                localStorage.setItem("gastromap_tip_more_dismissed", "1");
-              } catch {
-                /* Silencioso */
-              }
-            }}
-            aria-label={t("common.close")}
-            className="text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-bold shrink-0 cursor-pointer px-1"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* Recordatorio suave post-visita para valorar en 1 toque sitios ya visitados sin nota */}
-      {postVisitReminder && (
-        <PostVisitReminderCard
-          place={postVisitReminder.target}
-          remainingCount={postVisitReminder.remainingCount}
-          onRated={(placeId, score, notes) => {
-            handlePersonalUpdate(placeId, {
-              rating: score,
-              ...(notes !== undefined ? { privateNotes: notes } : {}),
-            });
-          }}
-          onDismiss={handleDismissPostVisit}
-          onDismissAll={handleDismissAllPostVisit}
-          onFocusPlace={(placeId) => {
-            handleSelectInList(placeId);
-          }}
-        />
-      )}
+      <ExplorerBanners
+        workspaceMode={workspaceMode}
+        activeSpaceName={activeSpaceName}
+        placesCount={placesData.length}
+        showOnboardingBanner={showOnboardingBanner}
+        showWhatsNewBanner={showWhatsNewBanner}
+        showMoreMenuTip={showMoreMenuTip}
+        postVisitReminder={postVisitReminder}
+        onDismissOnboarding={handleDismissOnboarding}
+        onDismissWhatsNew={() => setShowWhatsNewBanner(false)}
+        onDismissMoreMenuTip={() => setShowMoreMenuTip(false)}
+        onPostVisitRated={(placeId, score, notes) => {
+          handlePersonalUpdate(placeId, {
+            rating: score,
+            ...(notes !== undefined ? { privateNotes: notes } : {}),
+          });
+        }}
+        onDismissPostVisit={handleDismissPostVisit}
+        onDismissAllPostVisit={handleDismissAllPostVisit}
+        onFocusPlace={handleSelectInList}
+      />
 
       {/* =========================================================================
           0. CABECERA MÓVIL STITCH (Componente modular MobileFilterBar)
@@ -1717,70 +1617,18 @@ export function PlacesExplorer({
         }}
       />
 
-      {/* Mini formulario móvil para guardar combinación actual de filtros */}
-      {isSaveFilterOpen && (
-        <form
-          onSubmit={handleSaveCurrentFilter}
-          className="lg:hidden flex items-center gap-2 p-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs animate-in fade-in duration-150"
-        >
-          <input
-            type="text"
-            value={newFilterName}
-            onChange={(e) => setNewFilterName(e.target.value)}
-            placeholder="Ej. Tapear sin estrenar, Citas baratas..."
-            autoFocus
-            className="flex-1 min-w-0 px-3 py-1.5 rounded-full text-base sm:text-xs bg-[#f2f3ff] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
-          />
-          <button
-            type="submit"
-            disabled={savingFilter || newFilterName.trim().length < 2}
-            className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 shrink-0"
-          >
-            {savingFilter ? "..." : t("common.save")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsSaveFilterOpen(false)}
-            className="p-1.5 text-slate-400 hover:text-slate-600 cursor-pointer shrink-0"
-            aria-label={t("common.close")}
-          >
-            <span className="material-symbols-outlined text-base leading-none">close</span>
-          </button>
-        </form>
-      )}
-
-      {/* Tira rápida horizontal en móvil para aplicar o borrar filtros guardados */}
-      {savedFilters.length > 0 && (
-        <div className="lg:hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 shrink-0">
-            <span className="material-symbols-outlined text-sm text-orange-600 leading-none">bookmark</span>
-          </span>
-          {savedFilters.map((sf) => (
-            <div
-              key={sf.id}
-              className="inline-flex items-center rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 text-[11px] shadow-2xs shrink-0 overflow-hidden"
-            >
-              <button
-                type="button"
-                onClick={() => handleApplySavedFilter(sf)}
-                className="px-2.5 py-1 font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 transition cursor-pointer"
-                title={t("places.apply_filter_tooltip")}
-              >
-                {sf.name}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleDeleteSavedFilter(sf.id)}
-                className="pr-2.5 pl-1 py-1 text-slate-400 hover:text-rose-500 transition cursor-pointer text-[11px]"
-                aria-label={t("places.delete_filter_tooltip")}
-                title={t("places.delete_filter_tooltip")}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      <ExplorerSavedFiltersBar
+        variant="mobile"
+        savedFilters={savedFilters}
+        isSaveFilterOpen={isSaveFilterOpen}
+        newFilterName={newFilterName}
+        savingFilter={savingFilter}
+        onFilterNameChange={setNewFilterName}
+        onSaveFilter={handleSaveCurrentFilter}
+        onCloseSaveForm={() => setIsSaveFilterOpen(false)}
+        onApplyFilter={handleApplySavedFilter}
+        onDeleteFilter={handleDeleteSavedFilter}
+      />
 
       {/* =========================================================================
           1. HERO ACTION HUB (Desktop): Búsqueda interactiva y botones de acción rápida
@@ -1850,80 +1698,23 @@ export function PlacesExplorer({
             )}
 
             {/* Menú desplegable de herramientas secundarias (Al azar, Encuestas, Importar/Exportar) */}
-            <div className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowMoreActions((prev) => !prev)}
-                aria-expanded={showMoreActions}
-                className="relative flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer"
-                title={t("places.more_filters")}
-              >
-                <span className="material-symbols-outlined text-base leading-none">more_horiz</span>
-                {workspaceMode !== "personal" && openPollsCount > 0 && (
-                  <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
-                    {openPollsCount}
-                  </span>
-                )}
-              </button>
-              {showMoreActions && (
-                <>
-                  <div
-                    aria-hidden="true"
-                    onClick={() => setShowMoreActions(false)}
-                    className="fixed inset-0 z-[900]"
-                  />
-                  <div className="absolute right-0 top-full mt-1.5 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl z-[910] p-1.5 space-y-0.5 text-xs gm-popover-in">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowMoreActions(false);
-                        setIsRandomModalOpen(true);
-                      }}
-                      disabled={filteredPlaces.length === 0}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left disabled:opacity-40"
-                    >
-                      <span className="material-symbols-outlined text-amber-500 text-base leading-none">casino</span>
-                      <span>{t("places.roulette")}</span>
-                    </button>
-
-                    {workspaceMode !== "personal" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowMoreActions(false);
-                          setPollPreselectedIds([]);
-                          setInitialPollId(null);
-                          setIsPollsOpen(true);
-                        }}
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 font-semibold transition cursor-pointer text-left"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <span>🗳️</span>
-                          <span>{t("polls.short_button")}</span>
-                        </span>
-                        {openPollsCount > 0 && (
-                          <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
-                            {openPollsCount}
-                          </span>
-                        )}
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowMoreActions(false);
-                        setIsExportImportOpen(true);
-                      }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left"
-                    >
-                      <span className="material-symbols-outlined text-slate-500 text-base leading-none">import_export</span>
-                      <span>{t("places.export_import")}</span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
+            <ExplorerMoreMenu
+              isOpen={showMoreActions}
+              workspaceMode={workspaceMode}
+              openPollsCount={openPollsCount}
+              quickNotesCount={quickNotes.length}
+              filteredPlacesCount={filteredPlaces.length}
+              onToggle={() => setShowMoreActions((prev) => !prev)}
+              onClose={() => setShowMoreActions(false)}
+              onOpenRandom={() => setIsRandomModalOpen(true)}
+              onOpenPolls={() => {
+                setPollPreselectedIds([]);
+                setInitialPollId(null);
+                setIsPollsOpen(true);
+              }}
+              onOpenQuickNotes={() => setIsQuickNotesOpen(true)}
+              onOpenExportImport={() => setIsExportImportOpen(true)}
+            />
 
             {/* Botón Añadir */}
             <a
@@ -1954,32 +1745,7 @@ export function PlacesExplorer({
 
       {/* Selector de Radio si Cerca de mí está activo */}
       {userLocation && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-          <span className="text-[11px] font-bold text-slate-400 shrink-0">{t("places.radius_label")}</span>
-          {[
-            { label: t("places.all"), val: null },
-            { label: "1 km", val: 1 },
-            { label: "2 km", val: 2 },
-            { label: "5 km", val: 5 },
-            { label: "10 km", val: 10 },
-            { label: "25 km", val: 25 },
-          ].map((r) => {
-            const isSelected = radiusKm === r.val;
-            return (
-              <button
-                key={r.label}
-                type="button"
-                onClick={() => setRadiusKm(r.val)}
-                className={`px-2.5 py-1 rounded-full font-semibold shrink-0 transition cursor-pointer text-xs ${isSelected
-                  ? "bg-blue-600 text-white shadow-xs"
-                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200"
-                  }`}
-              >
-                {r.label}
-              </button>
-            );
-          })}
-        </div>
+        <ExplorerRadiusBar radiusKm={radiusKm} onSelectRadius={setRadiusKm} />
       )}
 
       {/* =========================================================================
@@ -2124,75 +1890,19 @@ export function PlacesExplorer({
           </div>
         </div>
 
-        {/* Mini formulario para guardar combinación actual de filtros */}
-        {isSaveFilterOpen && (
-          <form
-            onSubmit={handleSaveCurrentFilter}
-            className="flex items-center gap-2 pt-1 border-b border-slate-100 dark:border-slate-800/60 pb-2 animate-in fade-in duration-150"
-          >
-            <input
-              type="text"
-              value={newFilterName}
-              onChange={(e) => setNewFilterName(e.target.value)}
-              placeholder="Ej. Tapear sin estrenar, Citas baratas..."
-              autoFocus
-              className="flex-1 px-3 py-1.5 rounded-full text-xs bg-[#f2f3ff] dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={savingFilter || newFilterName.trim().length < 2}
-              className="px-3 py-1.5 rounded-full bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition cursor-pointer disabled:opacity-40 shrink-0"
-            >
-              {savingFilter ? "..." : t("common.save")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsSaveFilterOpen(false)}
-              className="px-2 py-1.5 text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
-            >
-              ✕
-            </button>
-          </form>
-        )}
-
-        {/* Barra de filtros guardados del usuario */}
-        {savedFilters.length > 0 && (
-          <div
-            className={`flex items-center gap-1.5 overflow-x-auto no-scrollbar ${
-              showDesktopFiltersRow || activeFiltersCount > 0
-                ? "border-b border-slate-100 dark:border-slate-800/60 pb-2"
-                : ""
-            }`}
-          >
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 shrink-0">
-              <span className="material-symbols-outlined text-sm text-orange-600 leading-none">bookmark</span>
-              <span>Mis filtros:</span>
-            </span>
-            {savedFilters.map((sf) => (
-              <div
-                key={sf.id}
-                className="inline-flex items-center rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/70 text-[11px] shrink-0 overflow-hidden"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleApplySavedFilter(sf)}
-                  className="px-2.5 py-0.5 font-semibold text-slate-700 dark:text-slate-200 hover:text-orange-600 transition cursor-pointer"
-                  title={t("places.apply_filter_tooltip")}
-                >
-                  {sf.name}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteSavedFilter(sf.id)}
-                  className="pr-2 pl-0.5 py-0.5 text-slate-400 hover:text-red-500 transition cursor-pointer text-[10px]"
-                  title={t("places.delete_filter_tooltip")}
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        <ExplorerSavedFiltersBar
+          variant="desktop"
+          savedFilters={savedFilters}
+          isSaveFilterOpen={isSaveFilterOpen}
+          newFilterName={newFilterName}
+          savingFilter={savingFilter}
+          showDivider={showDesktopFiltersRow || activeFiltersCount > 0}
+          onFilterNameChange={setNewFilterName}
+          onSaveFilter={handleSaveCurrentFilter}
+          onCloseSaveForm={() => setIsSaveFilterOpen(false)}
+          onApplyFilter={handleApplySavedFilter}
+          onDeleteFilter={handleDeleteSavedFilter}
+        />
 
         {/* Fila 2: Segmentación por Grupos, Ubicación, Precios, Categorías y Tags (oculta hasta pulsar «Filtros») */}
         {(showDesktopFiltersRow || activeFiltersCount > 0) && (
@@ -2542,52 +2252,21 @@ export function PlacesExplorer({
               />
             </div>
             {customMapPoint && (
-              <div className="px-3 py-2 rounded-2xl bg-indigo-50/90 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-1.5 font-bold text-indigo-800 dark:text-indigo-200">
-                  <span className="material-symbols-outlined text-sm leading-none">gps_fixed</span>
-                  <span>{t("map.custom_point_label")}</span>
-                  <span className="text-[11px] font-normal opacity-80">· {t("map.custom_point_radius")}:</span>
-                </div>
-                <div className="flex items-center gap-1 flex-wrap">
-                  {[0.5, 1, 2, 5, null].map((r) => (
-                    <button
-                      key={String(r)}
-                      type="button"
-                      onClick={() => {
-                        setRadiusKm(r);
-                        setCurrentPage(1);
-                      }}
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
-                        radiusKm === r
-                          ? "bg-indigo-600 text-white"
-                          : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
-                      }`}
-                    >
-                      {r === null ? "∞" : r < 1 ? `${r * 1000} m` : `${r} km`}
-                    </button>
-                  ))}
-                  <Link
-                    href={`/new?lat=${customMapPoint.latitude.toFixed(6)}&lng=${customMapPoint.longitude.toFixed(6)}`}
-                    className="ml-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition"
-                  >
-                    <span className="material-symbols-outlined text-[13px] leading-none">add_location_alt</span>
-                    <span>{t("map.add_here_btn")}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomMapPoint(null);
-                      if (!userLocation) {
-                        setRadiusKm(null);
-                        setSortBy((prev) => (prev === "distance" ? "recent" : prev));
-                      }
-                    }}
-                    className="ml-1 px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-[11px] font-bold cursor-pointer"
-                  >
-                    ✕
-                  </button>
-                </div>
-              </div>
+              <ExplorerCustomPointBar
+                customMapPoint={customMapPoint}
+                radiusKm={radiusKm}
+                onSelectRadius={(r) => {
+                  setRadiusKm(r);
+                  setCurrentPage(1);
+                }}
+                onClear={() => {
+                  setCustomMapPoint(null);
+                  if (!userLocation) {
+                    setRadiusKm(null);
+                    setSortBy((prev) => (prev === "distance" ? "recent" : prev));
+                  }
+                }}
+              />
             )}
           </div>
         </div>
@@ -2620,6 +2299,16 @@ export function PlacesExplorer({
                       <span className="px-1.5 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
                         {t("places.page_of", { current: currentPage, total: totalPages })}
                       </span>
+                    )}
+                    {quickNotes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setIsQuickNotesOpen(true)}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/70 text-[10px] font-bold whitespace-nowrap shrink-0 hover:bg-amber-200/80 dark:hover:bg-amber-900/60 transition cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[12px] leading-none">sticky_note_2</span>
+                        <span>{t("quick_notes.pill_count", { count: quickNotes.length })}</span>
+                      </button>
                     )}
                   </div>
 
@@ -3041,6 +2730,16 @@ export function PlacesExplorer({
                         </span>
                       </>
                     )}
+                    {quickNotes.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setIsQuickNotesOpen(true)}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/70 text-[11px] font-bold whitespace-nowrap shrink-0 hover:bg-amber-200/80 dark:hover:bg-amber-900/60 transition cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-xs leading-none">sticky_note_2</span>
+                        <span>{t("quick_notes.pill_count", { count: quickNotes.length })}</span>
+                      </button>
+                    )}
                   </div>
 
                 <div className="flex items-center gap-1.5 flex-wrap justify-end shrink-0 max-w-full">
@@ -3210,39 +2909,13 @@ export function PlacesExplorer({
               </div>
 
               {sortBy === "for_you" && (
-                <div className="px-3.5 py-2.5 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 flex flex-wrap items-center gap-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
-                  <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
-                    auto_awesome
-                  </span>
-                  {tasteProfile.hasSignals ? (
-                    <>
-                      <span className="font-bold">{t("places.for_you_banner")}</span>
-                      {tasteSummary.topOccasionIds.map((occId) => (
-                        <span
-                          key={occId}
-                          className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 border border-indigo-200/60 dark:border-indigo-800 font-semibold"
-                        >
-                          {occasionMap[occId]?.name || occId}
-                        </span>
-                      ))}
-                      {tasteSummary.topTags.map((tg) => (
-                        <span
-                          key={tg}
-                          className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 border border-indigo-200/60 dark:border-indigo-800 font-semibold"
-                        >
-                          #{tg}
-                        </span>
-                      ))}
-                      {tasteSummary.topPrice && (
-                        <span className="px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/70 border border-indigo-200/60 dark:border-indigo-800 font-semibold">
-                          {tasteSummary.topPrice}
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="font-medium">{t("places.for_you_empty_hint")}</span>
-                  )}
-                </div>
+                <ExplorerForYouBanner
+                  hasSignals={tasteProfile.hasSignals}
+                  topOccasionIds={tasteSummary.topOccasionIds}
+                  topTags={tasteSummary.topTags}
+                  topPrice={tasteSummary.topPrice}
+                  occasionMap={occasionMap}
+                />
               )}
 
               {/* Tarjetas paginadas con entrada escalonada sutil (Lista / Grid + Compacto) */}
@@ -3303,64 +2976,11 @@ export function PlacesExplorer({
 
               {/* Barra de Paginación Moderna estilo Stitch */}
               {(totalPages > 1 || filteredPlaces.length > 5) && (
-                <nav className="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 sm:px-3.5 py-2 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800/70 mt-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(currentPage - 1)}
-                    disabled={currentPage <= 1}
-                    aria-label={t("places.previous")}
-                    className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer shrink-0"
-                  >
-                    <span className="material-symbols-outlined text-sm leading-none">chevron_left</span>
-                    <span className="hidden sm:inline">{t("places.previous")}</span>
-                  </button>
-
-                  <span className="sm:hidden px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-extrabold whitespace-nowrap">
-                    {currentPage} / {totalPages}
-                  </span>
-
-                  <div className="hidden sm:flex items-center gap-1 font-semibold text-xs">
-                    {Array.from({ length: totalPages }, (_, idx) => idx + 1)
-                      .filter(
-                        (p) =>
-                          p === 1 ||
-                          p === totalPages ||
-                          Math.abs(p - currentPage) <= 1
-                      )
-                      .map((p, idx, arr) => {
-                        const prev = arr[idx - 1];
-                        const showEllipsis = prev && p - prev > 1;
-                        return (
-                          <span key={p} className="flex items-center gap-1">
-                            {showEllipsis && (
-                              <span className="text-slate-400 px-0.5 text-xs">…</span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handlePageChange(p)}
-                              className={`w-7 h-7 rounded-full font-bold text-xs flex items-center justify-center transition cursor-pointer ${currentPage === p
-                                ? "bg-orange-600 text-white shadow-xs"
-                                : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                                }`}
-                            >
-                              {p}
-                            </button>
-                          </span>
-                        );
-                      })}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={currentPage >= totalPages}
-                    aria-label={t("places.next")}
-                    className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-900 dark:text-orange-200 text-xs font-bold hover:bg-orange-200 dark:hover:bg-orange-900/60 disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer shrink-0"
-                  >
-                    <span className="hidden sm:inline">{t("places.next")}</span>
-                    <span className="material-symbols-outlined text-sm leading-none">chevron_right</span>
-                  </button>
-                </nav>
+                <ExplorerPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                />
               )}
             </div>
           )}
@@ -3371,50 +2991,79 @@ export function PlacesExplorer({
 
       {/* Barra flotante del Comparador de Establecimientos (hasta 3 sitios) */}
       {compareIds.length > 0 && !(selectedPlace && activeMobileView === "map") && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-5 left-1/2 -translate-x-1/2 z-[955] max-w-[calc(100vw-1.5rem)]">
-          <div className="gm-slide-up inline-flex items-center gap-2 sm:gap-2.5 px-3.5 sm:px-4 py-2.5 rounded-full bg-slate-900/95 dark:bg-slate-900 text-white border border-amber-500/40 shadow-2xl backdrop-blur-md">
-            <span className="text-xs font-bold flex items-center gap-1.5 whitespace-nowrap min-w-0">
-              <span className="material-symbols-outlined text-base text-orange-400 leading-none shrink-0">compare_arrows</span>
-              <span className="truncate">{t("places.compare_counter", { count: compareIds.length })}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setIsCompareOpen(true)}
-              disabled={compareIds.length < 2}
-              className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white font-black text-xs transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
-            >
-              {t("places.open_compare")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCompareIds([])}
-              className="text-xs text-slate-400 hover:text-red-400 font-bold p-1 cursor-pointer shrink-0 leading-none"
-              title={t("places.clear_compare_tooltip")}
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Modales Interactivos cargados bajo demanda (code-splitting + lazy mount) */}
-      {isRandomModalOpen && (
-        <RandomPickerModal
-          isOpen={isRandomModalOpen}
-          onClose={() => setIsRandomModalOpen(false)}
-          places={filteredPlaces}
-          occasionsList={occasionsList}
-          onSelectOnMap={(id) => handleSelectOnMap(id)}
-          onSelectInList={(id) => handleSelectInList(id)}
-          canSendToPoll={workspaceMode !== "personal"}
-          onSendToPoll={(ids) => {
-            setIsRandomModalOpen(false);
-            setInitialPollId(null);
-            setPollPreselectedIds(ids);
-            setIsPollsOpen(true);
-          }}
+        <ExplorerCompareBar
+          count={compareIds.length}
+          onOpenCompare={() => setIsCompareOpen(true)}
+          onClear={() => setCompareIds([])}
         />
       )}
+
+      <ExplorerModals
+        placesData={placesData}
+        filteredPlaces={filteredPlaces}
+        occasionsList={occasionsList}
+        occasionMap={occasionMap}
+        workspaceMode={workspaceMode}
+        isAdmin={isAdmin}
+        canUsePolls={canUsePolls}
+        selectedCities={selectedCities}
+        activeFilterCriteria={{
+          textSearch,
+          selectedCountries,
+          selectedCities,
+          selectedTowns,
+          selectedOccasions,
+          selectedTags,
+          selectedPrices,
+        }}
+        quickNotes={quickNotes}
+        isQuickNotesOpen={isQuickNotesOpen}
+        isRandomModalOpen={isRandomModalOpen}
+        isExportImportOpen={isExportImportOpen}
+        isBulkAddListOpen={isBulkAddListOpen}
+        isCompareOpen={isCompareOpen}
+        compareIds={compareIds}
+        isPollsOpen={isPollsOpen}
+        initialPollId={initialPollId}
+        pollPreselectedIds={pollPreselectedIds}
+        isCommandPaletteOpen={isCommandPaletteOpen}
+        onCloseQuickNotes={() => setIsQuickNotesOpen(false)}
+        onQuickNotesChange={setQuickNotes}
+        onCompleteQuickNote={(note) => {
+          setIsQuickNotesOpen(false);
+          const parsed = parseQuickNoteForForm(note.text);
+          const params = new URLSearchParams({
+            title: parsed.title,
+            notes: parsed.notes,
+            draftId: note.id,
+          });
+          router.push(`/new?${params.toString()}`);
+        }}
+        onCloseRandom={() => setIsRandomModalOpen(false)}
+        onCloseExportImport={() => setIsExportImportOpen(false)}
+        onCloseBulkAddList={() => setIsBulkAddListOpen(false)}
+        onCloseCompare={() => setIsCompareOpen(false)}
+        onRemoveComparePlace={(id) => toggleComparePlace(id)}
+        onClearCompareAll={() => {
+          setCompareIds([]);
+          setIsCompareOpen(false);
+        }}
+        onClosePolls={() => setIsPollsOpen(false)}
+        onOpenPollsCountChange={setOpenPollsCount}
+        onSendToPoll={(ids) => {
+          setIsRandomModalOpen(false);
+          setIsCompareOpen(false);
+          setInitialPollId(null);
+          setPollPreselectedIds(ids);
+          setIsPollsOpen(true);
+        }}
+        onCloseCommandPalette={() => setIsCommandPaletteOpen(false)}
+        onSelectOnMap={handleSelectOnMap}
+        onSelectInList={handleSelectInList}
+        onOpenRandom={() => setIsRandomModalOpen(true)}
+        onOpenAssistant={() => setIsAssistantOpen(true)}
+        onOpenExportImport={() => setIsExportImportOpen(true)}
+      />
 
       {isAssistantOpen && (
         <DecisionAssistantModal
@@ -3511,178 +3160,31 @@ export function PlacesExplorer({
         />
       )}
 
-      {isExportImportOpen && (
-        <ExportImportModal
-          isOpen={isExportImportOpen}
-          onClose={() => setIsExportImportOpen(false)}
-          places={filteredPlaces}
-        />
-      )}
-
-      {isBulkAddListOpen && (
-        <BulkAddToListModal
-          isOpen={isBulkAddListOpen}
-          onClose={() => setIsBulkAddListOpen(false)}
-          places={filteredPlaces}
-          suggestedListName={selectedCities.length === 1 ? selectedCities[0] : ""}
-          activeFilterCriteria={{
-            textSearch,
-            selectedCountries,
-            selectedCities,
-            selectedTowns,
-            selectedOccasions,
-            selectedTags,
-            selectedPrices,
-          }}
-        />
-      )}
-
-      {isCompareOpen && (
-        <ComparePlacesModal
-          isOpen={isCompareOpen}
-          onClose={() => setIsCompareOpen(false)}
-          places={placesData.filter((p) => compareIds.includes(p.id))}
-          occasionMap={occasionMap}
-          onRemovePlace={(id) => toggleComparePlace(id)}
-          onSelectOnMap={handleSelectOnMap}
-          onClearAll={() => {
-            setCompareIds([]);
-            setIsCompareOpen(false);
-          }}
-          canCreatePoll={workspaceMode !== "personal"}
-          onCreatePoll={(selected) => {
-            const ids = selected.filter((p) => Boolean(p.groupId)).map((p) => p.id);
-            setIsCompareOpen(false);
-            setInitialPollId(null);
-            setPollPreselectedIds(ids);
-            setIsPollsOpen(true);
-          }}
-        />
-      )}
-
-      {canUsePolls && isPollsOpen && (
-        <GroupPollsModal
-          isOpen={isPollsOpen}
-          onClose={() => setIsPollsOpen(false)}
-          places={placesData}
-          initialPollId={initialPollId}
-          preselectedPlaceIds={pollPreselectedIds}
-          onSelectPlace={(id) => handleSelectOnMap(id)}
-          onOpenPollsCountChange={setOpenPollsCount}
-        />
-      )}
-
-      {isCommandPaletteOpen && (
-        <CommandPalette
-          isOpen={isCommandPaletteOpen}
-          onClose={() => setIsCommandPaletteOpen(false)}
-          places={placesData}
-          isAdmin={isAdmin}
-          onSelectPlaceOnMap={handleSelectOnMap}
-          onSelectPlaceInList={handleSelectInList}
-          onOpenRandom={() => setIsRandomModalOpen(true)}
-          onOpenAssistant={() => setIsAssistantOpen(true)}
-          onOpenExportImport={() => setIsExportImportOpen(true)}
-        />
-      )}
-
       {/* Opción 7: Tarjeta flotante inferior en móvil con sitio seleccionado en el mapa */}
       {selectedPlace && activeMobileView === "map" && (
-        <div className="lg:hidden fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-3 right-3 z-[955] p-4 rounded-3xl bg-white/95 dark:bg-slate-900/95 border border-slate-200 dark:border-slate-800 shadow-2xl backdrop-blur-md gm-slide-up">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                    MOBILE_PIN_PRICE_STYLES[selectedPlace.priceRange] ||
-                    MOBILE_PIN_PRICE_STYLES["???"]
-                  }`}
-                >
-                  {MOBILE_PIN_PRICE_LABELS[selectedPlace.priceRange] || selectedPlace.priceRange}
-                </span>
-                {selectedPlace.isFavorite && (
-                  <span className="material-symbols-outlined text-sm text-amber-500 leading-none">star</span>
-                )}
-                <span className="text-xs font-bold text-slate-500 truncate">
-                  {selectedPlace.city || ""}
-                </span>
-              </div>
-              <h4 className="font-black text-slate-900 dark:text-slate-100 text-sm mt-1 truncate">
-                {selectedPlace.name}
-              </h4>
-              {selectedPlace.address && (
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 flex items-center gap-1">
-                  <span className="material-symbols-outlined text-xs text-orange-600 leading-none shrink-0">location_on</span>
-                  <span className="truncate">{selectedPlace.address}</span>
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedPlaceId(null)}
-              className="w-9 h-9 -mr-1.5 -mt-1.5 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm cursor-pointer shrink-0 transition"
-              aria-label={t("common.close")}
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-xs">
-            {selectedPlace.latitude != null && selectedPlace.longitude != null && (
-              <a
-                href={
-                  safeExternalHref(
-                    buildNativeMapUrl({
-                      latitude: selectedPlace.latitude,
-                      longitude: selectedPlace.longitude,
-                      name: selectedPlace.name,
-                      fallbackUrl: `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(selectedPlace.latitude))},${encodeURIComponent(String(selectedPlace.longitude))}`,
-                    }) ||
-                      `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(String(selectedPlace.latitude))},${encodeURIComponent(String(selectedPlace.longitude))}`
-                  ) || undefined
-                }
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 font-bold text-center border border-blue-200 dark:border-blue-900/40"
-              >
-                <span className="material-symbols-outlined text-sm leading-none">directions</span>
-                <span>{t("places.get_directions")}</span>
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                const placeId = selectedPlace.id;
-                // 1. Calcular en qué página de resultados se encuentra este lugar
-                const placeIndex = filteredPlaces.findIndex((p) => p.id === placeId);
-                if (placeIndex !== -1) {
-                  const targetPage = Math.floor(placeIndex / pageSize) + 1;
-                  if (targetPage !== currentPage) {
-                    setCurrentPage(targetPage);
-                  }
-                }
-
-                // 2. Cambiar de vista a "list"
-                setActiveMobileView("list");
-
-                // 3. Scroll suave hacia la tarjeta específica
-                const scrollToCard = () => {
-                  const el = document.getElementById(`place-card-${placeId}`);
-                  if (el) {
-                    el.scrollIntoView({ behavior: "smooth", block: "center" });
-                  }
-                };
-
-                setTimeout(scrollToCard, 50);
-                setTimeout(scrollToCard, 150);
-                setTimeout(scrollToCard, 350);
-              }}
-              className="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-center shadow-sm cursor-pointer"
-            >
-              {t("places.view_details")}
-            </button>
-          </div>
-        </div>
+        <ExplorerMobileMapCard
+          selectedPlace={selectedPlace}
+          onClose={() => setSelectedPlaceId(null)}
+          onViewDetails={(placeId) => {
+            const placeIndex = filteredPlaces.findIndex((p) => p.id === placeId);
+            if (placeIndex !== -1) {
+              const targetPage = Math.floor(placeIndex / pageSize) + 1;
+              if (targetPage !== currentPage) {
+                setCurrentPage(targetPage);
+              }
+            }
+            setActiveMobileView("list");
+            const scrollToCard = () => {
+              const el = document.getElementById(`place-card-${placeId}`);
+              if (el) {
+                el.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            };
+            setTimeout(scrollToCard, 50);
+            setTimeout(scrollToCard, 150);
+            setTimeout(scrollToCard, 350);
+          }}
+        />
       )}
 
       {/* Barra de navegación inferior fija móvil estilo Stitch */}

@@ -1,6 +1,7 @@
 import type { PlaceWithDetails } from "../../../src/lib/actions/places";
 import type { UserPlaceListSummary, ListPlaceItemDetail } from "../../../src/lib/actions/lists";
 import type { SavedFilterItem } from "../../../src/lib/actions/saved-filters";
+import type { QuickPlaceNoteItem } from "../../../src/lib/actions/quick-notes";
 import { normalizeDishName, type PlaceDishItem } from "../../../src/lib/dishes";
 import { KNOWN_OCCASIONS } from "../../../src/data/occasions";
 import { readLocalKv, writeLocalKv } from "./localSqlite";
@@ -9,6 +10,7 @@ export const LOCAL_STORAGE_KEYS = {
   PLACES: "gastromap_local_v2_places",
   LISTS: "gastromap_local_v2_lists",
   FILTERS: "gastromap_local_v2_saved_filters",
+  QUICK_NOTES: "gastromap_local_v2_quick_notes",
   OCCASIONS: "gastromap_local_v2_occasions",
   TAGS: "gastromap_local_v2_tags",
   DISHES: "gastromap_local_v2_dishes",
@@ -472,4 +474,14 @@ export function seedLocalDemoPlaces(): number {
     saveLocalLists(demoLists);
   }
   return createdPlaces.length;
+}
+
+export function getLocalQuickNotes(): QuickPlaceNoteItem[] {
+  const stored = readJson<QuickPlaceNoteItem[] | null>(STORAGE_KEYS.QUICK_NOTES, null);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export function saveLocalQuickNotes(notes: QuickPlaceNoteItem[]) {
+  writeJson(STORAGE_KEYS.QUICK_NOTES, notes);
+  emitLocalUpdate();
 }

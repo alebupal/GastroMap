@@ -13,6 +13,7 @@ import {
   type DuplicateConflictInfo,
 } from "@/lib/actions/places";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
+import { createQuickNoteAction } from "@/lib/actions/quick-notes";
 import { TagInput } from "@/components/places/TagInput";
 import { OccasionPicker } from "@/components/places/OccasionPicker";
 import { LocationPicker } from "@/components/places/LocationPicker";
@@ -39,6 +40,10 @@ interface NewPlaceFormProps {
   currentUserId: string;
   initialUrl?: string;
   initialTitle?: string;
+  initialNotes?: string;
+  initialDraftId?: string;
+  initialQuickMode?: boolean;
+  initialQuickNoteText?: string;
   initialLat?: string;
   initialLng?: string;
   availableOccasions: Occasion[];
@@ -51,6 +56,10 @@ export function NewPlaceForm({
   currentUserId,
   initialUrl = "",
   initialTitle = "",
+  initialNotes = "",
+  initialDraftId = "",
+  initialQuickMode = false,
+  initialQuickNoteText = "",
   initialLat = "",
   initialLng = "",
   availableOccasions,
@@ -60,6 +69,12 @@ export function NewPlaceForm({
 }: NewPlaceFormProps) {
   const { t } = useT();
   const { toast } = useToast();
+  const [formMode, setFormMode] = useState<"full" | "quick">(
+    initialQuickMode && !initialDraftId ? "quick" : "full"
+  );
+  const [quickNoteText, setQuickNoteText] = useState(initialQuickNoteText);
+  const [savingQuickNote, setSavingQuickNote] = useState(false);
+  const [quickNoteSavedCount, setQuickNoteSavedCount] = useState(0);
   const [url, setUrl] = useState(initialUrl);
   const [name, setName] = useState(initialTitle);
   const [address, setAddress] = useState("");
@@ -67,7 +82,7 @@ export function NewPlaceForm({
   const [lat, setLat] = useState<string>(initialLat);
   const [lng, setLng] = useState<string>(initialLng);
   const [priceRange, setPriceRange] = useState("???");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(initialNotes);
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(
     availableOccasions.length > 0 ? [availableOccasions[0].id] : []
   );
@@ -347,9 +362,119 @@ export function NewPlaceForm({
     await submitPlace(false);
   }
 
+  async function handleSaveQuickNote(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const clean = quickNoteText.trim();
+    if (!clean || savingQuickNote) return;
+    setSavingQuickNote(true);
+    const groupIdParam = targetSpace && targetSpace !== "personal" ? targetSpace : null;
+    const res = await createQuickNoteAction(clean, groupIdParam);
+    setSavingQuickNote(false);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    setQuickNoteText("");
+    setQuickNoteSavedCount((c) => c + 1);
+    toast(t("quick_notes.saved_toast"), { kind: "success" });
+  }
+
+  if (formMode === "quick" && !initialDraftId) {
+    return (
+      <div className="space-y-4 text-left">
+        <div className="inline-flex p-1 rounded-2xl bg-[#f2f3ff] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setFormMode("full")}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          >
+            {t("quick_notes.mode_full")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormMode("quick")}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-white shadow-xs transition cursor-pointer"
+          >
+            {t("quick_notes.mode_quick")}
+          </button>
+        </div>
+
+        <form
+          onSubmit={handleSaveQuickNote}
+          className="rounded-3xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/50 p-4 sm:p-6 shadow-xs space-y-4"
+        >
+          <div className="space-y-1">
+            <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
+              {t("quick_notes.capture_title")}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {t("quick_notes.capture_desc")}
+            </p>
+          </div>
+
+          <textarea
+            value={quickNoteText}
+            onChange={(e) => setQuickNoteText(e.target.value)}
+            rows={3}
+            maxLength={500}
+            autoFocus
+            placeholder={t("quick_notes.placeholder")}
+            className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 resize-none"
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/"
+              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 underline underline-offset-2"
+            >
+              {quickNoteSavedCount > 0 ? t("quick_notes.back_to_map_saved") : t("quick_notes.back_to_map")}
+            </Link>
+            <button
+              type="submit"
+              disabled={savingQuickNote || !quickNoteText.trim()}
+              className="inline-flex items-center gap-2 rounded-2xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-base leading-none">sticky_note_2</span>
+              <span>{savingQuickNote ? "..." : t("quick_notes.save_btn")}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="space-y-4 text-left">
       <input type="hidden" name="googlePlaceId" value={googlePlaceId} />
+      <input type="hidden" name="draftId" value={initialDraftId} />
+
+      {!initialDraftId && (
+        <div className="inline-flex p-1 rounded-2xl bg-[#f2f3ff] dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800">
+          <button
+            type="button"
+            onClick={() => setFormMode("full")}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-orange-600 text-white shadow-xs transition cursor-pointer"
+          >
+            {t("quick_notes.mode_full")}
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormMode("quick")}
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
+          >
+            {t("quick_notes.mode_quick")}
+          </button>
+        </div>
+      )}
+
+      {initialDraftId && (
+        <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs font-semibold flex items-center gap-2">
+          <span className="material-symbols-outlined text-base text-amber-600 dark:text-amber-400 shrink-0 leading-none">
+            sticky_note_2
+          </span>
+          <span>{t("quick_notes.completing_banner")}</span>
+        </div>
+      )}
       {/* Banner de espacio activo de destino */}
       <div
         className={`p-3 sm:px-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs ${

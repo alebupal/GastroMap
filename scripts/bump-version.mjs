@@ -135,6 +135,24 @@ if (
   changed.push("android-app/README.md");
 }
 
+if (
+  replaceIfChanged("landing/index.html", (src) =>
+    src
+      .replace(/"softwareVersion": "\d+\.\d+\.\d+"/g, `"softwareVersion": "${targetVersion}"`)
+      .replace(/v\d+\.\d+\.\d+(?=\s·\s(?:Web|Para|For|GPL))/g, `v${targetVersion}`)
+  )
+) {
+  changed.push("landing/index.html");
+}
+
+if (
+  replaceIfChanged("landing/script.js", (src) =>
+    src.replace(/"hero\.badge": "v\d+\.\d+\.\d+/g, `"hero.badge": "v${targetVersion}`)
+  )
+) {
+  changed.push("landing/script.js");
+}
+
 if (changed.length === 0) {
   console.log(`✔ Ya todo sincronizado en v${targetVersion} (versionCode ${targetCode})`);
 } else {

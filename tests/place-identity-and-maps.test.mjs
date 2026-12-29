@@ -250,6 +250,9 @@ test("Prevención de duplicados en servidor y Salud de datos: flujo presente", (
   const actionsSrc = fs.readFileSync(
     new URL("../src/lib/actions/places.ts", import.meta.url),
     "utf8"
+  ) + "\n" + fs.readFileSync(
+    new URL("../src/lib/actions/places/duplicates.ts", import.meta.url),
+    "utf8"
   );
   assert.ok(actionsSrc.includes('formData.get("confirmDuplicate") === "1"'));
   assert.ok(actionsSrc.includes("duplicateBlocked: true"));
@@ -399,6 +402,9 @@ test("Agrupación de sucursales por mismo nombre: detección, deduplicación de 
   const actionsSrc = fs.readFileSync(
     new URL("../src/lib/actions/places.ts", import.meta.url),
     "utf8"
+  ) + "\n" + fs.readFileSync(
+    new URL("../src/lib/actions/places/duplicates.ts", import.meta.url),
+    "utf8"
   );
 
   assert.ok(schemaSrc.includes('pgTable(\n  "place_locations"'));
@@ -502,6 +508,9 @@ test("Descarte de coincidencias en Salud de datos: claves canónicas, filtrado y
   const actionsSrc = fs.readFileSync(
     new URL("../src/lib/actions/places.ts", import.meta.url),
     "utf8"
+  ) + "\n" + fs.readFileSync(
+    new URL("../src/lib/actions/places/duplicates.ts", import.meta.url),
+    "utf8"
   );
   const managerSrc = fs.readFileSync(
     new URL("../src/components/admin/PlacesTableManager.tsx", import.meta.url),
@@ -561,6 +570,9 @@ test("Detección unificada en /new cubre placeLocations y permite añadir direcc
   const actionsSrc = fs.readFileSync(
     new URL("../src/lib/actions/places.ts", import.meta.url),
     "utf8"
+  ) + "\n" + fs.readFileSync(
+    new URL("../src/lib/actions/places/duplicates.ts", import.meta.url),
+    "utf8"
   );
   const formSrc = fs.readFileSync(
     new URL("../src/components/places/NewPlaceForm.tsx", import.meta.url),
@@ -568,7 +580,7 @@ test("Detección unificada en /new cubre placeLocations y permite añadir direcc
   );
 
   assert.ok(identitySrc.includes('| "nearby"'));
-  assert.ok(actionsSrc.includes("async function findSpaceCandidateMatches"));
+  assert.ok(actionsSrc.includes("export async function findSpaceCandidateMatches"));
   assert.ok(actionsSrc.includes("from(placeLocations)\n    .where(inArray(placeLocations.placeId, placeIds))"));
   assert.ok(actionsSrc.includes("const proximityMatch = minDistanceMeters !== null && minDistanceMeters <= 120"));
 

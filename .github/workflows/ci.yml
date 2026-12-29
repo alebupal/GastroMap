@@ -1,0 +1,30 @@
+name: CI (Pull Requests)
+
+on:
+  pull_request:
+    branches: [main, dev]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (web + android)
+        run: |
+          npm ci
+          npm --prefix android-app ci
+
+      - name: Run preflight (version, i18n, security, tsc, lint, test)
+        run: npm run preflight

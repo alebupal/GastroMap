@@ -605,6 +605,10 @@ function LocalGastroMapShell({
               currentUserId="local-user"
               initialUrl={query?.get("url") || ""}
               initialTitle={query?.get("title") || ""}
+              initialNotes={query?.get("notes") || ""}
+              initialDraftId={query?.get("draftId") || ""}
+              initialQuickMode={query?.get("quickNote") === "1"}
+              initialQuickNoteText={query?.get("quickText") || ""}
               availableOccasions={occasions.map((o) => ({
                 ...o,
                 scopeKey: "personal:local-user",
@@ -894,8 +898,14 @@ export function App() {
       setSelectedMode("local");
       const parts = extractSharedPlaceParts(text);
       const search = new URLSearchParams();
-      if (parts.url) search.set("url", parts.url);
-      if (parts.title) search.set("title", parts.title);
+      if (parts.url) {
+        search.set("url", parts.url);
+        if (parts.title) search.set("title", parts.title);
+      } else {
+        search.set("quickNote", "1");
+        search.set("quickText", text);
+        if (parts.title) search.set("title", parts.title);
+      }
       setTimeout(() => {
         navigateAndroidRoute(`/new?${search.toString()}`);
       }, 80);

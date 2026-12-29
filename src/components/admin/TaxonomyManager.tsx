@@ -20,6 +20,7 @@ import {
 import type { Occasion } from "@/db/schema";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
+import { TaxonomyActionModals } from "./taxonomy/TaxonomyActionModals";
 import {
   OccasionIcon,
   OccasionIconPicker,
@@ -1547,174 +1548,26 @@ export function TaxonomyManager({
         </div>
       )}
 
-      {/* ==================== MODAL 2: COMBINAR / FUSIONAR ==================== */}
-      {itemToMerge && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 gm-backdrop-in">
-          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-xl space-y-4 gm-modal-in">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              {t("admin_taxonomy.merge_modal_title", { name: itemToMerge.name })}
-            </h4>
-
-            <p className="text-xs text-slate-500">
-              {t("admin_taxonomy.merge_modal_desc", { name: itemToMerge.name })}
-            </p>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                {t("admin_taxonomy.merge_into")}
-              </label>
-              <select
-                value={mergeTarget}
-                onChange={(e) => setMergeTarget(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-200 focus:outline-none"
-              >
-                {itemToMerge.type === "occasion"
-                  ? alphabeticalOccasions
-                      .filter((o) => o.id !== itemToMerge.id)
-                      .map((o) => (
-                        <option key={o.id} value={o.id}>
-                          {formatOccasionOptionLabel(o.icon, o.name)} ({o.placesCount})
-                        </option>
-                      ))
-                  : alphabeticalTags
-                      .filter((t) => t.id !== itemToMerge.id)
-                      .map((t) => (
-                        <option key={t.id} value={t.id}>
-                          #{t.name} ({t.placesCount})
-                        </option>
-                      ))}
-              </select>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setItemToMerge(null)}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmMerge}
-                disabled={loading || !mergeTarget}
-                className="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
-              >
-                {loading ? t("admin_taxonomy.merging") : t("admin_taxonomy.confirm_merge_btn")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== MODAL 4: FUSIÓN EN LOTE DE ETIQUETAS ==================== */}
-      {bulkTagMergeOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 gm-backdrop-in">
-          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-xl space-y-4 gm-modal-in">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-base text-indigo-600">call_merge</span>
-              <span>{t("admin_taxonomy.merge_selected_title", { count: String(selectedTagIds.size) })}</span>
-            </h4>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t("admin_taxonomy.merge_selected_desc")}
-            </p>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                {t("admin_taxonomy.merge_target_label")}
-              </label>
-              <select
-                value={bulkTagMergeTarget}
-                onChange={(e) => setBulkTagMergeTarget(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              >
-                {tagsList
-                  .filter((tg) => selectedTagIds.has(tg.id))
-                  .map((tg) => (
-                    <option key={tg.id} value={tg.id}>
-                      #{tg.name} ({tg.placesCount})
-                    </option>
-                  ))}
-              </select>
-            </div>
-
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setBulkTagMergeOpen(false)}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleExecuteBulkTagMerge}
-                disabled={loading || !bulkTagMergeTarget}
-                className="flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
-              >
-                {loading ? t("admin_taxonomy.saving") : t("admin_taxonomy.confirm_merge")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ==================== MODAL 3: RENOMBRAR ==================== */}
-      {editingItem && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 gm-backdrop-in">
-          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 shadow-xl space-y-4 gm-modal-in">
-            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-              {t(
-                editingItem.type === "occasion"
-                  ? "admin_taxonomy.rename_title_occasion"
-                  : "admin_taxonomy.rename_title_tag"
-              )}
-            </h4>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">
-                {t("admin_taxonomy.new_name_label")}
-              </label>
-              <input
-                type="text"
-                value={editingItem.name}
-                onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
-              />
-            </div>
-
-            {editingItem.type === "occasion" && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">
-                  {t("admin_taxonomy.choose_emoji")}
-                </label>
-                <OccasionIconPicker
-                  value={editingItem.icon || "🍽️"}
-                  onChange={(icon) => setEditingItem({ ...editingItem, icon })}
-                />
-              </div>
-            )}
-
-            <div className="flex gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditingItem(null)}
-                className="flex-1 py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              >
-                {t("common.cancel")}
-              </button>
-              <button
-                type="button"
-                onClick={handleSaveRename}
-                disabled={loading || !editingItem.name.trim()}
-                className="flex-1 py-2 px-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
-              >
-                {loading ? t("admin_taxonomy.saving") : t("admin_taxonomy.save")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <TaxonomyActionModals
+        loading={loading}
+        alphabeticalOccasions={alphabeticalOccasions}
+        alphabeticalTags={alphabeticalTags}
+        tagsList={tagsList}
+        itemToMerge={itemToMerge}
+        mergeTarget={mergeTarget}
+        onMergeTargetChange={setMergeTarget}
+        onCloseMerge={() => setItemToMerge(null)}
+        onConfirmMerge={handleConfirmMerge}
+        bulkTagMergeOpen={bulkTagMergeOpen}
+        selectedTagIds={selectedTagIds}
+        bulkTagMergeTarget={bulkTagMergeTarget}
+        onBulkTagMergeTargetChange={setBulkTagMergeTarget}
+        onCloseBulkTagMerge={() => setBulkTagMergeOpen(false)}
+        onConfirmBulkTagMerge={handleExecuteBulkTagMerge}
+        editingItem={editingItem}
+        onEditingItemChange={setEditingItem}
+        onSaveRename={handleSaveRename}
+      />
     </div>
   );
 }
