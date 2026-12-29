@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n/client";
+import { useAppMode } from "@/lib/app-mode";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import { APP_VERSION } from "@/lib/version";
 import { LATEST_RELEASE_HIGHLIGHT } from "@/lib/whats-new";
@@ -44,6 +45,7 @@ export function ExplorerBanners({
   onFocusPlace,
 }: ExplorerBannersProps) {
   const { t, locale } = useT();
+  const { canUsePolls } = useAppMode();
 
   return (
     <>
@@ -129,7 +131,9 @@ export function ExplorerBanners({
             <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none shrink-0">
               tips_and_updates
             </span>
-            <span className="truncate">{t("places.tip_more_menu")}</span>
+            <span className="truncate">
+              {t(canUsePolls ? "places.tip_more_menu" : "places.tip_more_menu_local")}
+            </span>
           </span>
           <button
             type="button"

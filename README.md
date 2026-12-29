@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.md)
 
-[![Version](https://img.shields.io/badge/version-0.9.2-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.9.3-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Google Play](https://img.shields.io/badge/Google%20Play-GastroMap-34A853.svg)](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
@@ -37,14 +37,14 @@ Save the restaurants friends recommend, share lists without forcing anyone to si
 ## ✨ What You Can Do with GastroMap
 
 - **Save in seconds:** share a link from Google Maps, Apple Maps, or social media, search venues by name with **merged Photon + Nominatim autocomplete (OSM, no Google API)** —filling name, address, coordinates, Maps link, `#tags`, and occasions—, paste coordinates, or use **Quick note (“To complete”)** to jot down a recommendation on the fly without cluttering your map.
-- **Organize your way:** filter by country, city, price, minimum rating, occasions, `#tags`, **grouped multi-location branches**, status (*Favorites*, *Want to go*, *Visited*, *Untried*), **“What to order” (standout dishes)**, private notes, and group comments.
+- **Organize your way:** filter by country, city, price, minimum rating, **minimum comments** (`1+`, `2+`, `4+`, `6+`), occasions, `#tags` (selected items float to the top), **grouped multi-location branches**, status (*Favorites*, *Want to go*, *Visited*, *Untried*), **“What to order” (standout dishes)** —dish list revealed when the toggle is enabled—, private notes, and group comments.
 - **Share without signup:** build themed lists or day-by-day itineraries, share read-only public links (`/guide/[slug]`), **Story PNG cards (`1080×1920`)**, **editorial PDFs**, **`.ics` calendars**, portable **`.gastromap`** files, or serverless links (`view.html#hash`).
 - **Decide as a group:** combine **Plan with friends**, **For you (Your taste)**, **Random picker** (*Wheel*, *1v1 Tournament*, *Full plan*), **Comparator**, **Live polls** (server), and **Stats / Passport / Wrapped**.
 - **100% isolated workspaces:** every user gets a private **Personal Map** and can create or join **Friend Groups** via invite links (expiry, usage cap, optional approval, and Open Graph previews).
 - **Portability & zero lock-in:** import and export **JSON, CSV (Google Takeout), GeoJSON, KML, GPX, and PDF**, plus full JSON backups in `/admin`.
-- **Optional AI (BYOK, in `v0.8.9` dev):** disabled by default and compatible with **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**. Includes an inline `✦ AI` search toggle, `✦ Complete with AI` when pasting links or WhatsApp/Instagram/TikTok messages, review summaries, freeform list extraction, estimated cost tracking, and full Android Local Mode support (native SQLite).
+- **Optional AI (BYOK):** disabled by default and compatible with **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**. Includes an inline `✦ AI` search toggle (with *“near me”* and district/neighborhood detection), `✦ Complete with AI` when pasting links or WhatsApp/Instagram/TikTok messages, review summaries, freeform list extraction, estimated cost tracking, and full Android Local Mode support (native SQLite).
 - **Built-in Documentation Center (8 docs):** available in English and Spanish on the landing (`/landing/docs.html`), web app (`/docs`), and offline inside the Android app.
-- **Full Android app:** offline *Local Mode* or connected to your self-hosted server; external `http://`/`https://` links open in your external browser (Chrome) instead of inside the `WebView`.
+- **Full Android app:** offline *Local Mode* with **Manage** panel (*Data Health*, *Trash*, *Import / Restore JSON*, and *APIs & AI* with optional Google Places New BYOK) or connected to your self-hosted server right inside the app; external links open in your system browser.
 
 ---
 
