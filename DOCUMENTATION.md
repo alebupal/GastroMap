@@ -34,8 +34,8 @@ GastroMap adapts to how you want to use it:
 - [PRIVACY.md](PRIVACY.md) — What data leaves your device or server, when, and how to disable it.
 - [SECURITY.md](SECURITY.md) — Security measures, scope, and private vulnerability reporting.
 - [CONTRIBUTING.md](CONTRIBUTING.md) — How to contribute and per-folder license table.
-- [CHANGELOG.MD](CHANGELOG.MD) — Full version history and release notes.
-- [SPONSORS.MD](SPONSORS.MD) — Supporters and ways to back the project.
+- [CHANGELOG.md](CHANGELOG.md) — Full version history and release notes.
+- [SPONSORS.md](SPONSORS.md) — Supporters and ways to back the project.
 
 ---
 

@@ -44,6 +44,15 @@ labels:
 - **Scheme:** `http` · **Forward Hostname / IP:** IP del host Docker · **Forward Port:** `3000`
 - Activa **Block Common Exploits**, **Websockets Support** y solicita un certificado SSL (**Force SSL**).
 
+#### Dominio separado para la landing (opcional, pestaña *Advanced* en NPM)
+Si quieres servir la landing estática en tu dominio principal y bloquear el resto de rutas de la app en ese dominio:
+
+- **Páginas:** `/` → `/landing`, `/docs.html` → `/landing/docs.html`, `/view` y `/view.html` → `/landing/view.html`, `/privacy` → `/landing/privacy.html`, `/terms` → `/landing/terms.html`.
+- **Atajos limpios (`301`):** `/docs`, `/readme`, `/changelog`, `/sponsors`, `/self-hosting`, `/security`, `/contributing` → `/docs.html?tab=<pestaña>&lang=es` (y `/index.html` → `/`, `/sponsors.html` → `/sponsors`, `/privacy.html` → `/privacy`, `/terms.html` → `/terms`).
+- **Assets estáticos:** `/styles.css`, `/script.js`, **`/layout.js`**, `/docs.js`, `/view.js`, `/shot-*.png`, `/favicon.png`, `/og-image.{png,svg}`, `/robots.txt`, `/sitemap.xml` → `/landing/<archivo>`.
+- **API de documentación:** `location ^~ /api/docs/` con `limit_except GET OPTIONS { deny all; }`.
+- **Resto de rutas:** `location / { return 404; }`.
+
 ## 3. Copias de seguridad y restauración (`pg_dump`)
 
 Además de los backups JSON desde `/admin`, en producción conviene programar copias SQL con `pg_dump`:

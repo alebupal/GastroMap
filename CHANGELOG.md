@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🌐 Web / Server (Docker)
 - **Built-in documentation center expanded to 8 tabs (`src/components/docs/DocsViewer.tsx`, `src/app/docs/page.tsx`, `src/app/api/docs/[type]/route.ts`, `Dockerfile`)**: copied `PRIVACY*.md`, `SECURITY*.md`, `CONTRIBUTING*.md`, and `SELF_HOSTING*.md` into the Docker image, docs API, and in-app viewer with a symmetric grid (4×2 desktop / 2×4 mobile) and localized `i18n` labels (`es.json`, `en.json`, `translations.csv`).
-- **Documentation & READMEs rewritten for `v0.8.7` (`DOCUMENTACION.MD`, `DOCUMENTATION.MD`, `README_ES.MD`, `README.MD`, `android-app/README.md`)**: updated to reflect *Quick note / To complete*, invite-only default signup, hardened `docker-compose.yml`, weak-secret alerts, external browser links on Android, and unified versioning.
+- **Documentation & READMEs rewritten for `v0.8.7` (`DOCUMENTACION.md`, `DOCUMENTATION.md`, `README_ES.md`, `README.md`, `android-app/README.md`)**: updated to reflect *Quick note / To complete*, invite-only default signup, hardened `docker-compose.yml`, weak-secret alerts, external browser links on Android, and unified versioning.
 
 ### 🌍 Landing & Documentation
 - **Expanded & redesigned documentation hub (`landing/docs.html`, `landing/docs.js`, `landing/index.html`, `landing/script.js`, `landing/styles.css`)**:
@@ -82,7 +82,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.8.3] - 2026-12-25
 
 ### 🌐 Web / Server (Docker)
-- **Version alignment (`0.8.3`)**: aligned web/server version with the Android app (`package.json`, `README_ES.MD`, `README.MD`).
+- **Version alignment (`0.8.3`)**: aligned web/server version with the Android app (`package.json`, `README_ES.md`, `README.md`).
 - **Cleaner mobile & first-run experience (`PlacesExplorer.tsx`, `MobileBottomNav.tsx`, `UserHeader.tsx`, `DocsViewer.tsx`)**:
   - **Mobile bottom bar**: replaced *Stats* with **`Lists`** (`Explore · Add · Lists · Menu`); *Stats / Wrapped* remains available inside *Menu*.
   - **Calm empty state**: when there are no saved places yet, the empty map, *BottomSheet* handle, `0 places`, `Page 1 of 1`, `Recent`, and `10 / page` controls are hidden so onboarding stands cleanly on its own.
@@ -118,7 +118,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🌐 Web / Server (Docker)
 - **User menu above all cards with BottomSheet animation (`UserHeader.tsx`)**: rendered through `createPortal(..., document.body)` at `z-[1200]` so it never slips underneath place cards or the map; on mobile it slides up from the bottom as a **BottomSheet** (matching *Wrapped*) with a blurred backdrop and drag handle.
 - **Global site URL (`src/lib/site-config.ts`)**: added `SITE_URL` / `SITE_DISPLAY_URL` (defaults to `https://gastromap.duckdns.org/`, configurable via `NEXT_PUBLIC_LANDING_URL`) used across place, plan, and Story PNG cards (`share-card-image.ts`), **Wrapped** text and PNG exports (`StatsModal.tsx`), `UserHeader.tsx`, and the web footer (`page.tsx`).
-- **Bilingual Sponsors docs (`SPONSORS_ES.MD`, `SPONSORS.MD`, `landing/docs.js`)**: fixed switching to the **Sponsors** tab on the landing docs viewer and split sponsors files into Spanish and English.
+- **Bilingual Sponsors docs (`SPONSORS_ES.md`, `SPONSORS.md`, `landing/docs.js`)**: fixed switching to the **Sponsors** tab on the landing docs viewer and split sponsors files into Spanish and English.
 
 ### 📱 Android App
 - **Working cache clearing in WebView (`src/lib/cache.ts`, `UserHeader.tsx`, `SettingsManager.tsx`)**: replaced native `window.confirm()` (which could be ignored in Android WebView) with an inline two-tap confirmation, and also cleared `sessionStorage` and temporary `gastromap_cache_*` / `gastromap_offline_list_*` keys (preserving all user places, lists, profile, theme, and language).
@@ -136,15 +136,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Opaque sticky bar**: `lg:rounded-b-xl` with solid background so scrolled cards never peek through the top-left corner.
 - **Automatic Christmas decorations (Dec 15 – Jan 7) (`GastroMapLogo.tsx`, `UserHeader.tsx`, `globals.css`)**:
   - Full-width Santa hat resting across the top of the logo icon, falling snow that piles up and is **shaken off every 16 s**, soft header snowflakes, and a **scalloped SVG fairy-light garland** with bulb sockets (`mb-4` spacing in Christmas season and `prefers-reduced-motion` support).
-- **Sponsors & documentation (`SPONSORS.MD`, `Dockerfile`, `/docs`, `README*.MD`)**:
-  - Added bilingual `SPONSORS.MD` featuring **`manueltomu`** as the first sponsor (without exposing email), discreet link in the web footer, **Sponsors** tab inside the Documentation Center (`/docs` & `/api/docs/sponsors`), and `/app/SPONSORS.MD` in `Dockerfile`.
-  - Upgraded `README_ES.MD` / `README.MD` with Android APK/AAB build instructions and updated contributing guidelines (`npm run preflight`, i18n, dual parity).
+- **Sponsors & documentation (`SPONSORS.md`, `Dockerfile`, `/docs`, `README*.MD`)**:
+  - Added bilingual `SPONSORS.md` featuring **`manueltomu`** as the first sponsor (without exposing email), discreet link in the web footer, **Sponsors** tab inside the Documentation Center (`/docs` & `/api/docs/sponsors`), and `/app/SPONSORS.md` in `Dockerfile`.
+  - Upgraded `README_ES.md` / `README.md` with Android APK/AAB build instructions and updated contributing guidelines (`npm run preflight`, i18n, dual parity).
 
 ### 📱 Android App
 - **Upgraded to Capacitor 8 (0 npm vulnerabilities)**: bumped `@capacitor/core`, `@capacitor/android`, `@capacitor/cli` to `^8`, `@capacitor/app` to `8.1.3`, `@capacitor/geolocation` to `8.2.7`, `@capacitor-community/sqlite` to `8.1.1`, `@capacitor-community/admob` to `8.5.1`, and `@revenuecat/purchases-capacitor` to `15.5.1`, resolving Dependabot `tar` alerts.
 - **Native SQLite with auto-migration (`android-app/src/local/localSqlite.ts`)**: added SQLite persistence over `@capacitor-community/sqlite` with a synchronous in-memory cache and one-time automatic migration from `localStorage`, wired into `localStore.ts`, `localProfile.ts`, and `App.tsx`.
 - **Deep link `gastromap://import` fixes (`App.tsx`, `patch-android.mjs`, `landing/view.js`)**: prevented premature server redirect when a deep link/share is pending, lowered native dispatch delay to `450 ms`, deferred the import summary alert until the UI renders, fixed `<GastroMapLogo>` props on splash/selector screens, and stripped any duplicate `list=` prefix.
-- **UI parity & offline docs (`LocalDocsRoute.tsx`)**: includes offline **Sponsors** tab (`SPONSORS.MD?raw`), all UX decluttering updates, and shared Christmas decorations (without external donation links inside the app UI).
+- **UI parity & offline docs (`LocalDocsRoute.tsx`)**: includes offline **Sponsors** tab (`SPONSORS.md?raw`), all UX decluttering updates, and shared Christmas decorations (without external donation links inside the app UI).
 - **Version bump (`versionCode 706` / `0.8.0`)**: fresh version code ready for Google Play.
 
 ### 🏠 Landing / Common

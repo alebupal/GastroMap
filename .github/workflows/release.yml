@@ -34,8 +34,8 @@ jobs:
               const next = rest.findIndex((l) => l.startsWith("## ["));
               return (next === -1 ? rest : rest.slice(0, next)).join("\n").trim();
             };
-            const es = extract("CHANGELOG_ES.MD");
-            const en = extract("CHANGELOG.MD");
+            const es = extract("CHANGELOG_ES.md");
+            const en = extract("CHANGELOG.md");
             let body = "";
             if (es && en) {
               body = `${es}\n\n---\n\n<details>\n<summary>English changelog</summary>\n\n${en}\n\n</details>`;

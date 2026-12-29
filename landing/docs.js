@@ -2,10 +2,10 @@
   "use strict";
 
   var DOC_FILENAMES = {
-    docs: { es: "DOCUMENTACION.MD", en: "DOCUMENTATION.MD" },
-    readme: { es: "README_ES.MD", en: "README.MD" },
-    changelog: { es: "CHANGELOG_ES.MD", en: "CHANGELOG.MD" },
-    sponsors: { es: "SPONSORS_ES.MD", en: "SPONSORS.MD" },
+    docs: { es: "DOCUMENTACION.md", en: "DOCUMENTATION.md" },
+    readme: { es: "README_ES.md", en: "README.md" },
+    changelog: { es: "CHANGELOG_ES.md", en: "CHANGELOG.md" },
+    sponsors: { es: "SPONSORS_ES.md", en: "SPONSORS.md" },
     "self-hosting": { es: "SELF_HOSTING_ES.md", en: "SELF_HOSTING.md" },
     privacy: { es: "PRIVACY_ES.md", en: "PRIVACY.md" },
     security: { es: "SECURITY_ES.md", en: "SECURITY.md" },

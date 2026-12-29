@@ -60,9 +60,9 @@ export async function GET(
 
     let filename: string;
     if (type === "readme") {
-      filename = lang === "en" ? "README.MD" : "README_ES.MD";
+      filename = lang === "en" ? "README.md" : "README_ES.md";
     } else if (type === "sponsors") {
-      filename = lang === "en" ? "SPONSORS.MD" : "SPONSORS_ES.MD";
+      filename = lang === "en" ? "SPONSORS.md" : "SPONSORS_ES.md";
     } else if (type === "privacy") {
       filename = lang === "en" ? "PRIVACY.md" : "PRIVACY_ES.md";
     } else if (type === "security") {
@@ -72,9 +72,9 @@ export async function GET(
     } else if (type === "self-hosting") {
       filename = lang === "en" ? "SELF_HOSTING.md" : "SELF_HOSTING_ES.md";
     } else if (type === "docs" || type === "documentation") {
-      filename = lang === "en" ? "DOCUMENTATION.MD" : "DOCUMENTACION.MD";
+      filename = lang === "en" ? "DOCUMENTATION.md" : "DOCUMENTACION.md";
     } else {
-      filename = lang === "en" ? "CHANGELOG.MD" : "CHANGELOG_ES.MD";
+      filename = lang === "en" ? "CHANGELOG.md" : "CHANGELOG_ES.md";
     }
 
     const candidatePaths = [

@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[Versión en Español](README_ES.MD)
+[Versión en Español](README_ES.md)
 
 [![Version](https://img.shields.io/badge/version-0.8.7-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
@@ -20,7 +20,7 @@ Save the restaurants friends recommend, share lists without forcing anyone to si
   - **Superadmin:** `admin` / `admin`
   - **Standard user:** `demo` / `demo`
 - **Serverless List Viewer:** https://gastromap.duckdns.org/view
-- **Documentation:** [Full Guide](DOCUMENTATION.MD) · [Self-Hosting](SELF_HOSTING.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.MD) · [Sponsors](SPONSORS.MD)
+- **Documentation:** [Full Guide](DOCUMENTATION.md) · [Self-Hosting](SELF_HOSTING.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Sponsors](SPONSORS.md)
 
 ---
 

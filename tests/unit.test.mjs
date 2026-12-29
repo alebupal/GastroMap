@@ -324,12 +324,12 @@ test("Scraper: detecta direcciones/calles para no usarlas como nombre del local"
 test("Documentación: los 6 archivos oficiales existen y tienen contenido válido", () => {
   const root = path.join(__dirname, "..");
   const docs = [
-    "DOCUMENTACION.MD",
-    "DOCUMENTATION.MD",
-    "CHANGELOG_ES.MD",
-    "CHANGELOG.MD",
-    "README_ES.MD",
-    "README.MD",
+    "DOCUMENTACION.md",
+    "DOCUMENTATION.md",
+    "CHANGELOG_ES.md",
+    "CHANGELOG.md",
+    "README_ES.md",
+    "README.md",
   ];
 
   for (const doc of docs) {
@@ -349,26 +349,26 @@ test("Documentación: versión sincronizada en package.json, README, CHANGELOG y
   const [major, minor] = version.split(".");
   const minorLine = `${major}.${minor}.x`;
 
-  const readme = fs.readFileSync(path.join(root, "README.MD"), "utf8");
-  const readmeEs = fs.readFileSync(path.join(root, "README_ES.MD"), "utf8");
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  const readmeEs = fs.readFileSync(path.join(root, "README_ES.md"), "utf8");
   assert.ok(
     readme.includes(`badge/version-${version}-blue.svg`),
-    `README.MD debe mostrar el badge de la versión ${version}`
+    `README.md debe mostrar el badge de la versión ${version}`
   );
   assert.ok(
     readmeEs.includes(`badge/version-${version}-blue.svg`),
-    `README_ES.MD debe mostrar el badge de la versión ${version}`
+    `README_ES.md debe mostrar el badge de la versión ${version}`
   );
 
-  const changelog = fs.readFileSync(path.join(root, "CHANGELOG.MD"), "utf8");
-  const changelogEs = fs.readFileSync(path.join(root, "CHANGELOG_ES.MD"), "utf8");
+  const changelog = fs.readFileSync(path.join(root, "CHANGELOG.md"), "utf8");
+  const changelogEs = fs.readFileSync(path.join(root, "CHANGELOG_ES.md"), "utf8");
   assert.ok(
     changelog.includes(`## [${version}]`),
-    `CHANGELOG.MD debe documentar la versión ${version}`
+    `CHANGELOG.md debe documentar la versión ${version}`
   );
   assert.ok(
     changelogEs.includes(`## [${version}]`),
-    `CHANGELOG_ES.MD debe documentar la versión ${version}`
+    `CHANGELOG_ES.md debe documentar la versión ${version}`
   );
 
   const security = fs.readFileSync(path.join(root, "SECURITY.md"), "utf8");
