@@ -212,7 +212,7 @@ Organizado en 5 secciones: **Resumen**, **Grupos**, **Usuarios** (con invitacion
 
 ## 12. App Android (Modo Local vs Modo Servidor)
 
-- **Modo Local (offline):** tus datos se guardan en SQLite local dentro del móvil, sin cuenta ni servidor. Incluye **Apunte rápido / Por completar**, **buscador Photon + Nominatim deduplicado con autocompletado en «Nombre del sitio» y enriquecimiento Overpass**, **Listas**, **Estadísticas**, **Panel Administrar** (con pestaña **`✦ IA`** opcional en `v0.8.9` dev que guarda tu clave API y el control de gasto en SQLite nativo), copias JSON, resolución de enlaces cortos de Maps e importación desde el visor web (`gastromap://import`).
+- **Modo Local (offline):** tus datos se guardan en SQLite local dentro del móvil, sin cuenta ni servidor. Incluye **Apunte rápido / Por completar**, **buscador Photon + Nominatim deduplicado con autocompletado en «Nombre del sitio»**, **Listas**, **Estadísticas**, **Panel Administrar** (con pestaña **`✦ IA`** opcional en `v0.8.9` dev que guarda tu clave API y el control de gasto en SQLite nativo), copias JSON, resolución de enlaces cortos de Maps e importación desde el visor web (`gastromap://import`).
 - **Modo Servidor:** conéctate a tu instancia Docker desde el menú del avatar (o desde `/login`) para acceder a grupos privados, votaciones, feed de actividad y guías públicas (sin anuncios).
 - **Enlaces externos en el navegador:** enlaces `http://`/`https://` externos (GitHub, web oficial, PayPal, Google Play, WhatsApp o Instagram) se abren en Chrome / tu navegador externo en lugar del `WebView`.
 - **Documentación offline:** disponible dentro de la propia app sin conexión.

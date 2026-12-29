@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.8.9-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.9.0-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Google Play](https://img.shields.io/badge/Google%20Play-GastroMap-34A853.svg)](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
@@ -34,7 +34,7 @@ Guarda los restaurantes que te recomiendan, compártelos sin obligar a nadie a r
 
 ## ✨ Qué puedes hacer con GastroMap
 
-- **Guardar en segundos:** comparte un enlace desde Google Maps, Apple Maps o redes sociales, busca locales por nombre con **autocompletado combinado Photon + Nominatim (OSM, sin API de Google)** —rellenando nombre, dirección, coordenadas, enlace de Maps, `#etiquetas`, ocasiones y horario/terraza vía Overpass—, pega coordenadas o usa **Apunte rápido («Por completar»)** para anotar una recomendación al vuelo sin ensuciar el mapa.
+- **Guardar en segundos:** comparte un enlace desde Google Maps, Apple Maps o redes sociales, busca locales por nombre con **autocompletado combinado Photon + Nominatim (OSM, sin API de Google)** —rellenando nombre, dirección, coordenadas, enlace de Maps, `#etiquetas` y ocasiones—, pega coordenadas o usa **Apunte rápido («Por completar»)** para anotar una recomendación al vuelo sin ensuciar el mapa.
 - **Organizar a tu manera:** filtros por país, ciudad, precio, nota mínima, planes, `#etiquetas`, **sedes múltiples agrupadas**, estado (*Favoritos*, *Quiero ir*, *Ya he ido*, *Por descubrir*), **«Qué pedir» (platos estrella)**, notas privadas y comentarios del grupo.
 - **Compartir sin registro:** crea listas temáticas o itinerarios por días, comparte enlaces públicos de solo lectura (`/guide/[slug]`), tarjetas **Story PNG (`1080×1920`)**, **PDF editorial**, calendario **`.ics`**, archivo portable **`.gastromap`** o enlaces sin servidor (`view.html#hash`).
 - **Decidir en grupo:** combina **Plan con amigos**, **Para ti (Tus gustos)**, **Al azar** (*Ruleta*, *Torneo 1 vs 1*, *Plan completo*), **Comparador**, **Votaciones en vivo** (servidor) y **Estadísticas / Pasaporte / Wrapped**.

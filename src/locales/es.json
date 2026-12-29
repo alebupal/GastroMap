@@ -333,9 +333,6 @@
     "list_search_placeholder": "Buscar lista por nombre..."
   },
   "form": {
-    "osm_enrich_btn": "Horario / terraza (OSM)",
-    "osm_enrich_empty": "No se encontraron horarios, terraza ni web en OpenStreetMap cerca de este punto.",
-    "osm_enrich_done": "✓ Datos de OpenStreetMap añadidos a las notas",
     "prefilled_coords_banner": "Ubicación pre-fijada desde el mapa ({lat}, {lng}). Escribe el nombre y los detalles del local para guardarlo.",
     "import_label": "Autocompletar con enlace (Maps, share.google, Apple Maps) o coordenadas",
     "import_how_to_get": "Pega un enlace compartido de Google Maps (maps.app.goo.gl/..., google.com/maps/...), Google (share.google/...), Apple Maps (maps.apple.com/...) o unas coordenadas (ej. 40.4168, -3.7038) y generaremos el enlace oficial de Maps y los datos del local.",

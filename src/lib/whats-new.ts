@@ -17,7 +17,7 @@ export interface ReleaseHighlight {
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
   version: "0.8.9",
   summary: {
-    es: "Nuevo buscador combinado Photon + Nominatim con autocompletado desde «Nombre del sitio» y datos de horario/terraza (OSM), además de IA opcional multiproveedor (web y Android local) con control de gasto estimado.",
-    en: "New merged Photon + Nominatim search with autocomplete right in “Place name” and hours/patio data (OSM), plus optional multi-provider AI (web & Android local) with estimated cost tracking.",
+    es: "Nuevo buscador combinado Photon + Nominatim con autocompletado desde «Nombre del sitio» y selectores en una fila, además de IA opcional multiproveedor (web y Android local) con control de gasto estimado.",
+    en: "New merged Photon + Nominatim search with autocomplete right in “Place name” and single-row pickers, plus optional multi-provider AI (web & Android local) with estimated cost tracking.",
   },
 };
