@@ -537,7 +537,7 @@ export async function planItineraryDaysWithAiAction(input: {
     jsonMode: true,
     temperature: 0.25,
     maxTokens: 900,
-    system: `Group the listed restaurants into a balanced ${days}-day food itinerary using day labels like "Día 1", "Día 2". Only use provided placeId values. Return strict JSON: {"plan": [{"placeId": string, "dayLabel": string, "stopNote": string}]}.`,
+    system: `Group the listed restaurants into a balanced ${days}-day food itinerary by city, neighborhood/zone and meal vibe (breakfast/brunch, tapas/lunch, dinner) using day labels like "Día 1", "Día 2". Keep stopNote concise (short meal/time tip like "Ideal para tapear al mediodía"). Only use provided placeId values. Return strict JSON: {"plan": [{"placeId": string, "dayLabel": string, "stopNote": string}]}.`,
     prompt: catalog,
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };
@@ -591,32 +591,35 @@ export async function summarizePlaceCommentsWithAiAction(input: {
 }
 
 export async function recommendComparedPlacesWithAiAction(input: {
-  context: string;
-  places: Array<{ id: string; name: string; price?: string; rating?: number | null; tags?: string[] }>;
+  places: Array<{ name: string; city: string; price: string; rating: number | null; tags: string[]; notes: string }>;
   locale?: "es" | "en";
-}): Promise<{ winnerPlaceId?: string | null; reason?: string; error?: string }> {
+}): Promise<{ verdict?: string; recommendedName?: string | null; error?: string }> {
   const guard = requireLocalAi();
   if ("error" in guard) return { error: guard.error };
-  const validIds = new Set(input.places.map((p) => p.id));
+  if (input.places.length < 2) return { error: "Need at least 2 places" };
+
   const langHint = input.locale === "en" ? "English" : "Spanish";
-  const list = input.places
-    .slice(0, 8)
-    .map((p) => `${p.id} | ${p.name} | ${p.price ?? "-"} | ${p.rating ?? "-"} | ${(p.tags ?? []).join(",")}`)
+  const summary = input.places
+    .slice(0, 3)
+    .map(
+      (p) =>
+        `- ${p.name} (${p.city}, ${p.price}, rating: ${p.rating ?? "N/A"}, tags: ${p.tags.slice(0, 5).join(",")}) ${p.notes.slice(0, 120)}`
+    )
     .join("\n");
 
   const result = await runTrackedAiText(guard.cfg, {
     jsonMode: true,
-    temperature: 0.25,
-    maxTokens: 220,
-    system: `Pick the best matching restaurant for the user request in ${langHint}. Return strict JSON: {"winnerPlaceId": string, "reason": string}.`,
-    prompt: `Request: ${input.context.trim().slice(0, 260)}\nOptions:\n${list}`,
+    temperature: 0.3,
+    maxTokens: 360,
+    system: `Compare these restaurants in ${langHint} as a short, WhatsApp-ready decision note: include 1 clear winner, brief pros/cons per option, and estimated budget per person. Return strict JSON: {"recommendedName": string, "verdict": string}.`,
+    prompt: summary,
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };
   const parsed = extractJsonObject(result.text);
-  const rawWinner = typeof parsed?.winnerPlaceId === "string" ? parsed.winnerPlaceId.trim() : "";
+  if (!parsed) return { error: "Invalid AI JSON response" };
   return {
-    winnerPlaceId: validIds.has(rawWinner) ? rawWinner : null,
-    reason: typeof parsed?.reason === "string" ? parsed.reason.trim().slice(0, 280) : "",
+    recommendedName: typeof parsed.recommendedName === "string" ? parsed.recommendedName.trim() : null,
+    verdict: typeof parsed.verdict === "string" ? parsed.verdict.trim() : "",
   };
 }
 
@@ -653,9 +656,9 @@ export async function suggestTagMergesWithAiAction(
   const result = await runTrackedAiText(guard.cfg, {
     jsonMode: true,
     temperature: 0.1,
-    maxTokens: 420,
+    maxTokens: 500,
     system:
-      'Find duplicate/synonym restaurant tags (singular/plural, typos, accents). Only use tags from the input list. Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}.',
+      'Find near-duplicate and semantically equivalent food tags (singular/plural, accents, typos, abbreviations, synonyms like japo/japones/sushi or tapas/tapeo). Only use tags from the input list. Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}.',
     prompt: cleanTags.join(", "),
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };

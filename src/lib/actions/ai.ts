@@ -521,7 +521,7 @@ export async function planItineraryDaysWithAiAction(input: {
     jsonMode: true,
     temperature: 0.2,
     maxTokens: 900,
-    system: `Group these places into ${safeDays} balanced trip days by city/zone and meal vibe. Return strict JSON: {"plan": [{"placeId": string, "dayLabel": "Día 1", "stopNote": string}]}. Use only the given placeId values.`,
+    system: `Group these places into ${safeDays} balanced trip days by city, neighborhood/zone and meal vibe (breakfast/brunch, tapas/lunch, dinner). Return strict JSON: {"plan": [{"placeId": string, "dayLabel": "Día 1", "stopNote": string}]}. Keep stopNote concise (short meal/time tip like "Ideal para tapear al mediodía"). Use only the given placeId values.`,
     prompt: payload,
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };
@@ -665,8 +665,8 @@ export async function recommendComparedPlacesWithAiAction(input: {
   const result = await runTrackedAiText(guard.cfg, {
     jsonMode: true,
     temperature: 0.3,
-    maxTokens: 220,
-    system: `Compare these restaurants and recommend the best pick in 2 short sentences in ${langHint}. Return strict JSON: {"recommendedName": string, "verdict": string}.`,
+    maxTokens: 360,
+    system: `Compare these restaurants in ${langHint} as a short, WhatsApp-ready decision note: include 1 clear winner, brief pros/cons per option, and estimated budget per person. Return strict JSON: {"recommendedName": string, "verdict": string}.`,
     prompt: summary,
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };
@@ -715,7 +715,7 @@ export async function suggestTagMergesWithAiAction(
     temperature: 0.1,
     maxTokens: 500,
     system:
-      'Find near-duplicate food tags (singular/plural, accents, typos). Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}. Use only tags from the input list.',
+      'Find near-duplicate and semantically equivalent food tags (singular/plural, accents, typos, abbreviations, synonyms like japo/japones/sushi or tapas/tapeo). Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}. Use only tags from the input list.',
     prompt: clean.join(", "),
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };

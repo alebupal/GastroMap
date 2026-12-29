@@ -4,6 +4,7 @@ import { useState } from "react";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { DraggableSheet } from "@/components/ui/BottomSheet";
+import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { useT } from "@/lib/i18n/client";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 
@@ -107,10 +108,10 @@ export function MobileFilterBar({
 
   return (
     <section className="lg:hidden space-y-2.5">
-      {/* Fila 1: Buscador píldora + Botón naranja Lista/Mapa */}
-      <div className="flex items-center gap-2">
+      {/* Fila 1: Buscador píldora a ancho completo (más cómodo con modo IA) */}
+      <div className="flex items-center">
         <div
-          className={`flex-1 min-w-0 flex items-center rounded-full px-3.5 py-2 shadow-xs border transition ${
+          className={`w-full min-w-0 flex items-center rounded-full px-3.5 py-2 shadow-xs border transition ${
             aiEnabled && aiSearchMode
               ? "bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400/80 dark:border-indigo-500/60 ring-2 ring-indigo-500/30"
               : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 focus-within:ring-2 focus-within:ring-orange-500/40"
@@ -195,20 +196,20 @@ export function MobileFilterBar({
               <span>{t("ai.search_badge")}</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_COMMAND_PALETTE));
+              }
+            }}
+            aria-label={t("nav.quick_actions")}
+            title={t("nav.quick_actions")}
+            className="ml-1 inline-flex items-center justify-center w-7 h-7 rounded-full text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/50 transition shrink-0 cursor-pointer active:scale-95"
+          >
+            <span className="material-symbols-outlined text-[18px] leading-none">bolt</span>
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={onToggleMobileView}
-          className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-extrabold shadow-sm shadow-orange-600/25 active:scale-95 transition shrink-0 cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[17px] leading-none">
-            {activeMobileView === "map" ? "format_list_bulleted" : "map"}
-          </span>
-          <span>
-            {activeMobileView === "map" ? t("places.view_list") : t("places.view_map")}
-          </span>
-        </button>
       </div>
 
       {/* Fila 2: Carrusel horizontal de píldoras rápidas */}

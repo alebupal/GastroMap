@@ -5,6 +5,24 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.4] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Scroll en la tabla de Sitios de Superadmin (`PlacesTableManager.tsx`, `AdminDashboard.tsx`)**: añadidos `min-w-0 max-w-full`, scroll horizontal (`overflow-x-auto`) y vertical (`max-h-[70vh] overflow-y-auto`) con cabecera `sticky`, y `min-w-[880px]` para que nunca se corte ni quede bloqueada.
+- **Menús móviles de «Compartir» y «Llegar» más grandes (`PlaceCard.tsx`)**: filas más cómodas al tacto en *bottom-sheet* móvil (`py-3`, `text-sm`, iconos de `22px`), manteniendo el tamaño compacto en escritorio.
+- **Buscador móvil al 100 %, Acciones rápidas y botón Mapa/Lista integrado (`MobileFilterBar.tsx`, `PlacesExplorer.tsx`, `UserHeader.tsx`, `CommandPalette.tsx`)**: el buscador ocupa todo el ancho para facilitar consultas con **IA**, la cabecera elimina el icono duplicado integrando **Acciones rápidas (`bolt`)** dentro de la píldora del buscador (y abriendo una hoja limpia sin buscador en móvil), y el cambio **Mapa / Lista** queda fijado en el mismo sitio (extremo derecho) junto a los controles de vista, ordenación y paginación.
+- **Añadir sedes desde Editar sitio (`EditPlaceModal.tsx`)**: el bloque *Añadir sede* ahora soporta **autocompletado directo por dirección o nombre** (`Photon + Nominatim`) y **`onPaste` automático** al pegar enlaces de Google/Apple Maps o coordenadas.
+- **Menú `⋯` con acceso directo «Añadir sede» y opciones ampliadas (`PlaceCard.tsx`, `UserHeader.tsx`)**: añadida la opción **«Añadir sede»** bajo *Gestionar* (abre *Editar* directamente en el bloque de sedes), eliminada la opción duplicada *Añadir a comparar* en móvil y ampliados los menús táctiles de `⋯` y usuario (`py-3`, `text-sm`, iconos de `22px`).
+- **3 nuevas integraciones IA (solo visibles cuando la IA está activa)**:
+  - **Generador de itinerarios en listas (`ListsModal.tsx`)**: botón **`Organizar con IA`** (alternable entre `2d` y `3d`) que agrupa paradas por barrio/proximidad y asigna día + nota breve por comida.
+  - **Detección semántica de etiquetas duplicadas (`TaxonomyManager.tsx`, `LocalAdminView.tsx`)**: botón **`Detectar similares con IA`** que sugiere fusiones (*#japo*, *#japones* → *#sushi*) y las aplica en un toque.
+  - **Comparativa IA lista para WhatsApp (`ComparePlacesModal.tsx`)**: botón **`Comparar con IA`** con ganador recomendado, pros/contras, presupuesto estimado por persona y **`Copiar para WhatsApp`**.
+
+### 📱 App Android
+- **Compartir desde Google Maps más fiable (`patch-android.mjs`, `App.tsx`)**: los *intents* `ACTION_SEND` y *deep links* se retienen en nativo (`pendingShareText` / `consumePendingShare`) y se despachan también en `onPageFinished` para que el modal de añadir sitio no se pierda en arranques en frío.
+- **Abrir descargas automáticamente (`patch-android.mjs`)**: al guardar archivos previsualizables (PDF, imágenes PNG/JPG o calendarios `.ics`) en Descargas, Android lanza automáticamente `Intent.ACTION_VIEW` para abrirlos.
+- **Paridad total** con el buscador móvil al 100 %, menús *Compartir / Llegar* ampliados y alta rápida de sedes desde *Editar*.
+
 ## [0.9.3] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

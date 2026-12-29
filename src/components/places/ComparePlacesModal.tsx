@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PlaceWithDetails } from "@/lib/actions/places";
+import { getAiStatusAction, recommendComparedPlacesWithAiAction } from "@/lib/actions/ai";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -74,9 +75,64 @@ export function ComparePlacesModal({
   canCreatePoll = false,
   onCreatePoll,
 }: ComparePlacesModalProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { toast } = useToast();
   const sheet = useSwipeToClose(onClose);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiVerdict, setAiVerdict] = useState<{
+    recommendedName: string | null;
+    verdict: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    getAiStatusAction()
+      .then((s) => {
+        if (active) setAiEnabled(s.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    setAiVerdict(null);
+  }, [places]);
+
+  async function handleAiCompare() {
+    if (!aiEnabled || aiLoading || places.length < 2) return;
+    setAiLoading(true);
+    try {
+      const res = await recommendComparedPlacesWithAiAction({
+        places: places.slice(0, 3).map((p) => ({
+          name: p.name,
+          city: p.city || "",
+          price: formatPriceBracket(p.priceRange),
+          rating: p.rating ?? null,
+          tags: p.tags || [],
+          notes: p.notes || "",
+        })),
+        locale: locale === "en" ? "en" : "es",
+      });
+      if (res.error || !res.verdict) {
+        toast(res.error || t("compare.ai_verdict_error"), { kind: "error" });
+        return;
+      }
+      setAiVerdict({
+        recommendedName: res.recommendedName ?? null,
+        verdict: res.verdict,
+      });
+    } catch {
+      toast(t("compare.ai_verdict_error"), { kind: "error" });
+    } finally {
+      setAiLoading(false);
+    }
+  }
 
   useEffect(() => {
     if (!isOpen) return;
@@ -476,6 +532,42 @@ export function ComparePlacesModal({
               </div>
             </div>
           )}
+
+          {aiVerdict && (
+            <div className="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-900 dark:text-indigo-200">
+                  <span className="material-symbols-outlined text-base text-indigo-600 dark:text-indigo-400 leading-none">
+                    auto_awesome
+                  </span>
+                  <span>{t("compare.ai_verdict_title")}</span>
+                  {aiVerdict.recommendedName && (
+                    <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10.5px] font-bold">
+                      {aiVerdict.recommendedName}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const base = buildCompareShareMessage(places, t("compare.share_heading"));
+                    const msg = `${base}\n\n✨ *${t("compare.ai_verdict_title")}${
+                      aiVerdict.recommendedName ? `: ${aiVerdict.recommendedName}` : ""
+                    }*\n${aiVerdict.verdict}`;
+                    const ok = await copyText(msg);
+                    if (ok) toast(t("compare.ai_verdict_copied"), { kind: "success" });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[14px] leading-none">content_copy</span>
+                  <span>{t("compare.ai_verdict_copy_wa")}</span>
+                </button>
+              </div>
+              <p className="text-xs text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-line">
+                {aiVerdict.verdict}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Pie del modal estilo Stitch */}
@@ -501,6 +593,25 @@ export function ComparePlacesModal({
             </button>
             {places.length >= 2 && (
               <>
+                {aiEnabled && (
+                  <button
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={handleAiCompare}
+                    className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white font-bold text-xs shadow-xs transition cursor-pointer shrink-0"
+                  >
+                    <span
+                      className={`material-symbols-outlined text-[15px] leading-none ${
+                        aiLoading ? "animate-spin" : ""
+                      }`}
+                    >
+                      {aiLoading ? "progress_activity" : "auto_awesome"}
+                    </span>
+                    <span>
+                      {aiLoading ? t("compare.ai_verdict_loading") : t("compare.ai_verdict_btn")}
+                    </span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={async () => {

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   getLocalLists,
   getLocalOccasions,
@@ -17,6 +17,7 @@ import {
 import type { PlaceWithDetails } from "../../../src/lib/actions/places";
 import { navigateAndroidRoute } from "../shims/next/link";
 import { AiSettingsCard } from "../../../src/components/admin/AiSettingsCard";
+import { getAiStatusAction, suggestTagMergesWithAiAction } from "../shims/actions/ai";
 import { CustomSelect } from "../../../src/components/ui/CustomSelect";
 import {
   clearLocalGooglePlacesKey,
@@ -75,6 +76,67 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   const [googleLimitInput, setGoogleLimitInput] = useState(() => String(getLocalGooglePlacesLimit()));
   const [showGoogleGuide, setShowGoogleGuide] = useState(false);
   const googleUsage = useMemo(() => getLocalGooglePlacesUsage(), [tick]);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiTagLoading, setAiTagLoading] = useState(false);
+  const [aiTagGroups, setAiTagGroups] = useState<Array<{ canonical: string; duplicates: string[] }>>([]);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((s) => {
+        if (active) setAiEnabled(s.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab]);
+
+  async function handleDetectAiLocalTags() {
+    if (!aiEnabled || aiTagLoading || tags.length < 2) return;
+    setAiTagLoading(true);
+    try {
+      const res = await suggestTagMergesWithAiAction(tags.map((t) => t.name));
+      if (res.error) {
+        refresh(res.error);
+        return;
+      }
+      const groups = res.groups || [];
+      setAiTagGroups(groups);
+      if (groups.length === 0) {
+        refresh("No se encontraron etiquetas duplicadas o equivalentes.");
+      }
+    } catch {
+      refresh("No se pudo analizar las etiquetas con IA.");
+    } finally {
+      setAiTagLoading(false);
+    }
+  }
+
+  function handleApplyLocalTagGroup(canonical: string, duplicates: string[]) {
+    const dupSet = new Set(duplicates.map((d) => d.toLowerCase()));
+    const updatedPlaces = places.map((p) => {
+      const curr = p.tags || [];
+      if (!curr.some((tg) => dupSet.has(tg.toLowerCase()))) return p;
+      const seen = new Set<string>();
+      const merged: string[] = [];
+      for (const tg of curr) {
+        const val = dupSet.has(tg.toLowerCase()) ? canonical : tg;
+        const key = val.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(val);
+        }
+      }
+      return { ...p, tags: merged };
+    });
+    saveLocalPlaces(updatedPlaces);
+    saveLocalTags(tags.filter((t) => !dupSet.has(t.name.toLowerCase())));
+    setAiTagGroups((prev) => prev.filter((g) => g.canonical !== canonical));
+    refresh(`Etiquetas fusionadas en #${canonical}.`);
+  }
 
   function handleSaveGoogleLimit() {
     const saved = saveLocalGooglePlacesLimit(Number(googleLimitInput));
@@ -940,7 +1002,57 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                 onSubmit={handleMergeTags}
                 className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2"
               >
-                <div className="text-[11px] font-bold text-slate-500">Fusionar etiquetas</div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[11px] font-bold text-slate-500">Fusionar etiquetas</div>
+                  {aiEnabled && (
+                    <button
+                      type="button"
+                      disabled={aiTagLoading}
+                      onClick={handleDetectAiLocalTags}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[10.5px] font-bold transition cursor-pointer shrink-0"
+                    >
+                      <span
+                        className={`material-symbols-outlined text-[13px] leading-none ${
+                          aiTagLoading ? "animate-spin" : ""
+                        }`}
+                      >
+                        {aiTagLoading ? "progress_activity" : "auto_awesome"}
+                      </span>
+                      <span>{aiTagLoading ? "Analizando…" : "Detectar similares con IA"}</span>
+                    </button>
+                  )}
+                </div>
+                {aiTagGroups.length > 0 && (
+                  <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-1.5">
+                    {aiTagGroups.map((g) => (
+                      <div
+                        key={g.canonical}
+                        className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
+                      >
+                        <div className="flex items-center gap-1 flex-wrap min-w-0">
+                          <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold text-[10.5px]">
+                            #{g.canonical}
+                          </span>
+                          {g.duplicates.map((d) => (
+                            <span
+                              key={d}
+                              className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10.5px]"
+                            >
+                              #{d}
+                            </span>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleApplyLocalTagGroup(g.canonical, g.duplicates)}
+                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold cursor-pointer shrink-0"
+                        >
+                          Unificar → #{g.canonical}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="flex flex-col gap-2">
                   <div className="space-y-1">
                     <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">

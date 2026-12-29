@@ -1123,24 +1123,35 @@ export function App() {
     const win = window as unknown as {
       __gastromapPendingShare?: string;
       __gastromapPendingDeepLink?: string;
+      GastroMapFiles?: {
+        consumePendingShare?: () => string;
+        consumePendingDeepLink?: () => string;
+      };
     };
-    if (win.__gastromapPendingShare) {
-      const pending = win.__gastromapPendingShare;
+    const nativeShare = win.GastroMapFiles?.consumePendingShare?.();
+    const initialShare = win.__gastromapPendingShare || nativeShare || "";
+    if (initialShare) {
       delete win.__gastromapPendingShare;
-      processSharedText(pending);
+      processSharedText(initialShare);
     }
-    if (win.__gastromapPendingDeepLink) {
-      const pendingDl = win.__gastromapPendingDeepLink;
+    const nativeDeepLink = win.GastroMapFiles?.consumePendingDeepLink?.();
+    const initialDeepLink = win.__gastromapPendingDeepLink || nativeDeepLink || "";
+    if (initialDeepLink) {
       delete win.__gastromapPendingDeepLink;
-      void processDeepLink(pendingDl);
+      void processDeepLink(initialDeepLink);
     }
 
     const onShareEvent = (e: Event) => {
       const text = (e as CustomEvent<{ text?: string }>).detail?.text;
+      // Consumir en nativo para evitar que onPageFinished vuelva a dispararlo
+      win.GastroMapFiles?.consumePendingShare?.();
+      delete win.__gastromapPendingShare;
       processSharedText(text);
     };
     const onDeepLinkEvent = (e: Event) => {
       const url = (e as CustomEvent<{ url?: string }>).detail?.url;
+      win.GastroMapFiles?.consumePendingDeepLink?.();
+      delete win.__gastromapPendingDeepLink;
       void processDeepLink(url);
     };
     const onStorageError = () => {

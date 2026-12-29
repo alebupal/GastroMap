@@ -2580,6 +2580,17 @@ export function PlacesExplorer({
                         density_small
                       </span>
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveMobileView("list")}
+                      title={t("places.view_list")}
+                      aria-label={t("places.view_list")}
+                      className="inline-flex items-center justify-center w-7 h-7 p-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white shadow-xs active:scale-95 transition cursor-pointer shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[15px] leading-none">
+                        format_list_bulleted
+                      </span>
+                    </button>
                   </div>
                 </div>
 
@@ -3117,6 +3128,17 @@ export function PlacesExplorer({
                   >
                     <span className="material-symbols-outlined text-[15px] leading-none">
                       density_small
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveMobileView("map")}
+                    title={t("places.view_map")}
+                    aria-label={t("places.view_map")}
+                    className="lg:hidden inline-flex items-center justify-center w-7 h-7 p-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white shadow-xs active:scale-95 transition cursor-pointer shrink-0"
+                  >
+                    <span className="material-symbols-outlined text-[15px] leading-none">
+                      map
                     </span>
                   </button>
                   <button

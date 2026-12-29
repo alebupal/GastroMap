@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.4] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **Scrollable Superadmin Places table (`PlacesTableManager.tsx`, `AdminDashboard.tsx`)**: added `min-w-0 max-w-full`, horizontal (`overflow-x-auto`) and vertical (`max-h-[70vh] overflow-y-auto`) scrolling with a `sticky` header and `min-w-[880px]` so columns never clip or lock up.
+- **Larger mobile “Share” and “Directions” menus (`PlaceCard.tsx`)**: roomier touch targets on mobile bottom-sheets (`py-3`, `text-sm`, `22px` icons) while keeping compact popovers on desktop.
+- **Full-width mobile search, integrated Quick actions & fixed Map/List toggle (`MobileFilterBar.tsx`, `PlacesExplorer.tsx`, `UserHeader.tsx`, `CommandPalette.tsx`)**: the search bar spans 100% width for easier **AI** prompts, the duplicate header icon is removed in favor of an integrated **Quick actions (`bolt`)** icon inside the search pill (opening a clean mobile sheet with no redundant search), and the **Map / List** toggle stays pinned in the same rightmost spot alongside view layout, sorting, and pagination controls.
+- **Add branches straight from Edit Place (`EditPlaceModal.tsx`)**: *Add location* now features **direct address/venue autocomplete** (`Photon + Nominatim`) and **auto-analyze on paste** for Google/Apple Maps links or raw coordinates.
+- **`⋯` menu shortcut “Add branch” & larger mobile menus (`PlaceCard.tsx`, `UserHeader.tsx`)**: added **“Add branch”** under *Manage* (opens *Edit* straight to the branches section), removed the duplicate *Add to compare* mobile row, and enlarged `⋯` and user menu touch targets (`py-3`, `text-sm`, `22px` icons).
+- **3 new AI integrations (hidden when AI is disabled)**:
+  - **AI itinerary generator in Lists (`ListsModal.tsx`)**: **`Organize with AI`** button (toggleable `2d` / `3d`) grouping stops by neighborhood/proximity with day labels and short meal tips.
+  - **Semantic duplicate tag detection (`TaxonomyManager.tsx`, `LocalAdminView.tsx`)**: **`Detect similar with AI`** button proposing synonym merges (*#japo*, *#japones* → *#sushi*) with one-tap apply.
+  - **WhatsApp-ready AI comparison (`ComparePlacesModal.tsx`)**: **`Compare with AI`** button showing a clear winner, pros/cons, estimated budget per person, and **`Copy for WhatsApp`**.
+
+### 📱 Android App
+- **More reliable Share-from-Maps capture (`patch-android.mjs`, `App.tsx`)**: `ACTION_SEND` and deep-link intents are now buffered natively (`pendingShareText` / `consumePendingShare`) and flushed on `onPageFinished` so cold starts never drop the Add Place modal.
+- **Auto-open downloads (`patch-android.mjs`)**: after saving previewable files (PDF, images, `.ics` calendars) to Downloads, Android launches `Intent.ACTION_VIEW` to open them immediately.
+- **Full parity** with the 100%-width mobile search bar, enlarged *Share / Directions* sheets, and upgraded *Add location* flow.
+
 ## [0.9.3] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)

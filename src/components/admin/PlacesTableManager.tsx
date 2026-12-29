@@ -715,7 +715,7 @@ export function PlacesTableManager({
     paginatedPlaces.length > 0 && paginatedPlaces.every((p) => selectedIds.has(p.id));
 
   return (
-    <div className="w-full space-y-4 text-left">
+    <div className="w-full min-w-0 max-w-full space-y-4 text-left">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <SegmentedTabs
           value={activeView}
@@ -1152,10 +1152,10 @@ export function PlacesTableManager({
       </div>
 
       {/* Tabla de Sitios para Pantallas Medianas y Grandes (hidden md:block) */}
-      <div className="hidden md:block rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 overflow-hidden shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300 min-w-[700px]">
-            <thead className="bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+      <div className="hidden md:block w-full min-w-0 max-w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/40 overflow-hidden shadow-xs">
+        <div className="w-full max-w-full overflow-x-auto overflow-y-auto max-h-[70vh] overscroll-contain">
+          <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300 min-w-[880px]">
+            <thead className="sticky top-0 z-10 bg-slate-50 dark:bg-slate-900/95 backdrop-blur-xs border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="p-3 w-10 text-center">
                   <input

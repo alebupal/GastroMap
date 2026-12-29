@@ -41,6 +41,7 @@ interface PlaceCardModalsProps {
   showCopyModal: boolean;
   showCalendarModal: boolean;
   showEditModal: boolean;
+  initialOpenAddBranch?: boolean;
   onCloseComments: () => void;
   onCloseNotesModal: () => void;
   onCloseAddToListModal: () => void;
@@ -71,6 +72,7 @@ export function PlaceCardModals({
   showCopyModal,
   showCalendarModal,
   showEditModal,
+  initialOpenAddBranch = false,
   onCloseComments,
   onCloseNotesModal,
   onCloseAddToListModal,
@@ -167,6 +169,7 @@ export function PlaceCardModals({
           isOpen={showEditModal}
           onClose={onCloseEditModal}
           canReassignAuthor={isAdmin || isSpaceAdmin}
+          initialOpenAddBranch={initialOpenAddBranch}
         />
       )}
     </>

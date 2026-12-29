@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
+import type { GeocodingResult } from "@/lib/geocoding";
 import {
   updatePlaceAction,
   parseUrlAction,
+  searchAddressAction,
   addPlaceLocationAction,
   deletePlaceLocationAction,
   promotePlaceLocationAction,
@@ -44,6 +46,7 @@ interface EditPlaceModalProps {
   isOpen: boolean;
   onClose: () => void;
   canReassignAuthor?: boolean;
+  initialOpenAddBranch?: boolean;
 }
 
 export function EditPlaceModal({
@@ -53,6 +56,7 @@ export function EditPlaceModal({
   isOpen,
   onClose,
   canReassignAuthor = false,
+  initialOpenAddBranch = false,
 }: EditPlaceModalProps) {
   const { t, locale } = useT();
   const { toast } = useToast();
@@ -74,8 +78,22 @@ export function EditPlaceModal({
   const [createdById, setCreatedById] = useState(place.createdById);
   const [assignableAuthors, setAssignableAuthors] = useState<AssignableAuthorOption[]>([]);
   const [extraLocations, setExtraLocations] = useState<PlaceLocation[]>(place.extraLocations || []);
-  const [showAddBranch, setShowAddBranch] = useState(false);
+  const [showAddBranch, setShowAddBranch] = useState(initialOpenAddBranch);
+  const branchesSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (isOpen && initialOpenAddBranch) {
+      setShowAddBranch(true);
+      const timer = setTimeout(() => {
+        branchesSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen, initialOpenAddBranch]);
   const [branchMapsUrl, setBranchMapsUrl] = useState("");
+  const [branchAddressQuery, setBranchAddressQuery] = useState("");
+  const [branchSuggestions, setBranchSuggestions] = useState<GeocodingResult[]>([]);
+  const [branchSearching, setBranchSearching] = useState(false);
   const [branchAddress, setBranchAddress] = useState("");
   const [branchCity, setBranchCity] = useState("");
   const [branchLat, setBranchLat] = useState("");
@@ -84,6 +102,37 @@ export function EditPlaceModal({
   const [branchSaving, setBranchSaving] = useState(false);
   const [branchBusyId, setBranchBusyId] = useState<string | null>(null);
   const [branchError, setBranchError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = branchAddressQuery.trim();
+    if (!showAddBranch || q.length < 3) {
+      setBranchSuggestions([]);
+      setBranchSearching(false);
+      return;
+    }
+    let active = true;
+    const timer = setTimeout(async () => {
+      setBranchSearching(true);
+      try {
+        const res = await searchAddressAction(q, {
+          lat: place.latitude ?? undefined,
+          lng: place.longitude ?? undefined,
+          city: place.city || undefined,
+          lang: locale === "en" ? "en" : "es",
+          limit: 6,
+        });
+        if (active) setBranchSuggestions(Array.isArray(res) ? res : []);
+      } catch {
+        if (active) setBranchSuggestions([]);
+      } finally {
+        if (active) setBranchSearching(false);
+      }
+    }, 320);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [branchAddressQuery, showAddBranch, place.latitude, place.longitude]);
 
   useEffect(() => {
     setExtraLocations(place.extraLocations || []);
@@ -259,8 +308,8 @@ export function EditPlaceModal({
     }
   }
 
-  async function handleAnalyzeBranchUrl() {
-    const rawTarget = branchMapsUrl.trim();
+  async function handleAnalyzeBranchUrl(overrideRaw?: string) {
+    const rawTarget = (overrideRaw ?? branchMapsUrl).trim();
     if (!rawTarget) return;
     const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
     const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
@@ -660,7 +709,10 @@ export function EditPlaceModal({
           </div>
 
           {/* Otras direcciones / Sedes agrupadas */}
-          <div className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2.5 text-xs">
+          <div
+            ref={branchesSectionRef}
+            className="p-3 rounded-2xl bg-[#f8f9ff] dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2.5 text-xs"
+          >
             <div className="flex items-center justify-between gap-2">
               <div className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-base text-orange-600 leading-none">
@@ -730,7 +782,7 @@ export function EditPlaceModal({
             )}
 
             {showAddBranch && (
-              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-orange-900/50 space-y-2">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-orange-200/80 dark:border-orange-900/50 space-y-2.5">
                 {branchError && (
                   <p className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
                     {branchError}
@@ -741,17 +793,101 @@ export function EditPlaceModal({
                     type="text"
                     value={branchMapsUrl}
                     onChange={(e) => setBranchMapsUrl(e.target.value)}
+                    onPaste={(e) => {
+                      const pasted = e.clipboardData.getData("text").trim();
+                      const rawCoords = !/https?:\/\//i.test(pasted) ? parseRawCoordinates(pasted) : null;
+                      if (rawCoords) {
+                        e.preventDefault();
+                        const coordText = `${rawCoords.latitude}, ${rawCoords.longitude}`;
+                        setBranchMapsUrl(coordText);
+                        setTimeout(() => handleAnalyzeBranchUrl(coordText), 0);
+                        return;
+                      }
+                      const cleanUrl = extractFirstUrl(pasted);
+                      if (/^https?:\/\//i.test(cleanUrl) && /(google|goo\.gl|g\.co|share\.google|maps)/i.test(cleanUrl)) {
+                        e.preventDefault();
+                        setBranchMapsUrl(cleanUrl);
+                        setTimeout(() => handleAnalyzeBranchUrl(cleanUrl), 0);
+                      }
+                    }}
                     placeholder={t("form.import_placeholder")}
-                    className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
+                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100"
                   />
                   <button
                     type="button"
                     disabled={branchResolving || !branchMapsUrl.trim()}
-                    onClick={handleAnalyzeBranchUrl}
+                    onClick={() => handleAnalyzeBranchUrl()}
                     className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition disabled:opacity-40 cursor-pointer shrink-0"
                   >
                     {branchResolving ? t("form.analyzing") : t("form.analyze_button")}
                   </button>
+                </div>
+
+                {/* Buscador directo por dirección o nombre (Photon + Nominatim) */}
+                <div className="relative">
+                  <span className="material-symbols-outlined text-sm text-orange-600 absolute left-2.5 top-2 pointer-events-none leading-none">
+                    search
+                  </span>
+                  <input
+                    type="text"
+                    value={branchAddressQuery}
+                    onChange={(e) => setBranchAddressQuery(e.target.value)}
+                    placeholder={t("location.search_placeholder")}
+                    className="w-full pl-8 pr-8 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500"
+                  />
+                  {(branchSearching || branchAddressQuery) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBranchAddressQuery("");
+                        setBranchSuggestions([]);
+                      }}
+                      className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-600 text-xs cursor-pointer"
+                      aria-label={t("common.clear")}
+                    >
+                      {branchSearching ? "…" : "✕"}
+                    </button>
+                  )}
+                  {branchSuggestions.length > 0 && (
+                    <div className="absolute left-0 right-0 top-full mt-1 z-30 max-h-48 overflow-y-auto rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl divide-y divide-slate-100 dark:divide-slate-800">
+                      {branchSuggestions.map((s, idx) => {
+                        const addr =
+                          [s.road, s.houseNumber].filter(Boolean).join(" ") ||
+                          s.displayName;
+                        return (
+                          <button
+                            key={`${s.latitude}-${s.longitude}-${idx}`}
+                            type="button"
+                            onClick={() => {
+                              setBranchAddress(addr);
+                              if (s.city) {
+                                setBranchCity(formatCityCountry(s.city, s.country));
+                              }
+                              setBranchLat(String(s.latitude));
+                              setBranchLng(String(s.longitude));
+                              if (!branchMapsUrl.trim()) {
+                                setBranchMapsUrl(
+                                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                    `${place.name} ${addr}`
+                                  )}`
+                                );
+                              }
+                              setBranchAddressQuery("");
+                              setBranchSuggestions([]);
+                            }}
+                            className="w-full px-3 py-2 text-left hover:bg-orange-50 dark:hover:bg-slate-800 transition cursor-pointer"
+                          >
+                            <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                              {s.name || s.displayName}
+                            </div>
+                            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                              {addr}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input

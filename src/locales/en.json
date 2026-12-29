@@ -18,6 +18,7 @@
     "get_android_app": "Download Android App",
     "my_stats": "My statistics & Wrapped",
     "documentation": "Documentation",
+    "quick_actions": "Quick actions",
     "official_website": "Official site",
     "sponsors": "Sponsors",
     "donate_paypal": "Donate with PayPal",
@@ -241,7 +242,8 @@
     "toggle_branches": "View all addresses",
     "branch_primary": "Primary",
     "map_pick_branch_title": "Which location to locate?",
-    "map_all_branches": "View all locations ({count})"
+    "map_all_branches": "View all locations ({count})",
+    "add_branch_menu": "Add branch"
   },
   "location": {
     "use_my_location_btn": "Use my location",
@@ -644,7 +646,13 @@
     "copy_options": "Copy",
     "copy_options_tooltip": "Copy compared options as text",
     "share_whatsapp": "Send to WhatsApp",
-    "create_poll": "Create poll"
+    "create_poll": "Create poll",
+    "ai_verdict_btn": "Compare with AI",
+    "ai_verdict_loading": "Comparing…",
+    "ai_verdict_title": "AI Recommendation",
+    "ai_verdict_copy_wa": "Copy for WhatsApp",
+    "ai_verdict_copied": "AI comparison copied for WhatsApp.",
+    "ai_verdict_error": "Could not generate the AI comparison."
   },
   "export_import": {
     "truncated_note": "batch capped at 300 places; {count} remaining",
@@ -1123,6 +1131,10 @@
     "deleting": "Deleting...",
     "merge_selected": "Merge ({count})",
     "similar_tags_title": "Potential duplicate tags ({count})",
+    "ai_detect_tags_btn": "Detect similar with AI",
+    "ai_detect_tags_loading": "Analyzing…",
+    "ai_detect_tags_empty": "No duplicate or equivalent tags found.",
+    "ai_detect_tags_error": "Could not analyze tags with AI.",
     "unify_into": "Merge into {target}",
     "merge_selected_title": "Merge {count} tags",
     "merge_selected_desc": "All venues tagged with the selected tags will be reassigned to the chosen target tag:",
@@ -1552,6 +1564,10 @@
     "hash_link_too_long_toast": "This list is too large for a #hash link; export the .gastromap file instead",
     "open_day_route_tooltip": "Open «{day}» route in Google Maps",
     "day_route_chip": "Route {day}",
+    "ai_plan_btn": "Organize with AI",
+    "ai_plan_days_label": "{days} days",
+    "ai_plan_done": "Itinerary organized into {days} days.",
+    "ai_plan_error": "Could not generate the AI itinerary.",
     "filter_on_map_btn": "View on map",
     "filtered_on_map_toast": "Showing places from «{name}»",
     "download_pdf_btn": "Download PDF",

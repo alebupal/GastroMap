@@ -254,13 +254,16 @@ if (mainJavaPath) {
                                 out.write(bytes);
                                 out.flush();
                             }
-                            runOnUiThread(() ->
+                            final android.net.Uri savedUri = uri;
+                            final String savedMime = safeMime;
+                            runOnUiThread(() -> {
                                 android.widget.Toast.makeText(
                                     MainActivity.this,
                                     "Guardado en Descargas/GastroMap/" + safeName,
-                                    android.widget.Toast.LENGTH_LONG
-                                ).show()
-                            );
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show();
+                                openDownloadedUri(savedUri, savedMime);
+                            });
                             return true;
                         } else {
                             java.io.File dir = android.os.Environment.getExternalStoragePublicDirectory(
@@ -308,8 +311,28 @@ if (mainJavaPath) {
                             .apply();
                     } catch (Exception ignored) {}
                 }
+
+                @android.webkit.JavascriptInterface
+                public String consumePendingShare() {
+                    String text = pendingShareText;
+                    pendingShareText = null;
+                    return text != null ? text : "";
+                }
+
+                @android.webkit.JavascriptInterface
+                public String consumePendingDeepLink() {
+                    String url = pendingDeepLinkUrl;
+                    pendingDeepLinkUrl = null;
+                    return url != null ? url : "";
+                }
             }, "GastroMapFiles");
             getBridge().getWebView().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
+                @Override
+                public void onPageFinished(android.webkit.WebView view, String url) {
+                    super.onPageFinished(view, url);
+                    flushPendingIntentsToWebView();
+                }
+
                 @Override
                 public boolean shouldOverrideUrlLoading(android.webkit.WebView view, android.webkit.WebResourceRequest request) {
                     android.net.Uri uri = request.getUrl();
@@ -363,6 +386,36 @@ if (mainJavaPath) {
         return !host.isEmpty();
     }
 
+    private void openDownloadedUri(android.net.Uri uri, String mimeType) {
+        if (uri == null || mimeType == null) return;
+        String m = mimeType.toLowerCase();
+        boolean previewable = m.equals("application/pdf") || m.startsWith("image/") || m.equals("text/calendar");
+        if (!previewable) return;
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri, mimeType);
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(view);
+        } catch (Exception ignored) {}
+    }
+
+    private String pendingShareText = null;
+    private String pendingDeepLinkUrl = null;
+
+    private void flushPendingIntentsToWebView() {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        if (pendingShareText != null && !pendingShareText.isEmpty()) {
+            final String jsPayload = org.json.JSONObject.quote(pendingShareText);
+            String js = "window.__gastromapPendingShare=" + jsPayload + ";window.dispatchEvent(new CustomEvent('gastromap:share-received',{detail:{text:" + jsPayload + "}}));";
+            getBridge().getWebView().evaluateJavascript(js, null);
+        }
+        if (pendingDeepLinkUrl != null && !pendingDeepLinkUrl.isEmpty()) {
+            final String jsUrl = org.json.JSONObject.quote(pendingDeepLinkUrl);
+            String js = "window.__gastromapPendingDeepLink=" + jsUrl + ";window.dispatchEvent(new CustomEvent('gastromap:deep-link',{detail:{url:" + jsUrl + "}}));";
+            getBridge().getWebView().evaluateJavascript(js, null);
+        }
+    }
+
     private void openExternalUri(android.net.Uri uri) {
         try {
             Intent ext = new Intent(Intent.ACTION_VIEW, uri);
@@ -393,15 +446,10 @@ if (mainJavaPath) {
         if (Intent.ACTION_SEND.equals(action)) {
             String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
             if (sharedText == null || sharedText.trim().isEmpty()) return;
-            final String jsPayload = org.json.JSONObject.quote(sharedText.trim());
-            Runnable dispatch = () -> {
-                if (getBridge() != null && getBridge().getWebView() != null) {
-                    String js = "window.__gastromapPendingShare=" + jsPayload + ";window.dispatchEvent(new CustomEvent('gastromap:share-received',{detail:{text:" + jsPayload + "}}));";
-                    getBridge().getWebView().evaluateJavascript(js, null);
-                }
-            };
+            pendingShareText = sharedText.trim();
+            Runnable dispatch = () -> flushPendingIntentsToWebView();
             if (delayed) {
-                new Handler(Looper.getMainLooper()).postDelayed(dispatch, 450);
+                new Handler(Looper.getMainLooper()).postDelayed(dispatch, 900);
             } else {
                 runOnUiThread(dispatch);
             }
@@ -411,15 +459,10 @@ if (mainJavaPath) {
             android.net.Uri data = intent.getData();
             String scheme = data.getScheme() != null ? data.getScheme().toLowerCase() : "";
             if ("gastromap".equals(scheme)) {
-                final String jsUrl = org.json.JSONObject.quote(data.toString());
-                Runnable dispatch = () -> {
-                    if (getBridge() != null && getBridge().getWebView() != null) {
-                        String js = "window.__gastromapPendingDeepLink=" + jsUrl + ";window.dispatchEvent(new CustomEvent('gastromap:deep-link',{detail:{url:" + jsUrl + "}}));";
-                        getBridge().getWebView().evaluateJavascript(js, null);
-                    }
-                };
+                pendingDeepLinkUrl = data.toString();
+                Runnable dispatch = () -> flushPendingIntentsToWebView();
                 if (delayed) {
-                    new Handler(Looper.getMainLooper()).postDelayed(dispatch, 450);
+                    new Handler(Looper.getMainLooper()).postDelayed(dispatch, 900);
                 } else {
                     runOnUiThread(dispatch);
                 }
