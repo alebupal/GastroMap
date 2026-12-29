@@ -3,17 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GastroMap — Documentación, README y Changelog</title>
+    <title>GastroMap — Documentación, Resumen y Cambios</title>
     <meta
       name="description"
-      content="Documentación oficial, README técnico, guía de despliegue en Docker y registro completo de versiones de GastroMap."
+      content="Documentación oficial, resumen del proyecto, guía de despliegue en Docker y registro completo de versiones de GastroMap."
     />
     <meta name="robots" content="index, follow" />
     <meta name="theme-color" content="#f8f9ff" />
     <link rel="canonical" href="https://gastromap.duckdns.org/docs.html" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GastroMap" />
-    <meta property="og:title" content="GastroMap — Documentación oficial y Changelog" />
+    <meta property="og:title" content="GastroMap — Documentación oficial y Cambios" />
     <meta
       property="og:description"
       content="Manual completo de uso, guía Docker Compose y novedades de GastroMap."
@@ -57,7 +57,7 @@
   <body>
     <a href="#main-content" class="skip-link" data-i18n="a11y.skip_main">Saltar al contenido principal</a>
     <!-- Cabecera propia de la landing (sin mezclar navegación interna de la webApp) -->
-    <header class="navbar" id="top">
+    <header class="navbar" id="top" data-shared-header>
       <div class="container navbar-inner">
         <div class="docs-brand-group">
           <a href="index.html" class="brand" aria-label="GastroMap Landing">
@@ -76,8 +76,14 @@
             <span class="brand-wordmark">Gastro<span>Map</span></span>
           </a>
 
-          <a href="index.html" class="btn btn-secondary btn-sm" data-i18n="docs.back_landing">
-            ← Volver a la landing
+          <a
+            href="index.html"
+            class="btn btn-secondary btn-sm docs-back-btn"
+            aria-label="Volver a la landing"
+            data-i18n-aria="docs.back_landing"
+          >
+            <span aria-hidden="true">←</span>
+            <span class="docs-back-text" data-i18n="docs.back_landing">Volver a la landing</span>
           </a>
         </div>
 
@@ -142,7 +148,7 @@
             <span class="section-eyebrow" data-i18n="docs.eyebrow">Centro de documentación</span>
             <h1 class="docs-title" data-i18n="docs.heading">Documentación oficial de GastroMap</h1>
             <p class="docs-subtitle" data-i18n="docs.subheading">
-              Consulta la guía de uso, la ficha general (README) o el registro completo de versiones sin salir de la landing.
+              Consulta la guía de uso, el resumen del proyecto o el registro completo de versiones sin salir de la landing.
             </p>
           </div>
 
@@ -153,15 +159,31 @@
             </button>
             <button type="button" class="docs-tab" data-doc-tab="readme" role="tab">
               <span>📄</span>
-              <span data-i18n="docs.tab_readme">README</span>
+              <span data-i18n="docs.tab_readme">Resumen</span>
             </button>
             <button type="button" class="docs-tab" data-doc-tab="changelog" role="tab">
               <span>🧾</span>
-              <span data-i18n="docs.tab_changelog">Changelog</span>
+              <span data-i18n="docs.tab_changelog">Cambios</span>
             </button>
             <button type="button" class="docs-tab" data-doc-tab="sponsors" role="tab">
               <span>❤️</span>
-              <span data-i18n="docs.tab_sponsors">Sponsors</span>
+              <span data-i18n="docs.tab_sponsors">Apoyar</span>
+            </button>
+            <button type="button" class="docs-tab" data-doc-tab="self-hosting" role="tab">
+              <span>🐳</span>
+              <span data-i18n="docs.tab_self_hosting">Self-Hosting</span>
+            </button>
+            <button type="button" class="docs-tab" data-doc-tab="privacy" role="tab">
+              <span>🔒</span>
+              <span data-i18n="docs.tab_privacy">Privacidad</span>
+            </button>
+            <button type="button" class="docs-tab" data-doc-tab="security" role="tab">
+              <span>🛡️</span>
+              <span data-i18n="docs.tab_security">Seguridad</span>
+            </button>
+            <button type="button" class="docs-tab" data-doc-tab="contributing" role="tab">
+              <span>🤝</span>
+              <span data-i18n="docs.tab_contributing">Contribuir</span>
             </button>
           </div>
         </div>
@@ -170,8 +192,27 @@
           <aside class="docs-toc-card" aria-label="Índice del documento">
             <div class="docs-toc-head">
               <strong data-i18n="docs.toc_title">Contenido</strong>
-              <span id="docs-filename" class="docs-filename-pill">DOCUMENTACION.MD</span>
+              <span class="docs-toc-head-actions">
+                <span id="docs-filename" class="docs-filename-pill">DOCUMENTACION.MD</span>
+                <button
+                  type="button"
+                  id="docs-copy-link"
+                  class="docs-copy-link-btn"
+                  aria-label="Copiar enlace directo"
+                  title="Copiar enlace directo"
+                >
+                  🔗
+                </button>
+              </span>
             </div>
+            <input
+              type="search"
+              id="docs-toc-search"
+              class="docs-toc-search"
+              placeholder="Filtrar secciones..."
+              aria-label="Filtrar secciones"
+              data-i18n-placeholder="docs.toc_search"
+            />
             <nav id="docs-toc" class="docs-toc"></nav>
           </aside>
 
@@ -199,7 +240,7 @@
     </main>
 
     <!-- Pie de página propio de la landing -->
-    <footer class="footer">
+    <footer class="footer" data-shared-footer>
       <div class="container footer-inner">
         <div class="footer-brand">
           <svg
@@ -216,19 +257,17 @@
           </svg>
           <div>
             <strong>GastroMap</strong>
-            <span class="footer-ver">v0.5.4 · GPL-3.0</span>
+            <span class="footer-ver">v0.8.7 · Web GPL-3.0</span>
           </div>
         </div>
 
         <div class="footer-links">
           <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer" data-i18n="footer.demo">Demo en vivo</a>
-          <a href="index.html" data-i18n="docs.footer_home">Inicio</a>
+          <a href="view.html" data-i18n="footer.viewer">Visor de listas</a>
           <a href="docs.html?tab=docs&amp;lang=es" data-doc-tab-link="docs" data-i18n="docs.tab_docs">Documentación</a>
-          <a href="docs.html?tab=readme&amp;lang=es" data-doc-tab-link="readme" data-i18n="docs.tab_readme">README</a>
-          <a href="docs.html?tab=changelog&amp;lang=es" data-doc-tab-link="changelog" data-i18n="docs.tab_changelog">Changelog</a>
-          <a href="docs.html?tab=sponsors&amp;lang=es" data-doc-tab-link="sponsors" data-i18n="docs.tab_sponsors">Sponsors</a>
+          <a href="privacy.html" data-i18n="footer.privacy">Privacidad</a>
+          <a href="terms.html" data-i18n="footer.terms">Términos</a>
           <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer">GitHub</a>
-          <a href="https://hub.docker.com/r/alebupal/gastromap/" target="_blank" rel="noopener noreferrer">Docker Hub</a>
           <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" data-i18n="footer.donate">Donar ♥</a>
         </div>
       </div>
@@ -236,6 +275,7 @@
 
     <button type="button" id="back-to-top" class="back-to-top" aria-label="Volver arriba" data-i18n-aria="nav.back_top" hidden>↑</button>
 
+    <script src="layout.js"></script>
     <script src="docs.js"></script>
   </body>
 </html>

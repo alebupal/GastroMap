@@ -18,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.8.6 · Para ti o para tu grupo",
+      "hero.badge": "v0.8.7 · Para ti o para tu grupo",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie.",
       "hero.subtitle":
         "Guarda en segundos los sitios que te recomiendan, compártelos sin obligar a nadie a registrarse y decide con tu grupo dónde ir hoy. Tus datos viven en tu móvil o en tu propio servidor.",
@@ -250,18 +250,25 @@
       "deploy.copy": "Copiar YAML",
       "deploy.copied": "¡Copiado ✓!",
       "docs.eyebrow": "Centro de documentación",
-      "docs.title": "Consulta la guía, el README y el Changelog",
+      "docs.title": "Toda la documentación en un solo lugar",
       "docs.subtitle":
-        "Accede directamente a la documentación local servida desde la propia aplicación o a los ficheros oficiales del repositorio.",
-      "docs.card_docs_title": "Documentación (Docs)",
-      "docs.card_docs_desc":
-        "Manual completo de uso para usuarios, administradores de grupo y superadministradores de la plataforma.",
-      "docs.card_readme_title": "README del proyecto",
-      "docs.card_readme_desc":
-        "Resumen funcional, arquitectura técnica, variables de entorno y guía rápida de despliegue con Docker.",
-      "docs.card_changelog_title": "Changelog y versiones",
-      "docs.card_changelog_desc":
-        "Historial detallado con todas las mejoras, correcciones y novedades publicadas en cada versión.",
+        "Accede directamente a todas las guías, políticas y registros oficiales en español o inglés.",
+      "docs.card_docs_title": "Documentación",
+      "docs.card_docs_desc": "Manual de uso y administración",
+      "docs.card_readme_title": "Resumen",
+      "docs.card_readme_desc": "Visión general y despliegue rápido",
+      "docs.card_changelog_title": "Cambios",
+      "docs.card_changelog_desc": "Historial de versiones y novedades",
+      "docs.card_sponsors_title": "Apoyar",
+      "docs.card_sponsors_desc": "Patrocinadores y cómo colaborar",
+      "docs.card_self_hosting_title": "Self-Hosting",
+      "docs.card_self_hosting_desc": "Docker, proxies y copias de seguridad",
+      "docs.card_privacy_title": "Privacidad",
+      "docs.card_privacy_desc": "Conexiones externas y tus datos",
+      "docs.card_security_title": "Seguridad",
+      "docs.card_security_desc": "Medidas y reporte de fallos",
+      "docs.card_contributing_title": "Contribuir",
+      "docs.card_contributing_desc": "Licencias y guía para colaborar",
       "docs.open_btn": "Abrir documento ↗",
       "plans.eyebrow": "Transparente y sin sorpresas",
       "plans.title": "Gratis en tu servidor, flexible en Android",
@@ -305,8 +312,8 @@
       "footer.viewer": "Visor de listas",
       "footer.demo": "Demo en vivo",
       "footer.docs": "Documentación",
-      "footer.readme": "README",
-      "footer.changelog": "Changelog",
+      "footer.readme": "Resumen",
+      "footer.changelog": "Cambios",
       "footer.privacy": "Privacidad",
       "footer.terms": "Términos",
       "footer.donate": "Donar ♥",
@@ -330,7 +337,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.8.6 · For you or your group",
+      "hero.badge": "v0.8.7 · For you or your group",
       "hero.title": "Your personal restaurant map, with zero lock-in.",
       "hero.subtitle":
         "Save recommended spots in seconds, share them without forcing anyone to sign up, and decide with your group where to go today. Your data lives on your phone or your own server.",
@@ -540,18 +547,25 @@
       "deploy.copy": "Copy YAML",
       "deploy.copied": "Copied ✓",
       "docs.eyebrow": "Documentation center",
-      "docs.title": "Read the Guide, README and Changelog",
+      "docs.title": "All documentation in one place",
       "docs.subtitle":
-        "Jump straight to the built-in documentation served by the app or browse the official Markdown files on GitHub.",
-      "docs.card_docs_title": "Documentation (Docs)",
-      "docs.card_docs_desc":
-        "Complete manual for end users, group admins, and platform superadministrators.",
-      "docs.card_readme_title": "Project README",
-      "docs.card_readme_desc":
-        "Functional overview, tech architecture, environment variables, and Docker quickstart.",
-      "docs.card_changelog_title": "Changelog & releases",
-      "docs.card_changelog_desc":
-        "Detailed version history covering every feature, refinement, and fix.",
+        "Jump straight to every official guide, policy, and changelog in English or Spanish.",
+      "docs.card_docs_title": "Documentation",
+      "docs.card_docs_desc": "User & admin manual",
+      "docs.card_readme_title": "README",
+      "docs.card_readme_desc": "Overview & quick setup",
+      "docs.card_changelog_title": "Changelog",
+      "docs.card_changelog_desc": "Version history & releases",
+      "docs.card_sponsors_title": "Sponsors",
+      "docs.card_sponsors_desc": "Supporters & how to help",
+      "docs.card_self_hosting_title": "Self-Hosting",
+      "docs.card_self_hosting_desc": "Docker, proxies & backups",
+      "docs.card_privacy_title": "Privacy",
+      "docs.card_privacy_desc": "Outbound connections & data",
+      "docs.card_security_title": "Security",
+      "docs.card_security_desc": "Hardening & reporting",
+      "docs.card_contributing_title": "Contributing",
+      "docs.card_contributing_desc": "Licenses & contribution guide",
       "docs.open_btn": "Open document ↗",
       "plans.eyebrow": "Transparent & no surprises",
       "plans.title": "Free on your server, flexible on Android",
@@ -682,6 +696,11 @@
 
   function applyLanguage(lang) {
     currentLang = lang === "en" ? "en" : "es";
+    try {
+      localStorage.setItem("gastromap_landing_lang", currentLang);
+    } catch {
+      /* Ignorar si localStorage no está disponible */
+    }
     var dict = TRANSLATIONS[currentLang];
     document.documentElement.lang = currentLang;
 
@@ -774,10 +793,18 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    /* Inicializar tema, idioma por query (?lang=en) y listeners de cabecera */
+    /* Inicializar tema, idioma (query ?lang= o localStorage compartido) y listeners */
     var urlLang = new URLSearchParams(window.location.search).get("lang");
+    var savedLang = null;
+    try {
+      savedLang = localStorage.getItem("gastromap_landing_lang");
+    } catch {
+      savedLang = null;
+    }
     if (urlLang === "en" || urlLang === "es") {
       applyLanguage(urlLang);
+    } else if (savedLang === "en" || savedLang === "es") {
+      applyLanguage(savedLang);
     }
     var initialTheme =
       document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -975,7 +1002,7 @@
     var handleScrollVisuals = function () {
       var scrollTop = window.scrollY || 0;
       if (backToTopBtn) {
-        backToTopBtn.hidden = scrollTop < 360;
+        backToTopBtn.hidden = scrollTop < 160;
       }
       if (scrollProgressBar) {
         var docHeight = document.documentElement.scrollHeight - window.innerHeight;

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.7] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **Built-in documentation center expanded to 8 tabs (`src/components/docs/DocsViewer.tsx`, `src/app/docs/page.tsx`, `src/app/api/docs/[type]/route.ts`, `Dockerfile`)**: copied `PRIVACY*.md`, `SECURITY*.md`, `CONTRIBUTING*.md`, and `SELF_HOSTING*.md` into the Docker image, docs API, and in-app viewer with a symmetric grid (4×2 desktop / 2×4 mobile) and localized `i18n` labels (`es.json`, `en.json`, `translations.csv`).
+- **Documentation & READMEs rewritten for `v0.8.7` (`DOCUMENTACION.MD`, `DOCUMENTATION.MD`, `README_ES.MD`, `README.MD`, `android-app/README.md`)**: updated to reflect *Quick note / To complete*, invite-only default signup, hardened `docker-compose.yml`, weak-secret alerts, external browser links on Android, and unified versioning.
+
+### 🌍 Landing & Documentation
+- **Expanded & redesigned documentation hub (`landing/docs.html`, `landing/docs.js`, `landing/index.html`, `landing/script.js`, `landing/styles.css`)**:
+  - Added 4 new tabs: **Self-Hosting**, **Privacy**, **Security**, and **Contributing**.
+  - Localized Spanish tab labels (**README → Resumen**, **Changelog → Cambios**, **Sponsors → Apoyar**) across `docs.html`, `docs.js`, `index.html`, and `script.js` while keeping English labels intact.
+  - Redesigned the tab bar as a symmetric segmented control grid (4×2 on desktop, 2×4 on mobile) with uniform heights and an orange gradient active state.
+  - Replaced the 3 large cards in the landing `#docs` section with a compact 8-card grid (4×2 desktop / 2×4 mobile).
+- **Compact, shared footer across the landing (`landing/index.html`, `landing/styles.css`, `landing/docs.html`, `landing/privacy.html`, `landing/terms.html`, `landing/view.html`, `landing/sponsors.html`)**: trimmed from 14 to 7 essential links (`Live demo`, `List viewer`, `Docs`, `Privacy`, `Terms`, `GitHub`, `Donate ♥`) and unified across every subpage.
+- **Unified header across all subpages & vertical button centering (`.btn`, `.btn-sm`)**: shared `<header>` with the `GastroMap` logo, **Back to landing** button (full text on desktop / compact circular `←` on mobile with no overlap), language toggle (`EN`/`ES`, synced with in-page switches on `privacy.html` and `terms.html`), light/dark theme toggle, and `desktop-only` CTAs (`Live demo ↗`, `♥ Donate`, `GitHub`).
+- **Automatic version sync on subpages (`scripts/bump-version.mjs`)**: extended to update the footer badge (`vX.Y.Z · Web GPL-3.0`) across all 5 `landing/` subpages.
+
+### 📱 Android App
+- **Offline documentation viewer expanded to 8 tabs (`android-app/src/local/LocalDocsRoute.tsx`)**: bundled `SELF_HOSTING*.md`, `PRIVACY*.md`, `SECURITY*.md`, and `CONTRIBUTING*.md` offline (`?raw`) in parity with web and landing.
+- **Version bump (`versionCode 807` / `0.8.7`)**: automatically synced via `npm run bump -- 0.8.7`.
+
 ## [0.8.6] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)

@@ -104,77 +104,269 @@
     </style>
   </head>
   <body>
-    <header class="site-header">
-      <div class="container header-inner">
-        <a href="index.html" class="brand">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="brand-icon" aria-hidden="true">
-            <rect width="64" height="64" rx="18" fill="#ea580c" />
-            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
-            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
-            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
-          </svg>
-          <span>Gastro<strong>Map</strong></span>
-        </a>
-        <div class="header-actions">
-          <a href="index.html" class="btn btn-outline btn-sm">← Volver</a>
+    <header class="navbar" id="top" data-shared-header>
+      <div class="container navbar-inner">
+        <div class="docs-brand-group">
+          <a href="index.html" class="brand" aria-label="GastroMap Landing">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" class="brand-icon" aria-hidden="true">
+              <rect width="64" height="64" rx="18" fill="#ea580c" />
+              <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+              <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+              <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+            </svg>
+            <span class="brand-wordmark">Gastro<span>Map</span></span>
+          </a>
+          <a href="index.html" class="btn btn-secondary btn-sm docs-back-btn" aria-label="Volver a la landing">
+            <span aria-hidden="true">←</span>
+            <span class="docs-back-text">Volver a la landing</span>
+          </a>
+        </div>
+
+        <div class="nav-actions">
+          <button
+            type="button"
+            id="theme-toggle"
+            class="icon-pill"
+            aria-label="Cambiar tema claro u oscuro"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+
+          <a
+            href="https://demo.gastromap.duckdns.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary btn-sm desktop-only"
+          >
+            Demo en vivo ↗
+          </a>
+
+          <a
+            href="https://www.paypal.me/alebupal"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-donate btn-sm desktop-only"
+          >
+            ♥ Donar
+          </a>
+
+          <a
+            href="https://github.com/alebupal/GastroMap"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-sm desktop-only"
+          >
+            GitHub
+          </a>
         </div>
       </div>
     </header>
 
     <main class="container sponsors-main">
       <article class="sponsors-card">
-        <div class="sponsors-header">
-          <div>
-            <h1>❤️ Patrocinadores / Sponsors</h1>
-            <p style="margin: 6px 0 0; color: var(--text-muted, #64748b); font-size: 0.95rem;">
-              Gracias a quienes apoyan el desarrollo y mantenimiento de GastroMap.
-            </p>
-          </div>
-          <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate btn-sm">
-            Donar con PayPal ♥
-          </a>
-        </div>
-
-        <section class="sponsors-section">
-          <h2>⭐ Patrocinadores destacados / Sponsors</h2>
-          <div style="display:flex;flex-wrap:wrap;gap:12px;">
-            <div style="display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:16px;background:rgba(234,88,12,0.08);border:1px solid rgba(234,88,12,0.28);font-weight:700;">
-              <span>❤️</span>
-              <span>manueltomu</span>
-              <span style="font-size:0.75rem;padding:2px 8px;border-radius:999px;background:#ea580c;color:#fff;font-weight:700;">Primer sponsor</span>
+        <section id="sponsors-es">
+          <div class="sponsors-header">
+            <div>
+              <h1>❤️ Patrocinadores</h1>
+              <p style="margin: 6px 0 0; color: var(--text-muted, #64748b); font-size: 0.95rem;">
+                Gracias a quienes apoyan el desarrollo y mantenimiento de GastroMap.
+              </p>
             </div>
-          </div>
-        </section>
-
-        <section class="sponsors-section">
-          <h2>☕ Supporters / Apoyos puntuales</h2>
-          <div class="sponsors-empty">
-            Tu nombre o nick puede aparecer aquí si apoyas el proyecto y deseas que te mencionemos.
-          </div>
-        </section>
-
-        <section class="sponsors-section">
-          <h2>💬 ¿Cómo aparecer en esta página?</h2>
-          <ol class="sponsors-steps">
-            <li>Realiza una donación puntual o recurrente a través de <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer">PayPal</a>.</li>
-            <li>Indica en el mensaje (o en <a href="https://github.com/alebupal/GastroMap/issues" target="_blank" rel="noopener noreferrer">GitHub</a>) <strong>si deseas aparecer</strong>, qué <strong>nombre o nick</strong> usar y un <strong>enlace opcional</strong>.</li>
-            <li>Añadiremos tu mención aquí y en el archivo <a href="https://github.com/alebupal/GastroMap/blob/main/SPONSORS.MD" target="_blank" rel="noopener noreferrer">SPONSORS.MD</a> del repositorio.</li>
-          </ol>
-
-          <div class="sponsors-note">
-            <strong>Privacidad:</strong> Nunca publicamos nombres reales ni correos electrónicos sin consentimiento explícito. Si lo prefieres, puedes aparecer como <em>Supporter anónimo</em> o no figurar en la lista.
-          </div>
-
-          <div class="sponsors-actions">
-            <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate">
-              Apoyar con PayPal ♥
-            </a>
-            <a href="https://github.com/alebupal/GastroMap/blob/main/SPONSORS.MD" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
-              Ver SPONSORS.MD en GitHub
+            <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate btn-sm">
+              Donar con PayPal ♥
             </a>
           </div>
+
+          <section class="sponsors-section">
+            <h2>⭐ Patrocinadores destacados</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;">
+              <div style="display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:16px;background:rgba(234,88,12,0.08);border:1px solid rgba(234,88,12,0.28);font-weight:700;">
+                <span>❤️</span>
+                <span>manueltomu</span>
+                <span style="font-size:0.75rem;padding:2px 8px;border-radius:999px;background:#ea580c;color:#fff;font-weight:700;">Primer sponsor</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="sponsors-section">
+            <h2>☕ Apoyos puntuales</h2>
+            <div class="sponsors-empty">
+              Tu nombre o nick puede aparecer aquí si apoyas el proyecto y deseas que te mencionemos.
+            </div>
+          </section>
+
+          <section class="sponsors-section">
+            <h2>💬 ¿Cómo aparecer en esta página?</h2>
+            <ol class="sponsors-steps">
+              <li>Realiza una donación puntual o recurrente a través de <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer">PayPal</a>.</li>
+              <li>Indica en el mensaje (o en <a href="https://github.com/alebupal/GastroMap/issues" target="_blank" rel="noopener noreferrer">GitHub</a>) <strong>si deseas aparecer</strong>, qué <strong>nombre o nick</strong> usar y un <strong>enlace opcional</strong>.</li>
+              <li>Añadiremos tu mención aquí y en el archivo <a href="https://github.com/alebupal/GastroMap/blob/main/SPONSORS.MD" target="_blank" rel="noopener noreferrer">SPONSORS.MD</a> del repositorio.</li>
+            </ol>
+
+            <div class="sponsors-note">
+              <strong>Privacidad:</strong> Nunca publicamos nombres reales ni correos electrónicos sin consentimiento explícito. Si lo prefieres, puedes aparecer como <em>Supporter anónimo</em> o no figurar en la lista.
+            </div>
+
+            <div class="sponsors-actions">
+              <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate">
+                Apoyar con PayPal ♥
+              </a>
+              <a href="https://github.com/alebupal/GastroMap/blob/main/SPONSORS.MD" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+                Ver SPONSORS.MD en GitHub
+              </a>
+            </div>
+          </section>
+        </section>
+
+        <section id="sponsors-en" hidden>
+          <div class="sponsors-header">
+            <div>
+              <h1>❤️ Sponsors</h1>
+              <p style="margin: 6px 0 0; color: var(--text-muted, #64748b); font-size: 0.95rem;">
+                Thank you to everyone supporting GastroMap's development and maintenance.
+              </p>
+            </div>
+            <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate btn-sm">
+              Donate via PayPal ♥
+            </a>
+          </div>
+
+          <section class="sponsors-section">
+            <h2>⭐ Featured Sponsors</h2>
+            <div style="display:flex;flex-wrap:wrap;gap:12px;">
+              <div style="display:inline-flex;align-items:center;gap:10px;padding:12px 18px;border-radius:16px;background:rgba(234,88,12,0.08);border:1px solid rgba(234,88,12,0.28);font-weight:700;">
+                <span>❤️</span>
+                <span>manueltomu</span>
+                <span style="font-size:0.75rem;padding:2px 8px;border-radius:999px;background:#ea580c;color:#fff;font-weight:700;">First sponsor</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="sponsors-section">
+            <h2>☕ Supporters</h2>
+            <div class="sponsors-empty">
+              Your name or handle can appear here if you support the project and would like to be credited.
+            </div>
+          </section>
+
+          <section class="sponsors-section">
+            <h2>💬 How to be listed here?</h2>
+            <ol class="sponsors-steps">
+              <li>Make a one-time or recurring donation via <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer">PayPal</a>.</li>
+              <li>Mention in your note (or on <a href="https://github.com/alebupal/GastroMap/issues" target="_blank" rel="noopener noreferrer">GitHub</a>) <strong>if you want to be listed</strong>, your preferred <strong>name or handle</strong>, and an <strong>optional link</strong>.</li>
+              <li>We will add your credit here and in <a href="https://github.com/alebupal/GastroMap/blob/main/SPONSORS.MD" target="_blank" rel="noopener noreferrer">SPONSORS.MD</a>.</li>
+            </ol>
+
+            <div class="sponsors-note">
+              <strong>Privacy:</strong> We never publish real names or email addresses without explicit consent. You can also be listed as an <em>Anonymous supporter</em> or stay unlisted.
+            </div>
+
+            <div class="sponsors-actions">
+              <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer" class="btn btn-donate">
+                Support via PayPal ♥
+              </a>
+              <a href="https://github.com/alebupal/GastroMap/blob/main/SPONSORS.MD" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+                View SPONSORS.MD on GitHub
+              </a>
+            </div>
+          </section>
         </section>
       </article>
     </main>
+
+    <!-- Pie de página común -->
+    <footer class="footer" data-shared-footer>
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <svg class="brand-icon small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="#ea580c" />
+            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+          </svg>
+          <div>
+            <strong>GastroMap</strong>
+            <span class="footer-ver">v0.8.7 · Web GPL-3.0</span>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer">Demo en vivo</a>
+          <a href="view.html">Visor de listas</a>
+          <a href="docs.html?tab=docs&amp;lang=es">Documentación</a>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html">Términos</a>
+          <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer">Donar ♥</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="layout.js"></script>
+    <script>
+      (function () {
+        var secEs = document.getElementById("sponsors-es");
+        var secEn = document.getElementById("sponsors-en");
+        var currentLang = "es";
+
+        function setLang(lang) {
+          var isEn = lang === "en";
+          currentLang = isEn ? "en" : "es";
+          if (secEs) secEs.hidden = isEn;
+          if (secEn) secEn.hidden = !isEn;
+          document.documentElement.lang = currentLang;
+          try {
+            localStorage.setItem("gastromap_landing_lang", currentLang);
+          } catch (e) {}
+          if (window.GastroMapLayout && window.GastroMapLayout.apply) {
+            window.GastroMapLayout.apply();
+            bindControls();
+          }
+          updateThemeIcon();
+        }
+
+        function updateThemeIcon() {
+          var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          var icon = document.getElementById("theme-icon");
+          if (icon) icon.textContent = isDark ? "☀️" : "🌙";
+        }
+
+        function bindControls() {
+          var langToggle = document.getElementById("lang-toggle");
+          var themeToggle = document.getElementById("theme-toggle");
+          if (langToggle) {
+            langToggle.onclick = function () {
+              setLang(currentLang === "es" ? "en" : "es");
+            };
+          }
+          if (themeToggle) {
+            themeToggle.onclick = function () {
+              var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+              var next = isDark ? "light" : "dark";
+              if (next === "dark") {
+                document.documentElement.setAttribute("data-theme", "dark");
+              } else {
+                document.documentElement.removeAttribute("data-theme");
+              }
+              try {
+                localStorage.setItem("gastromap_landing_theme", next);
+              } catch (e) {}
+              updateThemeIcon();
+            };
+          }
+        }
+
+        bindControls();
+        updateThemeIcon();
+        var urlLang = new URLSearchParams(window.location.search).get("lang");
+        var savedLang = null;
+        try {
+          savedLang = localStorage.getItem("gastromap_landing_lang");
+        } catch (e) {}
+        if (urlLang === "en" || (!urlLang && savedLang === "en")) {
+          setLang("en");
+        }
+      })();
+    </script>
   </body>
 </html>

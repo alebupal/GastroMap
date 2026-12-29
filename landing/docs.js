@@ -6,6 +6,10 @@
     readme: { es: "README_ES.MD", en: "README.MD" },
     changelog: { es: "CHANGELOG_ES.MD", en: "CHANGELOG.MD" },
     sponsors: { es: "SPONSORS_ES.MD", en: "SPONSORS.MD" },
+    "self-hosting": { es: "SELF_HOSTING_ES.md", en: "SELF_HOSTING.md" },
+    privacy: { es: "PRIVACY_ES.md", en: "PRIVACY.md" },
+    security: { es: "SECURITY_ES.md", en: "SECURITY.md" },
+    contributing: { es: "CONTRIBUTING_ES.md", en: "CONTRIBUTING.md" },
   };
 
   var LOCAL_LINK_MAP = {
@@ -17,6 +21,14 @@
     "changelog.md": { tab: "changelog", lang: "en" },
     "sponsors_es.md": { tab: "sponsors", lang: "es" },
     "sponsors.md": { tab: "sponsors", lang: "en" },
+    "self_hosting_es.md": { tab: "self-hosting", lang: "es" },
+    "self_hosting.md": { tab: "self-hosting", lang: "en" },
+    "privacy_es.md": { tab: "privacy", lang: "es" },
+    "privacy.md": { tab: "privacy", lang: "en" },
+    "security_es.md": { tab: "security", lang: "es" },
+    "security.md": { tab: "security", lang: "en" },
+    "contributing_es.md": { tab: "contributing", lang: "es" },
+    "contributing.md": { tab: "contributing", lang: "en" },
   };
 
   var TRANSLATIONS = {
@@ -28,19 +40,26 @@
       "nav.github": "GitHub",
       "nav.back_top": "Volver arriba",
       "a11y.skip_main": "Saltar al contenido principal",
-      "page.title": "GastroMap — Documentación, README y Changelog",
+      "page.title": "GastroMap — Documentación, Resumen y Cambios",
       "page.desc":
-        "Documentación oficial, README técnico, guía de despliegue en Docker y registro completo de versiones de GastroMap.",
-      "docs.back_landing": "← Volver a la landing",
+        "Documentación oficial, resumen del proyecto, guía de despliegue en Docker y registro completo de versiones de GastroMap.",
+      "docs.back_landing": "Volver a la landing",
       "docs.eyebrow": "Centro de documentación",
       "docs.heading": "Documentación oficial de GastroMap",
       "docs.subheading":
-        "Consulta la guía de uso, la ficha general (README) o el registro completo de versiones sin salir de la landing.",
+        "Consulta la guía de uso, el resumen del proyecto o el registro completo de versiones sin salir de la landing.",
       "docs.tab_docs": "Documentación",
-      "docs.tab_readme": "README",
-      "docs.tab_changelog": "Changelog",
-      "docs.tab_sponsors": "Sponsors",
+      "docs.tab_readme": "Resumen",
+      "docs.tab_changelog": "Cambios",
+      "docs.tab_sponsors": "Apoyar",
+      "docs.tab_self_hosting": "Self-Hosting",
+      "docs.tab_privacy": "Privacidad",
+      "docs.tab_security": "Seguridad",
+      "docs.tab_contributing": "Contribuir",
       "docs.toc_title": "Contenido",
+      "docs.toc_search": "Filtrar secciones...",
+      "docs.copy_link": "Copiar enlace",
+      "docs.copied_link": "Enlace copiado ✓",
       "docs.loading": "Cargando documento...",
       "docs.error": "No se pudo cargar el documento localmente en este contexto.",
       "docs.open_github": "Ver archivo en GitHub ↗",
@@ -49,6 +68,9 @@
       "docs.empty_toc": "Sin secciones",
       "docs.footer_home": "Inicio",
       "footer.demo": "Demo en vivo",
+      "footer.viewer": "Visor de listas",
+      "footer.privacy": "Privacidad",
+      "footer.terms": "Términos",
       "footer.donate": "Donar ♥",
     },
     en: {
@@ -62,7 +84,7 @@
       "page.title": "GastroMap — Documentation, README and Changelog",
       "page.desc":
         "Official user guide, technical README, Docker setup, and release changelog for GastroMap.",
-      "docs.back_landing": "← Back to landing",
+      "docs.back_landing": "Back to landing",
       "docs.eyebrow": "Documentation center",
       "docs.heading": "GastroMap official documentation",
       "docs.subheading":
@@ -71,7 +93,14 @@
       "docs.tab_readme": "README",
       "docs.tab_changelog": "Changelog",
       "docs.tab_sponsors": "Sponsors",
+      "docs.tab_self_hosting": "Self-Hosting",
+      "docs.tab_privacy": "Privacy",
+      "docs.tab_security": "Security",
+      "docs.tab_contributing": "Contributing",
       "docs.toc_title": "Contents",
+      "docs.toc_search": "Filter sections...",
+      "docs.copy_link": "Copy link",
+      "docs.copied_link": "Link copied ✓",
       "docs.loading": "Loading document...",
       "docs.error": "Could not load the document locally in this context.",
       "docs.open_github": "View file on GitHub ↗",
@@ -80,6 +109,9 @@
       "docs.empty_toc": "No sections",
       "docs.footer_home": "Home",
       "footer.demo": "Live demo",
+      "footer.viewer": "List viewer",
+      "footer.privacy": "Privacy",
+      "footer.terms": "Terms",
       "footer.donate": "Donate ♥",
     },
   };
@@ -144,6 +176,11 @@
     document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
       var key = el.getAttribute("data-i18n-aria");
       if (key && dict[key]) el.setAttribute("aria-label", dict[key]);
+    });
+
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-placeholder");
+      if (key && dict[key]) el.setAttribute("placeholder", dict[key]);
     });
 
     var langLabel = document.getElementById("lang-label");
@@ -398,6 +435,37 @@
         var hEl = document.createElement("h" + level);
         hEl.id = id;
         appendInlineNodes(hEl, titleText);
+        if (level === 2 || level === 3) {
+          var anchorBtn = document.createElement("button");
+          anchorBtn.type = "button";
+          anchorBtn.className = "doc-heading-anchor";
+          anchorBtn.textContent = "#";
+          anchorBtn.setAttribute("aria-label", TRANSLATIONS[currentLang]["docs.copy_link"]);
+          anchorBtn.setAttribute("title", TRANSLATIONS[currentLang]["docs.copy_link"]);
+          anchorBtn.addEventListener(
+            "click",
+            (function (btn, sectionId) {
+              return function () {
+                var shareUrl = new URL(window.location.href);
+                shareUrl.searchParams.set("tab", activeTab);
+                shareUrl.searchParams.set("lang", currentLang);
+                shareUrl.hash = sectionId;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                  navigator.clipboard
+                    .writeText(shareUrl.toString())
+                    .then(function () {
+                      btn.textContent = "✓";
+                      setTimeout(function () {
+                        btn.textContent = "#";
+                      }, 1500);
+                    })
+                    .catch(function () {});
+                }
+              };
+            })(anchorBtn, id)
+          );
+          hEl.appendChild(anchorBtn);
+        }
         contentEl.appendChild(hEl);
 
         if (level <= 3) {
@@ -532,6 +600,90 @@
         tocEl.appendChild(link);
       });
     }
+
+    var searchInput = document.getElementById("docs-toc-search");
+    if (searchInput && searchInput.value) {
+      filterToc(searchInput.value);
+    }
+    setupTocScrollspy();
+  }
+
+  var tocScrollspyHandler = null;
+  function setupTocScrollspy() {
+    if (tocScrollspyHandler) {
+      window.removeEventListener("scroll", tocScrollspyHandler);
+    }
+    var links = Array.prototype.slice.call(
+      document.querySelectorAll("#docs-toc .docs-toc-link")
+    );
+    if (!links.length) return;
+
+    var targets = links
+      .map(function (link) {
+        var id = (link.getAttribute("href") || "").replace(/^#/, "");
+        var el = id ? document.getElementById(id) : null;
+        return el ? { link: link, el: el } : null;
+      })
+      .filter(Boolean);
+    if (!targets.length) return;
+
+    tocScrollspyHandler = function () {
+      var active = targets[0];
+      var threshold = 130;
+      for (var k = 0; k < targets.length; k++) {
+        if (targets[k].el.getBoundingClientRect().top <= threshold) {
+          active = targets[k];
+        } else {
+          break;
+        }
+      }
+      links.forEach(function (l) {
+        l.classList.remove("active");
+      });
+      if (active) active.link.classList.add("active");
+    };
+
+    window.addEventListener("scroll", tocScrollspyHandler, { passive: true });
+    tocScrollspyHandler();
+  }
+
+  function filterToc(rawQuery) {
+    var q = String(rawQuery || "")
+      .trim()
+      .toLowerCase();
+    document.querySelectorAll("#docs-toc .docs-toc-link").forEach(function (link) {
+      var text = (link.textContent || "").toLowerCase();
+      link.style.display = !q || text.indexOf(q) !== -1 ? "" : "none";
+    });
+  }
+
+  var copyDocLinkBtn = document.getElementById("docs-copy-link");
+  if (copyDocLinkBtn) {
+    copyDocLinkBtn.addEventListener("click", function () {
+      var shareUrl = new URL(window.location.href);
+      shareUrl.searchParams.set("tab", activeTab);
+      shareUrl.searchParams.set("lang", currentLang);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard
+          .writeText(shareUrl.toString())
+          .then(function () {
+            copyDocLinkBtn.textContent = "✓";
+            copyDocLinkBtn.setAttribute("title", TRANSLATIONS[currentLang]["docs.copied_link"]);
+            setTimeout(function () {
+              copyDocLinkBtn.textContent = "🔗";
+              copyDocLinkBtn.setAttribute("title", TRANSLATIONS[currentLang]["docs.copy_link"]);
+            }, 1500);
+          })
+          .catch(function () {});
+      }
+    });
+  }
+
+  var tocSearchEl = document.getElementById("docs-toc-search");
+  if (tocSearchEl) {
+    tocSearchEl.addEventListener("input", function () {
+      filterToc(tocSearchEl.value);
+    });
   }
 
   async function fetchAndRender() {
@@ -596,12 +748,20 @@
     var params = new URLSearchParams(window.location.search);
     var tabParam = params.get("tab");
     var langParam = params.get("lang");
+    var savedLang = null;
+    try {
+      savedLang = localStorage.getItem("gastromap_landing_lang");
+    } catch {
+      savedLang = null;
+    }
 
-    activeTab =
-      tabParam === "readme" || tabParam === "changelog" || tabParam === "sponsors"
-        ? tabParam
-        : "docs";
-    currentLang = langParam === "en" ? "en" : "es";
+    activeTab = tabParam && DOC_FILENAMES[tabParam] ? tabParam : "docs";
+    currentLang =
+      langParam === "en" || langParam === "es"
+        ? langParam
+        : savedLang === "en" || savedLang === "es"
+        ? savedLang
+        : "es";
 
     var initialTheme =
       document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
@@ -620,6 +780,11 @@
     if (langToggle) {
       langToggle.addEventListener("click", function () {
         currentLang = currentLang === "es" ? "en" : "es";
+        try {
+          localStorage.setItem("gastromap_landing_lang", currentLang);
+        } catch {
+          /* Ignorar si localStorage no está disponible */
+        }
         updateStaticUi();
         syncUrlState();
         void fetchAndRender();
@@ -629,7 +794,7 @@
     document.querySelectorAll("[data-doc-tab]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var tab = btn.getAttribute("data-doc-tab");
-        if (tab !== "docs" && tab !== "readme" && tab !== "changelog" && tab !== "sponsors") return;
+        if (!tab || !DOC_FILENAMES[tab]) return;
         activeTab = tab;
         updateStaticUi();
         syncUrlState();
@@ -641,7 +806,7 @@
       anchor.addEventListener("click", function (ev) {
         ev.preventDefault();
         var tab = anchor.getAttribute("data-doc-tab-link");
-        if (tab !== "docs" && tab !== "readme" && tab !== "changelog" && tab !== "sponsors") return;
+        if (!tab || !DOC_FILENAMES[tab]) return;
         activeTab = tab;
         updateStaticUi();
         syncUrlState();
@@ -653,7 +818,7 @@
     var backToTopBtn = document.getElementById("back-to-top");
     if (backToTopBtn) {
       var toggleBackToTop = function () {
-        backToTopBtn.hidden = window.scrollY < 320;
+        backToTopBtn.hidden = window.scrollY < 160;
       };
       window.addEventListener("scroll", toggleBackToTop, { passive: true });
       toggleBackToTop();

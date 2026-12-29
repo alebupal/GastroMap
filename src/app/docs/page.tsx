@@ -11,8 +11,29 @@ export const metadata = {
   description: "Guía oficial, novedades de versiones y documentación de GastroMap",
 };
 
+type ValidDocTab =
+  | "docs"
+  | "readme"
+  | "changelog"
+  | "sponsors"
+  | "self-hosting"
+  | "privacy"
+  | "security"
+  | "contributing";
+
+const VALID_TABS = new Set<ValidDocTab>([
+  "docs",
+  "readme",
+  "changelog",
+  "sponsors",
+  "self-hosting",
+  "privacy",
+  "security",
+  "contributing",
+]);
+
 interface DocsPageProps {
-  searchParams: Promise<{ tab?: "docs" | "changelog" | "readme" | "sponsors"; lang?: "es" | "en" }>;
+  searchParams: Promise<{ tab?: string; lang?: "es" | "en" }>;
 }
 
 export default async function DocsPage({ searchParams }: DocsPageProps) {
@@ -22,9 +43,9 @@ export default async function DocsPage({ searchParams }: DocsPageProps) {
     getActiveWorkspace(),
     isExploreListsEnabled(),
   ]);
-  const initialTab =
-    params.tab === "readme" || params.tab === "changelog" || params.tab === "sponsors"
-      ? params.tab
+  const initialTab: ValidDocTab =
+    params.tab && VALID_TABS.has(params.tab as ValidDocTab)
+      ? (params.tab as ValidDocTab)
       : "docs";
   const initialLang = params.lang === "en" ? "en" : "es";
 

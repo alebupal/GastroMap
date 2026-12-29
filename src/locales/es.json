@@ -1391,7 +1391,16 @@
     "back_to_explorer": "Volver al explorador",
     "center_title": "Centro de Documentación",
     "center_subtitle": "Guía oficial de uso, registro de versiones y detalles del proyecto GastroMap.",
-    "user_guide": "Guía de uso"
+    "user_guide": "Documentación",
+    "tab_readme": "Resumen",
+    "tab_changelog": "Cambios",
+    "tab_sponsors": "Apoyar",
+    "tab_self_hosting": "Self-Hosting",
+    "tab_privacy": "Privacidad",
+    "tab_security": "Seguridad",
+    "tab_contributing": "Contribuir",
+    "copy_link": "Copiar enlace directo",
+    "copied_link": "Enlace copiado"
   },
   "lists": {
     "menu_label": "Mis listas y guías",

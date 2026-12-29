@@ -63,6 +63,14 @@ export async function GET(
       filename = lang === "en" ? "README.MD" : "README_ES.MD";
     } else if (type === "sponsors") {
       filename = lang === "en" ? "SPONSORS.MD" : "SPONSORS_ES.MD";
+    } else if (type === "privacy") {
+      filename = lang === "en" ? "PRIVACY.md" : "PRIVACY_ES.md";
+    } else if (type === "security") {
+      filename = lang === "en" ? "SECURITY.md" : "SECURITY_ES.md";
+    } else if (type === "contributing") {
+      filename = lang === "en" ? "CONTRIBUTING.md" : "CONTRIBUTING_ES.md";
+    } else if (type === "self-hosting") {
+      filename = lang === "en" ? "SELF_HOSTING.md" : "SELF_HOSTING_ES.md";
     } else if (type === "docs" || type === "documentation") {
       filename = lang === "en" ? "DOCUMENTATION.MD" : "DOCUMENTACION.MD";
     } else {

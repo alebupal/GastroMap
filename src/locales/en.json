@@ -1391,7 +1391,16 @@
     "back_to_explorer": "Back to explorer",
     "center_title": "Documentation Center",
     "center_subtitle": "Official user guide, release changelog and project details for GastroMap.",
-    "user_guide": "User guide"
+    "user_guide": "Documentation",
+    "tab_readme": "README",
+    "tab_changelog": "Changelog",
+    "tab_sponsors": "Sponsors",
+    "tab_self_hosting": "Self-Hosting",
+    "tab_privacy": "Privacy",
+    "tab_security": "Security",
+    "tab_contributing": "Contributing",
+    "copy_link": "Copy direct link",
+    "copied_link": "Link copied"
   },
   "lists": {
     "menu_label": "My lists & guides",
