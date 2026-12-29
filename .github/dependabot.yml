@@ -4,16 +4,39 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Evitar PRs de saltos major que requieren migración manual (Tailwind 4, ESLint 10, TypeScript 7, etc.)
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/android-app"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      capacitor-and-deps:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Evitar PRs sueltos de Capacitor 9 / Vite 8 que rompen peerDependencies
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 2
+    groups:
+      actions:
+        update-types:
+          - "minor"
+          - "patch"
