@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.8.9",
+  version: "0.9.1",
   summary: {
-    es: "Nuevo buscador combinado Photon + Nominatim con autocompletado desde «Nombre del sitio» y selectores en una fila, además de IA opcional multiproveedor (web y Android local) con control de gasto estimado.",
-    en: "New merged Photon + Nominatim search with autocomplete right in “Place name” and single-row pickers, plus optional multi-provider AI (web & Android local) with estimated cost tracking.",
+    es: "En Android (Modo Local): corrección al conectar con tu servidor propio, Salud de datos y Papelera, Importar JSON, Google Places API (New) opcional con control de cuota/caché y nuevo selector visual de iconos en Categorías.",
+    en: "Android Local Mode: fixed self-hosted server loading inside the app, Data Health & Trash, JSON import, optional Google Places API (New) with quota/cache tracking, and a visual icon picker for Categories.",
   },
 };
