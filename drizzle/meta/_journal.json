@@ -183,6 +183,13 @@
       "when": 1798530000000,
       "tag": "0025_quick_place_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798586000000,
+      "tag": "0026_tag_synonyms",
+      "breakpoints": true
     }
   ]
 }

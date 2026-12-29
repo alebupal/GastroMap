@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.5] - 2026-12-30
+
+### 🌐 Web / Servidor (Docker)
+- **Sinónimos en etiquetas (`schema.ts`, `0026_tag_synonyms.sql`, `taxonomy.ts`, `explorer-filters.ts`, `TaxonomyManager.tsx`)**: ahora puedes configurar sinónimos en cualquier etiqueta (ej. `#cookie` → `galleta, galletas` o `#cheesecake` → `tarta de queso`) desde el botón **Sinónimos (`translate`)** en Administración / Grupo. Al buscar cualquiera de esos sinónimos en el explorador, encontrarás automáticamente los sitios con esa etiqueta. Incluye botón **`✦ Sugerir con IA`** (cuando la IA está activa) para autocompletar sinónimos, traducciones y variantes comunes.
+- **Demo enriquecida (`demo-seed-data.ts`, `demo-auto-reset.ts`, `localStore.ts`)**: añadidos **sinónimos por defecto** (`cookie ↔ galleta`, `cheesecake ↔ tarta de queso`, `tapas ↔ tapeo`, etc.), sitios con **4–6 comentarios** para probar el filtro de *Comentarios mínimos*, y en Modo Local Android un 6.º sitio (*La Galleta de Oro*), una **sede extra** en *Brasa del Norte* y 2 **Apuntes rápidos («Por completar»)** (uno con `+7 días` para probar el aviso de antiguos).
+
+### 📱 App Android
+- **Paridad total de sinónimos en etiquetas (`localStore.ts`, `android-app/src/shims/actions/taxonomy.ts`, `LocalAdminView.tsx`)**: guardados directamente en SQLite local y activos al instante en el buscador del explorador.
+
 ## [0.9.4] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

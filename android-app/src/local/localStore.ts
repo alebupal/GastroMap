@@ -37,6 +37,7 @@ export interface LocalOccasion {
 export interface LocalTag {
   id: string;
   name: string;
+  synonyms?: string[];
 }
 
 export function emitLocalUpdate() {
@@ -321,15 +322,47 @@ export function seedLocalDemoPlaces(): number {
       fav: true,
       dish: "Salmorejo con jamón ibérico",
     },
+    {
+      name: "La Galleta de Oro (Ejemplo)",
+      city: "Madrid",
+      country: "España",
+      address: "Calle de Fuencarral, 45",
+      lat: 40.4231,
+      lng: -3.7007,
+      price: "< 20 €",
+      occ: "cafe",
+      tags: ["cookie", "cheesecake", "cafe"],
+      status: "pending",
+      rating: null,
+      fav: true,
+      dish: "Cookie de pistacho y tarta de queso",
+      note: "Ideal para probar sinónimos: busca 'galleta' o 'tarta de queso'.",
+    },
   ];
+
+  const LOCAL_DEMO_TAG_SYNONYMS: Record<string, string[]> = {
+    cookie: ["galleta", "galletas"],
+    cheesecake: ["tarta de queso", "cheescake"],
+    cafe: ["cafeteria", "espresso"],
+    tapas: ["tapeo", "raciones"],
+    pintxos: ["pinchos", "barra vasca"],
+    parrilla: ["brasa", "asador"],
+    arroz: ["paella", "arroceria"],
+    brunch: ["desayuno tardio", "tortitas"],
+  };
 
   const createdTags = [...getLocalTags()];
   const dishesMap = { ...getLocalDishesMap() };
-  const createdPlaces: PlaceWithDetails[] = demoData.map((d) => {
+  const createdPlaces: PlaceWithDetails[] = demoData.map((d, idx) => {
     const id = newLocalId();
     for (const name of d.tags) {
-      if (!createdTags.some((t) => t.name === name)) {
-        createdTags.push({ id: newLocalId(), name });
+      const existingTag = createdTags.find((t) => t.name === name);
+      if (!existingTag) {
+        createdTags.push({
+          id: newLocalId(),
+          name,
+          synonyms: LOCAL_DEMO_TAG_SYNONYMS[name.toLowerCase()] || [],
+        });
       }
     }
     const dishId = d.dish ? newLocalId() : "";
@@ -373,7 +406,25 @@ export function seedLocalDemoPlaces(): number {
       createdAt: new Date(),
       occasions: validOccIds.has(d.occ) ? [d.occ] : [],
       tags: d.tags,
-      extraLocations: [],
+      extraLocations:
+        idx === 0
+          ? [
+              {
+                id: newLocalId(),
+                placeId: id,
+                label: "Sede Salamanca",
+                city: "Madrid",
+                country: "España",
+                address: "Calle de Velázquez, 52",
+                latitude: 40.4272,
+                longitude: -3.6838,
+                googleMapsUrl: "https://www.google.com/maps/search/?api=1&query=40.4272,-3.6838",
+                googlePlaceId: null,
+                mapsUrlKey: null,
+                createdAt: new Date(),
+              },
+            ]
+          : [],
       personalStatus: d.status,
       rating: d.rating,
       privateNotes: d.note ?? null,
@@ -472,6 +523,28 @@ export function seedLocalDemoPlaces(): number {
       },
     ];
     saveLocalLists(demoLists);
+  }
+
+  // Crear 2 apuntes rápidos de ejemplo («Por completar») si aún no hay ninguno
+  if (getLocalQuickNotes().length === 0) {
+    const nowIso = new Date().toISOString();
+    const eightDaysAgoIso = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+    saveLocalQuickNotes([
+      {
+        id: newLocalId(),
+        groupId: null,
+        text: "Bodega La Ardosa (recomendado por Marta, probar tortilla y vermut)",
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      {
+        id: newLocalId(),
+        groupId: null,
+        text: "Heladería artesanal en el centro, pistachio y avellana",
+        createdAt: eightDaysAgoIso,
+        updatedAt: eightDaysAgoIso,
+      },
+    ]);
   }
   return createdPlaces.length;
 }

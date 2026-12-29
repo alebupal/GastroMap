@@ -81,10 +81,17 @@ export function calculateDistanceMeters(
 
 /**
  * Pre-indexa el texto normalizado por establecimiento para búsqueda instantánea.
+ * Incluye los sinónimos configurados para cada etiqueta (p. ej. cookie ↔ galleta).
  */
-export function buildSearchIndexMap(placesData: PlaceWithDetails[]): Map<string, string> {
+export function buildSearchIndexMap(
+  placesData: PlaceWithDetails[],
+  tagSynonymsMap?: Map<string, string[]>
+): Map<string, string> {
   const map = new Map<string, string>();
   for (const p of placesData) {
+    const expandedSynonyms = tagSynonymsMap
+      ? p.tags.flatMap((tg) => tagSynonymsMap.get(normalizeSearchText(tg)) || [])
+      : [];
     map.set(
       p.id,
       normalizeSearchText(
@@ -98,6 +105,7 @@ export function buildSearchIndexMap(placesData: PlaceWithDetails[]): Map<string,
           p.createdByUsername || "",
           p.createdByUsername ? `@${p.createdByUsername}` : "",
           ...p.tags,
+          ...expandedSynonyms,
           ...p.occasions,
           ...(p.dishes || []).map((d) => d.name),
           ...(p.commentsTexts || []),

@@ -69,7 +69,7 @@ const DecisionAssistantModal = dynamic(() =>
 interface PlacesExplorerProps {
   initialPlaces: PlaceWithDetails[];
   occasionsList: Array<{ id: string; name: string; icon: string; placesCount?: number }>;
-  tagsList: { id: string; name: string; placesCount: number }[];
+  tagsList: { id: string; name: string; placesCount: number; synonyms?: string[] }[];
   currentUserId: string;
   isAdmin: boolean;
   occasionMap: Record<string, { name: string; icon: string }>;
@@ -1246,7 +1246,19 @@ export function PlacesExplorer({
   }, [availableTowns]);
 
   // Pre-indexar texto normalizado una única vez cuando cambia el catálogo (búsqueda O(1) en CPU por tecla)
-  const searchIndexMap = useMemo(() => buildSearchIndexMap(placesData), [placesData]);
+  const tagSynonymsMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const tg of tagsList) {
+      if (Array.isArray(tg.synonyms) && tg.synonyms.length > 0) {
+        map.set(normalizeSearchText(tg.name), tg.synonyms);
+      }
+    }
+    return map;
+  }, [tagsList]);
+  const searchIndexMap = useMemo(
+    () => buildSearchIndexMap(placesData, tagSynonymsMap),
+    [placesData, tagSynonymsMap]
+  );
 
   const closedPlacesCount = useMemo(
     () => placesData.filter((p) => p.isClosed).length,

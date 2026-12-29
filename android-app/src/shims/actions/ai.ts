@@ -708,3 +708,40 @@ export async function planEveningWithAiAction(input: {
     .slice(0, 3);
   return { stops };
 }
+
+export async function suggestTagSynonymsWithAiAction(input: {
+  tagName: string;
+  existing?: string[];
+  locale?: "es" | "en";
+}): Promise<{ synonyms?: string[]; error?: string }> {
+  const guard = requireLocalAi();
+  if ("error" in guard) return { error: guard.error };
+  const cleanTag = input.tagName.trim().toLowerCase().replace(/^#+/, "").slice(0, 50);
+  if (!cleanTag) return { synonyms: [] };
+
+  const existing = (input.existing || [])
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+    .slice(0, 20);
+  const langHint = input.locale === "en" ? "English and Spanish" : "Spanish and English";
+
+  const result = await runTrackedAiText(guard.cfg, {
+    jsonMode: true,
+    temperature: 0.25,
+    maxTokens: 180,
+    system: `Suggest up to 8 concise, useful search synonyms, translations, singular/plural forms, or common misspellings for this food tag in ${langHint} (e.g. cookie -> galleta, galletas; cheesecake -> tarta de queso, cheescake). Exclude the tag itself. Return strict JSON: {"synonyms": string[]}.`,
+    prompt: `Tag: #${cleanTag}${existing.length > 0 ? `\nAlready added: ${existing.join(", ")}` : ""}`,
+  });
+  if (result.error || !result.text) return { error: result.error || "AI request failed" };
+  const parsed = extractJsonObject(result.text);
+  const rawList = sanitizeStringArray(parsed?.synonyms, 10, true);
+  const seen = new Set<string>([cleanTag, ...existing]);
+  const synonyms: string[] = [];
+  for (const item of rawList) {
+    const clean = item.replace(/^#+/, "").trim().toLowerCase().slice(0, 50);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    synonyms.push(clean);
+  }
+  return { synonyms };
+}
