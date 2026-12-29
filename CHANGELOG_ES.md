@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.6] - 2026-12-30
+
+### 🌐 Web / Servidor (Docker)
+- **Buscador de etiquetas en Filtros (`DecisionAssistantModal.tsx`)**: ahora busca también por **sinónimos** configurados en cada etiqueta (ej. escribir `galleta` muestra `#cookie`), y las **etiquetas y platos estrella seleccionados** aparecen siempre primero (sin quedar ocultos por el límite inicial).
+
+### 📱 App Android
+- **Paridad total** con la búsqueda por sinónimos y ordenación de seleccionados en el modal de filtros.
+
 ## [0.9.5] - 2026-12-30
 
 ### 🌐 Web / Servidor (Docker)
