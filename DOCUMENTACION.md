@@ -1,6 +1,6 @@
 # Guía y Documentación de GastroMap 🍽️
 
-Bienvenido a la guía oficial de usuario, administración y despliegue de **GastroMap** (`v0.8.7`), la plataforma para guardar en segundos los sitios que te recomiendan, compartir listas sin obligar a nadie a registrarse y decidir en grupo dónde ir.
+Bienvenido a la guía oficial de usuario, administración y despliegue de **GastroMap** (`v0.9.x`), la plataforma para guardar en segundos los sitios que te recomiendan, compartir listas sin obligar a nadie a registrarse y decidir en grupo dónde ir.
 
 ---
 
@@ -88,9 +88,10 @@ Al abrir por primera vez una instancia limpia:
   - `Todos`, `Favoritos`, `Quiero ir`, `Ya he ido` y `Por descubrir` (combinables entre sí).
   - Chips de filtros activos con cierre directo (`✕`), **Compartir vista** (URL con filtros sincronizados) y **Mis filtros** (combinaciones guardadas).
 - **Filtros avanzados:**
-  - País (`+195`), ciudad, municipio, rangos de precio (`< 20 €`, `20–30 €`, `30–40 €`, `> 40 €`), nota mínima (`7+`, `8+`, `9+`), planes/ocasiones y `#etiquetas`.
+  - País (`+195`), ciudad, municipio, rangos de precio (`< 20 €`, `20–30 €`, `30–40 €`, `> 40 €`), nota mínima (`7+`, `8+`, `9+`), **comentarios mínimos** (`1+`, `2+`, `4+`, `6+`), planes/ocasiones y `#etiquetas` (las opciones seleccionadas aparecen siempre al principio).
+  - **Platos estrella («Qué pedir»):** interruptor **Con platos estrella**; al activarlo se despliegan el buscador y los distintos platos estrella guardados.
   - **Plan con amigos** (11 modos combinables: *Todos quieren ir*, *Favorito de alguno*, *Bien valorado (8+)*, *Probado por alguno y nuevo para otros*, etc.).
-  - **Para ahora** (filtra según franja horaria) y **Joyas del grupo** (sitios con nota `8+` de otros miembros que aún no has probado).
+  - **Para ahora** (interruptor que filtra según franja horaria; vuelve a pulsarlo para quitarlo) y **Joyas del grupo** (sitios con nota `8+` de otros miembros que aún no has probado).
   - **Locales cerrados permanentemente:** ocultos por defecto; activables desde *Filtros*.
 - **Ordenación:** recientes, nota, precio, distancia o **Para ti (Tus gustos)**, que prioriza recomendaciones afines a tus favoritos y mejor valorados.
 - **Modos de vista:** **Lista**, **Grid** (2 columnas en móvil y hasta 4 en escritorio), variantes **compactas** y botón **Ocultar mapa** en escritorio.
@@ -176,7 +177,7 @@ GastroMap separa los datos en **espacios 100 % aislados**:
 Organizado en 5 secciones: **Resumen**, **Grupos**, **Usuarios** (con invitaciones de plataforma, baja segura con `@usuario_eliminado` y «Entrar como»), **Sitios** (moderación global, Salud de datos y Papelera paginada) y **Sistema y Auditoría** (General y Acceso, Demo, Backups JSON y Auditoría).
 
 - **Alerta de secretos por defecto o débiles:** si en producción se detectan placeholders o valores débiles en `SESSION_SECRET` o `POSTGRES_PASSWORD` / `DATABASE_URL`, `/admin` muestra un aviso crítico (sin exponer el valor real).
-- **Inteligencia Artificial opcional (en desarrollo `v0.8.9`, rama `dev`):** tarjeta **Inteligencia Artificial** en `/admin → Sistema y Auditoría` bajo *Configuración y Mapas*. Compatible con **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (modelos `:free`) y **Ollama**, con carga automática de modelos en vivo, prueba de conexión, claves cifradas con **AES-256-GCM** y panel de **Uso y gasto estimado** (tokens reales entrada/salida, mensual y acumulado, con botón de reinicio). Habilita el toggle `✦ IA` en el buscador principal, `✦ Completar con IA` al pegar enlaces/textos (WhatsApp, Instagram, TikTok), apuntes rápidos **Con IA**, **Resumir con IA** en comentarios y **Extraer con IA** en importación.
+- **Inteligencia Artificial opcional (BYOK):** tarjeta **Inteligencia Artificial** en `/admin → Sistema y Auditoría` bajo *Configuración y Mapas*. Compatible con **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (modelos `:free`) y **Ollama**, con carga automática de modelos en vivo, prueba de conexión, claves cifradas con **AES-256-GCM** y panel de **Uso y gasto estimado** (tokens reales entrada/salida, mensual y acumulado, con botón de reinicio). Habilita el toggle `✦ IA` en el buscador principal (incl. detección de *«cerca de mí»* y barrios/zonas), `✦ Completar con IA` al pegar enlaces/textos (WhatsApp, Instagram, TikTok), apuntes rápidos **Con IA**, **Resumir con IA** en comentarios y **Extraer con IA** en importación.
 - **Alerta de `admin / admin`:** aviso si la cuenta `admin` conserva la clave por defecto fuera del modo demo auto-reiniciable.
 - **Recuperación CLI en Docker:**
   ```bash
@@ -212,8 +213,9 @@ Organizado en 5 secciones: **Resumen**, **Grupos**, **Usuarios** (con invitacion
 
 ## 12. App Android (Modo Local vs Modo Servidor)
 
-- **Modo Local (offline):** tus datos se guardan en SQLite local dentro del móvil, sin cuenta ni servidor. Incluye **Apunte rápido / Por completar**, **buscador Photon + Nominatim deduplicado con autocompletado en «Nombre del sitio»**, **Listas**, **Estadísticas**, **Panel Administrar** (con pestaña **`✦ IA`** opcional en `v0.8.9` dev que guarda tu clave API y el control de gasto en SQLite nativo), copias JSON, resolución de enlaces cortos de Maps e importación desde el visor web (`gastromap://import`).
-- **Modo Servidor:** conéctate a tu instancia Docker desde el menú del avatar (o desde `/login`) para acceder a grupos privados, votaciones, feed de actividad y guías públicas (sin anuncios).
+- **Modo Local (offline):** tus datos se guardan en SQLite local dentro del móvil, sin cuenta ni servidor. Incluye **Apunte rápido / Por completar**, **buscador Photon + Nominatim deduplicado con autocompletado en «Nombre del sitio»**, **Listas**, **Estadísticas**, **Panel Administrar** (con **Salud de datos**, **Papelera**, **Importar / Restaurar JSON**, botón **Ver / Editar** en *Sitios* y pestaña **`APIs e IA`** para guardar tu clave de IA y/o **Google Places API (New)** con límite mensual, contador de caché y gasto estimado en SQLite nativo), copias JSON, resolución de enlaces cortos de Maps e importación desde el visor web (`gastromap://import`).
+- **Modo Servidor:** conéctate a tu instancia Docker desde el menú del avatar (o desde `/login`) para acceder a grupos privados, votaciones, feed de actividad y guías públicas (sin anuncios), cargándose dentro de la propia app sin abrir Chrome.
+- **Menús y modales táctiles:** en móvil, todos los menús contextuales y modales se abren desde abajo (*bottom-sheets*) con bloqueo de scroll del fondo y arrastre suave desde el borde gris superior para cerrarlos.
 - **Enlaces externos en el navegador:** enlaces `http://`/`https://` externos (GitHub, web oficial, PayPal, Google Play, WhatsApp o Instagram) se abren en Chrome / tu navegador externo en lugar del `WebView`.
 - **Documentación offline:** disponible dentro de la propia app sin conexión.
 

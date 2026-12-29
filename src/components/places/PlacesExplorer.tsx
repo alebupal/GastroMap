@@ -3319,6 +3319,7 @@ export function PlacesExplorer({
           withDishesCount={withDishesCount}
           onToggleWithDishes={(val) => {
             setOnlyWithDishes(val);
+            if (!val) setSelectedDishes([]);
             setCurrentPage(1);
           }}
           selectedPrice={selectedPrices[0] || null}

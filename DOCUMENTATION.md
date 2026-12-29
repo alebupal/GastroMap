@@ -1,6 +1,6 @@
 # GastroMap Guide & Documentation 🍽️
 
-Welcome to the official user, administration, and deployment guide for **GastroMap** (`v0.8.7`)—the platform to save places friends recommend in seconds, share lists without forcing anyone to sign up, and decide as a group where to go.
+Welcome to the official user, administration, and deployment guide for **GastroMap** (`v0.9.x`)—the platform to save places friends recommend in seconds, share lists without forcing anyone to sign up, and decide as a group where to go.
 
 ---
 
@@ -88,9 +88,10 @@ On first access to a fresh instance:
   - `All`, `Favorites`, `Want to go`, `Visited`, and `Untried` (combinable together).
   - Removable active filter chips (`✕`), **Share view** (URL synced with active filters), and **Saved filters**.
 - **Advanced filters:**
-  - Country (`+195`), city, municipality, price ranges (`< €20`, `€20–30`, `€30–40`, `> €40`), minimum rating (`7+`, `8+`, `9+`), occasions, and `#tags`.
+  - Country (`+195`), city, municipality, price ranges (`< €20`, `€20–30`, `€30–40`, `> €40`), minimum rating (`7+`, `8+`, `9+`), **minimum comments** (`1+`, `2+`, `4+`, `6+`), occasions, and `#tags` (selected options float to the top).
+  - **Standout dishes (“What to order”):** **With standout dishes** toggle; activating it reveals the dish search box and individual dish pills.
   - **Plan with friends** (11 combinable modes: *Everyone wants to go*, *Favorite of any*, *Highly rated (8+)*, *Tried by some, new to others*, etc.).
-  - **For right now** (time-of-day filter) and **Group gems** (`8+` rated places you haven't visited yet).
+  - **For right now** (toggle button for time-of-day filtering; tap again to clear) and **Group gems** (`8+` rated places you haven't visited yet).
   - **Permanently closed places:** hidden by default; toggleable in *Filters*.
 - **Sorting:** recent, rating, price, distance, or **For you (Your taste)**, which ranks places matching your favorites and top-rated spots.
 - **View modes:** **List**, **Grid** (2 columns on mobile, up to 4 on desktop), **compact** variants, and **Hide map** on desktop.
@@ -176,7 +177,7 @@ GastroMap keeps data strictly isolated in separate **workspaces**:
 Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites, safe deletion with `@deleted_user`, and *Impersonate*), **Places** (global moderation, Data Health, and paginated Trash), and **System & Audit** (General & Access, Demo, JSON Backups, and Audit Logs).
 
 - **Weak/placeholder secret alert:** if production detects placeholder or weak `SESSION_SECRET`, `POSTGRES_PASSWORD`, or `DATABASE_URL` values, `/admin` shows a critical warning (without exposing values).
-- **Optional AI (`v0.8.9` in dev branch):** collapsible **Artificial Intelligence** card in `/admin → System & Audit` below *Settings & Maps*. Supports **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**, with automatic live model loading, connection test, **AES-256-GCM** encrypted keys, and **Usage & estimated cost** panel (real input/output tokens, monthly & all-time totals, reset button). Enables the inline `✦ AI` search toggle, `✦ Complete with AI` when pasting links/messages (WhatsApp, Instagram, TikTok), **With AI** quick notes, **Summarize with AI** reviews, and **Extract with AI** freeform import.
+- **Optional AI (BYOK):** collapsible **Artificial Intelligence** card in `/admin → System & Audit` below *Settings & Maps*. Supports **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**, with automatic live model loading, connection test, **AES-256-GCM** encrypted keys, and **Usage & estimated cost** panel (real input/output tokens, monthly & all-time totals, reset button). Enables the inline `✦ AI` search toggle (incl. *“near me”* and district/neighborhood detection), `✦ Complete with AI` when pasting links/messages (WhatsApp, Instagram, TikTok), **With AI** quick notes, **Summarize with AI** reviews, and **Extract with AI** freeform import.
 - **`admin / admin` warning:** alerts you when the default password is still active outside auto-reset demo mode.
 - **Docker CLI password recovery:**
   ```bash
@@ -212,8 +213,9 @@ Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites
 
 ## 12. Android App (Local Mode vs Server Mode)
 
-- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete**, **Lists**, **Stats**, **Manage panel** (with an optional **`✦ AI`** tab in `v0.8.9` dev storing your API key and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
-- **Server Mode:** connect to your Docker instance from the avatar menu (or `/login`) for private groups, polls, activity feed, and public guides (ad-free).
+- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete**, **Lists**, **Stats**, **Manage panel** (with **Data Health**, **Trash**, **Import / Restore JSON**, **View / Edit** button in *Places*, and **`APIs & AI`** tab to store your AI key and/or **Google Places API (New)** key with monthly limit, cache savings, and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
+- **Server Mode:** connect to your Docker instance from the avatar menu (or `/login`) for private groups, polls, activity feed, and public guides (ad-free), loaded directly inside the app without opening Chrome.
+- **Touch menus & modals:** on mobile, every context menu and modal opens as a bottom-sheet with background scroll locking and smooth drag-to-close from the top handle bar.
 - **External links in browser:** external `http://`/`https://` links (GitHub, official site, PayPal, Google Play, WhatsApp, Instagram) open in Chrome / your default browser instead of inside the `WebView`.
 - **Offline docs:** readable inside the app with no connection.
 

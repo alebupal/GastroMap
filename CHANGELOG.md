@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.3] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **Standout dishes filter (`DecisionAssistantModal.tsx`, `PlacesExplorer.tsx`)**: the individual standout dish pills and search input now only appear when the **“With standout dishes”** toggle is active; turning it off also clears any selected dish so no hidden filter stays applied.
+
+### 🌍 Landing & Documentation
+- **Updated landing page (`landing/index.html`, `landing/script.js`)**: reflects `v0.8.8`–`v0.9.3` highlights (merged **Photon + Nominatim** autocomplete with no Google API key, **optional multi-provider AI** with cost tracking and natural-language search, **“Where to go?” / “Organize” / “To complete”** menus, **minimum comments** filter, mobile drag-to-close bottom-sheets, and Android Local Mode Admin with *Health*, *Trash*, and *APIs & AI*).
+- **Up-to-date docs & READMEs (`README_ES.md`, `README.md`, `DOCUMENTACION.md`, `DOCUMENTATION.md`)**: brought in line with `v0.9.x` (removed stale `dev` labels and documented AI, OSM search, *Where to go?*, *Minimum comments*, and upgraded Local Mode).
+
+### 📱 Android App
+- **Full parity** on the **Standout dishes** filter (dish picker only renders when *With standout dishes* is enabled).
+- **Local-Mode-aware tip banner (`ExplorerBanners.tsx`)**: no longer mentions *Polls* when unavailable, and updates the wording to reference the **“Where to go?”** menu in both modes.
+- **Updated Android README (`android-app/README.md`)**: documents *Health*, *Trash*, *Import / Restore JSON*, *APIs & AI* (Google Places New BYOK + AI in SQLite), drag-to-close bottom-sheets, and `setAllowedServerHost`.
+
 ## [0.9.2] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)

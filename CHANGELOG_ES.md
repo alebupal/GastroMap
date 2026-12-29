@@ -5,6 +5,20 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.3] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Filtros de platos estrella (`DecisionAssistantModal.tsx`, `PlacesExplorer.tsx`)**: los distintos platos estrella y su buscador ahora solo se despliegan cuando el interruptor **«Con platos estrella»** está activado; al desactivarlo se limpia también cualquier plato seleccionado para evitar filtros ocultos.
+
+### 🌍 Landing y Documentación
+- **Landing page actualizada (`landing/index.html`, `landing/script.js`)**: incorporadas las novedades de `v0.8.8`–`v0.9.3` (autocompletado **Photon + Nominatim** sin API de Google, **IA opcional multiproveedor** con control de gasto y búsqueda en lenguaje natural, menús **«¿Dónde vamos?» / «Organizar» / «Por completar»**, filtro de **comentarios mínimos**, *bottom-sheets* con arrastre en móvil y panel **Administrar** en Android Modo Local con *Salud*, *Papelera* y *APIs e IA*).
+- **Documentación y READMEs al día (`README_ES.md`, `README.md`, `DOCUMENTACION.md`, `DOCUMENTATION.md`)**: actualizados para reflejar el estado real de `v0.9.x` (eliminando etiquetas antiguas de `dev` y añadiendo las novedades de IA, buscador OSM, *¿Dónde vamos?*, *Comentarios mínimos* y Modo Local ampliado).
+
+### 📱 App Android
+- **Paridad total** en el filtro de **Platos estrella** (solo muestra la lista al activar *Con platos estrella*).
+- **Banner de consejo adaptado a Modo Local (`ExplorerBanners.tsx`)**: ya no menciona *Encuestas* cuando no están disponibles (y se actualiza la referencia al menú **«¿Dónde vamos?»** en ambos modos).
+- **Documentación Android al día (`android-app/README.md`)**: detalla las pestañas *Salud*, *Papelera*, *Importar / Restaurar JSON*, *APIs e IA* (Google Places New BYOK + IA en SQLite), *bottom-sheets* con arrastre y `setAllowedServerHost`.
+
 ## [0.9.2] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

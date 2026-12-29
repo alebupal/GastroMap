@@ -456,7 +456,11 @@ export function DecisionAssistantModal({
           )}
 
           {/* 2b. Platos estrella («Qué pedir») — solo si hay sitios con platos estrella */}
-          {(dishes.length > 0 || (onToggleWithDishes && withDishesCount > 0)) && (
+          {(dishes.length > 0 || (onToggleWithDishes && withDishesCount > 0)) && (() => {
+            const showDishPicker = Boolean(
+              dishes.length > 0 && onSelectDishes && (!onToggleWithDishes || onlyWithDishes)
+            );
+            return (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -507,7 +511,7 @@ export function DecisionAssistantModal({
                 </button>
               )}
 
-              {dishes.length > 8 && onSelectDishes && (
+              {showDishPicker && dishes.length > 8 && (
                 <div className="relative">
                   <span className="material-symbols-outlined text-sm text-slate-400 absolute left-3 top-2 pointer-events-none">
                     search
@@ -531,7 +535,7 @@ export function DecisionAssistantModal({
                 </div>
               )}
 
-              {dishes.length > 0 && onSelectDishes && (
+              {showDishPicker && (
                 <div className="flex flex-wrap gap-1.5">
                   {visibleDishes.map((dish) => {
                     const active = selectedDishes.includes(dish.normalizedName);
@@ -569,7 +573,8 @@ export function DecisionAssistantModal({
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
 
           {/* 3. Rango de precio */}
           <div>

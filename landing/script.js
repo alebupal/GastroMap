@@ -18,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.9.2 · Para ti o para tu grupo",
+      "hero.badge": "v0.9.3 · Para ti o para tu grupo",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie.",
       "hero.subtitle":
         "Guarda en segundos los sitios que te recomiendan, compártelos sin obligar a nadie a registrarse y decide con tu grupo dónde ir hoy. Tus datos viven en tu móvil o en tu propio servidor.",
@@ -134,19 +134,19 @@
         "Desde que compartes un enlace en el móvil hasta que votáis en el grupo o planificáis una ruta de viaje por días.",
       "features.f1_title": "Alta ultrarrápida sin API Key",
       "features.f1_desc":
-        "Comparte desde Google Maps (incl. enlaces cortos maps.app.goo.gl sin API Key), Apple Maps, Instagram o TikTok, pega listas de WhatsApp o importa Google Takeout evitando duplicados.",
+        "Autocompletado combinado Photon + Nominatim desde el nombre del sitio (sin API de Google), enlaces de Google/Apple Maps, WhatsApp, Instagram o TikTok, bandeja «Por completar» e importación Takeout sin duplicados.",
       "features.f2_title": "Mapa Leaflet sin API key y oscuro",
       "features.f2_desc":
         "Teselas gratuitas OpenStreetMap, Satélite Esri y capa Oscura sincronizada con el tema. Búsqueda en zona, radio sin GPS, clustering y múltiples sedes.",
       "features.f3_title": "Grupos privados y Mapa Personal",
       "features.f3_desc":
         "Espacios aislados con invitación única de un solo uso (registro y acceso en un paso), notas privadas, comentarios y panel propio de grupo.",
-      "features.f4_title": "Filtros combinables y platos «Qué pedir»",
+      "features.f4_title": "Filtros inteligentes y búsqueda ✦ IA",
       "features.f4_desc":
-        "Combina «Por descubrir», «Quiero ir» y Favoritos, vota platos estrella con ranking, usa «Para ahora» o «💎 Joyas del grupo» y guarda tus filtros favoritos.",
-      "features.f5_title": "Decide en segundos qué hacer hoy",
+        "Combina «Por descubrir», «Quiero ir», Favoritos, platos «Qué pedir», comentarios mínimos, «Para ahora» o «💎 Joyas del grupo». Activa IA opcional (BYOK) para buscar en lenguaje natural (incl. «cerca de mí» y barrios) con control de gasto.",
+      "features.f5_title": "«¿Dónde vamos?» en segundos",
       "features.f5_desc":
-        "Asistente guiado, ruleta aleatoria, torneo 1 vs 1, comparador lado a lado, encuestas en vivo con el grupo y ordenación inteligente «Para ti».",
+        "Menú unificado por intención: Asistente guiado, Ruleta, Torneo 1 vs 1, Plan completo, Comparador, encuestas en vivo con el grupo y ordenación inteligente «Para ti».",
       "features.f6_title": "Listas, Viajes y Tarjetas Open Graph",
       "features.f6_desc":
         "Rutas por días ordenadas por cercanía, autolistas dinámicas, exportación PDF/GPX/KML/ICS, previsualizaciones ricas en WhatsApp/Telegram y directorio Explorar.",
@@ -155,7 +155,7 @@
         "Ciudades conquistadas, ranking amistoso, resumen anual interactivo y descarga de tarjetas PNG listas para compartir en WhatsApp o Stories.",
       "features.f8_title": "App Android Dual (Offline y Servidor)",
       "features.f8_desc":
-        "Úsala en local en Android sin servidor (mapa, filtros, platos, docs offline, copias JSON compartibles y mapas nativos Google Maps/Waze) o conéctate a tu instancia Docker.",
+        "Hojas inferiores con arrastre táctil en móvil y Modo Local 100 % offline con panel Administrar (Salud, Papelera, copias JSON y APIs e IA opcionales con Google Places New). O conéctate a tu servidor Docker sin salir de la app.",
       "how.eyebrow": "Flujo en 3 pasos",
       "how.title": "De la recomendación al plan cerrado en tres gestos",
       "how.s1_title": "Guarda al instante",
@@ -290,7 +290,7 @@
       "faq.title": "Dudas rápidas antes de empezar",
       "faq.q1": "¿Necesito una API key de pago de Google Maps?",
       "faq.a1":
-        "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y modo oscuro sin clave) y resolución gratuita de enlaces cortos (maps.app.goo.gl) por OpenStreetMap/Open Graph. Opcionalmente en servidor puedes añadir una clave de Google Places API (New) con cupos mensuales.",
+        "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y modo oscuro sin clave), autocompletado combinado Photon + Nominatim y resolución gratuita de enlaces cortos (maps.app.goo.gl). Opcionalmente puedes añadir Google Places API (New) o tu propia clave de IA (Gemini, Claude, OpenAI, Groq, OpenRouter u Ollama) tanto en servidor como en Android Modo Local.",
       "faq.q2": "¿Cómo comparto una lista sin que mis amigos instalen la app?",
       "faq.a2":
         "Puedes generar un enlace directo al visor web (view.html) que abre la lista con mapa, categorías y etiquetas en cualquier navegador (e incluye botón para importarla en la app), una imagen vertical formato Story (1080×1920) con QR opcional para Instagram o WhatsApp, un PDF editorial o un archivo .gastromap.",
@@ -337,7 +337,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.9.2 · For you or your group",
+      "hero.badge": "v0.9.3 · For you or your group",
       "hero.title": "Your personal restaurant map, with zero lock-in.",
       "hero.subtitle":
         "Save recommended spots in seconds, share them without forcing anyone to sign up, and decide with your group where to go today. Your data lives on your phone or your own server.",
@@ -452,19 +452,19 @@
         "From sharing a link on your phone to voting in a friend group or planning a multi-day food itinerary.",
       "features.f1_title": "Ultra-fast capture, no API key",
       "features.f1_desc":
-        "Share from Google Maps (incl. maps.app.goo.gl shortlinks with no API key), Apple Maps, Instagram, or TikTok, paste WhatsApp lists, or import Google Takeout without duplicates.",
+        "Merged Photon + Nominatim autocomplete right from the place name (no Google API), Google/Apple Maps links, WhatsApp, Instagram or TikTok capture, “To complete” inbox, and duplicate-free Takeout import.",
       "features.f2_title": "Key-free Leaflet map & Dark mode",
       "features.f2_desc":
         "Free OpenStreetMap, Esri Satellite, and theme-synced Dark tiles. Viewport search, radius pin without GPS, clustering, and multi-branch support.",
       "features.f3_title": "Private groups & Personal Map",
       "features.f3_desc":
         "Strictly isolated spaces with single-use invite links (signup & join in one step), private notes, comments, and dedicated group admin.",
-      "features.f4_title": "Combinable filters & «What to order»",
+      "features.f4_title": "Smart filters & ✦ AI search",
       "features.f4_desc":
-        "Combine \"To discover\", \"Want to go\" and Favorites, upvote standout dishes with ranking, use \"For right now\" or \"💎 Group gems\", and save your presets.",
-      "features.f5_title": "Decide where to eat in seconds",
+        "Combine “To discover”, “Want to go”, Favorites, “What to order” dishes, minimum comments, “For right now”, or “💎 Group gems”. Enable optional BYOK AI for natural-language search (incl. “near me” & districts) with cost tracking.",
+      "features.f5_title": "“Where to go?” in seconds",
       "features.f5_desc":
-        "Guided wizard, random roulette, 1v1 tournament, side-by-side compare, live group polls, and smart \"For you\" ranking.",
+        "Unified intent menu: Guided wizard, Wheel, 1v1 Tournament, Full plan, Comparator, live group polls, and smart “For you” ranking.",
       "features.f6_title": "Lists, Trips & Open Graph Cards",
       "features.f6_desc":
         "Day-by-day itineraries sorted by proximity, dynamic auto-lists, PDF/GPX/KML/ICS exports, rich WhatsApp/Telegram previews, and the Explore directory.",
@@ -473,7 +473,7 @@
         "Track conquered cities, friendly group leaderboards, interactive annual Wrapped, and downloadable PNG cards for WhatsApp or Stories.",
       "features.f8_title": "Dual Android App (Offline & Server)",
       "features.f8_desc":
-        "Run locally on Android with no server (map, filters, dishes, offline docs, shareable JSON backups, and native Google Maps/Waze launch) or connect to your Docker instance.",
+        "Drag-to-close mobile bottom-sheets and 100% offline Local Mode with Manage panel (Health, Trash, JSON restore, and optional APIs & AI incl. Google Places New). Or connect to your Docker server directly inside the app.",
       "how.eyebrow": "3-step workflow",
       "how.title": "From saved link to dinner plan in three steps",
       "how.s1_title": "Save in seconds",
@@ -587,7 +587,7 @@
       "faq.title": "Quick answers before you start",
       "faq.q1": "Do I need a paid Google Maps API key?",
       "faq.a1":
-        "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode) plus free shortlink resolution (maps.app.goo.gl) via OpenStreetMap/Open Graph. On your server you can optionally add a Google Places API (New) key with monthly quotas.",
+        "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode), merged Photon + Nominatim autocomplete, and free shortlink resolution (maps.app.goo.gl). You can optionally add Google Places API (New) or your own AI key (Gemini, Claude, OpenAI, Groq, OpenRouter, or Ollama) on both server and Android Local Mode.",
       "faq.q2": "How do I share a list without friends installing the app?",
       "faq.a2":
         "Generate a direct link to the web viewer (view.html) that opens the list with an interactive map, categories, and tags in any browser (plus an Import in app button), a vertical Story PNG (1080×1920) with optional QR for Instagram/WhatsApp, an editorial PDF, or a .gastromap file.",
