@@ -293,7 +293,7 @@ if (mainJavaPath) {
                     }
                 }
 
-                @JavascriptInterface
+                @android.webkit.JavascriptInterface
                 public void setAllowedServerHost(String url) {
                     try {
                         String clean = url != null ? url.trim() : "";
