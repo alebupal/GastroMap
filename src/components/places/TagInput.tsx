@@ -24,6 +24,8 @@ const LOAD_MORE_STEP = 24;
 interface TagInputProps {
   availableTags?: string[];
   initialTags?: string[];
+  selectedTags?: string[];
+  onSelectedTagsChange?: (tags: string[]) => void;
 }
 
 function normalizeTagInput(raw: string): string {
@@ -35,9 +37,23 @@ function normalizeTagInput(raw: string): string {
     .trim();
 }
 
-export function TagInput({ availableTags = [], initialTags = [] }: TagInputProps) {
+export function TagInput({
+  availableTags = [],
+  initialTags = [],
+  selectedTags: controlledTags,
+  onSelectedTagsChange,
+}: TagInputProps) {
   const { t } = useT();
-  const [selectedTags, setSelectedTags] = useState<string[]>(initialTags);
+  const [internalTags, setInternalTags] = useState<string[]>(initialTags);
+  const selectedTags = controlledTags ?? internalTags;
+  const setSelectedTags = (updater: string[] | ((prev: string[]) => string[])) => {
+    const next = typeof updater === "function" ? updater(selectedTags) : updater;
+    if (onSelectedTagsChange) {
+      onSelectedTagsChange(next);
+    } else {
+      setInternalTags(next);
+    }
+  };
   const [customTags, setCustomTags] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -87,16 +103,22 @@ export function TagInput({ availableTags = [], initialTags = [] }: TagInputProps
       }
     }
 
-    // 3. Personalizadas creadas al vuelo
+    // 3. Personalizadas creadas al vuelo o sugeridas por IA
     for (const c of customTags) {
       if (!seen.has(c)) {
         seen.add(c);
         list.push({ id: c, label: `✨ #${c}` });
       }
     }
+    for (const s of selectedTags) {
+      if (!seen.has(s)) {
+        seen.add(s);
+        list.push({ id: s, label: `✨ #${s}` });
+      }
+    }
 
     return list;
-  }, [availableTags, customTags]);
+  }, [availableTags, customTags, selectedTags]);
 
   const normalizedSearch = normalizeTagInput(searchQuery);
 

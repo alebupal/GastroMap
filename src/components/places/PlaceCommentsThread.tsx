@@ -20,6 +20,11 @@ import { useT } from "@/lib/i18n/client";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
+import {
+  getAiStatusAction,
+  summarizePlaceCommentsWithAiAction,
+  type AiCommentsSummary,
+} from "@/lib/actions/ai";
 
 interface PlaceCommentsThreadProps {
   placeId: string;
@@ -482,6 +487,41 @@ export function PlaceCommentsThread({
 
   const [editingAuthorId, setEditingAuthorId] = useState<string>("");
   const [assignableAuthors, setAssignableAuthors] = useState<AssignableAuthorOption[]>([]);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiSummary, setAiSummary] = useState<AiCommentsSummary | null>(null);
+  const [summarizingAi, setSummarizingAi] = useState(false);
+  const [aiSummaryError, setAiSummaryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) setAiEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  async function handleSummarizeWithAi() {
+    if (summarizingAi || comments.length === 0) return;
+    setSummarizingAi(true);
+    setAiSummaryError(null);
+    const res = await summarizePlaceCommentsWithAiAction({
+      placeName: placeName || "",
+      comments: comments.map((c) => c.content),
+    });
+    setSummarizingAi(false);
+    if (res.error || !res.summary) {
+      setAiSummaryError(res.error || t("ai.summarize_error"));
+      return;
+    }
+    setAiSummary(res.summary);
+  }
 
   useEffect(() => {
     if (isOpen && isAdmin) {
@@ -690,18 +730,75 @@ export function PlaceCommentsThread({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))}
-            title={t("ui.sort_label")}
-            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-300 dark:hover:border-orange-700 font-bold text-xs cursor-pointer transition shrink-0"
-          >
-            <span className="material-symbols-outlined text-sm text-orange-600 dark:text-orange-400 leading-none">
-              swap_vert
-            </span>
-            <span>{sortOrder === "newest" ? t("ui.sort_newest") : t("ui.sort_oldest")}</span>
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {aiEnabled && comments.length >= 2 && (
+              <button
+                type="button"
+                disabled={summarizingAi}
+                onClick={handleSummarizeWithAi}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 font-bold text-xs cursor-pointer transition disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-[15px] leading-none">
+                  {summarizingAi ? "progress_activity" : "auto_awesome"}
+                </span>
+                <span className="hidden sm:inline">{t("ai.summarize_btn")}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSortOrder((prev) => (prev === "newest" ? "oldest" : "newest"))}
+              title={t("ui.sort_label")}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-300 dark:hover:border-orange-700 font-bold text-xs cursor-pointer transition shrink-0"
+            >
+              <span className="material-symbols-outlined text-sm text-orange-600 dark:text-orange-400 leading-none">
+                swap_vert
+              </span>
+              <span>{sortOrder === "newest" ? t("ui.sort_newest") : t("ui.sort_oldest")}</span>
+            </button>
+          </div>
         </div>
+
+        {(aiSummary || aiSummaryError) && (
+          <div className="mx-4 mt-2 p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/60 space-y-1.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-bold text-indigo-800 dark:text-indigo-200 inline-flex items-center gap-1">
+                <span className="material-symbols-outlined text-[14px] leading-none">auto_awesome</span>
+                <span>{t("ai.summary_title")}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setAiSummary(null);
+                  setAiSummaryError(null);
+                }}
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[15px] leading-none">close</span>
+              </button>
+            </div>
+            {aiSummaryError ? (
+              <p className="text-rose-600 dark:text-rose-400">{aiSummaryError}</p>
+            ) : (
+              aiSummary && (
+                <>
+                  <p className="text-slate-700 dark:text-slate-200 leading-relaxed">{aiSummary.summary}</p>
+                  {aiSummary.dishesToTry.length > 0 && (
+                    <div className="flex flex-wrap gap-1 pt-0.5">
+                      {aiSummary.dishesToTry.map((dish) => (
+                        <span
+                          key={dish}
+                          className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-indigo-200/70 dark:border-indigo-800 text-[10px] font-bold text-indigo-700 dark:text-indigo-300"
+                        >
+                          {dish}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )
+            )}
+          </div>
+        )}
 
         {/* Cuerpo scrollable: QUÉ PEDIR + COMENTARIOS Y NOTAS ARRIBA */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4 bg-[#faf8ff] dark:bg-[#0b1120]/40">

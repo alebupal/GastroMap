@@ -45,6 +45,14 @@ interface MobileFilterBarProps {
   onOpenQuickNotes?: () => void;
   onOpenExportImport?: () => void;
   onSelectForYou?: () => void;
+  aiEnabled?: boolean;
+  onOpenAiFilter?: () => void;
+  aiSearchMode?: boolean;
+  aiSearchQuery?: string;
+  aiSearchLoading?: boolean;
+  onToggleAiSearchMode?: () => void;
+  onAiSearchQueryChange?: (value: string) => void;
+  onSubmitAiSearch?: () => void;
 }
 
 export function MobileFilterBar({
@@ -84,6 +92,14 @@ export function MobileFilterBar({
   onOpenQuickNotes,
   onOpenExportImport,
   onSelectForYou,
+  aiEnabled = false,
+  onOpenAiFilter,
+  aiSearchMode = false,
+  aiSearchQuery = "",
+  aiSearchLoading = false,
+  onToggleAiSearchMode,
+  onAiSearchQueryChange,
+  onSubmitAiSearch,
 }: MobileFilterBarProps) {
   const { t } = useT();
   const [activeSheet, setActiveSheet] = useState<"where" | "organize" | null>(null);
@@ -92,25 +108,90 @@ export function MobileFilterBar({
     <section className="lg:hidden space-y-2.5">
       {/* Fila 1: Buscador píldora + Botón naranja Lista/Mapa */}
       <div className="flex items-center gap-2">
-        <div className="flex-1 min-w-0 flex items-center bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-full px-3.5 py-2 shadow-xs focus-within:ring-2 focus-within:ring-orange-500/40 transition">
-          <span className="material-symbols-outlined text-orange-600 text-[18px] mr-2 shrink-0 leading-none">
-            search
+        <div
+          className={`flex-1 min-w-0 flex items-center rounded-full px-3.5 py-2 shadow-xs border transition ${
+            aiEnabled && aiSearchMode
+              ? "bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400/80 dark:border-indigo-500/60 ring-2 ring-indigo-500/30"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 focus-within:ring-2 focus-within:ring-orange-500/40"
+          }`}
+        >
+          <span
+            className={`material-symbols-outlined text-[18px] mr-2 shrink-0 leading-none ${
+              aiEnabled && aiSearchMode
+                ? "text-indigo-600 dark:text-indigo-400"
+                : "text-orange-600"
+            }`}
+          >
+            {aiEnabled && aiSearchMode ? "auto_awesome" : "search"}
           </span>
           <input
             type="text"
-            value={textSearch}
-            onChange={(e) => onTextSearchChange(e.target.value)}
-            placeholder={t("mobile_nav.search_placeholder")}
+            value={aiEnabled && aiSearchMode ? aiSearchQuery : textSearch}
+            onChange={(e) => {
+              if (aiEnabled && aiSearchMode) {
+                onAiSearchQueryChange?.(e.target.value);
+              } else {
+                onTextSearchChange(e.target.value);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (aiEnabled && aiSearchMode && e.key === "Enter") {
+                e.preventDefault();
+                onSubmitAiSearch?.();
+              }
+            }}
+            placeholder={
+              aiEnabled && aiSearchMode
+                ? t("ai.search_bar_placeholder")
+                : t("mobile_nav.search_placeholder")
+            }
             className="w-full min-w-0 bg-transparent text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
           />
-          {textSearch && (
+          {(aiEnabled && aiSearchMode ? aiSearchQuery : textSearch) && (
             <button
               type="button"
-              onClick={() => onTextSearchChange("")}
+              onClick={() => {
+                if (aiEnabled && aiSearchMode) {
+                  onAiSearchQueryChange?.("");
+                } else {
+                  onTextSearchChange("");
+                }
+              }}
               className="p-1 text-slate-400 hover:text-red-500 cursor-pointer shrink-0"
               aria-label={t("places.clear_filter")}
             >
               <span className="material-symbols-outlined text-sm leading-none">close</span>
+            </button>
+          )}
+          {aiEnabled && aiSearchMode && aiSearchQuery.trim() && (
+            <button
+              type="button"
+              onClick={() => onSubmitAiSearch?.()}
+              disabled={aiSearchLoading}
+              aria-label={t("ai.search_submit")}
+              title={t("ai.search_submit")}
+              className="p-1 rounded-full bg-indigo-600 text-white hover:bg-indigo-500 disabled:opacity-60 cursor-pointer shrink-0 mr-1 inline-flex items-center justify-center"
+            >
+              <span className={`material-symbols-outlined text-sm leading-none ${aiSearchLoading ? "animate-spin" : ""}`}>
+                {aiSearchLoading ? "progress_activity" : "arrow_forward"}
+              </span>
+            </button>
+          )}
+          {aiEnabled && onToggleAiSearchMode && (
+            <button
+              type="button"
+              onClick={onToggleAiSearchMode}
+              aria-pressed={aiSearchMode}
+              aria-label={aiSearchMode ? t("ai.search_toggle_off") : t("ai.search_toggle_on")}
+              title={aiSearchMode ? t("ai.search_toggle_off") : t("ai.search_toggle_on")}
+              className={`ml-1 inline-flex items-center gap-0.5 px-2 py-1 rounded-full text-[10px] font-extrabold transition shrink-0 cursor-pointer ${
+                aiSearchMode
+                  ? "bg-indigo-600 text-white shadow-xs shadow-indigo-600/30"
+                  : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[13px] leading-none">auto_awesome</span>
+              <span>{t("ai.search_badge")}</span>
             </button>
           )}
         </div>
@@ -505,6 +586,29 @@ export function MobileFilterBar({
                       </span>
                       <span className="block text-xs text-slate-500 dark:text-slate-400">
                         {t("where_to_go.for_you_desc")}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                {aiEnabled && onOpenAiFilter && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSheet(null);
+                      onOpenAiFilter();
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-left cursor-pointer"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px] leading-none">magic_button</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-indigo-900 dark:text-indigo-200">
+                        {t("ai.natural_filter_title")}
+                      </span>
+                      <span className="block text-xs text-indigo-700/80 dark:text-indigo-300/80">
+                        {t("ai.natural_filter_subtitle")}
                       </span>
                     </span>
                   </button>

@@ -3,10 +3,13 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { SPANISH_PROVINCES, findSpanishLocation } from "@/data/spanishLocations";
 import { searchAddressAction } from "@/lib/actions/places";
+import { isFoodResult } from "@/lib/photon";
+import { readLastGeoBias, saveLastGeoBias } from "@/lib/osm-suggestions";
 import type { GeocodingResult } from "@/lib/geocoding";
 import { useT } from "@/lib/i18n/client";
 import { parseCityCountry, formatCityCountry, findCountry } from "@/lib/location";
 import { CountrySelect } from "@/components/ui/CountrySelect";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 
 interface LocationPickerProps {
   initialCity?: string;
@@ -19,6 +22,8 @@ interface LocationPickerProps {
     latitude: string;
     longitude: string;
   }) => void;
+  onPlaceNameSelect?: (name: string) => void;
+  onPlaceResultSelect?: (result: GeocodingResult) => void;
 }
 
 export function LocationPicker({
@@ -27,6 +32,8 @@ export function LocationPicker({
   initialLat = "",
   initialLng = "",
   onLocationChange,
+  onPlaceNameSelect,
+  onPlaceResultSelect,
 }: LocationPickerProps) {
   const { t } = useT();
 
@@ -184,7 +191,16 @@ export function LocationPicker({
     setIsSearching(true);
     searchTimeoutRef.current = setTimeout(async () => {
       try {
-        const results = await searchAddressAction(text);
+        const parsedLat = lat.trim() ? Number(lat) : NaN;
+        const parsedLng = lng.trim() ? Number(lng) : NaN;
+        const hasBias = Number.isFinite(parsedLat) && Number.isFinite(parsedLng);
+        const lastBias = !hasBias ? readLastGeoBias() : null;
+        const results = await searchAddressAction(text, {
+          lat: hasBias ? parsedLat : lastBias?.lat,
+          lng: hasBias ? parsedLng : lastBias?.lng,
+          city: effectiveCity || lastBias?.city || undefined,
+          country: selectedCountry !== "Otro" ? selectedCountry : undefined,
+        });
         setSearchResults(results);
         setShowResults(true);
       } catch {
@@ -192,13 +208,26 @@ export function LocationPicker({
       } finally {
         setIsSearching(false);
       }
-    }, 400);
+    }, 300);
   }
 
   function handleSelectResult(result: GeocodingResult) {
+    const cleanName = result.name?.trim();
+    const isPoiName = Boolean(cleanName && cleanName !== result.road && (isFoodResult(result) || result.road));
+
+    if (isPoiName && cleanName) {
+      onPlaceNameSelect?.(cleanName);
+    }
+    onPlaceResultSelect?.(result);
+    saveLastGeoBias({
+      lat: result.latitude,
+      lng: result.longitude,
+      city: result.city,
+    });
+
     if (result.road) {
       setAddress(result.road);
-    } else if (result.name) {
+    } else if (result.name && !isPoiName) {
       setAddress(result.name);
     }
 
@@ -235,7 +264,7 @@ export function LocationPicker({
       setManualCity(result.city || result.province || result.displayName.split(",")[0].trim());
     }
 
-    setSearchQuery(result.displayName);
+    setSearchQuery(isPoiName && cleanName ? cleanName : result.displayName);
     setShowResults(false);
     setGeocodeMessage(null);
   }
@@ -291,6 +320,11 @@ export function LocationPicker({
       (pos) => {
         setLat(pos.coords.latitude.toFixed(6));
         setLng(pos.coords.longitude.toFixed(6));
+        saveLastGeoBias({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          city: effectiveCity || undefined,
+        });
         setGeocodeMessage({
           type: "success",
           text: `${t("location.coords_found")}: ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}`,
@@ -320,118 +354,157 @@ export function LocationPicker({
             onChange={(e) => handleSearchInput(e.target.value)}
             onFocus={() => searchResults.length > 0 && setShowResults(true)}
             placeholder={t("location.search_placeholder")}
-            className="w-full px-3 py-2 pl-8 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+            className="w-full px-3 py-2 pl-8 pr-8 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
           />
           <span className="material-symbols-outlined text-base text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
             location_on
           </span>
-          {isSearching && (
+          {isSearching ? (
             <span className="material-symbols-outlined text-base text-amber-500 animate-spin absolute right-2.5 top-1/2 -translate-y-1/2 leading-none">
               progress_activity
             </span>
+          ) : (
+            searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setSearchResults([]);
+                  setShowResults(false);
+                }}
+                aria-label={t("common.clear")}
+                className="p-0.5 rounded-full text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-700 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer transition inline-flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-sm leading-none">close</span>
+              </button>
+            )
           )}
         </div>
 
         {/* Lista desplegable de sugerencias */}
         {showResults && searchResults.length > 0 && (
           <div className="absolute left-0 right-0 top-full mt-1 z-50 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
-            {searchResults.map((r, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => handleSelectResult(r)}
-                className="w-full text-left px-3 py-2 text-xs hover:bg-amber-50 dark:hover:bg-amber-950/30 transition flex flex-col gap-0.5 cursor-pointer"
-              >
-                <span className="font-semibold text-slate-900 dark:text-slate-100">
-                  {r.road || r.name || r.displayName.split(",")[0]}
-                </span>
-                <span className="text-[11px] text-slate-400 truncate">
-                  {r.displayName}
-                </span>
-              </button>
-            ))}
+            {searchResults.map((r, i) => {
+              const isFood = isFoodResult(r);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => handleSelectResult(r)}
+                  className="w-full text-left px-3 py-2 text-xs hover:bg-amber-50 dark:hover:bg-amber-950/30 transition flex items-start gap-2.5 cursor-pointer"
+                >
+                  <span
+                    className={`material-symbols-outlined text-base mt-0.5 shrink-0 leading-none ${
+                      isFood ? "text-orange-600 dark:text-orange-400" : r.road ? "text-slate-400" : "text-sky-500"
+                    }`}
+                  >
+                    {isFood ? "restaurant" : r.road ? "location_on" : "location_city"}
+                  </span>
+                  <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                        {isFood ? r.name || r.road || r.displayName.split(",")[0] : r.road || r.name || r.displayName.split(",")[0]}
+                      </span>
+                      {isFood && r.extratags?.amenity && (
+                        <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 text-[9px] font-bold uppercase tracking-wide">
+                          {r.extratags.amenity.replaceAll("_", " ")}
+                        </span>
+                      )}
+                      {r.source && (
+                        <span className="ml-auto shrink-0 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300 text-[9px] font-semibold">
+                          {r.source === "photon" ? "Photon" : "OSM"}
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-slate-400 truncate">
+                      {r.displayName}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
 
-      {/* 2. Selector de País con buscador */}
-      <div>
-        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-          {t("location.country_label")}
-        </label>
-        <CountrySelect
-          value={selectedCountry}
-          onChange={(newCountry) => {
-            setSelectedCountry(newCountry);
-            if (newCountry === "España") {
-              setSelectedProvinceId("granada");
-              setSelectedMunicipality("Granada");
-            }
-          }}
-        />
-      </div>
-
-      {/* 3. Selección de Ciudad según el País */}
-      {isSpain ? (
-        /* Caso España: Selección por Provincia y Municipio */
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              {t("location.province_label")}
-            </label>
-            <select
-              value={selectedProvinceId}
-              onChange={(e) => {
-                const newProvId = e.target.value;
-                setSelectedProvinceId(newProvId);
-                const prov = SPANISH_PROVINCES.find((p) => p.id === newProvId);
-                setSelectedMunicipality(prov && prov.municipalities.length > 0 ? prov.municipalities[0] : "");
-              }}
-              className="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
-            >
-              <option value="">—</option>
-              {SPANISH_PROVINCES.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-              {t("location.municipality_label")} {currentProvince ? `(${currentProvince.municipalities.length})` : ""}
-            </label>
-            <select
-              value={selectedMunicipality}
-              onChange={(e) => setSelectedMunicipality(e.target.value)}
-              disabled={!currentProvince}
-              className="w-full px-2.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium disabled:opacity-50"
-            >
-              {!currentProvince && <option value="">—</option>}
-              {(currentProvince?.municipalities || []).map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      ) : (
-        /* Caso Internacional / Otro País: Campo manual de texto para ciudad o localidad */
+      {/* 2 y 3. País + Provincia + Municipio (o Ciudad) en una sola fila */}
+      <div className={`grid grid-cols-1 gap-2 ${isSpain ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <div>
           <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
-            {t("location.city_label")}
+            {t("location.country_label")}
           </label>
-          <input
-            type="text"
-            value={manualCity}
-            onChange={(e) => setManualCity(e.target.value)}
-            placeholder={t("location.city_placeholder")}
-            className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
+          <CountrySelect
+            value={selectedCountry}
+            onChange={(newCountry) => {
+              setSelectedCountry(newCountry);
+              if (newCountry === "España") {
+                setSelectedProvinceId("granada");
+                setSelectedMunicipality("Granada");
+              }
+            }}
           />
         </div>
-      )}
+
+        {isSpain ? (
+          <>
+            <div>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {t("location.province_label")}
+              </label>
+              <SearchableSelect
+                value={selectedProvinceId}
+                onChange={(newProvId) => {
+                  setSelectedProvinceId(newProvId);
+                  const prov = SPANISH_PROVINCES.find((p) => p.id === newProvId);
+                  setSelectedMunicipality(
+                    prov && prov.municipalities.length > 0 ? prov.municipalities[0] : ""
+                  );
+                }}
+                options={[
+                  { value: "", label: "—" },
+                  ...SPANISH_PROVINCES.map((p) => ({ value: p.id, label: p.name })),
+                ]}
+                placeholder="—"
+                ariaLabel={t("location.province_label")}
+                className="w-full"
+                buttonClassName="w-full justify-between !py-2.5 !px-3.5 !rounded-xl !text-xs bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 !text-slate-900 dark:!text-slate-100 font-semibold"
+              />
+            </div>
+
+            <div className={!currentProvince ? "opacity-50 pointer-events-none" : ""}>
+              <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                {t("location.municipality_label")} {currentProvince ? `(${currentProvince.municipalities.length})` : ""}
+              </label>
+              <SearchableSelect
+                value={selectedMunicipality}
+                onChange={setSelectedMunicipality}
+                options={
+                  currentProvince
+                    ? currentProvince.municipalities.map((m) => ({ value: m, label: m }))
+                    : [{ value: "", label: "—" }]
+                }
+                placeholder="—"
+                ariaLabel={t("location.municipality_label")}
+                className="w-full"
+                buttonClassName="w-full justify-between !py-2.5 !px-3.5 !rounded-xl !text-xs bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 !text-slate-900 dark:!text-slate-100 font-semibold"
+              />
+            </div>
+          </>
+        ) : (
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+              {t("location.city_label")}
+            </label>
+            <input
+              type="text"
+              value={manualCity}
+              onChange={(e) => setManualCity(e.target.value)}
+              placeholder={t("location.city_placeholder")}
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base sm:text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500 font-medium"
+            />
+          </div>
+        )}
+      </div>
 
       {/* 4. Dirección / Calle / Zona con geocodificación automática */}
       <div className="space-y-1.5">

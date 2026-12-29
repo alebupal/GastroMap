@@ -6,6 +6,7 @@ import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import {
   createPlaceAction,
   parseUrlAction,
+  searchAddressAction,
   findPotentialDuplicatesAction,
   checkPlaceAcrossSpacesAction,
   type PotentialDuplicate,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/actions/places";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
 import { createQuickNoteAction } from "@/lib/actions/quick-notes";
+import { enrichPlaceDraftWithAiAction, getAiStatusAction } from "@/lib/actions/ai";
 import { TagInput } from "@/components/places/TagInput";
 import { OccasionPicker } from "@/components/places/OccasionPicker";
 import { LocationPicker } from "@/components/places/LocationPicker";
@@ -21,6 +23,16 @@ import type { Occasion } from "@/db/schema";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { formatCityCountry } from "@/lib/location";
+import type { GeocodingResult } from "@/lib/geocoding";
+import { isFoodResult } from "@/lib/photon";
+import {
+  buildGoogleMapsSearchUrl,
+  readLastGeoBias,
+  saveLastGeoBias,
+  suggestOccasionIdsFromOsm,
+  suggestTagsFromOsm,
+} from "@/lib/osm-suggestions";
+import { fetchOsmVenueExtras, formatOsmExtrasLines } from "@/lib/overpass";
 import {
   isSupportedMapInput,
   isAppleMapsUrl,
@@ -67,7 +79,7 @@ export function NewPlaceForm({
   availableGroups = [],
   defaultTargetSpace = "personal",
 }: NewPlaceFormProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { toast } = useToast();
   const [formMode, setFormMode] = useState<"full" | "quick">(
     initialQuickMode && !initialDraftId ? "quick" : "full"
@@ -86,6 +98,15 @@ export function NewPlaceForm({
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(
     availableOccasions.length > 0 ? [availableOccasions[0].id] : []
   );
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [enrichingAi, setEnrichingAi] = useState(false);
+  const [nameSuggestions, setNameSuggestions] = useState<GeocodingResult[]>([]);
+  const [showNameSuggestions, setShowNameSuggestions] = useState(false);
+  const [isSearchingName, setIsSearchingName] = useState(false);
+  const nameSearchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastRawPastedRef = useRef<string>("");
+  const lastResolvedDescRef = useRef<string>("");
   const [targetSpace, setTargetSpace] = useState<string>(defaultTargetSpace ?? "personal");
   const [createdById, setCreatedById] = useState<string>(currentUserId);
   const [assignableAuthors, setAssignableAuthors] = useState<AssignableAuthorOption[]>([]);
@@ -100,6 +121,20 @@ export function NewPlaceForm({
   const [allowNonMapsUrl, setAllowNonMapsUrl] = useState(false);
   const [googlePlaceId, setGooglePlaceId] = useState("");
   const autoResolvedInitialRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) setAiEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const formRef = useRef<HTMLFormElement | null>(null);
   const duplicateBlockRef = useRef<HTMLDivElement | null>(null);
   const locationSectionRef = useRef<HTMLElement | null>(null);
@@ -215,11 +250,179 @@ export function NewPlaceForm({
     return () => clearTimeout(timer);
   }, [name, address, city, lat, lng, url, googlePlaceId, targetSpace]);
 
-  async function handleAutoResolve(rawUrl?: string) {
+  function applyOsmPlaceResult(result: GeocodingResult, overrideName?: boolean) {
+    const cleanName = result.name?.trim();
+    if (overrideName && cleanName) {
+      setName(cleanName);
+    }
+    if (result.road) {
+      setAddress(result.road);
+    }
+    if (result.city) {
+      setCity(formatCityCountry(result.city, result.country || "España"));
+    }
+    setLat(result.latitude.toString());
+    setLng(result.longitude.toString());
+    saveLastGeoBias({
+      lat: result.latitude,
+      lng: result.longitude,
+      city: result.city,
+    });
+
+    if (!url.trim()) {
+      setUrl(buildGoogleMapsSearchUrl(result));
+      setAllowNonMapsUrl(false);
+    }
+
+    const osmTags = suggestTagsFromOsm(result, popularTags);
+    if (osmTags.length > 0) {
+      setSelectedTags((prev) => Array.from(new Set([...prev, ...osmTags])));
+    }
+
+    const osmOccs = suggestOccasionIdsFromOsm(
+      result,
+      availableOccasions.map((o) => ({ id: o.id, name: o.name }))
+    );
+    if (osmOccs.length > 0) {
+      setSelectedOccasions(osmOccs);
+    }
+
+    if (isFoodResult(result)) {
+      void fetchOsmVenueExtras(result.latitude, result.longitude).then((extras) => {
+        if (!extras) return;
+        const lines = formatOsmExtrasLines(extras, locale === "en" ? "en" : "es");
+        if (lines.length === 0) return;
+        setNotes((prev) => {
+          const missing = lines.filter((line) => !prev.includes(line));
+          if (missing.length === 0) return prev;
+          return prev.trim() ? `${prev.trim()}\n${missing.join("\n")}` : missing.join("\n");
+        });
+      });
+    }
+  }
+
+  function handleNameInputChange(text: string) {
+    setName(text);
+    if (nameSearchTimeoutRef.current) clearTimeout(nameSearchTimeoutRef.current);
+    const clean = text.trim();
+    if (clean.length < 3) {
+      setNameSuggestions([]);
+      setShowNameSuggestions(false);
+      setIsSearchingName(false);
+      return;
+    }
+    setIsSearchingName(true);
+    nameSearchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const parsedLat = lat.trim() ? Number(lat) : NaN;
+        const parsedLng = lng.trim() ? Number(lng) : NaN;
+        const hasBias = Number.isFinite(parsedLat) && Number.isFinite(parsedLng);
+        const lastBias = !hasBias ? readLastGeoBias() : null;
+        const results = await searchAddressAction(clean, {
+          lat: hasBias ? parsedLat : lastBias?.lat,
+          lng: hasBias ? parsedLng : lastBias?.lng,
+          city: city || lastBias?.city || undefined,
+          limit: 6,
+        });
+        setNameSuggestions(results);
+        setShowNameSuggestions(results.length > 0);
+      } catch {
+        setNameSuggestions([]);
+      } finally {
+        setIsSearchingName(false);
+      }
+    }, 300);
+  }
+
+  async function runAiEnrich(opts?: {
+    overrideName?: string;
+    overrideDescription?: string;
+    overridePastedText?: string;
+    overridePrice?: string;
+    overrideNotes?: string;
+    silentIfEmpty?: boolean;
+  }) {
+    if (!aiEnabled || enrichingAi) return;
+    const targetName = (opts?.overrideName ?? name).trim();
+    const targetDesc = (opts?.overrideDescription ?? lastResolvedDescRef.current).trim();
+    const targetPasted = (opts?.overridePastedText ?? lastRawPastedRef.current).trim();
+    const targetNotes = opts?.overrideNotes ?? notes;
+    const currentPrice = opts?.overridePrice ?? priceRange;
+
+    if (!targetName && !targetDesc && !targetPasted && !targetNotes.trim()) {
+      if (!opts?.silentIfEmpty) toast(t("ai.enrich_error"), { kind: "error" });
+      return;
+    }
+
+    setEnrichingAi(true);
+    try {
+      const res = await enrichPlaceDraftWithAiAction({
+        name: targetName,
+        rawPastedText: targetPasted || targetNotes.trim() || undefined,
+        description: targetDesc || undefined,
+        existingTags: popularTags,
+        availableOccasions: availableOccasions.map((o) => ({ id: o.id, name: o.name })),
+        locale: locale === "en" ? "en" : "es",
+      });
+      if (res.error || !res.enrichment) {
+        if (!opts?.silentIfEmpty) toast(res.error || t("ai.enrich_error"), { kind: "error" });
+        return;
+      }
+      const info = res.enrichment;
+      if (info.title && !targetName) {
+        setName(info.title);
+      }
+      if (info.priceRange && currentPrice === "???") {
+        setPriceRange(info.priceRange);
+      }
+      if (info.tags.length > 0) {
+        setSelectedTags((prev) => Array.from(new Set([...prev, ...info.tags])));
+      }
+      if (info.occasionIds.length > 0) {
+        setSelectedOccasions(info.occasionIds);
+      }
+      const dishesLine =
+        info.dishes.length > 0 ? `${t("ai.enrich_dishes_prefix")}${info.dishes.join(", ")}` : "";
+      if (info.summaryNote || dishesLine) {
+        const currentNotesTrim = targetNotes.trim();
+        const additions: string[] = [];
+        if (info.summaryNote && !currentNotesTrim.includes(info.summaryNote)) {
+          additions.push(info.summaryNote);
+        }
+        if (dishesLine && !currentNotesTrim.toLowerCase().includes(info.dishes[0].toLowerCase())) {
+          additions.push(dishesLine);
+        }
+        if (additions.length > 0) {
+          if (!currentNotesTrim) {
+            setNotes(additions.join("\n"));
+          } else if (targetPasted) {
+            setNotes(`${currentNotesTrim}\n${additions.join("\n")}`);
+          } else if (targetDesc && currentNotesTrim === targetDesc) {
+            setNotes(additions.join("\n"));
+          } else {
+            setNotes(`${currentNotesTrim}\n${additions.join("\n")}`);
+          }
+        }
+      }
+      toast(t("ai.enrich_done"), { kind: "success" });
+    } catch {
+      if (!opts?.silentIfEmpty) toast(t("ai.enrich_error"), { kind: "error" });
+    } finally {
+      setEnrichingAi(false);
+    }
+  }
+
+  async function handleAutoResolve(rawUrl?: string, pastedFullText?: string) {
     const rawTarget = (rawUrl ?? url).trim();
     if (!rawTarget) return;
     const rawCoords = !/https?:\/\//i.test(rawTarget) ? parseRawCoordinates(rawTarget) : null;
     const target = rawCoords ? rawTarget : extractFirstUrl(rawTarget);
+    const hasExtraContext = Boolean(
+      pastedFullText && pastedFullText.replace(target, "").trim().length >= 4
+    );
+    if (hasExtraContext && pastedFullText) {
+      lastRawPastedRef.current = pastedFullText;
+    }
     const hasSearchQueryParam = /[?&]q=([^&]+)/i.test(target);
     if (
       !rawCoords &&
@@ -236,6 +439,10 @@ export function NewPlaceForm({
       /share\.google|google\.[a-z.]+\/search\b|g\.co\/kgs/i.test(target);
     setResolving(true);
     setError(null);
+    let resolvedName = name;
+    let resolvedPrice = priceRange;
+    let resolvedDesc = "";
+    let resolvedNotes = notes;
     try {
       const parsed = await parseUrlAction(target, targetSpace);
       const nextUrl = parsed.canonicalMapsUrl || parsed.resolvedUrl;
@@ -251,6 +458,7 @@ export function NewPlaceForm({
       }
       if (parsed.name && !name) {
         setName(parsed.name);
+        resolvedName = parsed.name;
       }
       if (parsed.latitude) {
         setLat(parsed.latitude.toString());
@@ -266,9 +474,15 @@ export function NewPlaceForm({
       }
       if (parsed.priceRange && priceRange === "???") {
         setPriceRange(parsed.priceRange);
+        resolvedPrice = parsed.priceRange;
       }
-      if (parsed.description && !notes.trim()) {
-        setNotes(parsed.description);
+      if (parsed.description) {
+        lastResolvedDescRef.current = parsed.description;
+        resolvedDesc = parsed.description;
+        if (!notes.trim()) {
+          setNotes(parsed.description);
+          resolvedNotes = parsed.description;
+        }
       }
       if (parsed.suggestedOccasions && parsed.suggestedOccasions.length > 0) {
         const validIds = new Set(availableOccasions.map((o) => o.id));
@@ -295,6 +509,17 @@ export function NewPlaceForm({
       // Ignorar fallo de parseo
     } finally {
       setResolving(false);
+    }
+
+    if (aiEnabled && (hasExtraContext || resolvedName.trim() || resolvedDesc)) {
+      void runAiEnrich({
+        overrideName: resolvedName,
+        overrideDescription: resolvedDesc,
+        overridePastedText: hasExtraContext ? pastedFullText : undefined,
+        overridePrice: resolvedPrice,
+        overrideNotes: resolvedNotes,
+        silentIfEmpty: true,
+      });
     }
   }
 
@@ -587,7 +812,7 @@ export function NewPlaceForm({
                   e.preventDefault();
                   setUrl(cleanUrl);
                   setAllowNonMapsUrl(false);
-                  setTimeout(() => handleAutoResolve(cleanUrl), 0);
+                  setTimeout(() => handleAutoResolve(cleanUrl, pasted), 0);
                 }
               }}
               placeholder={t("form.import_placeholder")}
@@ -605,6 +830,19 @@ export function NewPlaceForm({
             </span>
             <span>{resolving ? t("form.analyzing") : t("form.analyze_button")}</span>
           </button>
+          {aiEnabled && (
+            <button
+              type="button"
+              onClick={() => void runAiEnrich()}
+              disabled={enrichingAi || resolving || (!name.trim() && !notes.trim() && !lastRawPastedRef.current)}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shrink-0 shadow-xs transition active:scale-95 disabled:opacity-40 cursor-pointer"
+            >
+              <span className={`material-symbols-outlined text-sm leading-none ${enrichingAi ? "animate-spin" : ""}`}>
+                {enrichingAi ? "progress_activity" : "auto_awesome"}
+              </span>
+              <span>{enrichingAi ? t("ai.enrich_loading") : t("ai.enrich_btn")}</span>
+            </button>
+          )}
         </div>
 
         {isNonMapsUrl ? (
@@ -656,15 +894,72 @@ export function NewPlaceForm({
           </span>
         </div>
 
-        <input
-          type="text"
-          name="name"
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={t("form.name_placeholder")}
-          className="w-full px-4 py-3 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800/80 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 font-bold transition"
-        />
+        <div className="relative">
+          <input
+            type="text"
+            name="name"
+            required
+            autoComplete="off"
+            value={name}
+            onChange={(e) => handleNameInputChange(e.target.value)}
+            onFocus={() => nameSuggestions.length > 0 && setShowNameSuggestions(true)}
+            onBlur={() => setTimeout(() => setShowNameSuggestions(false), 180)}
+            placeholder={t("form.name_placeholder")}
+            className="w-full px-4 py-3 pr-10 rounded-2xl border border-slate-200/80 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-800/80 text-base sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 focus:border-orange-500 font-bold transition"
+          />
+          {isSearchingName && (
+            <span className="material-symbols-outlined text-base text-orange-500 animate-spin absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
+              progress_activity
+            </span>
+          )}
+          {showNameSuggestions && nameSuggestions.length > 0 && (
+            <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
+              {nameSuggestions.map((r, i) => {
+                const isFood = isFoodResult(r);
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      applyOsmPlaceResult(r, true);
+                      setShowNameSuggestions(false);
+                    }}
+                    className="w-full text-left px-3.5 py-2.5 text-xs hover:bg-orange-50 dark:hover:bg-orange-950/30 transition flex items-start gap-2.5 cursor-pointer"
+                  >
+                    <span
+                      className={`material-symbols-outlined text-base mt-0.5 shrink-0 leading-none ${
+                        isFood ? "text-orange-600 dark:text-orange-400" : r.road ? "text-slate-400" : "text-sky-500"
+                      }`}
+                    >
+                      {isFood ? "restaurant" : r.road ? "location_on" : "location_city"}
+                    </span>
+                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-bold text-slate-900 dark:text-slate-100 truncate">
+                          {r.name || r.road || r.displayName.split(",")[0]}
+                        </span>
+                        {isFood && r.extratags?.amenity && (
+                          <span className="shrink-0 px-1.5 py-0.5 rounded-md bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 text-[9px] font-bold uppercase tracking-wide">
+                            {r.extratags.amenity.replaceAll("_", " ")}
+                          </span>
+                        )}
+                        {r.source && (
+                          <span className="ml-auto shrink-0 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300 text-[9px] font-semibold">
+                            {r.source === "photon" ? "Photon" : "OSM"}
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-slate-400 truncate">
+                        {r.road ? `${r.road}${r.city ? `, ${r.city}` : ""}` : r.displayName}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
           {/* Aviso de local existente en otro espacio (Punto 4A: Detectar e importar) */}
           {crossSpaceMatches.length > 0 && !dismissedCrossSpace && (
@@ -832,6 +1127,12 @@ export function NewPlaceForm({
             setLat(loc.latitude);
             setLng(loc.longitude);
           }}
+          onPlaceNameSelect={(selectedName) => {
+            setName(selectedName);
+          }}
+          onPlaceResultSelect={(result) => {
+            applyOsmPlaceResult(result, false);
+          }}
         />
       </section>
 
@@ -904,7 +1205,11 @@ export function NewPlaceForm({
 
       {/* 6. Tarjeta: Etiquetas y especialidades */}
       <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-3.5 sm:p-5 shadow-xs">
-        <TagInput availableTags={popularTags} />
+        <TagInput
+          availableTags={popularTags}
+          selectedTags={selectedTags}
+          onSelectedTagsChange={setSelectedTags}
+        />
       </section>
 
       {/* 7. Tarjeta: Notas y Recomendación */}

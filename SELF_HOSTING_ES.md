@@ -19,6 +19,14 @@ docker compose up -d
 
 El registro público queda **desactivado por defecto** (solo invitación). Si quieres abrirlo, hazlo explícitamente en `/admin`.
 
+### Inteligencia Artificial opcional (`.env` o `/admin`)
+La IA está **desactivada por defecto** (`AI_PROVIDER=disabled`). Puedes configurarla desde `/admin → Sistema y Auditoría → Inteligencia Artificial` (se guarda cifrada en BD) o mediante variables en `.env` (ver `.env.example`):
+
+- `AI_PROVIDER`: `disabled` | `gemini` | `claude` | `openai` | `groq` | `openrouter` | `ollama`
+- `AI_MODEL`: opcional (por defecto usa el modelo recomendado de cada proveedor, p. ej. `gemini-3.5-flash-lite`)
+- `AI_API_KEY`: obligatoria salvo en `ollama`
+- `AI_BASE_URL`: URL base para `ollama` o endpoints compatibles OpenAI (con validación anti-SSRF)
+
 ## 2. Reverse proxy (HTTPS obligatorio en producción)
 
 ### Caddy

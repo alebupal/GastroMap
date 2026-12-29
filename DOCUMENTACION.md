@@ -176,6 +176,7 @@ GastroMap separa los datos en **espacios 100 % aislados**:
 Organizado en 5 secciones: **Resumen**, **Grupos**, **Usuarios** (con invitaciones de plataforma, baja segura con `@usuario_eliminado` y «Entrar como»), **Sitios** (moderación global, Salud de datos y Papelera paginada) y **Sistema y Auditoría** (General y Acceso, Demo, Backups JSON y Auditoría).
 
 - **Alerta de secretos por defecto o débiles:** si en producción se detectan placeholders o valores débiles en `SESSION_SECRET` o `POSTGRES_PASSWORD` / `DATABASE_URL`, `/admin` muestra un aviso crítico (sin exponer el valor real).
+- **Inteligencia Artificial opcional (en desarrollo `v0.8.9`, rama `dev`):** tarjeta **Inteligencia Artificial** en `/admin → Sistema y Auditoría` bajo *Configuración y Mapas*. Compatible con **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (modelos `:free`) y **Ollama**, con carga automática de modelos en vivo, prueba de conexión, claves cifradas con **AES-256-GCM** y panel de **Uso y gasto estimado** (tokens reales entrada/salida, mensual y acumulado, con botón de reinicio). Habilita el toggle `✦ IA` en el buscador principal, `✦ Completar con IA` al pegar enlaces/textos (WhatsApp, Instagram, TikTok), apuntes rápidos **Con IA**, **Resumir con IA** en comentarios y **Extraer con IA** en importación.
 - **Alerta de `admin / admin`:** aviso si la cuenta `admin` conserva la clave por defecto fuera del modo demo auto-reiniciable.
 - **Recuperación CLI en Docker:**
   ```bash
@@ -203,7 +204,7 @@ Organizado en 5 secciones: **Resumen**, **Grupos**, **Usuarios** (con invitacion
 
 - **Autenticación y sesiones:** contraseñas con **Argon2id**, cookies `HttpOnly` / `SameSite` / `Secure` (tras HTTPS) y *rate limiting* en autenticación.
 - **Protección web:** cabeceras estrictas (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `CSP`), anti-SSRF en resolución de enlaces externos, aislamiento estricto por espacio y auditoría (`audit_logs`).
-- **Claves cifradas:** las API keys opcionales de Google Places se cifran con **AES-256-GCM**.
+- **Claves cifradas:** las API keys opcionales de Google Places y proveedores de IA se cifran con **AES-256-GCM**.
 - **Privacidad y conexiones salientes:** tabla detallada en [PRIVACY_ES.md](PRIVACY_ES.md).
 - **Licencia dual:** web/servidor/landing bajo **GPL-3.0-or-later**; app Android (`android-app/`) **All rights reserved** (detalle en [CONTRIBUTING_ES.md](CONTRIBUTING_ES.md)).
 
@@ -211,7 +212,7 @@ Organizado en 5 secciones: **Resumen**, **Grupos**, **Usuarios** (con invitacion
 
 ## 12. App Android (Modo Local vs Modo Servidor)
 
-- **Modo Local (offline):** tus datos se guardan en SQLite local dentro del móvil, sin cuenta ni servidor. Incluye **Apunte rápido / Por completar**, **Listas**, **Estadísticas**, **Panel Administrar**, copias JSON, resolución de enlaces cortos de Maps e importación desde el visor web (`gastromap://import`).
+- **Modo Local (offline):** tus datos se guardan en SQLite local dentro del móvil, sin cuenta ni servidor. Incluye **Apunte rápido / Por completar**, **buscador Photon + Nominatim deduplicado con autocompletado en «Nombre del sitio» y enriquecimiento Overpass**, **Listas**, **Estadísticas**, **Panel Administrar** (con pestaña **`✦ IA`** opcional en `v0.8.9` dev que guarda tu clave API y el control de gasto en SQLite nativo), copias JSON, resolución de enlaces cortos de Maps e importación desde el visor web (`gastromap://import`).
 - **Modo Servidor:** conéctate a tu instancia Docker desde el menú del avatar (o desde `/login`) para acceder a grupos privados, votaciones, feed de actividad y guías públicas (sin anuncios).
 - **Enlaces externos en el navegador:** enlaces `http://`/`https://` externos (GitHub, web oficial, PayPal, Google Play, WhatsApp o Instagram) se abren en Chrome / tu navegador externo en lugar del `WebView`.
 - **Documentación offline:** disponible dentro de la propia app sin conexión.

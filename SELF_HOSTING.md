@@ -19,6 +19,14 @@ docker compose up -d
 
 Public registration is **disabled by default** (invite-only). You can enable it explicitly in `/admin`.
 
+### Optional AI (`.env` or `/admin`)
+AI is **disabled by default** (`AI_PROVIDER=disabled`). Configure it from `/admin → System & Audit → Artificial Intelligence` (encrypted in DB) or via `.env` (see `.env.example`):
+
+- `AI_PROVIDER`: `disabled` | `gemini` | `claude` | `openai` | `groq` | `openrouter` | `ollama`
+- `AI_MODEL`: optional (defaults to each provider's recommended model, e.g. `gemini-3.5-flash-lite`)
+- `AI_API_KEY`: required except for `ollama`
+- `AI_BASE_URL`: base URL for `ollama` or OpenAI-compatible endpoints (anti-SSRF validated)
+
 ## 2. Reverse Proxy (HTTPS required in production)
 
 ### Caddy

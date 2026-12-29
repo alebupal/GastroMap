@@ -14,13 +14,14 @@ import {
   seedLocalDemoPlaces,
 } from "./localStore";
 import { navigateAndroidRoute } from "../shims/next/link";
+import { AiSettingsCard } from "../../../src/components/admin/AiSettingsCard";
 
 interface LocalAdminViewProps {
   onExportBackup: () => void;
   onDataChanged: () => void;
 }
 
-type AdminTab = "places" | "taxonomy" | "data";
+type AdminTab = "places" | "taxonomy" | "ai" | "data";
 
 export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminViewProps) {
   const [tab, setTab] = useState<AdminTab>("places");
@@ -327,6 +328,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
           [
             { id: "places", label: "Sitios", icon: "place" },
             { id: "taxonomy", label: "Categorías y etiquetas", icon: "label" },
+            { id: "ai", label: "IA", icon: "auto_awesome" },
             { id: "data", label: "Datos y backup", icon: "cloud_upload" },
           ] as const
         ).map((item) => (
@@ -688,6 +690,15 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
               </form>
             )}
           </div>
+        </div>
+      )}
+
+      {tab === "ai" && (
+        <div className="space-y-3">
+          <AiSettingsCard />
+          <p className="px-2 text-[11px] text-slate-500 dark:text-slate-400">
+            En Modo Local, tu clave API y el contador de uso se guardan únicamente en la base de datos SQLite de este móvil.
+          </p>
         </div>
       )}
 
