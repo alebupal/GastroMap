@@ -118,19 +118,69 @@
     </style>
   </head>
   <body>
-    <header class="navbar">
-      <div class="container nav-inner">
-        <a href="index.html" class="brand" aria-label="GastroMap">
-          <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <rect width="64" height="64" rx="18" fill="#ea580c" />
-            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
-            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
-            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
-          </svg>
-          <span class="brand-name">Gastro<span class="brand-accent">Map</span></span>
-        </a>
+    <header class="navbar" id="top" data-shared-header>
+      <div class="container navbar-inner">
+        <div class="docs-brand-group">
+          <a href="index.html" class="brand" aria-label="GastroMap Landing">
+            <svg class="brand-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect width="64" height="64" rx="18" fill="#ea580c" />
+              <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+              <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+              <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+            </svg>
+            <span class="brand-wordmark">Gastro<span>Map</span></span>
+          </a>
+          <a href="index.html" class="btn btn-secondary btn-sm docs-back-btn" aria-label="Volver a la landing">
+            <span aria-hidden="true">←</span>
+            <span class="docs-back-text">Volver a la landing</span>
+          </a>
+        </div>
+
         <div class="nav-actions">
-          <a href="index.html" class="btn btn-secondary btn-sm">← Volver</a>
+          <button
+            type="button"
+            id="lang-toggle"
+            class="icon-pill"
+            aria-label="Cambiar idioma"
+          >
+            <span id="lang-label">EN</span>
+          </button>
+
+          <button
+            type="button"
+            id="theme-toggle"
+            class="icon-pill"
+            aria-label="Cambiar tema claro u oscuro"
+          >
+            <span id="theme-icon" aria-hidden="true">🌙</span>
+          </button>
+
+          <a
+            href="https://demo.gastromap.duckdns.org/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary btn-sm desktop-only"
+          >
+            Demo en vivo ↗
+          </a>
+
+          <a
+            href="https://www.paypal.me/alebupal"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-donate btn-sm desktop-only"
+          >
+            ♥ Donar
+          </a>
+
+          <a
+            href="https://github.com/alebupal/GastroMap"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary btn-sm desktop-only"
+          >
+            GitHub
+          </a>
         </div>
       </div>
     </header>
@@ -240,25 +290,97 @@
       </div>
     </main>
 
+    <!-- Pie de página común -->
+    <footer class="footer" data-shared-footer>
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <svg class="brand-icon small" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="#ea580c" />
+            <circle cx="32" cy="32" r="22.5" stroke="#ffffff" stroke-width="2.6" stroke-opacity="0.45" />
+            <circle cx="32" cy="32" r="14" stroke="#ffffff" stroke-width="4.2" />
+            <circle cx="32" cy="32" r="5.5" fill="#ffffff" />
+          </svg>
+          <div>
+            <strong>GastroMap</strong>
+            <span class="footer-ver">v0.8.7 · Web GPL-3.0</span>
+          </div>
+        </div>
+
+        <div class="footer-links">
+          <a href="https://demo.gastromap.duckdns.org/" target="_blank" rel="noopener noreferrer">Demo en vivo</a>
+          <a href="view.html">Visor de listas</a>
+          <a href="docs.html?tab=docs&amp;lang=es">Documentación</a>
+          <a href="privacy.html">Privacidad</a>
+          <a href="terms.html">Términos</a>
+          <a href="https://github.com/alebupal/GastroMap" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://www.paypal.me/alebupal" target="_blank" rel="noopener noreferrer">Donar ♥</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="layout.js"></script>
     <script>
       (function () {
         var btnEs = document.getElementById("btn-es");
         var btnEn = document.getElementById("btn-en");
         var secEs = document.getElementById("policy-es");
         var secEn = document.getElementById("policy-en");
+        var langToggle = document.getElementById("lang-toggle");
+        var langLabel = document.getElementById("lang-label");
+        var themeToggle = document.getElementById("theme-toggle");
+        var themeIcon = document.getElementById("theme-icon");
+        var currentLang = "es";
+
         function setLang(lang) {
           var isEn = lang === "en";
+          currentLang = isEn ? "en" : "es";
           secEs.hidden = isEn;
           secEn.hidden = !isEn;
           btnEs.classList.toggle("active", !isEn);
           btnEn.classList.toggle("active", isEn);
           btnEs.setAttribute("aria-selected", String(!isEn));
           btnEn.setAttribute("aria-selected", String(isEn));
-          document.documentElement.lang = isEn ? "en" : "es";
+          if (langLabel) langLabel.textContent = isEn ? "ES" : "EN";
+          document.documentElement.lang = currentLang;
+          try {
+            localStorage.setItem("gastromap_landing_lang", currentLang);
+          } catch (e) {}
         }
+
+        function updateThemeIcon() {
+          var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          if (themeIcon) themeIcon.textContent = isDark ? "☀️" : "🌙";
+        }
+
         btnEs.addEventListener("click", function () { setLang("es"); });
         btnEn.addEventListener("click", function () { setLang("en"); });
-        if (new URLSearchParams(window.location.search).get("lang") === "en") {
+        if (langToggle) {
+          langToggle.addEventListener("click", function () {
+            setLang(currentLang === "es" ? "en" : "es");
+          });
+        }
+        if (themeToggle) {
+          themeToggle.addEventListener("click", function () {
+            var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            var next = isDark ? "light" : "dark";
+            if (next === "dark") {
+              document.documentElement.setAttribute("data-theme", "dark");
+            } else {
+              document.documentElement.removeAttribute("data-theme");
+            }
+            try {
+              localStorage.setItem("gastromap_landing_theme", next);
+            } catch (e) {}
+            updateThemeIcon();
+          });
+        }
+        updateThemeIcon();
+        var urlLang = new URLSearchParams(window.location.search).get("lang");
+        var savedLang = null;
+        try {
+          savedLang = localStorage.getItem("gastromap_landing_lang");
+        } catch (e) {}
+        if (urlLang === "en" || (!urlLang && savedLang === "en")) {
           setLang("en");
         }
       })();

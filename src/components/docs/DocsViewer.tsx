@@ -8,7 +8,26 @@ import { useT } from "@/lib/i18n/client";
 import { APP_VERSION } from "@/lib/version";
 import { SITE_URL } from "@/lib/site-config";
 
-type DocTab = "docs" | "changelog" | "readme" | "sponsors";
+export type DocTab =
+  | "docs"
+  | "readme"
+  | "changelog"
+  | "sponsors"
+  | "self-hosting"
+  | "privacy"
+  | "security"
+  | "contributing";
+
+const DOC_TABS: Array<{ id: DocTab; icon: string; labelKey: string }> = [
+  { id: "docs", icon: "menu_book", labelKey: "docs.user_guide" },
+  { id: "readme", icon: "description", labelKey: "docs.tab_readme" },
+  { id: "changelog", icon: "history", labelKey: "docs.tab_changelog" },
+  { id: "sponsors", icon: "favorite", labelKey: "docs.tab_sponsors" },
+  { id: "self-hosting", icon: "dns", labelKey: "docs.tab_self_hosting" },
+  { id: "privacy", icon: "lock", labelKey: "docs.tab_privacy" },
+  { id: "security", icon: "shield", labelKey: "docs.tab_security" },
+  { id: "contributing", icon: "handshake", labelKey: "docs.tab_contributing" },
+];
 
 const LOCAL_DOC_LINK_MAP: Record<string, { tab: DocTab; lang: "es" | "en" }> = {
   "readme_es.md": { tab: "readme", lang: "es" },
@@ -19,6 +38,14 @@ const LOCAL_DOC_LINK_MAP: Record<string, { tab: DocTab; lang: "es" | "en" }> = {
   "documentation.md": { tab: "docs", lang: "en" },
   "sponsors_es.md": { tab: "sponsors", lang: "es" },
   "sponsors.md": { tab: "sponsors", lang: "en" },
+  "self_hosting_es.md": { tab: "self-hosting", lang: "es" },
+  "self_hosting.md": { tab: "self-hosting", lang: "en" },
+  "privacy_es.md": { tab: "privacy", lang: "es" },
+  "privacy.md": { tab: "privacy", lang: "en" },
+  "security_es.md": { tab: "security", lang: "es" },
+  "security.md": { tab: "security", lang: "en" },
+  "contributing_es.md": { tab: "contributing", lang: "es" },
+  "contributing.md": { tab: "contributing", lang: "en" },
 };
 
 interface DocsViewerProps {
@@ -215,6 +242,20 @@ export default function DocsViewer({
   const [filename, setFilename] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
+
+  const handleCopyDocLink = async () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("tab", activeTab);
+      url.searchParams.set("lang", lang);
+      await navigator.clipboard.writeText(url.toString());
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 1600);
+    } catch {
+      /* Ignorar si clipboard no está disponible */
+    }
+  };
 
   const loadDocumentation = async (tab: DocTab, currentLang: "es" | "en") => {
     setLoading(true);
@@ -604,12 +645,12 @@ export default function DocsViewer({
 
         {/* Tarjeta Hero + Pestañas segmentadas con píldora deslizante estilo StatsModal */}
         <section className="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-4 sm:p-6 shadow-xs space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-center gap-3.5">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-orange-50 dark:bg-orange-950/50 border border-orange-200/60 dark:border-orange-900/50 text-orange-600 dark:text-orange-400 flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">menu_book</span>
               </div>
-              <div>
+              <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
                   {t("docs.center_title")}
                 </h1>
@@ -619,7 +660,7 @@ export default function DocsViewer({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap self-start sm:self-center shrink-0">
+            <div className="flex items-center gap-2 flex-wrap self-start md:self-center shrink-0">
               {hasGlobalHeader && (
                 <Link
                   href="/"
@@ -638,76 +679,50 @@ export default function DocsViewer({
                   <span>{filename}</span>
                 </span>
               )}
+              {!localDocs && (
+                <button
+                  type="button"
+                  onClick={handleCopyDocLink}
+                  title={copiedLink ? t("docs.copied_link") : t("docs.copy_link")}
+                  aria-label={copiedLink ? t("docs.copied_link") : t("docs.copy_link")}
+                  className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px] leading-none">
+                    {copiedLink ? "check" : "link"}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Pestañas segmentadas: 2×2 legibles en móvil, 4 en fila con píldora deslizante en desktop */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-            <div className="relative grid grid-cols-2 gap-1 p-1.5 rounded-2xl sm:inline-grid sm:grid-cols-4 sm:gap-0 sm:p-1 sm:rounded-full bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 w-full sm:w-auto sm:min-w-[480px]">
-              <span
-                aria-hidden="true"
-                className={`hidden sm:block pointer-events-none absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/4)] rounded-full bg-orange-600 shadow-sm transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                  activeTab === "docs"
-                    ? "translate-x-0"
-                    : activeTab === "changelog"
-                    ? "translate-x-full"
-                    : activeTab === "readme"
-                    ? "translate-x-[200%]"
-                    : "translate-x-[300%]"
-                }`}
-              />
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("docs")}
-                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  activeTab === "docs"
-                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <span className="material-symbols-outlined text-sm leading-none">book</span>
-                <span>{t("docs.user_guide")}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("changelog")}
-                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  activeTab === "changelog"
-                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <span className="material-symbols-outlined text-sm leading-none">history</span>
-                <span>Changelog</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("readme")}
-                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  activeTab === "readme"
-                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <span className="material-symbols-outlined text-sm leading-none">code</span>
-                <span>README</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab("sponsors")}
-                className={`relative z-10 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-full text-xs font-bold transition-colors duration-200 cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                  activeTab === "sponsors"
-                    ? "bg-orange-600 sm:bg-transparent text-white shadow-sm sm:shadow-none"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
-                }`}
-              >
-                <span className="material-symbols-outlined text-sm leading-none">favorite</span>
-                <span>Sponsors</span>
-              </button>
+          {/* Rejilla de pestañas: 2×4 en móvil, 4×2 en escritorio */}
+          <div className="flex flex-col gap-3 pt-1">
+            <div
+              role="tablist"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-[#f2f3ff] dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60 w-full"
+            >
+              {DOC_TABS.map((tab) => {
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold transition-all duration-150 cursor-pointer flex items-center justify-start sm:justify-center gap-2 whitespace-nowrap min-w-0 ${
+                      isActive
+                        ? "bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-sm"
+                        : "text-slate-600 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-900/60 hover:text-slate-900 dark:hover:text-white"
+                    }`}
+                  >
+                    <span className="material-symbols-outlined text-[16px] leading-none shrink-0">
+                      {tab.icon}
+                    </span>
+                    <span className="truncate">{t(tab.labelKey)}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {!hasGlobalHeader && (

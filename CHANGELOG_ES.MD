@@ -5,6 +5,26 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.7] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Centro de documentación interno ampliado a 8 pestañas (`src/components/docs/DocsViewer.tsx`, `src/app/docs/page.tsx`, `src/app/api/docs/[type]/route.ts`, `Dockerfile`)**: incluidos `PRIVACY*.md`, `SECURITY*.md`, `CONTRIBUTING*.md` y `SELF_HOSTING*.md` en la imagen Docker, el API y el visor interno con rejilla simétrica (4×2 escritorio / 2×4 móvil) y etiquetas españolizadas desde `i18n` (`es.json`, `en.json`, `translations.csv`).
+- **Documentación y READMEs reescritos y al día (`DOCUMENTACION.MD`, `DOCUMENTATION.MD`, `README_ES.MD`, `README.MD`, `android-app/README.md`)**: actualizados a `v0.8.7` reflejando *Apunte rápido / Por completar*, registro *invite-only* por defecto, `docker-compose.yml` endurecido, alerta de secretos débiles, enlaces externos en navegador y versionado unificado.
+
+### 🌍 Landing y Documentación
+- **Centro de documentación ampliado y rediseñado (`landing/docs.html`, `landing/docs.js`, `landing/index.html`, `landing/script.js`, `landing/styles.css`)**:
+  - Añadidas 4 nuevas pestañas: **Self-Hosting**, **Privacidad**, **Seguridad** y **Contribuir**.
+  - Españolizadas las etiquetas en español (**README → Resumen**, **Changelog → Cambios**, **Sponsors → Apoyar**) en `docs.html`, `docs.js`, `index.html` y `script.js`.
+  - Nuevo selector en rejilla simétrica tipo *segmented control* (4×2 en escritorio y 2×4 en móvil) con alturas uniformes y estado activo en degradado naranja.
+  - Nueva rejilla compacta de 8 tarjetas en la sección `#docs` de la landing (4×2 escritorio / 2×4 móvil).
+- **Footer compacto y común en toda la landing (`landing/index.html`, `landing/styles.css`, `landing/docs.html`, `landing/privacy.html`, `landing/terms.html`, `landing/view.html`, `landing/sponsors.html`)**: reducido de 14 a 7 enlaces esenciales (`Demo en vivo`, `Visor de listas`, `Documentación`, `Privacidad`, `Términos`, `GitHub`, `Donar ♥`) y unificado en todas las subpáginas.
+- **Cabecera unificada en todas las subpáginas y centrado vertical en botones (`.btn`, `.btn-sm`)**: mismo `<header>` con logo `GastroMap`, botón **Volver a la landing** (`← Volver a la landing` en escritorio / botón circular `←` a la izquierda en móvil sin solapamientos), selector de idioma (`EN`/`ES`, sincronizado en `privacy.html` y `terms.html`), selector de tema claro/oscuro y botones `desktop-only` (`Demo en vivo ↗`, `♥ Donar`, `GitHub`).
+- **Sincronización automática de versión en subpáginas (`scripts/bump-version.mjs`)**: ampliado para mantener actualizado el footer (`vX.Y.Z · Web GPL-3.0`) en las 5 subpáginas de `landing/`.
+
+### 📱 App Android
+- **Visor de documentación offline ampliado a 8 pestañas (`android-app/src/local/LocalDocsRoute.tsx`)**: añadidos `SELF_HOSTING*.md`, `PRIVACY*.md`, `SECURITY*.md` y `CONTRIBUTING*.md` en offline (`?raw`) en paridad con la web y la landing.
+- **Bump de versión (`versionCode 807` / `0.8.7`)**: sincronizado automáticamente con `npm run bump -- 0.8.7`.
+
 ## [0.8.6] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

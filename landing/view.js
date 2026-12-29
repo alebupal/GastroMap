@@ -387,7 +387,7 @@
    * --------------------------------------------------------------------- */
   var I18N = {
     es: {
-      back: "← Volver",
+      back: "Volver a la landing",
       badge_hash: "🔒 Lista en el enlace (#hash · sin servidor)",
       badge_src: "🌐 Lista externa JSON",
       badge_demo: "✨ Lista de ejemplo",
@@ -431,7 +431,7 @@
         "El archivo no tiene un formato válido de GastroMap (.gastromap o .json).",
     },
     en: {
-      back: "← Back",
+      back: "Back to landing",
       badge_hash: "🔒 Link-embedded list (#hash · zero server)",
       badge_src: "🌐 External JSON list",
       badge_demo: "✨ Sample list",

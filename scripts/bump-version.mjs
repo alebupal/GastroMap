@@ -153,6 +153,30 @@ if (
   changed.push("landing/script.js");
 }
 
+if (
+  replaceIfChanged("landing/layout.js", (src) =>
+    src.replace(/var APP_VERSION = "v\d+\.\d+\.\d+"/g, `var APP_VERSION = "v${targetVersion}"`)
+  )
+) {
+  changed.push("landing/layout.js");
+}
+
+for (const subpage of [
+  "landing/docs.html",
+  "landing/privacy.html",
+  "landing/terms.html",
+  "landing/view.html",
+  "landing/sponsors.html",
+]) {
+  if (
+    replaceIfChanged(subpage, (src) =>
+      src.replace(/v\d+\.\d+\.\d+(?=\s·\s(?:Web|GPL))/g, `v${targetVersion}`)
+    )
+  ) {
+    changed.push(subpage);
+  }
+}
+
 if (changed.length === 0) {
   console.log(`✔ Ya todo sincronizado en v${targetVersion} (versionCode ${targetCode})`);
 } else {
