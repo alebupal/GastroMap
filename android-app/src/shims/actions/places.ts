@@ -401,7 +401,32 @@ export async function parseUrlAction(rawUrl: string) {
     }
   }
 
-  const suggestedOccasions = suggestOccasionIdsFromText([name, address].filter(Boolean).join(" "));
+  let finalName = name;
+  let googlePlaceId: string | null = null;
+  let description: string | null = null;
+  let priceRange: string | null = null;
+  let quotaExceeded = false;
+
+  const googleKey = getLocalGooglePlacesKey();
+  if (googleKey && (finalName || rawName || address)) {
+    const queryForGoogle = [finalName || rawName, address].filter(Boolean).join(", ");
+    const gRes = await searchLocalGooglePlaceNew(queryForGoogle, coords, googleKey);
+    if (gRes.quotaExceeded) {
+      quotaExceeded = true;
+    } else if (gRes.place) {
+      if (gRes.place.placeId) googlePlaceId = gRes.place.placeId;
+      if (gRes.place.name && !finalName) finalName = gRes.place.name;
+      if (gRes.place.formattedAddress) address = gRes.place.formattedAddress;
+      if (gRes.place.latitude !== null && gRes.place.longitude !== null) {
+        coords = { lat: gRes.place.latitude, lng: gRes.place.longitude };
+      }
+      if (gRes.place.priceRange) priceRange = gRes.place.priceRange;
+      if (gRes.place.description) description = gRes.place.description;
+      if (gRes.place.googleMapsUri) resolvedUrl = gRes.place.googleMapsUri;
+    }
+  }
+
+  const suggestedOccasions = suggestOccasionIdsFromText([finalName, address].filter(Boolean).join(" "));
 
   return {
     success: true,
@@ -409,12 +434,12 @@ export async function parseUrlAction(rawUrl: string) {
     longitude: coords?.lng ?? null,
     canonicalMapsUrl: resolvedUrl,
     resolvedUrl,
-    quotaExceeded: false,
+    quotaExceeded,
     googleMapsUrl: resolvedUrl,
-    googlePlaceId: null as string | null,
-    name,
-    description: null as string | null,
-    priceRange: null as string | null,
+    googlePlaceId,
+    name: finalName,
+    description,
+    priceRange,
     suggestedOccasions,
     address,
     locationDetails,
@@ -432,6 +457,10 @@ function normalizeAddressQuery(q: string): string {
     .trim();
 }
 
+import {
+  getLocalGooglePlacesKey,
+  searchLocalGooglePlaceNew,
+} from "../../local/localGooglePlaces";
 import {
   isFoodResult,
   mergeAndDedupeGeocodingResults,

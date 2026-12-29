@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   getLocalLists,
   getLocalOccasions,
   getLocalPlaces,
   getLocalTags,
+  getLocalTrash,
   newLocalId,
   saveLocalLists,
   saveLocalOccasions,
@@ -13,15 +14,44 @@ import {
   saveLocalTrash,
   seedLocalDemoPlaces,
 } from "./localStore";
+import type { PlaceWithDetails } from "../../../src/lib/actions/places";
 import { navigateAndroidRoute } from "../shims/next/link";
 import { AiSettingsCard } from "../../../src/components/admin/AiSettingsCard";
+import { CustomSelect } from "../../../src/components/ui/CustomSelect";
+import {
+  clearLocalGooglePlacesKey,
+  getLocalGooglePlacesKey,
+  getLocalGooglePlacesLimit,
+  getLocalGooglePlacesUsage,
+  maskLocalGooglePlacesKey,
+  resetLocalGooglePlacesUsage,
+  saveLocalGooglePlacesKey,
+  saveLocalGooglePlacesLimit,
+  testLocalGooglePlacesKey,
+} from "./localGooglePlaces";
+
+const LOCAL_OCCASION_ICONS = [
+  { value: "restaurant", label: "Restaurante", icon: "restaurant" },
+  { value: "local_bar", label: "Tapas / Bar", icon: "local_bar" },
+  { value: "local_cafe", label: "Café / Merienda", icon: "local_cafe" },
+  { value: "bakery_dining", label: "Desayuno / Brunch", icon: "bakery_dining" },
+  { value: "sports_bar", label: "Cervezas", icon: "sports_bar" },
+  { value: "wine_bar", label: "Vinos / Copas", icon: "wine_bar" },
+  { value: "favorite", label: "Cita / Especial", icon: "favorite" },
+  { value: "celebration", label: "Grupos / Celebración", icon: "celebration" },
+  { value: "fastfood", label: "Informal / Rápido", icon: "fastfood" },
+  { value: "cake", label: "Postres", icon: "cake" },
+  { value: "icecream", label: "Heladería", icon: "icecream" },
+  { value: "ramen_dining", label: "Ramen / Asiática", icon: "ramen_dining" },
+  { value: "local_pizza", label: "Pizza / Italiana", icon: "local_pizza" },
+];
 
 interface LocalAdminViewProps {
   onExportBackup: () => void;
   onDataChanged: () => void;
 }
 
-type AdminTab = "places" | "taxonomy" | "ai" | "data";
+type AdminTab = "places" | "taxonomy" | "health" | "ai" | "data";
 
 export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminViewProps) {
   const [tab, setTab] = useState<AdminTab>("places");
@@ -36,11 +66,121 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   const [mergeOccTarget, setMergeOccTarget] = useState("");
   const [tick, setTick] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const importFileRef = useRef<HTMLInputElement | null>(null);
+  const [googleKeyInput, setGoogleKeyInput] = useState("");
+  const [savedGoogleKeyMask, setSavedGoogleKeyMask] = useState<string | null>(() =>
+    maskLocalGooglePlacesKey(getLocalGooglePlacesKey())
+  );
+  const [testingGoogleKey, setTestingGoogleKey] = useState(false);
+  const [googleLimitInput, setGoogleLimitInput] = useState(() => String(getLocalGooglePlacesLimit()));
+  const [showGoogleGuide, setShowGoogleGuide] = useState(false);
+  const googleUsage = useMemo(() => getLocalGooglePlacesUsage(), [tick]);
+
+  function handleSaveGoogleLimit() {
+    const saved = saveLocalGooglePlacesLimit(Number(googleLimitInput));
+    setGoogleLimitInput(String(saved));
+    refresh(`Límite mensual de Google Places guardado (${saved}).`);
+  }
+
+  function handleResetGoogleUsage() {
+    resetLocalGooglePlacesUsage();
+    refresh("Contador mensual de Google Places reiniciado.");
+  }
+
+  function handleSaveGoogleKey(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = googleKeyInput.trim();
+    if (!clean) return;
+    saveLocalGooglePlacesKey(clean);
+    setSavedGoogleKeyMask(maskLocalGooglePlacesKey(clean));
+    setGoogleKeyInput("");
+    refresh("Clave de Google Places API guardada en SQLite local.");
+  }
+
+  function handleClearGoogleKey() {
+    clearLocalGooglePlacesKey();
+    setSavedGoogleKeyMask(null);
+    setGoogleKeyInput("");
+    refresh("Clave de Google Places API eliminada.");
+  }
+
+  async function handleTestGoogleKey() {
+    if (testingGoogleKey) return;
+    setTestingGoogleKey(true);
+    const res = await testLocalGooglePlacesKey(googleKeyInput.trim() || undefined);
+    setTestingGoogleKey(false);
+    if (res.ok) {
+      refresh(`✓ Google Places API (New) conectada (${res.latencyMs} ms).`);
+    } else {
+      refresh(`Error: ${res.error || "No se pudo conectar"}`);
+    }
+  }
 
   const places = useMemo(() => getLocalPlaces(), [tick]);
+  const trash = useMemo(() => getLocalTrash(), [tick]);
   const occasions = useMemo(() => getLocalOccasions(), [tick]);
   const tags = useMemo(() => getLocalTags(), [tick]);
   const lists = useMemo(() => getLocalLists(), [tick]);
+
+  const dataHealth = useMemo(() => {
+    const noCoords: PlaceWithDetails[] = [];
+    const noOccasions: PlaceWithDetails[] = [];
+    const noTags: PlaceWithDetails[] = [];
+    const noMapsUrl: PlaceWithDetails[] = [];
+    const duplicates: Array<{ a: PlaceWithDetails; b: PlaceWithDetails; reason: string }> = [];
+
+    const norm = (s: string | null | undefined) =>
+      (s ?? "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    for (const p of places) {
+      const hasCoords =
+        typeof p.latitude === "number" &&
+        typeof p.longitude === "number" &&
+        Number.isFinite(p.latitude) &&
+        Number.isFinite(p.longitude) &&
+        !(p.latitude === 0 && p.longitude === 0);
+      if (!hasCoords) noCoords.push(p);
+      if (!p.occasions || p.occasions.length === 0) noOccasions.push(p);
+      if (!p.tags || p.tags.length === 0) noTags.push(p);
+      if (!p.googleMapsUrl || !p.googleMapsUrl.trim()) noMapsUrl.push(p);
+    }
+
+    for (let i = 0; i < places.length; i++) {
+      for (let j = i + 1; j < places.length; j++) {
+        const a = places[i];
+        const b = places[j];
+        const sameName = norm(a.name) && norm(a.name) === norm(b.name);
+        let close = false;
+        if (
+          typeof a.latitude === "number" &&
+          typeof a.longitude === "number" &&
+          typeof b.latitude === "number" &&
+          typeof b.longitude === "number"
+        ) {
+          const dLat = (b.latitude - a.latitude) * 111_320;
+          const dLng =
+            (b.longitude - a.longitude) *
+            111_320 *
+            Math.cos(((a.latitude + b.latitude) / 2) * (Math.PI / 180));
+          close = Math.hypot(dLat, dLng) < 50;
+        }
+        if (sameName || close) {
+          duplicates.push({
+            a,
+            b,
+            reason: sameName && close ? "Mismo nombre y < 50 m" : sameName ? "Mismo nombre" : "< 50 m",
+          });
+        }
+      }
+    }
+
+    return { noCoords, noOccasions, noTags, noMapsUrl, duplicates };
+  }, [places]);
 
   const occasionNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -100,22 +240,130 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   }
 
   function handleDeletePlace(id: string, name: string) {
-    if (!confirm(`¿Eliminar «${name}» de tu mapa local?`)) return;
+    if (!confirm(`¿Mover «${name}» a la papelera?`)) return;
+    const target = places.find((p) => p.id === id);
+    if (target) {
+      saveLocalTrash([{ ...target, deletedAt: new Date().toISOString() }, ...trash]);
+    }
     saveLocalPlaces(places.filter((p) => p.id !== id));
     setSelectedIds((prev) => {
       const copy = new Set(prev);
       copy.delete(id);
       return copy;
     });
-    refresh("Sitio eliminado.");
+    refresh("Sitio movido a la papelera.");
   }
 
   function handleDeleteSelected() {
     if (selectedIds.size === 0) return;
-    if (!confirm(`¿Eliminar los ${selectedIds.size} sitios seleccionados?`)) return;
+    if (!confirm(`¿Mover los ${selectedIds.size} sitios seleccionados a la papelera?`)) return;
+    const nowIso = new Date().toISOString();
+    const removed = places
+      .filter((p) => selectedIds.has(p.id))
+      .map((p) => ({ ...p, deletedAt: nowIso }));
+    if (removed.length > 0) {
+      saveLocalTrash([...removed, ...trash]);
+    }
     saveLocalPlaces(places.filter((p) => !selectedIds.has(p.id)));
     setSelectedIds(new Set());
-    refresh("Sitios seleccionados eliminados.");
+    refresh("Sitios movidos a la papelera.");
+  }
+
+  function handleRestoreTrashItem(id: string) {
+    const item = trash.find((t) => t.id === id);
+    if (!item) return;
+    const { deletedAt: _ignored, ...rest } = item;
+    void _ignored;
+    saveLocalPlaces([{ ...rest, deletedAt: null } as PlaceWithDetails, ...places]);
+    saveLocalTrash(trash.filter((t) => t.id !== id));
+    refresh(`«${item.name}» restaurado.`);
+  }
+
+  function handleDeleteTrashForever(id: string, name: string) {
+    if (!confirm(`¿Eliminar definitivamente «${name}»?`)) return;
+    saveLocalTrash(trash.filter((t) => t.id !== id));
+    refresh("Sitio eliminado definitivamente.");
+  }
+
+  function handleEmptyTrash() {
+    if (trash.length === 0) return;
+    if (!confirm(`¿Vaciar la papelera (${trash.length} sitios)? Esta acción no se puede deshacer.`)) return;
+    saveLocalTrash([]);
+    refresh("Papelera vaciada.");
+  }
+
+  async function handleImportJsonFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw) as unknown;
+      const list = Array.isArray(parsed)
+        ? parsed
+        : parsed && typeof parsed === "object" && Array.isArray((parsed as { places?: unknown[] }).places)
+          ? (parsed as { places: unknown[] }).places
+          : null;
+      if (!list) {
+        refresh("El archivo JSON no contiene un listado de sitios válido.");
+        return;
+      }
+      const existingKeys = new Set(
+        places.map((p) => `${(p.name || "").trim().toLowerCase()}|${(p.city || "").trim().toLowerCase()}`)
+      );
+      const nextPlaces = [...places];
+      let added = 0;
+      const nowIso = new Date().toISOString();
+      for (const entry of list) {
+        if (!entry || typeof entry !== "object") continue;
+        const obj = entry as Record<string, unknown>;
+        const name = typeof obj.name === "string" ? obj.name.trim() : "";
+        if (!name) continue;
+        const city = typeof obj.city === "string" ? obj.city.trim() : "";
+        const key = `${name.toLowerCase()}|${city.toLowerCase()}`;
+        if (existingKeys.has(key)) continue;
+        existingKeys.add(key);
+        const lat = typeof obj.latitude === "number" ? obj.latitude : Number(obj.latitude);
+        const lng = typeof obj.longitude === "number" ? obj.longitude : Number(obj.longitude);
+        nextPlaces.unshift({
+          id: newLocalId(),
+          name,
+          city,
+          country: typeof obj.country === "string" ? obj.country : "",
+          address: typeof obj.address === "string" ? obj.address : null,
+          latitude: Number.isFinite(lat) ? lat : 0,
+          longitude: Number.isFinite(lng) ? lng : 0,
+          priceRange: typeof obj.priceRange === "string" ? obj.priceRange : "???",
+          googleMapsUrl: typeof obj.googleMapsUrl === "string" ? obj.googleMapsUrl : "",
+          googlePlaceId: null,
+          occasions: Array.isArray(obj.occasions) ? obj.occasions.map(String) : [],
+          tags: Array.isArray(obj.tags) ? obj.tags.map(String) : [],
+          notes: typeof obj.notes === "string" ? obj.notes : null,
+          isClosed: false,
+          createdById: "local",
+          groupId: null,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          deletedAt: null,
+          personalStatus:
+            obj.personalStatus === "visited" || obj.personalStatus === "pending"
+              ? obj.personalStatus
+              : "pending",
+          rating: typeof obj.rating === "number" ? obj.rating : null,
+          isFavorite: Boolean(obj.isFavorite),
+          privateNotes: typeof obj.notes === "string" ? obj.notes : null,
+          dishes: [],
+          commentsCount: 0,
+          authorName: "Local",
+          authorUsername: "local",
+        } as unknown as PlaceWithDetails);
+        added++;
+      }
+      saveLocalPlaces(nextPlaces);
+      refresh(added > 0 ? `Importados ${added} sitios nuevos desde JSON.` : "No había sitios nuevos por importar.");
+    } catch {
+      refresh("No se pudo leer el archivo JSON.");
+    }
   }
 
   function handleAddOccasion(e: React.FormEvent) {
@@ -328,7 +576,8 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
           [
             { id: "places", label: "Sitios", icon: "place" },
             { id: "taxonomy", label: "Categorías y etiquetas", icon: "label" },
-            { id: "ai", label: "IA", icon: "auto_awesome" },
+            { id: "health", label: `Salud${trash.length > 0 ? ` (${trash.length})` : ""}`, icon: "health_and_safety" },
+            { id: "ai", label: "APIs e IA", icon: "auto_awesome" },
             { id: "data", label: "Datos y backup", icon: "cloud_upload" },
           ] as const
         ).map((item) => (
@@ -466,14 +715,24 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                         </div>
                       </div>
                     </label>
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePlace(p.id, p.name)}
-                      className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer shrink-0"
-                      title="Eliminar"
-                    >
-                      <span className="material-symbols-outlined text-base leading-none">delete</span>
-                    </button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => navigateAndroidRoute(`/?focus=${encodeURIComponent(p.id)}`)}
+                        className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        title="Ver / Editar en mapa"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none">edit_location_alt</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePlace(p.id, p.name)}
+                        className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        title="Mover a la papelera"
+                      >
+                        <span className="material-symbols-outlined text-base leading-none">delete</span>
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -498,27 +757,40 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                 Limpiar vacías {emptyOccsCount > 0 ? `(${emptyOccsCount})` : ""}
               </button>
             </div>
-            <form onSubmit={handleAddOccasion} className="flex gap-2">
+            <form onSubmit={handleAddOccasion} className="space-y-2">
               <input
                 type="text"
                 value={newOccName}
                 onChange={(e) => setNewOccName(e.target.value)}
                 placeholder="Nueva categoría"
-                className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
               />
-              <input
-                type="text"
-                value={newOccIcon}
-                onChange={(e) => setNewOccIcon(e.target.value)}
-                placeholder="icono"
-                className="w-20 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
-              />
-              <button
-                type="submit"
-                className="px-3 py-2 rounded-xl bg-orange-600 text-white text-xs font-bold cursor-pointer"
-              >
-                Añadir
-              </button>
+              <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <CustomSelect
+                    value={newOccIcon}
+                    onChange={setNewOccIcon}
+                    options={LOCAL_OCCASION_ICONS.map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                      icon: (
+                        <span className="material-symbols-outlined text-[16px] text-orange-600 leading-none">
+                          {opt.icon}
+                        </span>
+                      ),
+                    }))}
+                    ariaLabel="Icono de la categoría"
+                    className="w-full"
+                    buttonClassName="w-full justify-between !py-2 !px-3 !rounded-xl !text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                >
+                  Añadir
+                </button>
+              </div>
             </form>
             <div className="flex flex-wrap gap-1.5">
               {occasions.map((o) => {
@@ -550,37 +822,51 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
             {occasions.length >= 2 && (
               <form
                 onSubmit={handleMergeOccasions}
-                className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2"
+                className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2"
               >
                 <div className="text-[11px] font-bold text-slate-500">Fusionar categorías</div>
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    value={mergeOccSource}
-                    onChange={(e) => setMergeOccSource(e.target.value)}
-                    className="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
-                  >
-                    <option value="">Origen…</option>
-                    {occasions.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name} ({occasionCounts.get(o.id) || 0})
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={mergeOccTarget}
-                    onChange={(e) => setMergeOccTarget(e.target.value)}
-                    className="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
-                  >
-                    <option value="">Destino…</option>
-                    {occasions.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.name} ({occasionCounts.get(o.id) || 0})
-                      </option>
-                    ))}
-                  </select>
+                <div className="flex flex-col gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                      Origen (se eliminará)
+                    </span>
+                    <CustomSelect
+                      value={mergeOccSource}
+                      onChange={setMergeOccSource}
+                      options={[
+                        { value: "", label: "Selecciona origen…" },
+                        ...occasions.map((o) => ({
+                          value: o.id,
+                          label: `${o.name} (${occasionCounts.get(o.id) || 0})`,
+                        })),
+                      ]}
+                      ariaLabel="Categoría origen"
+                      className="w-full"
+                      buttonClassName="w-full justify-between !py-2 !px-3 !rounded-xl !text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                      Destino (se conservará)
+                    </span>
+                    <CustomSelect
+                      value={mergeOccTarget}
+                      onChange={setMergeOccTarget}
+                      options={[
+                        { value: "", label: "Selecciona destino…" },
+                        ...occasions.map((o) => ({
+                          value: o.id,
+                          label: `${o.name} (${occasionCounts.get(o.id) || 0})`,
+                        })),
+                      ]}
+                      ariaLabel="Categoría destino"
+                      className="w-full"
+                      buttonClassName="w-full justify-between !py-2 !px-3 !rounded-xl !text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
                   <button
                     type="submit"
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+                    className="w-full sm:w-auto self-end px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold cursor-pointer"
                   >
                     Fusionar
                   </button>
@@ -652,37 +938,51 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
             {tags.length >= 2 && (
               <form
                 onSubmit={handleMergeTags}
-                className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2"
+                className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2"
               >
                 <div className="text-[11px] font-bold text-slate-500">Fusionar etiquetas</div>
-                <div className="flex flex-wrap gap-2">
-                  <select
-                    value={mergeTagSource}
-                    onChange={(e) => setMergeTagSource(e.target.value)}
-                    className="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
-                  >
-                    <option value="">Origen…</option>
-                    {tags.map((tg) => (
-                      <option key={tg.id} value={tg.name}>
-                        #{tg.name} ({tagCounts.get(tg.name.toLowerCase()) || 0})
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    value={mergeTagTarget}
-                    onChange={(e) => setMergeTagTarget(e.target.value)}
-                    className="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
-                  >
-                    <option value="">Destino…</option>
-                    {tags.map((tg) => (
-                      <option key={tg.id} value={tg.name}>
-                        #{tg.name} ({tagCounts.get(tg.name.toLowerCase()) || 0})
-                      </option>
-                    ))}
-                  </select>
+                <div className="flex flex-col gap-2">
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                      Origen (se eliminará)
+                    </span>
+                    <CustomSelect
+                      value={mergeTagSource}
+                      onChange={setMergeTagSource}
+                      options={[
+                        { value: "", label: "Selecciona origen…" },
+                        ...tags.map((tg) => ({
+                          value: tg.name,
+                          label: `#${tg.name} (${tagCounts.get(tg.name.toLowerCase()) || 0})`,
+                        })),
+                      ]}
+                      ariaLabel="Etiqueta origen"
+                      className="w-full"
+                      buttonClassName="w-full justify-between !py-2 !px-3 !rounded-xl !text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                      Destino (se conservará)
+                    </span>
+                    <CustomSelect
+                      value={mergeTagTarget}
+                      onChange={setMergeTagTarget}
+                      options={[
+                        { value: "", label: "Selecciona destino…" },
+                        ...tags.map((tg) => ({
+                          value: tg.name,
+                          label: `#${tg.name} (${tagCounts.get(tg.name.toLowerCase()) || 0})`,
+                        })),
+                      ]}
+                      ariaLabel="Etiqueta destino"
+                      className="w-full"
+                      buttonClassName="w-full justify-between !py-2 !px-3 !rounded-xl !text-xs bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700"
+                    />
+                  </div>
                   <button
                     type="submit"
-                    className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+                    className="w-full sm:w-auto self-end px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold cursor-pointer"
                   >
                     Fusionar
                   </button>
@@ -693,17 +993,274 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
         </div>
       )}
 
+      {tab === "health" && (
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
+            <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-base text-orange-600 leading-none">health_and_safety</span>
+              <span>Salud de datos</span>
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center">
+                <div className="text-base font-black text-rose-600">{dataHealth.noCoords.length}</div>
+                <div className="text-[10px] font-semibold text-slate-500">Sin coords</div>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center">
+                <div className="text-base font-black text-amber-600">{dataHealth.noOccasions.length}</div>
+                <div className="text-[10px] font-semibold text-slate-500">Sin categoría</div>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center">
+                <div className="text-base font-black text-orange-600">{dataHealth.noTags.length}</div>
+                <div className="text-[10px] font-semibold text-slate-500">Sin etiqueta</div>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center">
+                <div className="text-base font-black text-sky-600">{dataHealth.noMapsUrl.length}</div>
+                <div className="text-[10px] font-semibold text-slate-500">Sin enlace</div>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-center col-span-2 sm:col-span-1">
+                <div className="text-base font-black text-indigo-600">{dataHealth.duplicates.length}</div>
+                <div className="text-[10px] font-semibold text-slate-500">Duplicados</div>
+              </div>
+            </div>
+
+            {dataHealth.duplicates.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-500">Posibles duplicados</div>
+                {dataHealth.duplicates.map((dup, i) => (
+                  <div
+                    key={`${dup.a.id}-${dup.b.id}-${i}`}
+                    className="flex items-center justify-between gap-2 text-xs px-3 py-2 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30"
+                  >
+                    <span className="truncate font-semibold text-slate-800 dark:text-slate-100">
+                      {dup.a.name} ↔ {dup.b.name}
+                    </span>
+                    <span className="shrink-0 text-[10px] font-bold text-indigo-600 dark:text-indigo-300">
+                      {dup.reason}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {dataHealth.noCoords.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
+                <div className="text-[11px] font-bold text-slate-500">Sitios sin coordenadas</div>
+                {dataHealth.noCoords.slice(0, 12).map((p) => (
+                  <div key={p.id} className="flex items-center justify-between gap-2 text-xs py-1">
+                    <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{p.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => navigateAndroidRoute(`/?focus=${encodeURIComponent(p.id)}`)}
+                      className="text-[11px] font-bold text-orange-600 hover:underline shrink-0 cursor-pointer"
+                    >
+                      Editar
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {dataHealth.noCoords.length === 0 &&
+              dataHealth.noOccasions.length === 0 &&
+              dataHealth.noTags.length === 0 &&
+              dataHealth.noMapsUrl.length === 0 &&
+              dataHealth.duplicates.length === 0 && (
+                <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                  ✓ Tu mapa local está limpio y sin problemas detectados.
+                </p>
+              )}
+          </div>
+
+          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-base text-rose-500 leading-none">delete_outline</span>
+                <span>Papelera ({trash.length})</span>
+              </h2>
+              {trash.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleEmptyTrash}
+                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Vaciar papelera
+                </button>
+              )}
+            </div>
+            {trash.length === 0 ? (
+              <p className="text-xs text-slate-500">La papelera está vacía.</p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {trash.map((item) => (
+                  <div key={item.id} className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{item.name}</div>
+                      <div className="text-[10px] text-slate-400 truncate">
+                        {[item.city, new Date(item.deletedAt).toLocaleDateString()].filter(Boolean).join(" · ")}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleRestoreTrashItem(item.id)}
+                        className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold cursor-pointer"
+                      >
+                        Restaurar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteTrashForever(item.id, item.name)}
+                        className="p-1 rounded-full text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        title="Eliminar definitivamente"
+                      >
+                        <span className="material-symbols-outlined text-sm leading-none">delete_forever</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {tab === "ai" && (
         <div className="space-y-3">
           <AiSettingsCard />
+          <form
+            onSubmit={handleSaveGoogleKey}
+            className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-base text-orange-600 leading-none">pin_drop</span>
+                  <span>Google Places API (New)</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Opcional. Enriquece enlaces de Maps con nombre oficial, coordenadas exactas y rango de precio.
+                </p>
+              </div>
+              {savedGoogleKeyMask && (
+                <button
+                  type="button"
+                  onClick={handleClearGoogleKey}
+                  className="text-[11px] font-bold text-rose-500 hover:underline shrink-0 cursor-pointer"
+                >
+                  Eliminar
+                </button>
+              )}
+            </div>
+            <input
+              type="password"
+              value={googleKeyInput}
+              onChange={(e) => setGoogleKeyInput(e.target.value)}
+              autoComplete="off"
+              placeholder={
+                savedGoogleKeyMask
+                  ? `Clave guardada: ${savedGoogleKeyMask}`
+                  : "AIzaSy..."
+              }
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-semibold text-slate-900 dark:text-slate-100"
+            />
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-end gap-2">
+                <label className="flex-1 space-y-1 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  <span>Límite mensual local</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100000}
+                    value={googleLimitInput}
+                    onChange={(e) => setGoogleLimitInput(e.target.value)}
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-slate-100"
+                  />
+                </label>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleSaveGoogleLimit}
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    Guardar límite
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetGoogleUsage}
+                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer"
+                  >
+                    Reiniciar
+                  </button>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300">
+                  {googleUsage.used} / {googleUsage.limit} peticiones este mes
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">
+                  {googleUsage.cachedHits} ahorradas por caché
+                </span>
+              </div>
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 leading-snug">
+                Límite gratuito oficial de Google Places (New): 1.000 peticiones/mes con precio/descripción (Enterprise) · 5.000/mes datos básicos (Pro). Se recomienda 900 para dejar margen de seguridad.
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowGoogleGuide((v) => !v)}
+                className="w-full px-3 py-2 flex items-center justify-between gap-2 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer"
+              >
+                <span className="flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-sm text-orange-600 leading-none">help</span>
+                  <span>¿Cómo obtener tu Google Places API Key?</span>
+                </span>
+                <span className="material-symbols-outlined text-sm text-slate-400 leading-none">
+                  {showGoogleGuide ? "expand_less" : "expand_more"}
+                </span>
+              </button>
+              {showGoogleGuide && (
+                <div className="px-3.5 pb-3 pt-1 text-[11px] text-slate-600 dark:text-slate-300 space-y-1 border-t border-slate-100 dark:border-slate-800 leading-relaxed">
+                  <p>1. Entra en Google Cloud Console y crea o elige un proyecto.</p>
+                  <p>2. Activa la API <strong>Places API (New)</strong>.</p>
+                  <p>3. Ve a Credenciales → Crear credenciales → Clave de API.</p>
+                  <p>4. Restringe la clave solo a <strong>Places API (New)</strong> por seguridad y pégala arriba.</p>
+                </div>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={testingGoogleKey || (!googleKeyInput.trim() && !savedGoogleKeyMask)}
+                onClick={() => void handleTestGoogleKey()}
+                className="px-3.5 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 disabled:opacity-40 cursor-pointer"
+              >
+                {testingGoogleKey ? "Probando…" : "Probar clave"}
+              </button>
+              <button
+                type="submit"
+                disabled={!googleKeyInput.trim()}
+                className="px-4 py-2 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold disabled:opacity-40 cursor-pointer"
+              >
+                Guardar clave
+              </button>
+            </div>
+          </form>
           <p className="px-2 text-[11px] text-slate-500 dark:text-slate-400">
-            En Modo Local, tu clave API y el contador de uso se guardan únicamente en la base de datos SQLite de este móvil.
+            En Modo Local, tus claves API y el contador de uso de IA se guardan únicamente en la base de datos SQLite de este móvil.
           </p>
         </div>
       )}
 
       {tab === "data" && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-5 space-y-3">
+          <input
+            ref={importFileRef}
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => void handleImportJsonFile(e)}
+            className="hidden"
+          />
           <div className="flex flex-wrap gap-2.5">
             <button
               type="button"
@@ -711,6 +1268,13 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
               className="px-4 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer"
             >
               Exportar copia JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => importFileRef.current?.click()}
+              className="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+            >
+              Importar / Restaurar JSON
             </button>
             <button
               type="button"

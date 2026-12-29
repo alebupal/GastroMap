@@ -5,6 +5,18 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.1] - 2026-12-29
+
+### 📱 App Android
+- **Corrección crítica al conectar con tu servidor propio (`android-app/scripts/patch-android.mjs`, `android-app/src/App.tsx`)**: añadido `setAllowedServerHost` en el puente nativo `GastroMapFiles` (guardado en `SharedPreferences`) para que el `WebView` cargue tu instancia de GastroMap dentro de la app en lugar de abrirla en Chrome.
+- **Ocultado el selector «Mi Mapa Personal ⌄» en Modo Local (`UserHeader.tsx`)**: en modo sin servidor no hay grupos, así que se elimina ese desplegable innecesario de la cabecera.
+- **Administrar (Modo Local) ampliado (`android-app/src/local/LocalAdminView.tsx`)**:
+  - **Salud de datos y Papelera** (nueva pestaña `Salud`): detecta sitios sin coordenadas, sin categoría, sin etiqueta, sin enlace de Maps y posibles duplicados (`< 50 m` o mismo nombre), y permite restaurar o vaciar los sitios enviados a la papelera (los borrados desde *Sitios* pasan ahora primero por la papelera).
+  - **Importar / Restaurar JSON** en *Datos y backup* (compatible con la copia local, sin duplicar sitios existentes).
+  - **Botón Ver / Editar** en cada sitio de la pestaña *Sitios*.
+  - **Google Places API (New) opcional en Modo Local (`localGooglePlaces.ts`, `android-app/src/shims/actions/places.ts`)**: nueva tarjeta en la pestaña **`APIs e IA`** para guardar tu propia clave en SQLite nativo, probarla, configurar **límite mensual local** (`900` por defecto), ver **peticiones usadas / ahorradas por caché**, consultar la guía *«¿Cómo obtener tu Google Places API Key?»* y enriquecer enlaces de Maps con nombre oficial, coordenadas exactas y rango de precio.
+  - **Rediseño de «Categorías y etiquetas»**: selector visual `CustomSelect` con iconos reales de Material Symbols (evitando que `restaur…` desborde) y **Origen / Destino** apilados en líneas distintas al fusionar.
+
 ## [0.9.0] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

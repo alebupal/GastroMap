@@ -292,6 +292,22 @@ if (mainJavaPath) {
                         return false;
                     }
                 }
+
+                @JavascriptInterface
+                public void setAllowedServerHost(String url) {
+                    try {
+                        String clean = url != null ? url.trim() : "";
+                        String host = "";
+                        if (!clean.isEmpty()) {
+                            android.net.Uri parsed = android.net.Uri.parse(clean);
+                            host = parsed.getHost() != null ? parsed.getHost().toLowerCase() : "";
+                        }
+                        getSharedPreferences("gastromap_prefs", MODE_PRIVATE)
+                            .edit()
+                            .putString("allowed_server_host", host)
+                            .apply();
+                    } catch (Exception ignored) {}
+                }
             }, "GastroMapFiles");
             getBridge().getWebView().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
                 @Override
@@ -328,6 +344,13 @@ if (mainJavaPath) {
         if (host.equals("localhost") || host.equals("127.0.0.1")) {
             return false;
         }
+        try {
+            String allowedHost = getSharedPreferences("gastromap_prefs", MODE_PRIVATE)
+                .getString("allowed_server_host", "");
+            if (allowedHost != null && !allowedHost.isEmpty() && host.equals(allowedHost)) {
+                return false;
+            }
+        } catch (Exception ignored) {}
         if (currentUrl != null && !currentUrl.isEmpty()) {
             try {
                 android.net.Uri cur = android.net.Uri.parse(currentUrl);

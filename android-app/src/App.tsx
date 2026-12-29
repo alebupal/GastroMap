@@ -120,9 +120,11 @@ function ModeSelectorScreen({
       const bridge = (
         window as unknown as {
           GastroMapMonetization?: { hideBanner?: () => Promise<unknown> };
+          GastroMapFiles?: { setAllowedServerHost?: (url: string) => void };
         }
-      ).GastroMapMonetization;
-      await bridge?.hideBanner?.();
+      );
+      bridge.GastroMapFiles?.setAllowedServerHost?.(normalized);
+      await bridge.GastroMapMonetization?.hideBanner?.();
       window.location.href = normalized;
     } catch {
       setError("No se pudo verificar que sea una instancia de GastroMap. Revisa la URL o tu conexión.");
@@ -802,7 +804,14 @@ export function App() {
         signal: controller.signal,
       })
         .then(() => {
-          if (!cancelled) window.location.replace(savedServerUrl);
+          if (!cancelled) {
+            (
+              window as unknown as {
+                GastroMapFiles?: { setAllowedServerHost?: (url: string) => void };
+              }
+            ).GastroMapFiles?.setAllowedServerHost?.(savedServerUrl);
+            window.location.replace(savedServerUrl);
+          }
         })
         .catch(() => {
           if (cancelled) return;
@@ -887,6 +896,11 @@ export function App() {
         const mode = localStorage.getItem(RUNTIME_MODE_STORAGE_KEY);
         const srv = localStorage.getItem(SERVER_URL_STORAGE_KEY);
         if (mode === "server" && srv) {
+          (
+            window as unknown as {
+              GastroMapFiles?: { setAllowedServerHost?: (url: string) => void };
+            }
+          ).GastroMapFiles?.setAllowedServerHost?.(srv);
           // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = `${srv}/new?url=${encodeURIComponent(text)}`;
           return;

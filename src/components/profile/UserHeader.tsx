@@ -301,7 +301,7 @@ export function UserHeader({
             />
           </Link>
 
-          {workspace && (
+          {workspace && !isLocal && (
             <div className="relative min-w-0" ref={spaceMenuRef}>
               <button
                 type="button"

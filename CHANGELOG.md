@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-29
+
+### 📱 Android App
+- **Critical fix when connecting to your self-hosted server (`android-app/scripts/patch-android.mjs`, `android-app/src/App.tsx`)**: added `setAllowedServerHost` to the native `GastroMapFiles` bridge (persisted in `SharedPreferences`) so your own GastroMap instance loads inside the app's `WebView` instead of opening Chrome.
+- **Hid “Personal Map ⌄” workspace switcher in Local Mode (`UserHeader.tsx`)**: there are no groups offline, so the redundant header dropdown is now hidden.
+- **Upgraded Local Admin (`android-app/src/local/LocalAdminView.tsx`)**:
+  - **Data Health & Trash** (new `Health` tab): detects places missing coordinates, categories, tags, Maps URLs, and potential duplicates (`< 50 m` or matching name), and lets you restore or empty deleted places (deleting from *Places* now moves items to Trash first).
+  - **Import / Restore JSON** inside *Data & backup* (supports local backups without duplicating existing places).
+  - **View / Edit button** on each item in the *Places* tab.
+  - **Optional Google Places API (New) in Local Mode (`localGooglePlaces.ts`, `android-app/src/shims/actions/places.ts`)**: new card inside **`APIs & AI`** to store your own key in native SQLite, test it, configure a **monthly limit** (`900` default), view **requests used / saved by cache**, read the step-by-step setup guide, and enrich Maps links with official name, exact coordinates, and price range.
+  - **Redesigned “Categories & Tags”**: visual `CustomSelect` icon picker rendering actual Material Symbols icons (fixing the `restaur…` overflow) and **Source / Target** stacked on separate full-width lines when merging.
+
 ## [0.9.0] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)
