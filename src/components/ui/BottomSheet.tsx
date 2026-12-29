@@ -1,6 +1,41 @@
 "use client";
 
-import { useRef, useState, useCallback, type TouchEvent, type CSSProperties } from "react";
+import { useRef, useState, useCallback, useEffect, type TouchEvent, type PointerEvent as ReactPointerEvent, type CSSProperties } from "react";
+
+// Contador global para bloquear el scroll de la página de fondo aunque haya modales anidados
+// Sin `position: fixed` en body para no disparar eventos `scroll` sintéticos ni mover el viewport.
+let openBottomSheetCount = 0;
+let savedBodyOverflow = "";
+let savedDocOverflow = "";
+let savedBodyOverscroll = "";
+let savedDocOverscroll = "";
+
+function lockBackgroundScroll() {
+  if (typeof document === "undefined") return;
+  if (openBottomSheetCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    savedDocOverflow = document.documentElement.style.overflow;
+    savedBodyOverscroll = document.body.style.overscrollBehavior;
+    savedDocOverscroll = document.documentElement.style.overscrollBehavior;
+
+    document.documentElement.style.overflow = "hidden";
+    document.documentElement.style.overscrollBehavior = "none";
+    document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
+  }
+  openBottomSheetCount += 1;
+}
+
+function unlockBackgroundScroll() {
+  if (typeof document === "undefined") return;
+  openBottomSheetCount = Math.max(0, openBottomSheetCount - 1);
+  if (openBottomSheetCount === 0) {
+    document.documentElement.style.overflow = savedDocOverflow;
+    document.documentElement.style.overscrollBehavior = savedDocOverscroll;
+    document.body.style.overflow = savedBodyOverflow;
+    document.body.style.overscrollBehavior = savedBodyOverscroll;
+  }
+}
 
 interface UseSwipeToCloseOptions {
   /** Píxeles mínimos hacia abajo para cerrar al soltar */
@@ -9,6 +44,8 @@ interface UseSwipeToCloseOptions {
   velocityThreshold?: number;
   /** Desactivar temporalmente (p.ej. mientras guarda) */
   disabled?: boolean;
+  /** Bloquear scroll del fondo también en escritorio (true por defecto para modales). */
+  lockScrollOnDesktop?: boolean;
 }
 
 /**
@@ -37,7 +74,7 @@ export function useSwipeToClose(
   onClose: () => void,
   options: UseSwipeToCloseOptions = {}
 ) {
-  const { thresholdPx = 95, velocityThreshold = 0.45, disabled = false } = options;
+  const { thresholdPx = 95, velocityThreshold = 0.45, disabled = false, lockScrollOnDesktop = true } = options;
 
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const startYRef = useRef<number | null>(null);
@@ -49,6 +86,16 @@ export function useSwipeToClose(
   const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+
+  // Bloquear el scroll del body mientras la hoja inferior esté montada
+  useEffect(() => {
+    if (disabled) return;
+    if (!lockScrollOnDesktop && typeof window !== "undefined" && window.innerWidth >= 640) {
+      return;
+    }
+    lockBackgroundScroll();
+    return () => unlockBackgroundScroll();
+  }, [disabled, lockScrollOnDesktop]);
 
   const isMobileViewport = () =>
     typeof window !== "undefined" && window.innerWidth < 640;
@@ -133,37 +180,86 @@ export function useSwipeToClose(
     }
 
     if (dragY >= thresholdPx || (dragY > 36 && velocity >= velocityThreshold)) {
+      const sheetHeight = sheetRef.current?.offsetHeight || (typeof window !== "undefined" ? window.innerHeight : 600);
       setIsClosing(true);
-      setDragY(typeof window !== "undefined" ? window.innerHeight : 600);
+      setDragY(sheetHeight + 24);
       setTimeout(() => {
         setIsClosing(false);
         setDragY(0);
         onClose();
-      }, 190);
+      }, 240);
     } else {
       setDragY(0);
     }
   }, [dragY, thresholdPx, velocityThreshold, onClose]);
 
+  const onPointerDownHandle = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (disabled || isClosing || !isMobileViewport()) return;
+      if (e.pointerType === "touch") return; // El flujo touch ya gestiona móvil nativo
+      e.stopPropagation();
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* Ignorar si no soporta capture */
+      }
+      startYRef.current = e.clientY;
+      startXRef.current = e.clientX;
+      startTimeRef.current = Date.now();
+      draggingRef.current = true;
+      forceHandleRef.current = true;
+      setIsDragging(true);
+    },
+    [disabled, isClosing]
+  );
+
+  const onPointerMoveHandle = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (!forceHandleRef.current || startYRef.current === null || isClosing) return;
+      if (e.pointerType === "touch") return;
+      const dy = e.clientY - startYRef.current;
+      setDragY(dy > 0 ? dy : 0);
+    },
+    [isClosing]
+  );
+
+  const onPointerUpHandle = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      if (e.pointerType === "touch") return;
+      if (!forceHandleRef.current || startYRef.current === null) return;
+      onTouchEnd();
+    },
+    [onTouchEnd]
+  );
+
   const sheetStyle: CSSProperties | undefined =
     isDragging || isClosing || dragY > 0
       ? {
-          transform: `translateY(${dragY}px)`,
+          // Desactivar la animación `both`/`forwards` (.gm-modal-in/.gm-slide-up) para que no bloquee el transform en vivo
+          animation: "none",
+          transform: `translate3d(0, ${dragY}px, 0)`,
           transition: isDragging
             ? "none"
-            : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
+            : isClosing
+              ? "transform 240ms cubic-bezier(0.32, 0.72, 0, 1)"
+              : "transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
           willChange: "transform",
         }
       : undefined;
 
-  const backdropOpacity =
-    isClosing ? 0 : dragY > 0 ? Math.max(0.2, 1 - dragY / 360) : undefined;
+  const backdropProgress = (() => {
+    if (isClosing) return 0;
+    if (dragY <= 0) return undefined;
+    const refHeight = sheetRef.current?.offsetHeight || 420;
+    return Math.max(0.08, 1 - dragY / Math.max(260, refHeight));
+  })();
 
   const backdropStyle: CSSProperties | undefined =
-    backdropOpacity !== undefined
+    backdropProgress !== undefined
       ? {
-          opacity: backdropOpacity,
-          transition: isDragging ? "none" : "opacity 200ms ease-out",
+          animation: "none",
+          opacity: backdropProgress,
+          transition: isDragging ? "none" : "opacity 220ms ease-out",
         }
       : undefined;
 
@@ -185,6 +281,10 @@ export function useSwipeToClose(
       onTouchMove,
       onTouchEnd,
       onTouchCancel: onTouchEnd,
+      onPointerDown: onPointerDownHandle,
+      onPointerMove: onPointerMoveHandle,
+      onPointerUp: onPointerUpHandle,
+      onPointerCancel: onPointerUpHandle,
     },
   };
 }
@@ -197,11 +297,19 @@ export function SheetHandle({
   onTouchMove,
   onTouchEnd,
   onTouchCancel,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
 }: {
   onTouchStart?: (e: TouchEvent<HTMLDivElement>) => void;
   onTouchMove?: (e: TouchEvent<HTMLDivElement>) => void;
   onTouchEnd?: () => void;
   onTouchCancel?: () => void;
+  onPointerDown?: (e: ReactPointerEvent<HTMLDivElement>) => void;
+  onPointerMove?: (e: ReactPointerEvent<HTMLDivElement>) => void;
+  onPointerUp?: (e: ReactPointerEvent<HTMLDivElement>) => void;
+  onPointerCancel?: (e: ReactPointerEvent<HTMLDivElement>) => void;
 }) {
   return (
     <div
@@ -210,9 +318,76 @@ export function SheetHandle({
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
       onTouchCancel={onTouchCancel}
-      className="sm:hidden flex items-center justify-center pt-2.5 pb-1 shrink-0 touch-none cursor-grab active:cursor-grabbing"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      className="sm:hidden flex items-center justify-center pt-3 pb-2 shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
     >
-      <span className="w-10 h-1.5 rounded-full bg-slate-300/90 dark:bg-slate-700" />
+      <span className="w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 transition-colors active:bg-orange-400" />
     </div>
+  );
+}
+
+/**
+ * Envoltorio autocontenido para hojas/menús condicionales que ya se montan solo al abrirse
+ * (p. ej. menús ⋯ de PlaceCard/ListsModal, menú del avatar en UserHeader o sheets de MobileFilterBar).
+ * Aplica bloqueo de scroll y arrastre fluido desde la barrita gris en móvil (< 640px).
+ */
+export function DraggableSheet({
+  onClose,
+  backdropClassName = "fixed inset-0 z-[1190] bg-slate-950/55 backdrop-blur-[2px] sm:hidden gm-backdrop-in",
+  panelClassName,
+  panelStyle,
+  panelRef,
+  role,
+  ariaModal,
+  ariaLabel,
+  onClickPanel,
+  children,
+}: {
+  onClose: () => void;
+  backdropClassName?: string;
+  panelClassName: string;
+  panelStyle?: CSSProperties;
+  panelRef?: React.Ref<HTMLDivElement>;
+  role?: string;
+  ariaModal?: boolean;
+  ariaLabel?: string;
+  onClickPanel?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  children: React.ReactNode;
+}) {
+  const sheet = useSwipeToClose(onClose, { lockScrollOnDesktop: false });
+
+  const mergedRef = (node: HTMLDivElement | null) => {
+    sheet.sheetRef.current = node;
+    if (typeof panelRef === "function") panelRef(node);
+    else if (panelRef && "current" in panelRef) {
+      (panelRef as React.MutableRefObject<HTMLDivElement | null>).current = node;
+    }
+  };
+
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        style={sheet.backdropStyle}
+        onClick={onClose}
+        className={backdropClassName}
+      />
+      <div
+        ref={mergedRef}
+        role={role}
+        aria-modal={ariaModal}
+        aria-label={ariaLabel}
+        style={{ ...panelStyle, ...sheet.sheetStyle }}
+        onClick={onClickPanel}
+        {...sheet.sheetHandlers}
+        className={panelClassName}
+      >
+        <SheetHandle {...sheet.handleHandlers} />
+        {children}
+      </div>
+    </>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import { useT } from "@/lib/i18n/client";
 import { normalizeSearchText } from "@/lib/search";
+import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
 interface CommandPaletteProps {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export function CommandPalette({
   onOpenExportImport,
 }: CommandPaletteProps) {
   const { t } = useT();
+  const sheet = useSwipeToClose(onClose);
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
@@ -194,13 +196,19 @@ export function CommandPalette({
 
   const modal = (
     <div
+      style={sheet.backdropStyle}
       className="fixed inset-0 z-[1200] flex items-end sm:items-start justify-center sm:pt-[10vh] p-0 sm:p-4 bg-slate-950/70 backdrop-blur-sm gm-backdrop-in text-left"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl pb-[env(safe-area-inset-bottom,0px)] shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85dvh] sm:max-h-[75vh] gm-slide-up sm:gm-modal-in">
-        <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
+      <div
+        ref={sheet.sheetRef}
+        style={sheet.sheetStyle}
+        {...sheet.sheetHandlers}
+        className="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl pb-[env(safe-area-inset-bottom,0px)] shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85dvh] sm:max-h-[75vh] gm-slide-up sm:gm-modal-in"
+      >
+        <SheetHandle {...sheet.handleHandlers} />
         {/* Input de búsqueda rápida */}
         <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
           <span className="material-symbols-outlined text-xl text-orange-600 shrink-0">search</span>

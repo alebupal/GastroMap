@@ -5,6 +5,27 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.2] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Filtros mejorados (`MultiSearchableSelect.tsx`, `DecisionAssistantModal.tsx`, `PlacesExplorer.tsx`, `explorer-filters.ts`)**:
+  - Las etiquetas/opciones **seleccionadas** aparecen ahora siempre al principio al volver a abrir cualquier desplegable.
+  - Corregida la clave literal `common.clear` en los filtros de platos estrella y en `LocationPicker`.
+  - La sección **Platos estrella** solo se muestra cuando existen sitios con platos estrella.
+  - Nuevo filtro **Comentarios mínimos** (`Todas`, `1+`, `2+`, `4+`, `6+`) con chip activo en el explorador.
+  - El botón **«Para ahora»** ahora actúa como interruptor (si vuelves a pulsarlo, se desactiva y limpia el filtro).
+- **IA en lenguaje natural (`src/lib/ai/parsers.ts`, `src/lib/actions/ai.ts`, `PlacesExplorer.tsx`)**:
+  - Detecta **`nearMe`** (*«cerca de mí»*, *«a mi alrededor»*) para activar/usar la geolocalización y ordenar por cercanía.
+  - Detecta **`neighborhood`** (barrios/zonas como *«centro»*, *«albaicín»*, *«chueca»*) para filtrar dentro de la ciudad indicada.
+- **Guía «Cómo funciona» renovada (`QuickGuideModal.tsx`)**: dividida en 3 pestañas (**Básico**, **Añadir sitios** e **IA (opcional)**) explicando todo lo que puedes hacer si activas la IA.
+- **Scroll y menús contextuales (`BottomSheet.tsx`, `PlaceCard.tsx`, `ListsModal.tsx`)**:
+  - Bloqueo de scroll del fondo (con contador para modales anidados) para que no se desplace la página de detrás.
+  - Arrastre suave en el borde gris superior (`SheetHandle`) para cerrar *bottom-sheets* en móvil (con soporte `touch` y `pointer`).
+  - **Nuevo envoltorio `DraggableSheet` en todos los menús/modales móviles** (`UserHeader`, `MobileFilterBar`, `QuickNotesModal`, `AiNaturalFilterModal`, `CommandPalette`, `InviteQrModal`, `PlaceCard` —*⋯*, *Compartir*, *Llegar*, *Sedes*— y `ListsModal` —`⋯` portado a `z-[1350]`—): todos abren como hojas inferiores con arrastre suave tipo persiana (`animation: none` al arrastrar) y sin autocierre por eventos `scroll`, manteniendo el popover compacto en escritorio.
+
+### 📱 App Android
+- **Paridad total** con todas las mejoras de `v0.9.2` (filtros, comentarios mínimos, guía *Cómo funciona* con IA, bloqueo de scroll, *drag-to-close* y menús contextuales como *bottom-sheet* en móvil, además de `nearMe` / `neighborhood` en `android-app/src/shims/actions/ai.ts`).
+
 ## [0.9.1] - 2026-12-29
 
 ### 📱 App Android

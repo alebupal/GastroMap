@@ -5,6 +5,7 @@ import { generateQrMatrix } from "@/lib/qr";
 import { useT } from "@/lib/i18n/client";
 import { copyText } from "@/lib/clipboard";
 import { useToast } from "@/components/ui/Toast";
+import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
 interface InviteQrModalProps {
   isOpen: boolean;
@@ -16,6 +17,7 @@ interface InviteQrModalProps {
 export function InviteQrModal({ isOpen, onClose, url, title }: InviteQrModalProps) {
   const { t } = useT();
   const { toast } = useToast();
+  const sheet = useSwipeToClose(onClose);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -36,13 +38,19 @@ export function InviteQrModal({ isOpen, onClose, url, title }: InviteQrModalProp
 
   return (
     <div
+      style={sheet.backdropStyle}
       className="fixed inset-0 !mt-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-sm gm-backdrop-in"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full sm:max-w-xs rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-center gm-slide-up sm:gm-modal-in">
-        <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto sm:hidden" />
+      <div
+        ref={sheet.sheetRef}
+        style={sheet.sheetStyle}
+        {...sheet.sheetHandlers}
+        className="w-full sm:max-w-xs rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl p-5 pt-2 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 text-center gm-slide-up sm:gm-modal-in"
+      >
+        <SheetHandle {...sheet.handleHandlers} />
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 truncate">
             {title || t("groups.qr_title")}

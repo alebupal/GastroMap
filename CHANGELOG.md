@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.2] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **Improved filters (`MultiSearchableSelect.tsx`, `DecisionAssistantModal.tsx`, `PlacesExplorer.tsx`, `explorer-filters.ts`)**:
+  - **Selected** tags/options now float to the top when reopening any filter dropdown.
+  - Fixed missing `common.clear` literal label in standout dishes filter and `LocationPicker`.
+  - The **Standout dishes** filter section now only renders when places with standout dishes exist.
+  - New **Minimum comments** filter (`Any`, `1+`, `2+`, `4+`, `6+`) with active chip in the explorer.
+  - **“For now”** button now toggles off when clicked a second time.
+- **Natural-language AI search (`src/lib/ai/parsers.ts`, `src/lib/actions/ai.ts`, `PlacesExplorer.tsx`)**:
+  - Detects **`nearMe`** (*“near me”*, *“nearby”*) to enable/use GPS and sort by distance.
+  - Detects **`neighborhood`** (districts/areas like *“centro”*, *“downtown”*, *“chueca”*) to narrow down results within the city.
+- **Redesigned “How it works” guide (`QuickGuideModal.tsx`)**: organized into 3 tabs (**Basics**, **Adding places**, and **AI (optional)**) explaining everything available when AI is enabled.
+- **Scroll lock & mobile context menus (`BottomSheet.tsx`, `PlaceCard.tsx`, `ListsModal.tsx`)**:
+  - Ref-counted background scroll lock while modals/bottom-sheets are open so the underlying page never scrolls.
+  - Smooth drag-to-close animation on the top gray handle (`SheetHandle`) with both `touch` and `pointer` support.
+  - **New `DraggableSheet` across every mobile menu & modal** (`UserHeader`, `MobileFilterBar`, `QuickNotesModal`, `AiNaturalFilterModal`, `CommandPalette`, `InviteQrModal`, `PlaceCard` —*⋯*, *Share*, *Navigate*, *Branches*— and `ListsModal` —`⋯` portaled at `z-[1350]`—): all open as bottom-sheets with smooth shutter drag-to-close (`animation: none` while dragging) and no accidental close on `scroll`, keeping compact popovers on desktop.
+
+### 📱 Android App
+- **Full parity** with all `v0.9.2` upgrades (filters, minimum comments, AI guide section, scroll lock, drag-to-close, mobile bottom-sheet context menus, plus `nearMe` / `neighborhood` in `android-app/src/shims/actions/ai.ts`).
+
 ## [0.9.1] - 2026-12-29
 
 ### 📱 Android App

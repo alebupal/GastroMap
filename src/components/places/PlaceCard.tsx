@@ -17,6 +17,7 @@ import {
 } from "@/lib/actions/interactions";
 import { enqueueOfflineMutation } from "@/lib/offlineQueue";
 import { useT } from "@/lib/i18n/client";
+import { DraggableSheet } from "@/components/ui/BottomSheet";
 import { useAppMode } from "@/lib/app-mode";
 import { buildNativeMapUrl, isNativeAndroidPlatform } from "@/lib/app-capabilities";
 import { safeExternalHref } from "@/lib/safe-url";
@@ -379,6 +380,10 @@ function PlaceCardComponent({
       setShowShareMenu(false);
     };
     const onScroll = (e: Event) => {
+      // En móvil (< 640px) los menús se abren como hoja inferior fija: no cerrarlos por eventos de scroll
+      if (typeof window !== "undefined" && window.innerWidth < 640) {
+        return;
+      }
       const target = e.target as Node | null;
       if (
         target &&
@@ -786,20 +791,24 @@ function PlaceCardComponent({
 
               {showActionsMenu && actionsMenuPos && typeof document !== "undefined" &&
                 createPortal(
-                <>
-                  <div
-                    className="fixed inset-0 z-[1240]"
-                    onClick={() => setShowActionsMenu(false)}
-                  />
-                  <div
-                    ref={actionsMenuRef}
-                    style={{
-                      top: actionsMenuPos.top,
-                      bottom: actionsMenuPos.bottom,
-                      left: actionsMenuPos.left,
-                    }}
-                    className="fixed w-56 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
-                  >
+                <DraggableSheet
+                  onClose={() => setShowActionsMenu(false)}
+                  backdropClassName="fixed inset-0 z-[1240] bg-slate-950/55 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
+                  panelRef={actionsMenuRef}
+                  panelStyle={
+                    window.innerWidth >= 640
+                      ? {
+                          top: actionsMenuPos.top,
+                          bottom: actionsMenuPos.bottom,
+                          left: actionsMenuPos.left,
+                        }
+                      : undefined
+                  }
+                  panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-2.5 pt-1 text-left sm:inset-x-auto sm:bottom-auto sm:w-56 sm:max-h-[75dvh] sm:rounded-2xl sm:border sm:p-1.5 sm:pb-1.5 sm:gm-popover-in"
+                >
+                    <div className="sm:hidden px-2.5 pb-2 mb-1 border-b border-slate-100 dark:border-slate-800 text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                      {place.name}
+                    </div>
                     <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                       {t("cards.menu_group_organize")}
                     </div>
@@ -983,8 +992,7 @@ function PlaceCardComponent({
                         )}
                       </>
                     )}
-                  </div>
-                </>,
+                </DraggableSheet>,
                 document.body
               )}
             </div>
@@ -1700,21 +1708,22 @@ function PlaceCardComponent({
                 onSelectPlaceId &&
                 typeof document !== "undefined" &&
                 createPortal(
-                  <>
-                    <div
-                      className="fixed inset-0 z-[9998]"
-                      onClick={() => setShowMapBranchMenu(false)}
-                    />
-                    <div
-                      ref={mapBranchMenuRef}
-                      style={{
-                        position: "fixed",
-                        top: mapBranchMenuPos.top,
-                        bottom: mapBranchMenuPos.bottom,
-                        left: mapBranchMenuPos.left,
-                      }}
-                      className="w-[272px] max-h-[320px] overflow-y-auto z-[9999] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl p-1.5 space-y-0.5"
-                    >
+                  <DraggableSheet
+                    onClose={() => setShowMapBranchMenu(false)}
+                    backdropClassName="fixed inset-0 z-[9998] bg-slate-950/55 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
+                    panelRef={mapBranchMenuRef}
+                    panelStyle={
+                      window.innerWidth >= 640
+                        ? {
+                            position: "fixed",
+                            top: mapBranchMenuPos.top,
+                            bottom: mapBranchMenuPos.bottom,
+                            left: mapBranchMenuPos.left,
+                          }
+                        : undefined
+                    }
+                    panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto z-[9999] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 shadow-2xl p-2.5 pt-1 space-y-0.5 sm:inset-x-auto sm:bottom-auto sm:w-[272px] sm:max-h-[320px] sm:rounded-2xl sm:border sm:p-1.5 sm:pb-1.5 sm:gm-popover-in"
+                  >
                       <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between gap-2">
                         <span>{t("cards.map_pick_branch_title")}</span>
                         <span className="px-1.5 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950/70 text-orange-700 dark:text-orange-300 font-extrabold">
@@ -1770,8 +1779,7 @@ function PlaceCardComponent({
                           {t("cards.map_all_branches", { count: mappableLocations.length })}
                         </span>
                       </button>
-                    </div>
-                  </>,
+                  </DraggableSheet>,
                   document.body
                 )}
             </div>
@@ -1827,20 +1835,24 @@ function PlaceCardComponent({
 
                 {showNavigateMenu && navigateMenuPos && typeof document !== "undefined" &&
                   createPortal(
-                  <>
-                    <div
-                      className="fixed inset-0 z-[1240]"
-                      onClick={() => setShowNavigateMenu(false)}
-                    />
-                    <div
-                      ref={navigateMenuRef}
-                      style={{
-                        top: navigateMenuPos.top,
-                        bottom: navigateMenuPos.bottom,
-                        left: navigateMenuPos.left,
-                      }}
-                      className="fixed w-60 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
-                    >
+                  <DraggableSheet
+                    onClose={() => setShowNavigateMenu(false)}
+                    backdropClassName="fixed inset-0 z-[1240] bg-slate-950/55 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
+                    panelRef={navigateMenuRef}
+                    panelStyle={
+                      window.innerWidth >= 640
+                        ? {
+                            top: navigateMenuPos.top,
+                            bottom: navigateMenuPos.bottom,
+                            left: navigateMenuPos.left,
+                          }
+                        : undefined
+                    }
+                    panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-2.5 pt-1 text-left sm:inset-x-auto sm:bottom-auto sm:w-60 sm:max-h-[75dvh] sm:rounded-2xl sm:border sm:p-1.5 sm:pb-1.5 sm:gm-popover-in"
+                  >
+                      <div className="sm:hidden px-2.5 pb-2 mb-1 border-b border-slate-100 dark:border-slate-800 text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                        {place.name}
+                      </div>
                       <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                         {t("cards.menu_group_navigate")}
                       </div>
@@ -1931,8 +1943,7 @@ function PlaceCardComponent({
                           </button>
                         </>
                       )}
-                    </div>
-                  </>,
+                  </DraggableSheet>,
                   document.body
                 )}
               </div>
@@ -1991,20 +2002,24 @@ function PlaceCardComponent({
 
             {showShareMenu && shareMenuPos && typeof document !== "undefined" &&
               createPortal(
-              <>
-                <div
-                  className="fixed inset-0 z-[1240]"
-                  onClick={() => setShowShareMenu(false)}
-                />
-                <div
-                  ref={shareMenuRef}
-                  style={{
-                    top: shareMenuPos.top,
-                    bottom: shareMenuPos.bottom,
-                    left: shareMenuPos.left,
-                  }}
-                  className="fixed w-56 max-h-[75dvh] overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-1.5 gm-popover-in text-left"
-                >
+              <DraggableSheet
+                onClose={() => setShowShareMenu(false)}
+                backdropClassName="fixed inset-0 z-[1240] bg-slate-950/55 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
+                panelRef={shareMenuRef}
+                panelStyle={
+                  window.innerWidth >= 640
+                    ? {
+                        top: shareMenuPos.top,
+                        bottom: shareMenuPos.bottom,
+                        left: shareMenuPos.left,
+                      }
+                    : undefined
+                }
+                panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto bg-white dark:bg-slate-900 border-t border-slate-200/80 dark:border-slate-700 shadow-2xl z-[1250] p-2.5 pt-1 text-left sm:inset-x-auto sm:bottom-auto sm:w-56 sm:max-h-[75dvh] sm:rounded-2xl sm:border sm:p-1.5 sm:pb-1.5 sm:gm-popover-in"
+              >
+                  <div className="sm:hidden px-2.5 pb-2 mb-1 border-b border-slate-100 dark:border-slate-800 text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                    {place.name}
+                  </div>
                   <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                     {t("cards.menu_group_share")}
                   </div>
@@ -2078,8 +2093,7 @@ function PlaceCardComponent({
                       <span className="whitespace-nowrap truncate">{t("cards.share_native")}</span>
                     </button>
                   )}
-                </div>
-              </>,
+              </DraggableSheet>,
               document.body
             )}
           </div>

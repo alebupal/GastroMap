@@ -105,13 +105,24 @@ export function MultiSearchableSelect({
 
   const filteredOptions = useMemo(() => {
     const q = normalizeSearchText(query);
-    if (!q) return options;
-    return options.filter(
-      (opt) =>
-        normalizeSearchText(opt.label).includes(q) ||
-        (opt.subtitle && normalizeSearchText(opt.subtitle).includes(q))
-    );
-  }, [options, query]);
+    const matching = q
+      ? options.filter(
+          (opt) =>
+            normalizeSearchText(opt.label).includes(q) ||
+            (opt.subtitle && normalizeSearchText(opt.subtitle).includes(q))
+        )
+      : options;
+
+    if (values.length === 0) return matching;
+    const selectedSet = new Set(values);
+    const selected: MultiSelectOption[] = [];
+    const rest: MultiSelectOption[] = [];
+    for (const opt of matching) {
+      if (selectedSet.has(opt.value)) selected.push(opt);
+      else rest.push(opt);
+    }
+    return [...selected, ...rest];
+  }, [options, query, values]);
 
   const toggleValue = (val: string) => {
     if (values.includes(val)) {

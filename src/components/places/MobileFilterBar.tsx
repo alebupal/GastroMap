@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
+import { DraggableSheet } from "@/components/ui/BottomSheet";
 import { useT } from "@/lib/i18n/client";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 
@@ -469,18 +470,15 @@ export function MobileFilterBar({
       </HorizontalScroll>
 
       {activeSheet && (
-        <div
-          className="fixed inset-0 z-[1200] flex items-end justify-center bg-slate-950/55 backdrop-blur-xs"
-          onClick={() => setActiveSheet(null)}
+        <DraggableSheet
+          onClose={() => setActiveSheet(null)}
+          backdropClassName="fixed inset-0 z-[1190] bg-slate-950/55 backdrop-blur-xs gm-backdrop-in"
+          panelClassName="fixed inset-x-0 bottom-0 z-[1200] w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pt-1 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] space-y-2.5 gm-slide-up"
+          role="dialog"
+          ariaModal
+          ariaLabel={activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
+          onClickPanel={(e) => e.stopPropagation()}
         >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
-            className="w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pb-7 space-y-2.5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-1" />
             <div className="flex items-center justify-between px-1 pb-1">
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
                 {activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
@@ -709,8 +707,7 @@ export function MobileFilterBar({
                 )}
               </div>
             )}
-          </div>
-        </div>
+        </DraggableSheet>
       )}
     </section>
   );

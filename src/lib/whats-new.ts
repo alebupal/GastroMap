@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.1",
+  version: "0.9.2",
   summary: {
-    es: "En Android (Modo Local): corrección al conectar con tu servidor propio, Salud de datos y Papelera, Importar JSON, Google Places API (New) opcional con control de cuota/caché y nuevo selector visual de iconos en Categorías.",
-    en: "Android Local Mode: fixed self-hosted server loading inside the app, Data Health & Trash, JSON import, optional Google Places API (New) with quota/cache tracking, and a visual icon picker for Categories.",
+    es: "Nuevo filtro por comentarios mínimos, «Para ahora» activable/desactivable, guía «Cómo funciona» renovada (con pestaña IA), búsqueda IA con «cerca de mí» y barrios, y cierre tipo persiana en todos los menús móviles.",
+    en: "New minimum comments filter, toggleable “For now” preset, updated “How it works” guide (with AI tab), AI “near me” & neighborhood detection, and smooth drag-to-close across all mobile menus.",
   },
 };

@@ -370,21 +370,30 @@ html:not(.dark) .leaflet-container {
 
 .gm-modal-in {
   animation: gm-modal-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  overscroll-behavior: contain;
+}
+
+.gm-backdrop-in {
+  touch-action: none;
+  overscroll-behavior: none;
 }
 
 @media (max-width: 639px) {
   .gm-modal-in {
     animation: gm-sheet-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    overscroll-behavior: contain;
   }
 }
 
 .gm-popover-in {
   animation: gm-popover-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transform-origin: top center;
+  overscroll-behavior: contain;
 }
 
 .gm-slide-up {
   animation: gm-slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  overscroll-behavior: contain;
 }
 
 .gm-pop {

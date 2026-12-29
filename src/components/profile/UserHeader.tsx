@@ -15,6 +15,7 @@ import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { clearAppOfflineCache } from "@/lib/cache";
 import { SITE_URL } from "@/lib/site-config";
 import { useT } from "@/lib/i18n/client";
+import { DraggableSheet } from "@/components/ui/BottomSheet";
 import { useAppMode } from "@/lib/app-mode";
 import type { ActiveWorkspace } from "@/lib/workspace";
 
@@ -334,14 +335,11 @@ export function UserHeader({
               </button>
 
               {isSpaceMenuOpen && (
-                <>
-                  <div
-                    aria-hidden="true"
-                    onClick={() => setIsSpaceMenuOpen(false)}
-                    className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[1190] sm:hidden gm-backdrop-in"
-                  />
-                  <div className="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-3 space-y-2 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:border sm:p-2 sm:pb-2 sm:space-y-1.5 sm:gm-popover-in">
-                    <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-1 sm:hidden" />
+                <DraggableSheet
+                  onClose={() => setIsSpaceMenuOpen(false)}
+                  backdropClassName="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[1190] sm:hidden gm-backdrop-in"
+                  panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-3 pt-1 space-y-2 sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:mt-2 sm:w-80 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:border sm:p-2 sm:pb-2 sm:space-y-1.5 sm:gm-popover-in"
+                >
                     <div className="px-2.5 py-1.5 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 text-[10.5px] leading-snug text-slate-600 dark:text-slate-300 flex items-start gap-1.5">
                     <span className="material-symbols-outlined text-[14px] text-orange-600 dark:text-orange-400 shrink-0 mt-0.5 leading-none">
                       info
@@ -518,8 +516,7 @@ export function UserHeader({
                       <span>{t("spaces.create_or_manage_groups")}</span>
                     </button>
                   </div>
-                </div>
-                </>
+                </DraggableSheet>
               )}
             </div>
           )}
@@ -663,31 +660,23 @@ export function UserHeader({
 
             {/* Menú Desplegable Flotante en Portal (en móvil sale desde abajo como BottomSheet, igual que Wrapped) */}
             {isMenuOpen && typeof document !== "undefined" && createPortal(
-              <>
-                <div
-                  aria-hidden="true"
-                  onClick={() => {
-                    setIsMenuOpen(false);
-                    setConfirmClearCache(false);
-                  }}
-                  className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[1190] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
-                />
-                <div
-                  ref={menuPanelRef}
-                  style={
-                    menuPos
-                      ? ({
-                          "--gm-menu-top": `${menuPos.top}px`,
-                          "--gm-menu-right": `${menuPos.right}px`,
-                        } as React.CSSProperties)
-                      : undefined
-                  }
-                  className="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up sm:left-auto sm:bottom-auto sm:top-[var(--gm-menu-top,3.5rem)] sm:right-[var(--gm-menu-right,1rem)] sm:w-64 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:pb-2 sm:gm-popover-in overflow-y-auto bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-2.5 sm:p-2 space-y-1"
-                >
-                {/* Tirador visual del BottomSheet en móvil */}
-                <div className="sm:hidden flex justify-center pt-0.5 pb-1.5" aria-hidden="true">
-                  <span className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
-                </div>
+              <DraggableSheet
+                onClose={() => {
+                  setIsMenuOpen(false);
+                  setConfirmClearCache(false);
+                }}
+                backdropClassName="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px] z-[1190] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
+                panelRef={menuPanelRef}
+                panelStyle={
+                  menuPos
+                    ? ({
+                        "--gm-menu-top": `${menuPos.top}px`,
+                        "--gm-menu-right": `${menuPos.right}px`,
+                      } as React.CSSProperties)
+                    : undefined
+                }
+                panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] gm-slide-up sm:left-auto sm:bottom-auto sm:top-[var(--gm-menu-top,3.5rem)] sm:right-[var(--gm-menu-right,1rem)] sm:w-64 sm:max-h-[calc(100dvh-5rem)] sm:rounded-2xl sm:pb-2 sm:gm-popover-in overflow-y-auto bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl z-[1200] p-2.5 pt-1 sm:p-2 space-y-1"
+              >
                 {/* Cabecera con datos del usuario */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
                   <div className="flex items-center justify-between gap-1">
@@ -1027,8 +1016,7 @@ export function UserHeader({
                     </form>
                   </div>
                 )}
-              </div>
-              </>,
+              </DraggableSheet>,
               document.body
             )}
           </div>

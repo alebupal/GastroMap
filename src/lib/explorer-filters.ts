@@ -35,6 +35,7 @@ export interface ExplorerFilterParams {
   selectedSpaceFilterIds: string[];
   experienceFilter: Exclude<SavedFilterExperience, "visited_by_others">;
   minRating: number | null;
+  minComments?: number | null;
   selectedFriendIds: string[];
   friendsFilterMode: SavedFilterFriendsMode;
   includeMeWithFriends: boolean;
@@ -133,6 +134,7 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     selectedSpaceFilterIds,
     experienceFilter,
     minRating,
+    minComments = null,
     selectedFriendIds,
     friendsFilterMode,
     includeMeWithFriends,
@@ -303,6 +305,10 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
 
   if (minRating !== null) {
     result = result.filter((p) => p.rating !== null && p.rating !== undefined && p.rating >= minRating);
+  }
+
+  if (minComments !== null && minComments > 0) {
+    result = result.filter((p) => (p.commentsCount ?? p.commentsTexts?.length ?? 0) >= minComments);
   }
 
   if (onlyAddedByMe) {
