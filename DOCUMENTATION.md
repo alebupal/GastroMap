@@ -212,7 +212,7 @@ Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites
 
 ## 12. Android App (Local Mode vs Server Mode)
 
-- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete & Overpass enrichment**, **Lists**, **Stats**, **Manage panel** (with an optional **`✦ AI`** tab in `v0.8.9` dev storing your API key and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
+- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete**, **Lists**, **Stats**, **Manage panel** (with an optional **`✦ AI`** tab in `v0.8.9` dev storing your API key and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
 - **Server Mode:** connect to your Docker instance from the avatar menu (or `/login`) for private groups, polls, activity feed, and public guides (ad-free).
 - **External links in browser:** external `http://`/`https://` links (GitHub, official site, PayPal, Google Play, WhatsApp, Instagram) open in Chrome / your default browser instead of inside the `WebView`.
 - **Offline docs:** readable inside the app with no connection.

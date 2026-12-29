@@ -14,7 +14,6 @@ import {
 import type { PlaceLocation } from "@/db/schema";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
 import { enrichPlaceDraftWithAiAction, getAiStatusAction } from "@/lib/actions/ai";
-import { fetchOsmVenueExtras, formatOsmExtrasLines } from "@/lib/overpass";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -70,7 +69,6 @@ export function EditPlaceModal({
   const [selectedTags, setSelectedTags] = useState<string[]>(place.tags || []);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [enrichingAi, setEnrichingAi] = useState(false);
-  const [enrichingOsm, setEnrichingOsm] = useState(false);
   const [notes, setNotes] = useState(place.notes || "");
   const [isClosed, setIsClosed] = useState(place.isClosed ?? false);
   const [createdById, setCreatedById] = useState(place.createdById);
@@ -111,34 +109,6 @@ export function EditPlaceModal({
       active = false;
     };
   }, [isOpen]);
-
-  async function handleEnrichOsm() {
-    const parsedLat = Number(lat);
-    const parsedLng = Number(lng);
-    if (enrichingOsm || !Number.isFinite(parsedLat) || !Number.isFinite(parsedLng) || (!lat.trim() && !lng.trim())) {
-      toast(t("form.osm_enrich_empty"), { kind: "info" });
-      return;
-    }
-    setEnrichingOsm(true);
-    try {
-      const extras = await fetchOsmVenueExtras(parsedLat, parsedLng);
-      const lines = extras ? formatOsmExtrasLines(extras, locale === "en" ? "en" : "es") : [];
-      if (lines.length === 0) {
-        toast(t("form.osm_enrich_empty"), { kind: "info" });
-        return;
-      }
-      setNotes((prev) => {
-        const missing = lines.filter((line) => !prev.includes(line));
-        if (missing.length === 0) return prev;
-        return prev.trim() ? `${prev.trim()}\n${missing.join("\n")}` : missing.join("\n");
-      });
-      toast(t("form.osm_enrich_done"), { kind: "success" });
-    } catch {
-      toast(t("form.osm_enrich_empty"), { kind: "info" });
-    } finally {
-      setEnrichingOsm(false);
-    }
-  }
 
   async function handleEnrichAi() {
     if (!aiEnabled || enrichingAi || !name.trim()) return;
@@ -665,19 +635,6 @@ export function EditPlaceModal({
                 {t("form.notes_label")}
               </label>
               <div className="flex items-center gap-1.5">
-                {lat.trim() && lng.trim() && (
-                  <button
-                    type="button"
-                    disabled={enrichingOsm}
-                    onClick={() => void handleEnrichOsm()}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer"
-                  >
-                    <span className={`material-symbols-outlined text-[13px] leading-none ${enrichingOsm ? "animate-spin" : ""}`}>
-                      {enrichingOsm ? "progress_activity" : "travel_explore"}
-                    </span>
-                    <span>{t("form.osm_enrich_btn")}</span>
-                  </button>
-                )}
                 {aiEnabled && (
                   <button
                     type="button"

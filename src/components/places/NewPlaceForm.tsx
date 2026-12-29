@@ -32,7 +32,6 @@ import {
   suggestOccasionIdsFromOsm,
   suggestTagsFromOsm,
 } from "@/lib/osm-suggestions";
-import { fetchOsmVenueExtras, formatOsmExtrasLines } from "@/lib/overpass";
 import {
   isSupportedMapInput,
   isAppleMapsUrl,
@@ -285,19 +284,6 @@ export function NewPlaceForm({
     );
     if (osmOccs.length > 0) {
       setSelectedOccasions(osmOccs);
-    }
-
-    if (isFoodResult(result)) {
-      void fetchOsmVenueExtras(result.latitude, result.longitude).then((extras) => {
-        if (!extras) return;
-        const lines = formatOsmExtrasLines(extras, locale === "en" ? "en" : "es");
-        if (lines.length === 0) return;
-        setNotes((prev) => {
-          const missing = lines.filter((line) => !prev.includes(line));
-          if (missing.length === 0) return prev;
-          return prev.trim() ? `${prev.trim()}\n${missing.join("\n")}` : missing.join("\n");
-        });
-      });
     }
   }
 

@@ -5,6 +5,14 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.0] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Eliminada la consulta automática a Overpass API (`src/lib/overpass.ts`)**: se deja de obtener y añadir horario, terraza, teléfono y web de OpenStreetMap en las notas (`NewPlaceForm.tsx`, `EditPlaceModal.tsx`), manteniendo únicamente el buscador combinado **Photon + Nominatim**.
+
+### 📱 App Android
+- **Paridad con web**: eliminada igualmente la consulta a Overpass API en el bundle local (`android-app/`).
+
 ## [0.8.9] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)
@@ -20,10 +28,10 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Integraciones adicionales en modales (`QuickNotesModal.tsx`, `AiNaturalFilterModal.tsx`, `PlaceCommentsThread.tsx`, `ExportImportModal.tsx`)**:
   - Botón **`Con IA`** en apuntes rápidos, **`Buscar con IA`** en el menú *¿Dónde vamos?*, **`Resumir con IA`** en comentarios (≥ 2 opiniones) y **`Extraer con IA`** para pegar listas libres en importación.
   - Todas las opciones de IA se ocultan automáticamente cuando la IA no está configurada.
-- **Buscador de locales potenciado sin API de Google Maps ni IA (`src/lib/photon.ts`, `src/lib/osm-suggestions.ts`, `src/lib/overpass.ts`, `src/lib/geocoding.ts`, `LocationPicker.tsx`, `NewPlaceForm.tsx`, `EditPlaceModal.tsx`)**:
+- **Buscador de locales potenciado sin API de Google Maps ni IA (`src/lib/photon.ts`, `src/lib/osm-suggestions.ts`, `src/lib/geocoding.ts`, `LocationPicker.tsx`, `NewPlaceForm.tsx`, `EditPlaceModal.tsx`)**:
   - **Photon + Nominatim mezclados y deduplicados**: cuando Photon devuelve menos de 3 locales de hostelería, consulta también Nominatim y fusiona ambas listas sin duplicados (`< 30 m` o mismo nombre a `< 60 m`), priorizando hostelería y tu **ciudad exacta**. Incluye botón `×` de limpieza y badge de fuente (`Photon` / `OSM`).
   - **Autocompletado también en «Nombre del sitio»**: al elegir un local se rellenan de golpe **nombre** (arriba), **dirección** (abajo), ciudad, coordenadas, **enlace de Google Maps automático** (si estaba vacío), **`#etiquetas`** y **ocasiones** sugeridas gratis desde `amenity`/`cuisine` de OSM.
-  - **Enriquecimiento con Overpass API (OSM)**: al elegir un local en `NewPlaceForm` o pulsar **`Horario / terraza (OSM)`** en `EditPlaceModal` (junto a **`✦ Completar con IA`** si está activa), añade horario, terraza, teléfono, web y accesibilidad a las notas.
+  - **Botón `✦ Completar con IA` en `EditPlaceModal`** (cuando la IA está activa) para sugerir etiquetas, ocasiones, precio y resumen en sitios ya guardados.
   - **Selectores `SearchableSelect`** en **Provincia** y **Municipio** (sustituyendo los `<select>` nativos, alineados en una sola fila junto a **País** en escritorio) y **sesgo geográfico desde la primera tecla** (`gastromap_last_geo_bias_v1`, también actualizado al usar el GPS).
 
 ### 📱 App Android
