@@ -34,6 +34,12 @@ import { ExplorerPagination } from "./explorer/ExplorerPagination";
 import { ExplorerCompareBar } from "./explorer/ExplorerCompareBar";
 import { ExplorerMoreMenu } from "./explorer/ExplorerMoreMenu";
 import { WhereToGoMenu } from "./explorer/WhereToGoMenu";
+import { AiNaturalFilterModal } from "./AiNaturalFilterModal";
+import {
+  getAiStatusAction,
+  parseNaturalFilterWithAiAction,
+  type NaturalFilterAiResult,
+} from "@/lib/actions/ai";
 import { ExplorerRadiusBar } from "./explorer/ExplorerRadiusBar";
 import { ExplorerSavedFiltersBar } from "./explorer/ExplorerSavedFiltersBar";
 import { ExplorerForYouBanner } from "./explorer/ExplorerForYouBanner";
@@ -377,6 +383,84 @@ export function PlacesExplorer({
   const [isExportImportOpen, setIsExportImportOpen] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
   const [showWhereToGo, setShowWhereToGo] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [isAiFilterOpen, setIsAiFilterOpen] = useState(false);
+  const [aiSearchMode, setAiSearchMode] = useState(false);
+  const [aiSearchQuery, setAiSearchQuery] = useState("");
+  const [aiSearchLoading, setAiSearchLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) setAiEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleApplyAiNaturalFilter = (res: NaturalFilterAiResult) => {
+    const priceSymbols: Record<number, string> = {
+      1: "€",
+      2: "€€",
+      3: "€€€",
+      4: "€€€€",
+    };
+    const mappedPrices = res.priceLevels
+      .map((lvl) => priceSymbols[lvl])
+      .filter((v): v is string => Boolean(v));
+
+    setTextSearch(res.query || "");
+    if (res.city) {
+      setSelectedCities([res.city]);
+    }
+    if (mappedPrices.length > 0) {
+      setSelectedPrices(mappedPrices);
+    }
+    if (res.tags.length > 0) {
+      setSelectedTags(res.tags);
+    }
+    if (res.minRating !== null) {
+      setMinRating(res.minRating);
+    }
+    if (res.experience !== "all") {
+      setExperienceFilter(res.experience);
+    }
+    setCurrentPage(1);
+  };
+
+  const handleRunAiSearch = async () => {
+    const clean = aiSearchQuery.trim();
+    if (!clean || aiSearchLoading || !aiEnabled) return;
+    setAiSearchLoading(true);
+    try {
+      const availableCities = Array.from(
+        new Set(initialPlaces.map((p) => p.city).filter((c): c is string => Boolean(c)))
+      );
+      const availableTags = Array.from(
+        new Set(initialPlaces.flatMap((p) => p.tags))
+      );
+      const res = await parseNaturalFilterWithAiAction({
+        prompt: clean,
+        availableCities,
+        availableTags,
+      });
+      if (res.error || !res.filter) {
+        toast(res.error || t("ai.natural_filter_error"), { kind: "error" });
+        return;
+      }
+      handleApplyAiNaturalFilter(res.filter);
+      setAiSearchQuery("");
+    } catch {
+      toast(t("ai.natural_filter_error"), { kind: "error" });
+    } finally {
+      setAiSearchLoading(false);
+    }
+  };
   const [showDesktopFiltersRow, setShowDesktopFiltersRow] = useState(false);
   const [isBulkAddListOpen, setIsBulkAddListOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -1621,6 +1705,14 @@ export function PlacesExplorer({
         onOpenQuickNotes={() => setIsQuickNotesOpen(true)}
         onOpenExportImport={() => setIsExportImportOpen(true)}
         onSelectForYou={() => setSortBy("for_you")}
+        aiEnabled={aiEnabled}
+        onOpenAiFilter={() => setIsAiFilterOpen(true)}
+        aiSearchMode={aiSearchMode}
+        aiSearchQuery={aiSearchQuery}
+        aiSearchLoading={aiSearchLoading}
+        onToggleAiSearchMode={() => setAiSearchMode((v) => !v)}
+        onAiSearchQueryChange={setAiSearchQuery}
+        onSubmitAiSearch={handleRunAiSearch}
       />
 
       <ExplorerSavedFiltersBar
@@ -1642,24 +1734,95 @@ export function PlacesExplorer({
       <section className="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl shadow-sm p-2 sm:px-3 border border-slate-200/70 dark:border-slate-800/70">
         <div className="flex flex-col md:flex-row items-center gap-2">
           {/* Buscador de texto en vivo redondeado estilo Stitch */}
-          <div className="relative flex-1 w-full flex items-center bg-[#f2f3ff] dark:bg-slate-800/70 rounded-full px-3.5 py-1.5 transition-all focus-within:ring-2 focus-within:ring-orange-500/50">
-            <span className="material-symbols-outlined text-orange-600 text-lg mr-2 select-none shrink-0">search</span>
+          <div
+            className={`relative flex-1 w-full flex items-center rounded-full px-3.5 py-1.5 transition-all ${
+              aiEnabled && aiSearchMode
+                ? "bg-indigo-50/80 dark:bg-indigo-950/40 ring-2 ring-indigo-500/40"
+                : "bg-[#f2f3ff] dark:bg-slate-800/70 focus-within:ring-2 focus-within:ring-orange-500/50"
+            }`}
+          >
+            <span
+              className={`material-symbols-outlined text-lg mr-2 select-none shrink-0 ${
+                aiEnabled && aiSearchMode
+                  ? "text-indigo-600 dark:text-indigo-400"
+                  : "text-orange-600"
+              }`}
+            >
+              {aiEnabled && aiSearchMode ? "auto_awesome" : "search"}
+            </span>
             <input
               ref={searchInputRef}
               type="text"
-              value={textSearch}
-              onChange={(e) => setTextSearch(e.target.value)}
-              placeholder={t("places.search_placeholder")}
+              value={aiEnabled && aiSearchMode ? aiSearchQuery : textSearch}
+              onChange={(e) => {
+                if (aiEnabled && aiSearchMode) {
+                  setAiSearchQuery(e.target.value);
+                } else {
+                  setTextSearch(e.target.value);
+                }
+              }}
+              onKeyDown={(e) => {
+                if (aiEnabled && aiSearchMode && e.key === "Enter") {
+                  e.preventDefault();
+                  void handleRunAiSearch();
+                }
+              }}
+              placeholder={
+                aiEnabled && aiSearchMode
+                  ? t("ai.search_bar_placeholder")
+                  : t("places.search_placeholder")
+              }
               className="w-full bg-transparent text-xs sm:text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
             />
-            {textSearch && (
+            {(aiEnabled && aiSearchMode ? aiSearchQuery : textSearch) && (
               <button
                 type="button"
-                onClick={() => setTextSearch("")}
+                onClick={() => {
+                  if (aiEnabled && aiSearchMode) {
+                    setAiSearchQuery("");
+                  } else {
+                    setTextSearch("");
+                  }
+                }}
                 className="p-0.5 rounded-full text-slate-400 hover:text-red-500 cursor-pointer"
                 title={t("places.clear_filter")}
               >
                 <span className="material-symbols-outlined text-sm leading-none">close</span>
+              </button>
+            )}
+            {aiEnabled && aiSearchMode && aiSearchQuery.trim() && (
+              <button
+                type="button"
+                onClick={() => void handleRunAiSearch()}
+                disabled={aiSearchLoading}
+                className="ml-1 inline-flex items-center justify-center p-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white transition cursor-pointer shrink-0"
+                title={t("ai.search_submit")}
+                aria-label={t("ai.search_submit")}
+              >
+                <span
+                  className={`material-symbols-outlined text-sm leading-none ${
+                    aiSearchLoading ? "animate-spin" : ""
+                  }`}
+                >
+                  {aiSearchLoading ? "progress_activity" : "arrow_forward"}
+                </span>
+              </button>
+            )}
+            {aiEnabled && (
+              <button
+                type="button"
+                onClick={() => setAiSearchMode((prev) => !prev)}
+                aria-pressed={aiSearchMode}
+                aria-label={aiSearchMode ? t("ai.search_toggle_off") : t("ai.search_toggle_on")}
+                title={aiSearchMode ? t("ai.search_toggle_off") : t("ai.search_toggle_on")}
+                className={`inline-flex items-center gap-1 ml-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold transition cursor-pointer shrink-0 ${
+                  aiSearchMode
+                    ? "bg-indigo-600 text-white shadow-xs shadow-indigo-600/30"
+                    : "bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 hover:border-indigo-400"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[13px] leading-none">auto_awesome</span>
+                <span>{t("ai.search_badge")}</span>
               </button>
             )}
             <button
@@ -1722,6 +1885,8 @@ export function PlacesExplorer({
                 setIsPollsOpen(true);
               }}
               onSelectForYou={() => setSortBy("for_you")}
+              aiEnabled={aiEnabled}
+              onOpenAiFilter={() => setIsAiFilterOpen(true)}
             />
 
             {/* Menú desplegable de utilidades (Por completar, Importar/Exportar) */}
@@ -3050,14 +3215,17 @@ export function PlacesExplorer({
         isCommandPaletteOpen={isCommandPaletteOpen}
         onCloseQuickNotes={() => setIsQuickNotesOpen(false)}
         onQuickNotesChange={setQuickNotes}
-        onCompleteQuickNote={(note) => {
+        onCompleteQuickNote={(note, aiSuggestion) => {
           setIsQuickNotesOpen(false);
           const parsed = parseQuickNoteForForm(note.text);
           const params = new URLSearchParams({
-            title: parsed.title,
-            notes: parsed.notes,
+            title: aiSuggestion?.title || parsed.title,
+            notes: aiSuggestion?.notes || parsed.notes,
             draftId: note.id,
           });
+          if (aiSuggestion?.city) params.set("city", aiSuggestion.city);
+          if (aiSuggestion?.priceLevel) params.set("price", String(aiSuggestion.priceLevel));
+          if (aiSuggestion?.tags?.length) params.set("tags", aiSuggestion.tags.join(","));
           router.push(`/new?${params.toString()}`);
         }}
         onCloseRandom={() => setIsRandomModalOpen(false)}
@@ -3205,6 +3373,15 @@ export function PlacesExplorer({
             setTimeout(scrollToCard, 150);
             setTimeout(scrollToCard, 350);
           }}
+        />
+      )}
+
+      {isAiFilterOpen && (
+        <AiNaturalFilterModal
+          availableCities={Array.from(new Set(initialPlaces.map((p) => p.city).filter((c): c is string => Boolean(c))))}
+          availableTags={Array.from(new Set(initialPlaces.flatMap((p) => p.tags)))}
+          onClose={() => setIsAiFilterOpen(false)}
+          onApplyFilter={handleApplyAiNaturalFilter}
         />
       )}
 

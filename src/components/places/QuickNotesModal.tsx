@@ -1,9 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { getRelativeQuickNoteDate, parseQuickNoteForForm } from "@/lib/quick-notes-utils";
+import {
+  getAiStatusAction,
+  parseQuickNoteWithAiAction,
+  type ParsedQuickNoteAiSuggestion,
+} from "@/lib/actions/ai";
 import {
   createQuickNoteAction,
   deleteQuickNoteAction,
@@ -16,7 +21,7 @@ interface QuickNotesModalProps {
   groupId?: string | null;
   onClose: () => void;
   onNotesChange: (next: QuickPlaceNoteItem[]) => void;
-  onCompleteNote: (note: QuickPlaceNoteItem) => void;
+  onCompleteNote: (note: QuickPlaceNoteItem, aiSuggestion?: ParsedQuickNoteAiSuggestion) => void;
 }
 
 function normalizeForSearch(value: string): string {
@@ -51,6 +56,34 @@ export function QuickNotesModal({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiBusyId, setAiBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) setAiEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleCompleteWithAi(note: QuickPlaceNoteItem) {
+    if (aiBusyId) return;
+    setAiBusyId(note.id);
+    const res = await parseQuickNoteWithAiAction(note.text);
+    setAiBusyId(null);
+    if (res.error || !res.suggestion) {
+      toast(res.error || t("quick_notes.ai_error"), { kind: "error" });
+      return;
+    }
+    onCompleteNote(note, res.suggestion);
+  }
 
   const notesWithMeta = useMemo(
     () =>
@@ -387,6 +420,19 @@ export function QuickNotesModal({
                             <span>{t("quick_notes.complete_btn")}</span>
                             <span className="material-symbols-outlined text-[15px] leading-none">arrow_forward</span>
                           </button>
+                          {aiEnabled && (
+                            <button
+                              type="button"
+                              disabled={aiBusyId === note.id}
+                              onClick={() => handleCompleteWithAi(note)}
+                              className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 px-2.5 py-1.5 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+                            >
+                              <span className="material-symbols-outlined text-[14px] leading-none">
+                                {aiBusyId === note.id ? "progress_activity" : "auto_awesome"}
+                              </span>
+                              <span>{t("quick_notes.ai_complete_btn")}</span>
+                            </button>
+                          )}
                           <a
                             href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(parseQuickNoteForForm(note.text).title)}`}
                             target="_blank"

@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.9] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **Optional multi-provider AI integration (`src/lib/ai/*`, `src/lib/actions/ai.ts`, `AiSettingsCard.tsx`)**:
+  - Supports **Google Gemini**, **Claude (Anthropic)**, **OpenAI**, **Groq**, **OpenRouter** (sorting `:free` models first), and **Ollama** (self-hosted / OpenAI-compatible). Disabled by default and configurable via `.env` or Admin settings.
+  - New collapsible **Artificial Intelligence** card below *Settings & Maps* in `SettingsManager.tsx`: styled `CustomSelect` provider picker, free-tier guide and recommended models per provider, automatic live model loading, connection test with latency, and AES-256-GCM encrypted keys stored in `app_settings`.
+  - **Usage & estimated cost tracker (`src/lib/ai/usage.ts`)**: tracks real input/output tokens returned by each provider, splits **This month** and **All-time total**, estimates USD cost (`$0.00` for Ollama and `:free` models), and provides a reset button.
+- **Inline `✦ AI` toggle in the main search bar (`PlacesExplorer.tsx`, `MobileFilterBar.tsx`)**:
+  - Switches the search box into natural-language mode (indigo state), pauses live literal filtering while typing, and applies structured filters on **Enter** or `→` (mapping `priceLevels` `1–4` to `€`–`€€€€` and clearing `query` when no specific place/dish is named).
+- **AI-enhanced link/text autocomplete (`NewPlaceForm.tsx`, `TagInput.tsx`)**:
+  - Preserves the full pasted message from WhatsApp/Instagram/TikTok while `parseUrlAction` resolves exact coordinates, address, and `googlePlaceId`.
+  - New `enrichPlaceDraftWithAiAction` and manual **`✦ Complete with AI`** button to suggest `#tags` (preferring existing ones), occasions, recommended dishes, price estimates, and a concise summary note when Google Places API is unavailable or over quota.
+- **Additional modal integrations (`QuickNotesModal.tsx`, `AiNaturalFilterModal.tsx`, `PlaceCommentsThread.tsx`, `ExportImportModal.tsx`)**:
+  - **`With AI`** in quick notes, **`Search with AI`** inside *Where to go?*, **`Summarize with AI`** on comments (≥ 2 reviews), and **`Extract with AI`** for freeform lists in import.
+  - Every AI button/toggle stays hidden when AI is disabled.
+- **Upgraded place search with no Google Maps API or AI required (`src/lib/photon.ts`, `src/lib/osm-suggestions.ts`, `src/lib/overpass.ts`, `src/lib/geocoding.ts`, `LocationPicker.tsx`, `NewPlaceForm.tsx`, `EditPlaceModal.tsx`)**:
+  - **Merged & deduplicated Photon + Nominatim**: when Photon returns fewer than 3 hospitality POIs, Nominatim is also queried and both lists are merged without duplicates (`< 30 m` or same name `< 60 m`), ranking hospitality venues and your **exact city** first. Includes a quick `×` clear button and source badges (`Photon` / `OSM`).
+  - **Autocomplete right inside “Place name”**: picking a venue fills **name** (top), **street address** (below), city, coordinates, an **automatic Google Maps URL** (when empty), plus free **`#tags`** and **occasions** inferred from OSM `amenity`/`cuisine`.
+  - **Overpass API (OSM) enrichment**: picking a venue in `NewPlaceForm` or clicking **`Hours / patio (OSM)`** in `EditPlaceModal` (next to **`✦ Complete with AI`** when enabled) appends opening hours, outdoor seating, phone, website, and wheelchair access to notes.
+  - **`SearchableSelect` dropdowns** for **Province** and **Municipality** (replacing native `<select>`, aligned on a single row alongside **Country** on desktop) plus **geo bias from the first keystroke** (`gastromap_last_geo_bias_v1`, also updated when using GPS).
+
+### 📱 Android App
+- **Full local AI parity with no server required (`android-app/src/shims/actions/ai.ts`, `android-app/src/local/LocalAdminView.tsx`)**:
+  - Directly reuses `src/lib/ai/*` (config, HTTP client, parsers, and cost estimation), storing the user's API key and usage counters strictly inside the device's native SQLite database (`gastromap_local.db`, `local_kv` table).
+  - New **`✦ AI`** tab inside **Admin (Local Mode)** reusing `AiSettingsCard.tsx`, with automatic model loading, connection testing, and estimated cost tracking.
+  - All AI features (inline `✦ AI` search toggle, `✦ Complete with AI`, quick notes, review summaries, and freeform list import) work locally with the user's own API key.
+- **Photon place search + “Place name” autocomplete (`android-app/src/shims/actions/places.ts`)**: full parity with web (Photon with Nominatim fallback, geo bias, automatic Maps link, and OSM tags/occasions).
+
 ## [0.8.8] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)

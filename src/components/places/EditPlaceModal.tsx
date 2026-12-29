@@ -13,6 +13,8 @@ import {
 } from "@/lib/actions/places";
 import type { PlaceLocation } from "@/db/schema";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
+import { enrichPlaceDraftWithAiAction, getAiStatusAction } from "@/lib/actions/ai";
+import { fetchOsmVenueExtras, formatOsmExtrasLines } from "@/lib/overpass";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -53,7 +55,7 @@ export function EditPlaceModal({
   onClose,
   canReassignAuthor = false,
 }: EditPlaceModalProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { toast } = useToast();
   const router = useRouter();
   const sheet = useSwipeToClose(onClose);
@@ -65,6 +67,10 @@ export function EditPlaceModal({
   const [lng, setLng] = useState(place.longitude != null ? String(place.longitude) : "");
   const [priceRange, setPriceRange] = useState(place.priceRange || "???");
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(place.occasions || []);
+  const [selectedTags, setSelectedTags] = useState<string[]>(place.tags || []);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [enrichingAi, setEnrichingAi] = useState(false);
+  const [enrichingOsm, setEnrichingOsm] = useState(false);
   const [notes, setNotes] = useState(place.notes || "");
   const [isClosed, setIsClosed] = useState(place.isClosed ?? false);
   const [createdById, setCreatedById] = useState(place.createdById);
@@ -90,6 +96,94 @@ export function EditPlaceModal({
       getAssignableAuthorsAction(place.groupId ?? null).then(setAssignableAuthors);
     }
   }, [isOpen, canReassignAuthor, place.groupId]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) setAiEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  async function handleEnrichOsm() {
+    const parsedLat = Number(lat);
+    const parsedLng = Number(lng);
+    if (enrichingOsm || !Number.isFinite(parsedLat) || !Number.isFinite(parsedLng) || (!lat.trim() && !lng.trim())) {
+      toast(t("form.osm_enrich_empty"), { kind: "info" });
+      return;
+    }
+    setEnrichingOsm(true);
+    try {
+      const extras = await fetchOsmVenueExtras(parsedLat, parsedLng);
+      const lines = extras ? formatOsmExtrasLines(extras, locale === "en" ? "en" : "es") : [];
+      if (lines.length === 0) {
+        toast(t("form.osm_enrich_empty"), { kind: "info" });
+        return;
+      }
+      setNotes((prev) => {
+        const missing = lines.filter((line) => !prev.includes(line));
+        if (missing.length === 0) return prev;
+        return prev.trim() ? `${prev.trim()}\n${missing.join("\n")}` : missing.join("\n");
+      });
+      toast(t("form.osm_enrich_done"), { kind: "success" });
+    } catch {
+      toast(t("form.osm_enrich_empty"), { kind: "info" });
+    } finally {
+      setEnrichingOsm(false);
+    }
+  }
+
+  async function handleEnrichAi() {
+    if (!aiEnabled || enrichingAi || !name.trim()) return;
+    setEnrichingAi(true);
+    try {
+      const res = await enrichPlaceDraftWithAiAction({
+        name: name.trim(),
+        description: notes.trim() || undefined,
+        existingTags: availableTags,
+        availableOccasions: occasionsList.map((o) => ({ id: o.id, name: o.name })),
+        locale: locale === "en" ? "en" : "es",
+      });
+      if (res.error || !res.enrichment) {
+        toast(res.error || t("ai.enrich_error"), { kind: "error" });
+        return;
+      }
+      const info = res.enrichment;
+      if (info.priceRange && priceRange === "???") {
+        setPriceRange(info.priceRange);
+      }
+      if (info.tags.length > 0) {
+        setSelectedTags((prev) => Array.from(new Set([...prev, ...info.tags])));
+      }
+      if (info.occasionIds.length > 0) {
+        setSelectedOccasions(info.occasionIds);
+      }
+      const dishesLine =
+        info.dishes.length > 0 ? `${t("ai.enrich_dishes_prefix")}${info.dishes.join(", ")}` : "";
+      if (info.summaryNote || dishesLine) {
+        setNotes((prev) => {
+          const trim = prev.trim();
+          const additions: string[] = [];
+          if (info.summaryNote && !trim.includes(info.summaryNote)) additions.push(info.summaryNote);
+          if (dishesLine && !trim.toLowerCase().includes(info.dishes[0].toLowerCase())) additions.push(dishesLine);
+          if (additions.length === 0) return prev;
+          return trim ? `${trim}\n${additions.join("\n")}` : additions.join("\n");
+        });
+      }
+      toast(t("ai.enrich_done"), { kind: "success" });
+    } catch {
+      toast(t("ai.enrich_error"), { kind: "error" });
+    } finally {
+      setEnrichingAi(false);
+    }
+  }
 
   const [resolving, setResolving] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -557,13 +651,48 @@ export function EditPlaceModal({
           </div>
 
           {/* Etiquetas */}
-          <TagInput availableTags={mergedTags} initialTags={place.tags || []} />
+          <TagInput
+            availableTags={mergedTags}
+            initialTags={place.tags || []}
+            selectedTags={selectedTags}
+            onSelectedTagsChange={setSelectedTags}
+          />
 
           {/* Notas públicas */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              {t("form.notes_label")}
-            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t("form.notes_label")}
+              </label>
+              <div className="flex items-center gap-1.5">
+                {lat.trim() && lng.trim() && (
+                  <button
+                    type="button"
+                    disabled={enrichingOsm}
+                    onClick={() => void handleEnrichOsm()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition cursor-pointer"
+                  >
+                    <span className={`material-symbols-outlined text-[13px] leading-none ${enrichingOsm ? "animate-spin" : ""}`}>
+                      {enrichingOsm ? "progress_activity" : "travel_explore"}
+                    </span>
+                    <span>{t("form.osm_enrich_btn")}</span>
+                  </button>
+                )}
+                {aiEnabled && (
+                  <button
+                    type="button"
+                    disabled={enrichingAi || !name.trim()}
+                    onClick={() => void handleEnrichAi()}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-[11px] font-bold text-white transition cursor-pointer"
+                  >
+                    <span className={`material-symbols-outlined text-[13px] leading-none ${enrichingAi ? "animate-spin" : ""}`}>
+                      {enrichingAi ? "progress_activity" : "auto_awesome"}
+                    </span>
+                    <span>{enrichingAi ? t("ai.enrich_loading") : t("ai.enrich_btn")}</span>
+                  </button>
+                )}
+              </div>
+            </div>
             <textarea
               rows={3}
               value={notes}

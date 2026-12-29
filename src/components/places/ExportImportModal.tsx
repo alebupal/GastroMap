@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import {
   importPlacesAction,
@@ -8,6 +8,7 @@ import {
   type ImportPlacePayload,
 } from "@/lib/actions/export-import";
 import { parseFreeformPlacesText } from "@/lib/whatsapp-import";
+import { getAiStatusAction, parseFreeformListWithAiAction } from "@/lib/actions/ai";
 import { generatePlacesPdf } from "@/lib/pdf";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
@@ -408,6 +409,49 @@ export function ExportImportModal({ isOpen, onClose, places, targetSpace }: Expo
   const [importing, setImporting] = useState(false);
   const [pastedLinks, setPastedLinks] = useState("");
   const [resolvingLinks, setResolvingLinks] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [extractingAi, setExtractingAi] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) setAiEnabled(status.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleExtractWithAi() {
+    if (!pastedLinks.trim() || extractingAi) return;
+    setExtractingAi(true);
+    setMessage(null);
+    const res = await parseFreeformListWithAiAction(pastedLinks);
+    setExtractingAi(false);
+    if (res.error || !res.items || res.items.length === 0) {
+      setMessage({ type: "error", text: res.error || t("ai.extract_error") });
+      return;
+    }
+    const items: ImportPlacePayload[] = res.items.map((entry) => ({
+      name: entry.title,
+      city: entry.city || undefined,
+      address: undefined,
+      notes: [entry.notes, entry.dishes.length > 0 ? `Platos: ${entry.dishes.join(", ")}` : ""]
+        .filter(Boolean)
+        .join(" · "),
+      priceRange: undefined,
+      mapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        [entry.title, entry.city].filter(Boolean).join(" ")
+      )}`,
+    }));
+    setPreviewItems(items);
+    setFileName("IA (texto libre)");
+    setMessage({ type: "success", text: t("ai.extract_success", { count: String(items.length) }) });
+  }
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   if (!isOpen) return null;
@@ -860,7 +904,20 @@ ${wpts}
                   placeholder={t("export_import.paste_links_placeholder")}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 resize-y"
                 />
-                <div className="flex justify-end">
+                <div className="flex justify-end gap-2 flex-wrap">
+                  {aiEnabled && (
+                    <button
+                      type="button"
+                      disabled={!pastedLinks.trim() || extractingAi}
+                      onClick={handleExtractWithAi}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition cursor-pointer disabled:opacity-40"
+                    >
+                      <span className="material-symbols-outlined text-sm leading-none">
+                        {extractingAi ? "progress_activity" : "auto_awesome"}
+                      </span>
+                      <span>{extractingAi ? t("common.loading") : t("ai.extract_btn")}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={!pastedLinks.trim() || resolvingLinks}

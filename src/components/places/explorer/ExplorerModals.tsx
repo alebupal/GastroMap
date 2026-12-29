@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import type { QuickPlaceNoteItem } from "@/lib/actions/quick-notes";
+import type { ParsedQuickNoteAiSuggestion } from "@/lib/actions/ai";
 
 const RandomPickerModal = dynamic(() =>
   import("../RandomPickerModal").then((m) => m.RandomPickerModal)
@@ -57,7 +58,10 @@ interface ExplorerModalsProps {
   isCommandPaletteOpen: boolean;
   onCloseQuickNotes: () => void;
   onQuickNotesChange: (next: QuickPlaceNoteItem[]) => void;
-  onCompleteQuickNote: (note: QuickPlaceNoteItem) => void;
+  onCompleteQuickNote: (
+    note: QuickPlaceNoteItem,
+    aiSuggestion?: ParsedQuickNoteAiSuggestion
+  ) => void;
   onCloseRandom: () => void;
   onCloseExportImport: () => void;
   onCloseBulkAddList: () => void;

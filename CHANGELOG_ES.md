@@ -5,6 +5,34 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.9] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Integración opcional de Inteligencia Artificial multiproveedor (`src/lib/ai/*`, `src/lib/actions/ai.ts`, `AiSettingsCard.tsx`)**:
+  - Soporte para **Google Gemini**, **Claude (Anthropic)**, **OpenAI**, **Groq**, **OpenRouter** (priorizando modelos `:free`) y **Ollama** (local / compatible OpenAI), desactivada por defecto y configurable por `.env` o desde Administración.
+  - Nueva tarjeta desplegable **Inteligencia Artificial** bajo *Configuración y Mapas* en `SettingsManager.tsx`: selector con estilo `CustomSelect`, guía de tier gratuito y modelos recomendados por proveedor, carga automática de modelos en vivo, prueba de conexión con latencia y claves cifradas con AES-256-GCM en `app_settings`.
+  - **Control de uso y gasto estimado (`src/lib/ai/usage.ts`)**: contabiliza tokens reales de entrada/salida devueltos por cada proveedor, separa **Este mes** y **Total acumulado**, estima el gasto orientativo en USD (`$0.00` en Ollama y modelos `:free`) y permite reiniciar el contador.
+- **Toggle visual `✦ IA` en el buscador principal (`PlacesExplorer.tsx`, `MobileFilterBar.tsx`)**:
+  - Al activarse, cambia el buscador a modo lenguaje natural (estado índigo), evita filtrar en vivo mientras escribes y aplica filtros estructurados al pulsar **Enter** o el botón `→` (mapeando correctamente `priceLevels` `1–4` a `€`–`€€€€` y limpiando `query` cuando no hay nombre/plato concreto).
+- **Autocompletar con enlace/texto potenciado con IA (`NewPlaceForm.tsx`, `TagInput.tsx`)**:
+  - Conserva el texto completo pegado desde WhatsApp/Instagram/TikTok mientras `parseUrlAction` resuelve coordenadas, dirección y `googlePlaceId` exactos.
+  - Nueva acción `enrichPlaceDraftWithAiAction` y botón manual **`✦ Completar con IA`** para sugerir `#etiquetas` (priorizando existentes), ocasiones, platos recomendados, estimación de precio y nota resumen cuando Google Places API no está disponible o sin cuota.
+- **Integraciones adicionales en modales (`QuickNotesModal.tsx`, `AiNaturalFilterModal.tsx`, `PlaceCommentsThread.tsx`, `ExportImportModal.tsx`)**:
+  - Botón **`Con IA`** en apuntes rápidos, **`Buscar con IA`** en el menú *¿Dónde vamos?*, **`Resumir con IA`** en comentarios (≥ 2 opiniones) y **`Extraer con IA`** para pegar listas libres en importación.
+  - Todas las opciones de IA se ocultan automáticamente cuando la IA no está configurada.
+- **Buscador de locales potenciado sin API de Google Maps ni IA (`src/lib/photon.ts`, `src/lib/osm-suggestions.ts`, `src/lib/overpass.ts`, `src/lib/geocoding.ts`, `LocationPicker.tsx`, `NewPlaceForm.tsx`, `EditPlaceModal.tsx`)**:
+  - **Photon + Nominatim mezclados y deduplicados**: cuando Photon devuelve menos de 3 locales de hostelería, consulta también Nominatim y fusiona ambas listas sin duplicados (`< 30 m` o mismo nombre a `< 60 m`), priorizando hostelería y tu **ciudad exacta**. Incluye botón `×` de limpieza y badge de fuente (`Photon` / `OSM`).
+  - **Autocompletado también en «Nombre del sitio»**: al elegir un local se rellenan de golpe **nombre** (arriba), **dirección** (abajo), ciudad, coordenadas, **enlace de Google Maps automático** (si estaba vacío), **`#etiquetas`** y **ocasiones** sugeridas gratis desde `amenity`/`cuisine` de OSM.
+  - **Enriquecimiento con Overpass API (OSM)**: al elegir un local en `NewPlaceForm` o pulsar **`Horario / terraza (OSM)`** en `EditPlaceModal` (junto a **`✦ Completar con IA`** si está activa), añade horario, terraza, teléfono, web y accesibilidad a las notas.
+  - **Selectores `SearchableSelect`** en **Provincia** y **Municipio** (sustituyendo los `<select>` nativos, alineados en una sola fila junto a **País** en escritorio) y **sesgo geográfico desde la primera tecla** (`gastromap_last_geo_bias_v1`, también actualizado al usar el GPS).
+
+### 📱 App Android
+- **Paridad total de IA en Modo Local sin servidor (`android-app/src/shims/actions/ai.ts`, `android-app/src/local/LocalAdminView.tsx`)**:
+  - Reutiliza directamente `src/lib/ai/*` (configuración, cliente HTTP, parsers y estimación de gasto) guardando la API key y los contadores de uso exclusivamente en la base de datos SQLite nativa del dispositivo (`gastromap_local.db`, tabla `local_kv`).
+  - Nueva pestaña **`✦ IA`** dentro de **Administrar (Modo Local)** reutilizando `AiSettingsCard.tsx`, con carga automática de modelos, prueba de conexión y control de gasto estimado.
+  - Todas las funciones de IA (toggle `✦ IA` en el buscador, `✦ Completar con IA`, apuntes rápidos, resumen de opiniones e importación libre) operativas en local con la propia clave del usuario.
+- **Buscador de locales Photon + autocompletado en «Nombre del sitio» (`android-app/src/shims/actions/places.ts`)**: paridad total con web (Photon con fallback a Nominatim, sesgo geográfico, enlace de Maps automático y etiquetas/ocasiones desde OSM).
+
 ## [0.8.8] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

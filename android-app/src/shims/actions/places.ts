@@ -432,42 +432,70 @@ function normalizeAddressQuery(q: string): string {
     .trim();
 }
 
-export async function searchAddressAction(query: string) {
+import {
+  isFoodResult,
+  mergeAndDedupeGeocodingResults,
+  searchPlacesPhoton,
+  type SearchAddressOptions,
+} from "../../../../src/lib/photon";
+import type { GeocodingResult } from "../../../../src/lib/geocoding";
+
+export async function searchAddressAction(query: string, options?: SearchAddressOptions) {
   const q = query.trim();
   if (q.length < 3) return [];
+  const limit = options?.limit ?? 8;
+  const photonResults = await searchPlacesPhoton(q, options);
+  const foodCount = photonResults.filter((r) => isFoodResult(r)).length;
+  if (foodCount >= 3) {
+    return photonResults.slice(0, limit);
+  }
   const normalized = normalizeAddressQuery(q);
   const candidates = Array.from(new Set([q, normalized].filter((s) => s.length >= 3)));
+  let nominatimResults: GeocodingResult[] = [];
   for (const term of candidates) {
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&q=${encodeURIComponent(term)}`
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&extratags=1&q=${encodeURIComponent(term)}`
       );
       if (!res.ok) continue;
       const data = (await res.json()) as Array<{
         display_name: string;
+        name?: string;
         lat: string;
         lon: string;
         address?: Record<string, string>;
+        extratags?: Record<string, string>;
       }>;
       if (data.length === 0) continue;
-      return data.map((item) => ({
+      nominatimResults = data.map((item) => ({
         displayName: item.display_name,
-        lat: parseFloat(item.lat),
-        lng: parseFloat(item.lon),
+        name: item.name || undefined,
+        latitude: parseFloat(item.lat),
+        longitude: parseFloat(item.lon),
         city:
           item.address?.city ||
           item.address?.town ||
           item.address?.village ||
           item.address?.municipality ||
-          null,
-        country: item.address?.country || null,
-        road: item.address?.road || null,
+          undefined,
+        province: item.address?.province || item.address?.state || undefined,
+        country: item.address?.country || undefined,
+        road: item.address?.road || undefined,
+        extratags: item.extratags
+          ? {
+              amenity: item.extratags.amenity,
+              cuisine: item.extratags.cuisine,
+            }
+          : undefined,
+        source: "nominatim" as const,
       }));
+      break;
     } catch {
       /* Probar siguiente variante */
     }
   }
-  return [];
+  if (nominatimResults.length === 0) return photonResults.slice(0, limit);
+  return mergeAndDedupeGeocodingResults(photonResults, nominatimResults, limit, options?.city);
 }
 
 export async function createPlaceAction(formData: FormData) {

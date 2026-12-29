@@ -7,12 +7,14 @@ interface WhereToGoMenuProps {
   workspaceMode: "group" | "personal" | "all";
   openPollsCount: number;
   filteredPlacesCount: number;
+  aiEnabled?: boolean;
   onToggle: () => void;
   onClose: () => void;
   onOpenAssistant: () => void;
   onOpenRandom: () => void;
   onOpenPolls: () => void;
   onSelectForYou: () => void;
+  onOpenAiFilter?: () => void;
 }
 
 export function WhereToGoMenu({
@@ -20,12 +22,14 @@ export function WhereToGoMenu({
   workspaceMode,
   openPollsCount,
   filteredPlacesCount,
+  aiEnabled = false,
   onToggle,
   onClose,
   onOpenAssistant,
   onOpenRandom,
   onOpenPolls,
   onSelectForYou,
+  onOpenAiFilter,
 }: WhereToGoMenuProps) {
   const { t } = useT();
 
@@ -141,6 +145,29 @@ export function WhereToGoMenu({
                 </span>
               </span>
             </button>
+
+            {aiEnabled && onOpenAiFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenAiFilter();
+                }}
+                className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl text-left bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/60 transition cursor-pointer mt-1 border border-indigo-200/60 dark:border-indigo-800/50"
+              >
+                <span className="material-symbols-outlined text-indigo-600 dark:text-indigo-300 text-lg leading-none mt-0.5 shrink-0">
+                  magic_button
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-bold text-indigo-800 dark:text-indigo-200">
+                    {t("ai.natural_filter_title")}
+                  </span>
+                  <span className="block text-[11px] text-indigo-600/80 dark:text-indigo-300/80">
+                    {t("ai.natural_filter_subtitle")}
+                  </span>
+                </span>
+              </button>
+            )}
           </div>
         </>
       )}

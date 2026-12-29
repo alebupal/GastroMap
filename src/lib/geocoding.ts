@@ -1,4 +1,12 @@
 import { APP_VERSION } from "./version";
+import {
+  isFoodResult,
+  mergeAndDedupeGeocodingResults,
+  searchPlacesPhoton,
+  type SearchAddressOptions,
+} from "./photon";
+
+export type { SearchAddressOptions };
 
 export interface GeocodingExtraTags {
   cuisine?: string;
@@ -17,6 +25,7 @@ export interface GeocodingResult {
   country?: string;
   name?: string;
   extratags?: GeocodingExtraTags;
+  source?: "photon" | "nominatim";
   latitude: number;
   longitude: number;
 }
@@ -63,6 +72,32 @@ function parseExtraTags(raw: unknown): GeocodingExtraTags | undefined {
     openingHours: typeof record.opening_hours === "string" ? record.opening_hours : undefined,
   };
   return Object.values(parsed).some(Boolean) ? parsed : undefined;
+}
+
+/**
+ * Busca locales, calles y ciudades usando Photon (autocompletado difuso para POIs).
+ * Si Photon devuelve menos de 3 locales de hostelería, consulta también Nominatim y
+ * combina ambos resultados sin duplicados. Sin API key.
+ */
+export async function searchAddressWithFallback(
+  query: string,
+  options?: SearchAddressOptions
+): Promise<GeocodingResult[]> {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) return [];
+
+  const limit = options?.limit ?? 8;
+  const photonResults = await searchPlacesPhoton(trimmed, options);
+  const foodCount = photonResults.filter((r) => isFoodResult(r)).length;
+  if (foodCount >= 3) {
+    return photonResults.slice(0, limit);
+  }
+
+  const nominatimResults = await searchAddressNominatim(trimmed);
+  if (nominatimResults.length === 0) {
+    return photonResults.slice(0, limit);
+  }
+  return mergeAndDedupeGeocodingResults(photonResults, nominatimResults, limit, options?.city);
 }
 
 /**
@@ -115,6 +150,7 @@ export async function searchAddressNominatim(query: string): Promise<GeocodingRe
         province,
         country: addr.country,
         extratags: parseExtraTags(item.extratags),
+        source: "nominatim" as const,
         latitude: parseFloat(item.lat),
         longitude: parseFloat(item.lon),
       };

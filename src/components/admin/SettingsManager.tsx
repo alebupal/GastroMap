@@ -10,6 +10,7 @@ import {
 import { clearAppOfflineCache, getBrowserCacheEstimate } from "@/lib/cache";
 import { APP_VERSION } from "@/lib/version";
 import { useT } from "@/lib/i18n/client";
+import { AiSettingsCard } from "./AiSettingsCard";
 import { useToast } from "@/components/ui/Toast";
 
 interface SettingsManagerProps {
@@ -631,6 +632,9 @@ export function SettingsManager({
             </form>
           )}
         </div>
+
+        {/* 1b. Inteligencia Artificial (Opcional) */}
+        <AiSettingsCard />
 
         {/* 2. Copia de Seguridad */}
         <div className="rounded-2xl border border-slate-200/70 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-950/60 p-4 sm:p-5 space-y-4">

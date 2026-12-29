@@ -65,8 +65,10 @@ import { resolvePlacesLookup } from "@/lib/places-api";
 import { getSetting } from "@/lib/actions/settings";
 import {
   searchAddressNominatim,
+  searchAddressWithFallback,
   reverseGeocodeNominatim,
   type GeocodingResult,
+  type SearchAddressOptions,
 } from "@/lib/geocoding";
 import { parseCityCountry } from "@/lib/location";
 import { signPlaceShareToken } from "@/lib/share-token";
@@ -325,8 +327,11 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
   };
 }
 
-export async function searchAddressAction(query: string): Promise<GeocodingResult[]> {
-  return searchAddressNominatim(query);
+export async function searchAddressAction(
+  query: string,
+  options?: SearchAddressOptions
+): Promise<GeocodingResult[]> {
+  return searchAddressWithFallback(query, options);
 }
 
 export async function reverseGeocodeAction(

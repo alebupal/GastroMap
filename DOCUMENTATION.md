@@ -176,6 +176,7 @@ GastroMap keeps data strictly isolated in separate **workspaces**:
 Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites, safe deletion with `@deleted_user`, and *Impersonate*), **Places** (global moderation, Data Health, and paginated Trash), and **System & Audit** (General & Access, Demo, JSON Backups, and Audit Logs).
 
 - **Weak/placeholder secret alert:** if production detects placeholder or weak `SESSION_SECRET`, `POSTGRES_PASSWORD`, or `DATABASE_URL` values, `/admin` shows a critical warning (without exposing values).
+- **Optional AI (`v0.8.9` in dev branch):** collapsible **Artificial Intelligence** card in `/admin → System & Audit` below *Settings & Maps*. Supports **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**, with automatic live model loading, connection test, **AES-256-GCM** encrypted keys, and **Usage & estimated cost** panel (real input/output tokens, monthly & all-time totals, reset button). Enables the inline `✦ AI` search toggle, `✦ Complete with AI` when pasting links/messages (WhatsApp, Instagram, TikTok), **With AI** quick notes, **Summarize with AI** reviews, and **Extract with AI** freeform import.
 - **`admin / admin` warning:** alerts you when the default password is still active outside auto-reset demo mode.
 - **Docker CLI password recovery:**
   ```bash
@@ -203,7 +204,7 @@ Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites
 
 - **Auth & sessions:** **Argon2id** password hashing, `HttpOnly` / `SameSite` / `Secure` cookies (behind HTTPS), and auth rate limiting.
 - **Web hardening:** strict security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `CSP`), anti-SSRF link resolution, workspace isolation, and `audit_logs`.
-- **Encrypted keys:** optional Google Places API keys encrypted with **AES-256-GCM**.
+- **Encrypted keys:** optional Google Places and AI provider API keys are encrypted with **AES-256-GCM**.
 - **Privacy & outbound connections:** detailed table in [PRIVACY.md](PRIVACY.md).
 - **Dual license:** web/server/landing under **GPL-3.0-or-later**; Android app (`android-app/`) **All rights reserved** (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
@@ -211,7 +212,7 @@ Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites
 
 ## 12. Android App (Local Mode vs Server Mode)
 
-- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **Lists**, **Stats**, **Manage panel**, JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
+- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete & Overpass enrichment**, **Lists**, **Stats**, **Manage panel** (with an optional **`✦ AI`** tab in `v0.8.9` dev storing your API key and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
 - **Server Mode:** connect to your Docker instance from the avatar menu (or `/login`) for private groups, polls, activity feed, and public guides (ad-free).
 - **External links in browser:** external `http://`/`https://` links (GitHub, official site, PayPal, Google Play, WhatsApp, Instagram) open in Chrome / your default browser instead of inside the `WebView`.
 - **Offline docs:** readable inside the app with no connection.

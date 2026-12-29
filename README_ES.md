@@ -1,6 +1,6 @@
 # GastroMap 🍽️
 
-[![Version](https://img.shields.io/badge/version-0.8.8-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.8.9-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Google Play](https://img.shields.io/badge/Google%20Play-GastroMap-34A853.svg)](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
@@ -34,12 +34,13 @@ Guarda los restaurantes que te recomiendan, compártelos sin obligar a nadie a r
 
 ## ✨ Qué puedes hacer con GastroMap
 
-- **Guardar en segundos:** comparte un enlace desde Google Maps, Apple Maps o redes sociales, pega coordenadas o usa **Apunte rápido («Por completar»)** para anotar una recomendación al vuelo sin ensuciar el mapa y completarla con calma más tarde.
+- **Guardar en segundos:** comparte un enlace desde Google Maps, Apple Maps o redes sociales, busca locales por nombre con **autocompletado combinado Photon + Nominatim (OSM, sin API de Google)** —rellenando nombre, dirección, coordenadas, enlace de Maps, `#etiquetas`, ocasiones y horario/terraza vía Overpass—, pega coordenadas o usa **Apunte rápido («Por completar»)** para anotar una recomendación al vuelo sin ensuciar el mapa.
 - **Organizar a tu manera:** filtros por país, ciudad, precio, nota mínima, planes, `#etiquetas`, **sedes múltiples agrupadas**, estado (*Favoritos*, *Quiero ir*, *Ya he ido*, *Por descubrir*), **«Qué pedir» (platos estrella)**, notas privadas y comentarios del grupo.
 - **Compartir sin registro:** crea listas temáticas o itinerarios por días, comparte enlaces públicos de solo lectura (`/guide/[slug]`), tarjetas **Story PNG (`1080×1920`)**, **PDF editorial**, calendario **`.ics`**, archivo portable **`.gastromap`** o enlaces sin servidor (`view.html#hash`).
 - **Decidir en grupo:** combina **Plan con amigos**, **Para ti (Tus gustos)**, **Al azar** (*Ruleta*, *Torneo 1 vs 1*, *Plan completo*), **Comparador**, **Votaciones en vivo** (servidor) y **Estadísticas / Pasaporte / Wrapped**.
 - **Espacios 100 % aislados:** cada usuario tiene su **Mapa Personal** privado y puede crear o unirse a **Grupos de amigos** mediante enlaces de invitación (con caducidad, límite de usos, aprobación opcional y tarjeta Open Graph).
 - **Portabilidad y sin encierro:** importa y exporta en **JSON, CSV (Google Takeout), GeoJSON, KML, GPX y PDF**, además de copias completas desde `/admin`.
+- **Inteligencia Artificial opcional (BYOK, en `v0.8.9` dev):** desactivada por defecto y compatible con **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (modelos `:free`) y **Ollama**. Incluye toggle `✦ IA` en el buscador, `✦ Completar con IA` al pegar enlaces o mensajes de WhatsApp/Instagram/TikTok, resumen de opiniones, extracción de listas libres, control de gasto estimado y soporte en Android Modo Local (SQLite nativo).
 - **Centro de documentación integrado (8 documentos):** disponible en español e inglés en la landing (`/landing/docs.html`), en la web (`/docs`) y offline dentro de la app Android.
 - **App Android completa:** *Modo Local* offline o conexión a tu servidor propio; enlaces externos (`http://`/`https://`) se abren en tu navegador (Chrome) y no dentro del `WebView`.
 

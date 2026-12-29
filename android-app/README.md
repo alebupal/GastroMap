@@ -6,8 +6,8 @@ Proyecto Capacitor aislado del servidor web/Docker de GastroMap.
 
 ## Estructura
 - `src/`: shell React/Vite dual (*Modo Local* 100 % offline + *Modo Servidor* remoto), incluyendo:
-  - Panel **Administrar** (`src/local/LocalAdminView.tsx`) y perfil local editable (`src/local/localProfile.ts`).
-  - **Apunte rápido / Por completar** (`src/shims/actions/quick-notes.ts` + persistencia SQLite local y recepción de texto plano compartido desde otras apps).
+  - Panel **Administrar** (`src/local/LocalAdminView.tsx`) con pestaña **`✦ IA`** opcional (`src/shims/actions/ai.ts`, reutilizando `src/lib/ai/*` y guardando clave API y control de gasto en SQLite nativo) y perfil local editable (`src/local/localProfile.ts`).
+  - **Apunte rápido / Por completar** (`src/shims/actions/quick-notes.ts` + persistencia SQLite local y recepción de texto plano compartido desde otras apps) y **búsqueda combinada Photon + Nominatim con enriquecimiento Overpass** (`src/shims/actions/places.ts`, `src/lib/overpass.ts`).
   - **Documentación offline completa** (`src/local/LocalDocsRoute.tsx`): las 8 pestañas en ES/EN (`Documentación`, `Resumen`, `Cambios`, `Apoyar`, `Self-Hosting`, `Privacidad`, `Seguridad` y `Contribuir`) empaquetadas con `?raw`.
 - `scripts/patch-android.mjs`: parcheo compartido (iconos, `WindowInsets`, `GastroMapStatusBar`, apertura de enlaces externos `http://`/`https://` en Chrome/navegador externo, `ACTION_SEND`, deep link `gastromap://import`, SDK 36 y R8), usado tanto por `scripts/build-aab.sh` como por GitHub Actions (`android-apk.yml`).
 - `www/`: salida de compilación generada por `npm run build` (ignorada en Git).

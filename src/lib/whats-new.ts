@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.8.8",
+  version: "0.8.9",
   summary: {
-    es: "Nuevo menú «¿Dónde vamos?» para decidir al instante (Asistente, Al azar, Encuestas y Para ti), y mejoras en «Por completar» con buscador, pegado múltiple y aviso de apuntes antiguos.",
-    en: "New “Where to go?” menu for faster decisions (Assistant, Random, Polls & For you), plus “To complete” upgrades with search, bulk paste and aging badges.",
+    es: "Nuevo buscador combinado Photon + Nominatim con autocompletado desde «Nombre del sitio» y datos de horario/terraza (OSM), además de IA opcional multiproveedor (web y Android local) con control de gasto estimado.",
+    en: "New merged Photon + Nominatim search with autocomplete right in “Place name” and hours/patio data (OSM), plus optional multi-provider AI (web & Android local) with estimated cost tracking.",
   },
 };
