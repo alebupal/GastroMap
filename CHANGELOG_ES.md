@@ -5,6 +5,26 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.8.8] - 2026-12-29
+
+### 🌐 Web / Servidor (Docker)
+- **Nuevo menú unificado «¿Dónde vamos?» y menú «Organizar» (`WhereToGoMenu.tsx`, `ExplorerMoreMenu.tsx`, `MobileFilterBar.tsx`, `PlacesExplorer.tsx`)**:
+  - **`¿Dónde vamos?`** agrupa las formas de decidir por intención (**Decido yo** → Asistente, **No quiero pensar** → Ruleta/Torneo/Plan completo, **Que decida el grupo** → Votaciones con contador y **Para ti** → ordenación por gustos).
+  - **`Organizar`** (sustituye a `⋯`) agrupa **Por completar** (con contador ámbar) e **Importar / Exportar** (sin duplicar acciones).
+  - En **móvil**, la fila 2 queda limpia y sin scroll recortado (`Filtros`, `Cerca`, `¿Dónde vamos?`, `Organizar`) abriendo *bottom-sheets* táctiles (con *A lista* y *Guardar filtro* dentro de *Organizar*).
+- **Modales y selector de grupos desde abajo en móvil (`UserHeader.tsx`, `CommandPalette.tsx`, `InviteQrModal.tsx`)**:
+  - El selector de espacios/grupos se abre ahora como *bottom-sheet* en móvil y corrige su `z-index` (`z-[1050]`) para que nunca quede debajo del botón `Deslizar lista` del mapa.
+  - `CommandPalette` e `InviteQrModal` convertidos a *bottom-sheet* en móvil (`items-end`, tirador superior y `safe-area-inset-bottom`), logrando consistencia en el 100 % de modales.
+- **Mejoras en «Apunte rápido / Por completar» (`QuickNotesModal.tsx`)**:
+  - **Pegar varios de golpe**: modo multilínea para añadir varias recomendaciones de una vez (1 por línea, limpiando viñetas/números).
+  - **Buscador interno**: filtro en tiempo real (sin tildes ni mayúsculas) cuando tienes más de 2 apuntes.
+  - **Aviso y filtro de antiguos (`+7 días`)**: destaca visualmente los apuntes con 7 o más días pendientes y añade el filtro rápido `Antiguos (N)`.
+- **Banner de novedades (`src/lib/whats-new.ts`)**: actualizado a `0.8.8`.
+
+### 📱 App Android
+- **Paridad total de «¿Dónde vamos?» y «Por completar»**: ambos cambios comparten la misma UI y shims locales SQLite en `android-app/`.
+- **Bump de versión (`versionCode 808` / `0.8.8`)**: sincronizado automáticamente con `npm run bump -- 0.8.8`.
+
 ## [0.8.7] - 2026-12-29
 
 ### 🌐 Web / Servidor (Docker)

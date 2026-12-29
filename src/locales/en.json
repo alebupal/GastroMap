@@ -47,6 +47,7 @@
     "friends": "From friends",
     "unexplored": "To discover",
     "more_filters": "+ Filters",
+    "organize_menu": "Organize",
     "hide_filters": "Hide filters",
     "active_filter_count": "Active filter ({count})",
     "plans_title": "PLANS / CATEGORIES",
@@ -2057,7 +2058,28 @@
     "empty_title": "No pending quick notes",
     "empty_desc": "Jot down any quick recommendation here and complete it whenever you have a minute.",
     "saved_toast": "✓ Note saved to “To complete”",
+    "bulk_saved_toast": "✓ {count} notes saved to “To complete”",
+    "bulk_mode_btn": "Paste multiple",
+    "single_mode_btn": "Single note",
+    "bulk_placeholder": "Paste one recommendation per line:\n- Juni Restaurant (recommended by Anna)\n- Harbor Bar, try the tapas",
+    "bulk_add_btn": "Save ({count})",
+    "search_placeholder": "Search your notes...",
+    "stale_filter": "Older ({count})",
+    "stale_badge": "7+ days",
+    "no_results": "No notes match your search",
+    "clear_search": "Clear search",
     "deleted_toast": "Note discarded",
     "error_save": "Could not save note"
+  },
+  "where_to_go": {
+    "button": "Where to go?",
+    "decide_self_title": "I'll decide",
+    "decide_self_desc": "Guided assistant by budget, occasion & distance",
+    "random_title": "Surprise me",
+    "random_desc": "Wheel, 1v1 tournament or full evening plan",
+    "group_title": "Let the group decide",
+    "group_desc": "Create or vote in a quick poll",
+    "for_you_title": "For you",
+    "for_you_desc": "Sort based on your favorites and taste"
   }
 }

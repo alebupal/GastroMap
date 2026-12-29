@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { useT } from "@/lib/i18n/client";
@@ -40,6 +41,10 @@ interface MobileFilterBarProps {
   showPolls?: boolean;
   openPollsCount?: number;
   onOpenPolls?: () => void;
+  quickNotesCount?: number;
+  onOpenQuickNotes?: () => void;
+  onOpenExportImport?: () => void;
+  onSelectForYou?: () => void;
 }
 
 export function MobileFilterBar({
@@ -75,8 +80,13 @@ export function MobileFilterBar({
   showPolls = false,
   openPollsCount = 0,
   onOpenPolls,
+  quickNotesCount = 0,
+  onOpenQuickNotes,
+  onOpenExportImport,
+  onSelectForYou,
 }: MobileFilterBarProps) {
   const { t } = useT();
+  const [activeSheet, setActiveSheet] = useState<"where" | "organize" | null>(null);
 
   return (
     <section className="lg:hidden space-y-2.5">
@@ -331,80 +341,273 @@ export function MobileFilterBar({
           type="button"
           onClick={onToggleLocation}
           disabled={isLocating}
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer border ${
+          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer border ${
             userLocation
               ? "bg-blue-600 border-blue-600 text-white shadow-xs"
               : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-orange-600 dark:text-orange-400"
           }`}
+          aria-label={t("places.near_me")}
         >
           <span className="material-symbols-outlined text-[15px] leading-none">
             {isLocating ? "hourglass_empty" : "near_me"}
           </span>
-          <span>{isLocating ? t("places.locating") : t("places.near_me")}</span>
+          <span className="hidden xs:inline">{isLocating ? t("places.locating") : t("places.near_me")}</span>
         </button>
 
         <button
           type="button"
-          onClick={onOpenRandom}
-          disabled={filteredPlacesCount === 0}
-          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer disabled:opacity-40"
+          onClick={() => setActiveSheet("where")}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-200 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[15px] leading-none text-amber-500">
-            casino
+          <span className="material-symbols-outlined text-[15px] leading-none">
+            explore
           </span>
-          <span>{t("places.roulette")}</span>
-        </button>
-
-        {showPolls && onOpenPolls && (
-          <button
-            type="button"
-            onClick={onOpenPolls}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
-          >
-            <span>🗳️</span>
-            <span>{t("polls.short_button")}</span>
-            {openPollsCount > 0 && (
-              <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
-                {openPollsCount}
-              </span>
-            )}
-          </button>
-        )}
-
-        {filteredPlacesCount > 0 && (
-          <button
-            type="button"
-            onClick={onOpenBulkAddToList}
-            title={t("lists.bulk_add_view_tooltip", { count: String(filteredPlacesCount) })}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[15px] leading-none">
-              playlist_add
+          <span>{t("where_to_go.button")}</span>
+          {showPolls && openPollsCount > 0 && (
+            <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+              {openPollsCount}
             </span>
-            <span>{t("lists.bulk_add_view_btn")}</span>
-          </button>
-        )}
+          )}
+        </button>
 
         <button
           type="button"
-          onClick={onToggleSaveFilter}
-          title={t("places.save_filter_tooltip")}
-          className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full border text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer ${
-            isSaveFilterOpen
-              ? "bg-amber-600 border-amber-600 text-white"
-              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200"
-          }`}
+          onClick={() => setActiveSheet("organize")}
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
         >
-          <span
-            className={`material-symbols-outlined text-[15px] leading-none ${
-              isSaveFilterOpen ? "text-white" : "text-amber-600"
-            }`}
-          >
-            bookmark
+          <span className="material-symbols-outlined text-[15px] leading-none text-slate-500">
+            inventory_2
           </span>
-          <span>{t("places.save_filter")}</span>
+          <span>{t("places.organize_menu")}</span>
+          {quickNotesCount > 0 && (
+            <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+              {quickNotesCount}
+            </span>
+          )}
         </button>
       </HorizontalScroll>
+
+      {activeSheet && (
+        <div
+          className="fixed inset-0 z-[1200] flex items-end justify-center bg-slate-950/55 backdrop-blur-xs"
+          onClick={() => setActiveSheet(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
+            className="w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pb-7 space-y-2.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-1" />
+            <div className="flex items-center justify-between px-1 pb-1">
+              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                {activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveSheet(null)}
+                aria-label={t("common.close")}
+                className="p-1.5 rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 inline-flex items-center justify-center cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px] leading-none">close</span>
+              </button>
+            </div>
+
+            {activeSheet === "where" ? (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSheet(null);
+                    onOpenAssistant();
+                  }}
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-left cursor-pointer"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 inline-flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px] leading-none">tune</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-900 dark:text-white">
+                      {t("where_to_go.decide_self_title")}
+                    </span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      {t("where_to_go.decide_self_desc")}
+                    </span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={filteredPlacesCount === 0}
+                  onClick={() => {
+                    setActiveSheet(null);
+                    onOpenRandom();
+                  }}
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-left cursor-pointer disabled:opacity-40"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 inline-flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px] leading-none">casino</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-900 dark:text-white">
+                      {t("where_to_go.random_title")}
+                    </span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      {t("where_to_go.random_desc")}
+                    </span>
+                  </span>
+                </button>
+
+                {showPolls && onOpenPolls && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSheet(null);
+                      onOpenPolls();
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-left cursor-pointer"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/60 text-indigo-600 dark:text-indigo-300 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px] leading-none">how_to_vote</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2 text-sm font-bold text-indigo-800 dark:text-indigo-200">
+                        <span>{t("where_to_go.group_title")}</span>
+                        {openPollsCount > 0 && (
+                          <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-indigo-600 text-white text-[11px] font-black inline-flex items-center justify-center leading-none">
+                            {openPollsCount}
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        {t("where_to_go.group_desc")}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                {onSelectForYou && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSheet(null);
+                      onSelectForYou();
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-left cursor-pointer"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px] leading-none">auto_awesome</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-slate-900 dark:text-white">
+                        {t("where_to_go.for_you_title")}
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        {t("where_to_go.for_you_desc")}
+                      </span>
+                    </span>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {onOpenQuickNotes && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSheet(null);
+                      onOpenQuickNotes();
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 text-left cursor-pointer"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-300 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px] leading-none">sticky_note_2</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2 text-sm font-bold text-amber-900 dark:text-amber-200">
+                        <span>{t("quick_notes.menu_label")}</span>
+                        {quickNotesCount > 0 && (
+                          <span className="min-w-[20px] h-[20px] px-1.5 rounded-full bg-amber-500 text-white text-[11px] font-black inline-flex items-center justify-center leading-none">
+                            {quickNotesCount}
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        {t("quick_notes.subtitle")}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                {filteredPlacesCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSheet(null);
+                      onOpenBulkAddToList();
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 text-left cursor-pointer"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-300 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px] leading-none">playlist_add</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-indigo-900 dark:text-indigo-200">
+                        {t("lists.bulk_add_view_btn")}
+                      </span>
+                      <span className="block text-xs text-slate-500 dark:text-slate-400">
+                        {t("lists.bulk_add_view_tooltip", { count: String(filteredPlacesCount) })}
+                      </span>
+                    </span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveSheet(null);
+                    onToggleSaveFilter();
+                  }}
+                  className="w-full flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-left cursor-pointer"
+                >
+                  <span className="w-10 h-10 rounded-xl bg-amber-100/80 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 inline-flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-[20px] leading-none">bookmark</span>
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-900 dark:text-white">
+                      {t("places.save_filter")}
+                    </span>
+                    <span className="block text-xs text-slate-500 dark:text-slate-400">
+                      {t("places.save_filter_tooltip")}
+                    </span>
+                  </span>
+                </button>
+
+                {onOpenExportImport && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveSheet(null);
+                      onOpenExportImport();
+                    }}
+                    className="w-full flex items-center gap-3 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 text-left cursor-pointer"
+                  >
+                    <span className="w-10 h-10 rounded-xl bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200 inline-flex items-center justify-center shrink-0">
+                      <span className="material-symbols-outlined text-[20px] leading-none">import_export</span>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-slate-900 dark:text-white">
+                        {t("places.export_import")}
+                      </span>
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

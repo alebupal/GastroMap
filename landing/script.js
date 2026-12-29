@@ -18,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.8.7 · Para ti o para tu grupo",
+      "hero.badge": "v0.8.8 · Para ti o para tu grupo",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie.",
       "hero.subtitle":
         "Guarda en segundos los sitios que te recomiendan, compártelos sin obligar a nadie a registrarse y decide con tu grupo dónde ir hoy. Tus datos viven en tu móvil o en tu propio servidor.",
@@ -337,7 +337,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.8.7 · For you or your group",
+      "hero.badge": "v0.8.8 · For you or your group",
       "hero.title": "Your personal restaurant map, with zero lock-in.",
       "hero.subtitle":
         "Save recommended spots in seconds, share them without forcing anyone to sign up, and decide with your group where to go today. Your data lives on your phone or your own server.",
