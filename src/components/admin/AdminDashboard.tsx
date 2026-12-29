@@ -65,6 +65,7 @@ interface AdminDashboardProps {
   exploreListsEnabled?: boolean;
   initialDemoAutoResetConfig?: DemoAutoResetConfig;
   hasDefaultAdminPassword?: boolean;
+  insecureEnvVars?: string[];
   currentUser: {
     id: string;
     username: string | null;
@@ -86,6 +87,7 @@ export function AdminDashboard({
   exploreListsEnabled = false,
   initialDemoAutoResetConfig,
   hasDefaultAdminPassword = false,
+  insecureEnvVars = [],
   currentUser,
   initialTab,
 }: AdminDashboardProps) {
@@ -363,6 +365,23 @@ export function AdminDashboard({
           key={activeTab}
           className="flex-1 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] space-y-6 gm-tab-in"
         >
+          {insecureEnvVars.length > 0 && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-2xl border-2 border-rose-500 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/70 px-4 py-3 text-rose-950 dark:text-rose-100 shadow-xs"
+            >
+              <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-xl shrink-0 mt-0.5">
+                gpp_maybe
+              </span>
+              <div className="text-xs leading-relaxed">
+                <p className="font-bold">{t("admin.insecure_secrets_title")}</p>
+                <p className="text-rose-900/90 dark:text-rose-200/90 mt-0.5">
+                  {t("admin.insecure_secrets_desc", { vars: insecureEnvVars.join(", ") })}
+                </p>
+              </div>
+            </div>
+          )}
+
           {hasDefaultAdminPassword && (
             <div
               role="alert"

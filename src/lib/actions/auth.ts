@@ -95,7 +95,7 @@ export async function setupAdminAction(formData: FormData): Promise<ActionResult
 }
 
 /**
- * Registro público abierto (/register) cuando allow_public_registration !== 'false'.
+ * Registro público abierto (/register) cuando allow_public_registration === 'true'.
  * Crea al usuario con su «Mapa Personal» inicializado y redirige a callbackUrl o '/'.
  */
 export async function registerPublicAction(formData: FormData): Promise<ActionResult> {

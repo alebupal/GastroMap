@@ -1,10 +1,10 @@
 {
   "name": "gastromap",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "dev": "docker compose up -d db && next dev",
+    "dev": "docker compose -f docker-compose.dev.yml up -d db && next dev",
     "dev:only": "next dev",
     "dev:poll": "WATCHPACK_POLLING=true next dev",
     "build": "next build",

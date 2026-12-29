@@ -73,6 +73,30 @@ export default async function AdminPage({
     }
   }
 
+  // Detectar secretos de entorno inseguros o con valores placeholder (solo en producción y sin exponer valores)
+  const insecureEnvVars: string[] = [];
+  if (process.env.NODE_ENV === "production") {
+    const knownPlaceholders = [
+      "gastromap_secret_change_me",
+      "gastromap_dev_only",
+      "desarrollo_secreto_cambiar_en_produccion_min_32_chars",
+      "dev_only_local_session_secret_do_not_use_in_prod",
+      "generar_un_secreto_largo_aleatorio_para_firmar_cookies",
+      "REPLACE_WITH_",
+    ];
+    const sessionSecret = process.env.SESSION_SECRET || "";
+    if (
+      sessionSecret.length < 32 ||
+      knownPlaceholders.some((p) => sessionSecret.includes(p))
+    ) {
+      insecureEnvVars.push("SESSION_SECRET");
+    }
+    const dbUrl = process.env.DATABASE_URL || "";
+    if (knownPlaceholders.some((p) => dbUrl.includes(p))) {
+      insecureEnvVars.push("POSTGRES_PASSWORD / DATABASE_URL");
+    }
+  }
+
   // Agregar taxonomías de todos los grupos (o del Mapa Personal si aún no hay grupos)
   const targetGroupIds = allGroups.length > 0 ? allGroups.slice(0, 20).map((g) => g.id) : [null];
   const [occGroups, tagGroups] = await Promise.all([
@@ -117,6 +141,7 @@ export default async function AdminPage({
       exploreListsEnabled={exploreListsEnabled}
       initialDemoAutoResetConfig={demoAutoResetConfig}
       hasDefaultAdminPassword={hasDefaultAdminPassword}
+      insecureEnvVars={insecureEnvVars}
       currentUser={currentUser}
       initialTab={initialTab}
     />

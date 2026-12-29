@@ -1,0 +1,30 @@
+name: Sugerencia / Mejora
+description: Proponer una nueva funcionalidad o mejora de UX
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Ámbito
+      options:
+        - Web / Servidor
+        - App Android
+        - Ambos (Paridad Dual)
+        - Documentación / Self-Hosting
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qué problema resuelve
+      description: Cuéntanos el caso de uso real.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: ¿Cómo imaginas que debería funcionar?
+    validations:
+      required: true

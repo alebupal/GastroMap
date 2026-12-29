@@ -563,6 +563,30 @@ export const groupPollVotes = pgTable(
   ]
 );
 
+/**
+ * Apuntes rápidos ("Por completar"): notas libres de sitios recomendados
+ * que el usuario guarda en segundos y completa después con calma en el mapa.
+ */
+export const quickPlaceNotes = pgTable(
+  "quick_place_notes",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    groupId: uuid("group_id").references(() => sharingGroups.id, {
+      onDelete: "cascade",
+    }),
+    text: text("text").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("quick_place_notes_user_idx").on(table.userId),
+    index("quick_place_notes_group_idx").on(table.groupId),
+  ]
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type Session = typeof sessions.$inferSelect;
@@ -594,3 +618,4 @@ export type PlaceListVote = typeof placeListVotes.$inferSelect;
 export type GroupPoll = typeof groupPolls.$inferSelect;
 export type GroupPollOption = typeof groupPollOptions.$inferSelect;
 export type GroupPollVote = typeof groupPollVotes.$inferSelect;
+export type QuickPlaceNote = typeof quickPlaceNotes.$inferSelect;

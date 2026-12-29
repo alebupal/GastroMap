@@ -19,6 +19,8 @@ interface NewPageProps {
     url?: string;
     title?: string;
     text?: string;
+    notes?: string;
+    draftId?: string;
     lat?: string;
     lng?: string;
   }>;
@@ -117,6 +119,8 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
             currentUserId={currentUser.id}
             initialUrl={initialUrl}
             initialTitle={initialTitle}
+            initialNotes={params.notes || ""}
+            initialDraftId={params.draftId || ""}
             initialLat={hasValidCoords ? parsedLat.toFixed(6) : ""}
             initialLng={hasValidCoords ? parsedLng.toFixed(6) : ""}
             availableOccasions={occasions}

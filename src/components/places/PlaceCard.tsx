@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef, useMemo, memo } from "react";
 import { createPortal } from "react-dom";
-import dynamic from "next/dynamic";
+import { PlaceCardModals } from "./place-card/PlaceCardModals";
+import { PlaceCardDetails } from "./place-card/PlaceCardDetails";
 import {
   deletePlaceAction,
   restorePlaceAction,
@@ -61,24 +62,6 @@ function computeFixedPopoverPosition(
   };
 }
 
-const PlaceCommentsThread = dynamic(() =>
-  import("./PlaceCommentsThread").then((m) => m.PlaceCommentsThread)
-);
-const PlacePersonalNotesModal = dynamic(() =>
-  import("./PlacePersonalNotesModal").then((m) => m.PlacePersonalNotesModal)
-);
-const EditPlaceModal = dynamic(() =>
-  import("./EditPlaceModal").then((m) => m.EditPlaceModal)
-);
-const AddToListModal = dynamic(() =>
-  import("./AddToListModal").then((m) => m.AddToListModal)
-);
-const CopyPlaceModal = dynamic(() =>
-  import("./CopyPlaceModal").then((m) => m.CopyPlaceModal)
-);
-const AddToCalendarModal = dynamic(() =>
-  import("./AddToCalendarModal").then((m) => m.AddToCalendarModal)
-);
 import type { CopyTargetSpaceOption } from "./CopyPlaceModal";
 
 const PRICE_RANGE_LABELS: Record<string, string> = {
@@ -1358,75 +1341,12 @@ function PlaceCardComponent({
         )}
 
         {showDetails && (
-          <>
-        {/* Plato estrella («Qué pedir») */}
-        {place.dishes && place.dishes.length > 0 && (
-          <div className="mt-1.5 mb-2.5 flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowComments(true);
-              }}
-              className="inline-flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-full bg-orange-50/90 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800/60 text-slate-800 dark:text-slate-100 hover:bg-orange-100 dark:hover:bg-orange-950/70 text-[11px] font-bold transition cursor-pointer max-w-full"
-              title={t("dishes.title")}
-            >
-              <span
-                className="material-symbols-outlined text-orange-600 dark:text-orange-400 leading-none shrink-0"
-                style={{ fontSize: "14px" }}
-              >
-                restaurant_menu
-              </span>
-              <span className="text-[10px] font-extrabold uppercase tracking-wide text-orange-700 dark:text-orange-300 shrink-0">
-                {t("dishes.title")}:
-              </span>
-              <span className="truncate max-w-[180px] sm:max-w-[230px]">{place.dishes[0].name}</span>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-extrabold leading-none shrink-0">
-                <span
-                  className="material-symbols-outlined leading-none"
-                  style={{ fontSize: "11px", fontVariationSettings: "'FILL' 1" }}
-                >
-                  thumb_up
-                </span>
-                <span>{place.dishes[0].votesCount}</span>
-              </span>
-              {place.dishes.length > 1 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 text-[10px] font-bold text-slate-600 dark:text-slate-300 leading-none shrink-0">
-                  +{place.dishes.length - 1} {t("dishes.more_short")}
-                </span>
-              )}
-            </button>
-          </div>
-        )}
-
-        {/* Notas públicas del creador */}
-        {place.notes && (
-          <p className="mt-2 text-xs text-slate-700 dark:text-slate-300 italic bg-amber-50/60 dark:bg-slate-800/40 p-2.5 rounded-xl border-l-2 border-orange-500/80">
-            «<LinkifiedText text={place.notes} />»
-          </p>
-        )}
-
-        {/* Notas privadas personales (solo visibles por el usuario logueado) */}
-        {privateNotes && (
-          <div className="mt-2 text-xs text-amber-900 dark:text-amber-300 bg-amber-100/70 dark:bg-amber-950/30 p-2.5 rounded-xl border border-amber-200 dark:border-amber-800/40 flex items-start justify-between gap-2">
-            <span className="italic inline-flex items-start gap-1">
-              <span className="material-symbols-outlined text-[14px] leading-none mt-0.5 text-amber-600 dark:text-amber-400 shrink-0">
-                lock
-              </span>
-              <span>
-                <LinkifiedText text={privateNotes} />
-              </span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowComments(true)}
-              className="text-[10px] text-amber-700 dark:text-amber-400 font-bold hover:underline shrink-0 cursor-pointer"
-            >
-              {t("common.edit")}
-            </button>
-          </div>
-        )}
-          </>
+          <PlaceCardDetails
+            dishes={place.dishes}
+            publicNotes={place.notes}
+            privateNotes={privateNotes}
+            onOpenComments={() => setShowComments(true)}
+          />
         )}
 
         {/* Barra de Colección Personal (Quiero ir, Ya he ido, Mi nota) */}
@@ -2166,103 +2086,46 @@ function PlaceCardComponent({
         </div>
       </div>
 
-      {/* Modales montados bajo demanda solo cuando están abiertos (evita 80 instancias inactivas en lista) */}
-      {showComments && (
-        <PlaceCommentsThread
-          placeId={place.id}
-          placeName={place.name}
-          placeCity={place.city}
-          placeAddress={place.address}
-          privateNotes={privateNotes}
-          personalRating={rating}
-          currentUserId={currentUserId}
-          isAdmin={isAdmin || isSpaceAdmin}
-          groupId={place.groupId ?? null}
-          isOpen={showComments}
-          onClose={() => setShowComments(false)}
-          onCommentsCountChange={(count) => setCommentsCount(count)}
-          onPrivateNotesSaved={(newNotes) => {
+      <PlaceCardModals
+        place={place}
+        currentUserId={currentUserId}
+        isAdmin={isAdmin}
+        isSpaceAdmin={isSpaceAdmin}
+        canEdit={canEdit}
+        privateNotes={privateNotes}
+        rating={rating}
+        occasionMap={occasionMap}
+        occasionsList={occasionsList}
+        availableTags={availableTags}
+        availableSpaces={availableSpaces}
+        showComments={showComments}
+        showNotesModal={showNotesModal}
+        showAddToListModal={showAddToListModal}
+        showCopyModal={showCopyModal}
+        showCalendarModal={showCalendarModal}
+        showEditModal={showEditModal}
+        onCloseComments={() => setShowComments(false)}
+        onCloseNotesModal={() => setShowNotesModal(false)}
+        onCloseAddToListModal={() => setShowAddToListModal(false)}
+        onCloseCopyModal={() => setShowCopyModal(false)}
+        onCloseCalendarModal={() => setShowCalendarModal(false)}
+        onCloseEditModal={() => setShowEditModal(false)}
+        onOpenNotesModal={() => setShowNotesModal(true)}
+        onCommentsCountChange={(count) => setCommentsCount(count)}
+        onPrivateNotesSaved={(newNotes) => {
+          setPrivateNotes(newNotes);
+          onPersonalUpdate?.(place.id, { privateNotes: newNotes });
+        }}
+        onPersonalNotesSave={(newRating, newNotes) => {
+          setRating(newRating);
+          if (newNotes !== undefined) {
             setPrivateNotes(newNotes);
-            onPersonalUpdate?.(place.id, { privateNotes: newNotes });
-          }}
-          onOpenPrivateNotesModal={() => setShowNotesModal(true)}
-        />
-      )}
-
-      {showNotesModal && (
-        <PlacePersonalNotesModal
-          placeId={place.id}
-          placeName={place.name}
-          initialRating={rating}
-          initialNotes={privateNotes}
-          isOpen={showNotesModal}
-          onClose={() => setShowNotesModal(false)}
-          onSave={(newRating, newNotes) => {
-            setRating(newRating);
-            if (newNotes !== undefined) {
-              setPrivateNotes(newNotes);
-              onPersonalUpdate?.(place.id, { rating: newRating, privateNotes: newNotes });
-            } else {
-              onPersonalUpdate?.(place.id, { rating: newRating });
-            }
-          }}
-        />
-      )}
-
-      {showAddToListModal && (
-        <AddToListModal
-          placeId={place.id}
-          placeName={place.name}
-          isOpen={showAddToListModal}
-          onClose={() => setShowAddToListModal(false)}
-        />
-      )}
-
-      {showCopyModal && (
-        <CopyPlaceModal
-          placeId={place.id}
-          placeName={place.name}
-          currentGroupId={place.groupId ?? null}
-          availableSpaces={availableSpaces}
-          isOpen={showCopyModal}
-          onClose={() => setShowCopyModal(false)}
-        />
-      )}
-
-      {showCalendarModal && (
-        <AddToCalendarModal
-          isOpen={showCalendarModal}
-          onClose={() => setShowCalendarModal(false)}
-          place={{
-            name: place.name,
-            city: place.city,
-            address: place.address,
-            googleMapsUrl: place.googleMapsUrl,
-            latitude: place.latitude,
-            longitude: place.longitude,
-            notes: place.notes,
-          }}
-        />
-      )}
-
-      {canEdit && showEditModal && (
-        <EditPlaceModal
-          place={place}
-          occasionsList={
-            occasionsList.length > 0
-              ? occasionsList
-              : Object.entries(occasionMap).map(([id, info]) => ({
-                id,
-                name: info.name,
-                icon: info.icon,
-              }))
+            onPersonalUpdate?.(place.id, { rating: newRating, privateNotes: newNotes });
+          } else {
+            onPersonalUpdate?.(place.id, { rating: newRating });
           }
-          availableTags={availableTags}
-          isOpen={showEditModal}
-          onClose={() => setShowEditModal(false)}
-          canReassignAuthor={isAdmin || isSpaceAdmin}
-        />
-      )}
+        }}
+      />
     </article>
   );
 }

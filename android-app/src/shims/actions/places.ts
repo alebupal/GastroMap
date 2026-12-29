@@ -13,10 +13,12 @@ import { looksLikeStreetAddress } from "../../../../src/lib/maps";
 import {
   getLocalOccasions,
   getLocalPlaces,
+  getLocalQuickNotes,
   getLocalTags,
   getLocalTrash,
   newLocalId,
   saveLocalPlaces,
+  saveLocalQuickNotes,
   saveLocalTags,
   saveLocalTrash,
 } from "../../local/localStore";
@@ -521,6 +523,12 @@ export async function createPlaceAction(formData: FormData) {
   };
 
   saveLocalPlaces([newPlace, ...getLocalPlaces()]);
+
+  const draftId = String(formData.get("draftId") || "").trim();
+  if (draftId) {
+    saveLocalQuickNotes(getLocalQuickNotes().filter((n) => n.id !== draftId));
+  }
+
   return { success: true, placeId: newPlace.id };
 }
 

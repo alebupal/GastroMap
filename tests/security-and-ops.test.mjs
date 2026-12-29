@@ -6,12 +6,11 @@ import path from "node:path";
 const root = process.cwd();
 
 test("Rendimiento getAllPlaces: consultas agrupadas en bloque sin N+1 por sitio", () => {
-  const placesSrc = fs.readFileSync(path.join(root, "src/lib/actions/places.ts"), "utf8");
-  const fnStart = placesSrc.indexOf("export async function getAllPlaces");
-  const fnEnd = placesSrc.indexOf("export interface PotentialDuplicate", fnStart);
-  assert.ok(fnStart !== -1 && fnEnd > fnStart, "Debe localizar getAllPlaces en places.ts");
+  const placesSrc = fs.readFileSync(path.join(root, "src/lib/actions/places/queries.ts"), "utf8");
+  const fnStart = placesSrc.indexOf("export async function getAllPlacesImpl");
+  assert.ok(fnStart !== -1, "Debe localizar getAllPlacesImpl en places/queries.ts");
 
-  const getAllPlacesBody = placesSrc.slice(fnStart, fnEnd);
+  const getAllPlacesBody = placesSrc.slice(fnStart);
 
   // Las 4 tablas relacionadas se cargan en bloque con inArray(..., placeIds) (sin place_group_access obsoleta)
   assert.ok(getAllPlacesBody.includes("inArray(userPlaces.placeId, placeIds)"));
@@ -189,6 +188,10 @@ test("Optimizaciones de carga y renderizado: migración singleton, React.cache e
     path.join(root, "src/components/places/PlaceCard.tsx"),
     "utf8"
   );
+  const cardModalsSrc = fs.readFileSync(
+    path.join(root, "src/components/places/place-card/PlaceCardModals.tsx"),
+    "utf8"
+  );
   const explorerSrc = fs.readFileSync(
     path.join(root, "src/components/places/PlacesExplorer.tsx"),
     "utf8"
@@ -196,10 +199,11 @@ test("Optimizaciones de carga y renderizado: migración singleton, React.cache e
 
   assert.ok(authLib.includes("migrationsOncePromise"), "runMigrations debe ejecutarse una sola vez por proceso");
   assert.ok(authLib.includes("export const getCurrentUser = cache("), "getCurrentUser debe deduplicarse con React.cache");
-  assert.ok(cardSrc.includes("{showComments && ("), "PlaceCommentsThread debe montarse bajo demanda");
-  assert.ok(cardSrc.includes("{showNotesModal && ("), "PlacePersonalNotesModal debe montarse bajo demanda");
-  assert.ok(cardSrc.includes("{showAddToListModal && ("), "AddToListModal debe montarse bajo demanda");
-  assert.ok(cardSrc.includes("{canEdit && showEditModal && ("), "EditPlaceModal debe montarse bajo demanda");
+  assert.ok(cardModalsSrc.includes("{showComments && ("), "PlaceCommentsThread debe montarse bajo demanda");
+  assert.ok(cardModalsSrc.includes("{showNotesModal && ("), "PlacePersonalNotesModal debe montarse bajo demanda");
+  assert.ok(cardModalsSrc.includes("{showAddToListModal && ("), "AddToListModal debe montarse bajo demanda");
+  assert.ok(cardModalsSrc.includes("{canEdit && showEditModal && ("), "EditPlaceModal debe montarse bajo demanda");
+  assert.ok(cardSrc.includes("<PlaceCardModals"), "PlaceCard debe delegar los modales a PlaceCardModals");
   assert.ok(explorerSrc.includes("const searchIndexMap = useMemo("), "PlacesExplorer debe pre-indexar el texto de búsqueda");
 });
 
@@ -236,8 +240,12 @@ test("Micro-interacciones instantáneas, code-splitting de modales y React.memo"
   );
 
   // Code-splitting (next/dynamic), React.memo y useDeferredValue
+  const cardModalsSrc = fs.readFileSync(
+    path.join(root, "src/components/places/place-card/PlaceCardModals.tsx"),
+    "utf8"
+  );
   assert.ok(cardSrc.includes("export const PlaceCard = memo(PlaceCardComponent)"));
-  assert.ok(cardSrc.includes('import dynamic from "next/dynamic"'));
+  assert.ok(cardModalsSrc.includes('import dynamic from "next/dynamic"'));
   assert.ok(explorerSrc.includes('import dynamic from "next/dynamic"'));
   assert.ok(explorerSrc.includes("useDeferredValue(textSearch)"));
   assert.ok(headerSrc.includes('import dynamic from "next/dynamic"'));

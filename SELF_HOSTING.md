@@ -1,0 +1,63 @@
+# Self-Hosting Deployment Guide — GastroMap
+
+*(Versión en español: [SELF_HOSTING_ES.md](SELF_HOSTING_ES.md))*
+
+Ready-to-use examples for deploying **GastroMap** in production with HTTPS and reliable backups.
+
+## 1. Configure `.env` and Start
+
+```bash
+cp .env.example .env
+# Generate random secrets:
+openssl rand -base64 24   # -> POSTGRES_PASSWORD
+openssl rand -hex 32      # -> SESSION_SECRET
+# Edit .env with your real values and domains, then start:
+docker compose up -d
+```
+
+> `docker-compose.yml` uses the published image (`alebupal/gastromap:latest`) and **will refuse to start if `POSTGRES_PASSWORD` or `SESSION_SECRET` are missing**. For local source builds in development, use `docker compose -f docker-compose.dev.yml up -d`.
+
+Public registration is **disabled by default** (invite-only). You can enable it explicitly in `/admin`.
+
+## 2. Reverse Proxy (HTTPS required in production)
+
+### Caddy
+```caddyfile
+gastromap.example.com {
+    reverse_proxy 127.0.0.1:3000
+}
+```
+Caddy forwards `X-Forwarded-Proto: https` and manages TLS certificates automatically.
+
+### Traefik (Docker labels)
+```yaml
+labels:
+  - "traefik.enable=true"
+  - "traefik.http.routers.gastromap.rule=Host(`gastromap.example.com`)"
+  - "traefik.http.routers.gastromap.entrypoints=websecure"
+  - "traefik.http.routers.gastromap.tls.certresolver=letsencrypt"
+  - "traefik.http.services.gastromap.loadbalancer.server.port=3000"
+```
+
+### Nginx Proxy Manager
+- **Domain Names:** `gastromap.example.com`
+- **Scheme:** `http` · **Forward Hostname / IP:** Docker host IP · **Forward Port:** `3000`
+- Enable **Block Common Exploits**, **Websockets Support**, and request an SSL certificate (**Force SSL**).
+
+## 3. Backups and Restore (`pg_dump`)
+
+Alongside JSON backups from `/admin`, schedule regular SQL dumps in production:
+
+```bash
+# Compressed backup
+docker exec -t gastromap_db pg_dump -U gastromap -d gastromap | gzip > backup_$(date +%F).sql.gz
+
+# Restore onto a clean database
+gunzip -c backup_YYYY-MM-DD.sql.gz | docker exec -i gastromap_db psql -U gastromap -d gastromap
+```
+
+## 4. Healthcheck & Operations
+
+- Health endpoint: `GET /api/health` (returns `200 OK` with `database: "connected"` or `503`).
+- `docker-compose.yml` includes healthchecks for both `app` and `db`.
+- **Rate limiting:** login/register throttling runs in memory per process (ideal for single-container Docker deployments). If running multiple replicas behind a load balancer, enforce rate limiting at your reverse proxy.

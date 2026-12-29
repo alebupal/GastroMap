@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.6] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **New “Quick note” / “To complete” inbox (`quick_place_notes`, `QuickNotesModal.tsx`, `NewPlaceForm.tsx`, `PlacesExplorer.tsx`)**:
+  - *Quick note* toggle inside **Add** to capture recommendations in 2 seconds (*“Harbor Tavern (recommended by Anna, try the octopus)”*) with no address, map, or categories required—keeping the map, filters, and stats clean.
+  - Discreet **`To complete (N)`** pill in the explorer (when pending notes exist) plus a permanent entry inside the `⋯` menu with actions to **Complete place** (smartly splits place name and full note and removes the note on save), **Search Maps**, relative date (*Today*, *Yesterday*, *N days ago*), **Edit**, or **Discard**.
+  - Added SQL migration `0025_quick_place_notes.sql` and user/group-isolated `quick_place_notes` table.
+- **What's new banner (`src/lib/whats-new.ts`)**: updated to `0.8.6`.
+- **Modularization of large files (`places.ts`, `PlacesExplorer.tsx`, `PlaceCard.tsx`, `ListsModal.tsx`, `UsersManager.tsx`, `TaxonomyManager.tsx`)**: extracted `places/{trash,health-matches,locations,copy,duplicates,queries}.ts`, `explorer/{ExplorerBanners,ExplorerMobileMapCard,ExplorerPagination,ExplorerCompareBar,ExplorerMoreMenu,ExplorerRadiusBar,ExplorerSavedFiltersBar,ExplorerForYouBanner,ExplorerCustomPointBar,ExplorerModals}.tsx`, `place-card/{PlaceCardModals,PlaceCardDetails}.tsx`, `lists/{ListBulkPlacesTable,ListFilterEditorPanel}.tsx`, `admin/users/UsersActionModals.tsx`, and `admin/taxonomy/TaxonomyActionModals.tsx` (**22 focused modules**, **~3,550 lines extracted**; `places.ts` down from `3,561` to `1,530` lines, **−57%**, and `PlacesExplorer.tsx` down from `3,764` to `3,196`).
+- **Docker Compose & secret hardening (`docker-compose.yml`, `docker-compose.dev.yml`, `.env.example`)**:
+  - `docker-compose.yml` now uses the published image (`alebupal/gastromap:latest`), adds an `app` `healthcheck` (`/api/health`), and **requires** `POSTGRES_PASSWORD` and `SESSION_SECRET` (`${VAR:?error}`) with no fallback secrets.
+  - Added dedicated `docker-compose.dev.yml` for local development (wired into `npm run dev`).
+  - Updated `.env.example` with `example.com` domains and `openssl rand` commands.
+- **Invite-only by default & `/admin` placeholder warning (`settings.ts`, `admin/page.tsx`, `AdminDashboard.tsx`)**:
+  - Public registration now defaults to **disabled (invite-only)** until an admin explicitly enables it.
+  - Added a critical alert banner in `/admin` when production detects placeholder or weak `SESSION_SECRET` or `POSTGRES_PASSWORD` / `DATABASE_URL` values (without leaking values to the client).
+- **Privacy, licensing, contributing & self-hosting docs**:
+  - Added [PRIVACY.md](PRIVACY.md) (full outbound connections table), [CONTRIBUTING.md](CONTRIBUTING.md) (with per-folder license table: `GPL-3.0-or-later` web/server vs `All rights reserved` Android), and [SELF_HOSTING.md](SELF_HOSTING.md) (Caddy, Traefik, Nginx Proxy Manager, `pg_dump` backup/restore, and rate limiting note).
+  - Fixed outdated `v0.2.x` reference in [SECURITY.md](SECURITY.md).
+- **PR CI, community templates & automatic version sync**:
+  - Added `.github/workflows/ci.yml` (`npm run preflight` on PRs), `.github/ISSUE_TEMPLATE/` (`bug_report.yml`, `feature_request.yml`), and `.github/dependabot.yml`.
+  - Extended `scripts/bump-version.mjs` to sync `landing/index.html` and `landing/script.js` as well.
+
+### 🌍 Landing
+- **User-focused hero copy & CTAs (`landing/index.html`, `landing/script.js`)**: clearer positioning around saving, sharing without signup, and deciding as a group; segmented CTAs (*Use it on my phone* / *Set it up for my group* / *Try demo without signing up ↗*) and version badge synced to `v0.8.6`.
+
+### 📱 Android App
+- **“Quick note” / “To complete” parity**: local SQLite persistence (`gastromap_local_v2_quick_notes`), `android-app/src/shims/actions/quick-notes.ts`, and direct *Quick note* opening when sharing plain text (without a URL) from WhatsApp or Notes into GastroMap.
+- **Open external links in the browser (`android-app/scripts/patch-android.mjs`)**: tapping external `http://` / `https://` links such as GitHub, the official website (`gastromap.duckdns.org`), PayPal, Google Play, WhatsApp, or Instagram now opens them in Chrome / the default external browser instead of inside the app's `WebView`. Internal navigation (`localhost` in Local Mode and the connected server host in Server Mode) remains inside the app.
+- **Version bump (`versionCode 806` / `0.8.6`)**: automatically synced via `npm run bump -- 0.8.6`.
+
 ## [0.8.5] - 2026-12-27
 
 ### 🌐 Web / Server (Docker)

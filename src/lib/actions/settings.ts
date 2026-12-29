@@ -39,11 +39,11 @@ export async function getSetting(key: string): Promise<string | null> {
 
 /**
  * Indica si el registro público abierto (/register) está habilitado en la instancia.
- * En GastroMap v2 está activo por defecto salvo que el superadmin lo ponga en 'false'.
+ * Permanece desactivado por defecto (solo invitación) hasta que un admin lo active explícitamente en 'true'.
  */
 export async function isPublicRegistrationEnabled(): Promise<boolean> {
   const val = await getSetting("allow_public_registration");
-  return val !== "false";
+  return val === "true";
 }
 
 /**
