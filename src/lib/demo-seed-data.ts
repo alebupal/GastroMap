@@ -85,6 +85,10 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "admin", content: "Ideal para empezar la ruta de tapeo por el centro." },
       { author: "ana_demo", content: "Las croquetas de jamón salen recién hechas y muy cremosas." },
+      { author: "luis_demo", content: "El vermut de grifo bien frío es obligatorio antes de cenar." },
+      { author: "clara_demo", content: "Los torreznos aguantan crujientes hasta el último bocado." },
+      { author: "mateo_demo", content: "Mejor ir antes de las 13:30 si quieres mesa en la terraza." },
+      { author: "demo", content: "Sitio de confianza para llevar a amigos de fuera por primera vez." },
     ],
     dishes: [
       { name: "Croquetas de jamón ibérico", author: "ana_demo", voters: ["admin", "luis_demo", "clara_demo", "demo"] },
@@ -120,7 +124,7 @@ export const DEMO_PLACES: DemoPlace[] = [
     priceRange: "€",
     notes: "Pan de masa madre, tostadas variadas, bollería artesana y café de especialidad.",
     occasions: ["desayuno", "cafe"],
-    tags: ["brunch", "cafe", "panaderia"],
+    tags: ["brunch", "cafe", "panaderia", "cookie", "cheesecake"],
     createdByUser: "clara_demo",
     favorite: false,
     personalStatus: "visited",
@@ -128,6 +132,9 @@ export const DEMO_PLACES: DemoPlace[] = [
     privateNotes: "Pedir el rollo de cardamomo si quedan recién horneados.",
     comments: [
       { author: "clara_demo", content: "Café muy equilibrado y ambiente tranquilo para desayunar." },
+      { author: "sofia_demo", content: "La cookie de pistacho y chocolate blanco está espectacular." },
+      { author: "ana_demo", content: "La tarta de queso cremosa se acaba pronto los fines de semana." },
+      { author: "admin", content: "Tienen también opción de leche de avena sin recargo extra." },
     ],
     dishes: [
       { name: "Rollo de cardamomo", author: "clara_demo", voters: ["admin", "sofia_demo", "demo"] },
@@ -153,6 +160,8 @@ export const DEMO_PLACES: DemoPlace[] = [
     comments: [
       { author: "luis_demo", content: "Punto perfecto en la carne y guarnición de pimientos asados." },
       { author: "mateo_demo", content: "Servicio atento sin resultar agobiante." },
+      { author: "admin", content: "El chuletón para dos se comparte de sobra con un par de entrantes." },
+      { author: "ana_demo", content: "La tarta de queso al horno redondea muy bien la cena." },
     ],
     dishes: [
       { name: "Chuletón de vaca madurada 45 días", author: "luis_demo", voters: ["admin", "mateo_demo", "ana_demo", "demo"] },

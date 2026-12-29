@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.5] - 2026-12-30
+
+### 🌐 Web / Server (Docker)
+- **Tag synonyms (`schema.ts`, `0026_tag_synonyms.sql`, `taxonomy.ts`, `explorer-filters.ts`, `TaxonomyManager.tsx`)**: configure synonyms on any tag (e.g. `#cookie` → `biscuit, biscuits` or `#cheesecake` → `tarta de queso`) from the **Synonyms (`translate`)** button under Admin / Group Taxonomy. Searching any synonym immediately matches places carrying that tag. Includes a **`✦ Suggest with AI`** button (when AI is enabled) to auto-fill synonyms, translations, and common typos.
+- **Richer demo data (`demo-seed-data.ts`, `demo-auto-reset.ts`, `localStore.ts`)**: added **default tag synonyms** (`cookie ↔ galleta`, `cheesecake ↔ tarta de queso`, `tapas ↔ tapeo`, etc.), flagship places with **4–6 comments** to showcase the *Minimum comments* filter, and in Android Local Mode a 6th spot (*La Galleta de Oro*), an **extra branch** on *Brasa del Norte*, and 2 **Quick notes (“To complete”)** (including an aging `7+ days` note).
+
+### 📱 Android App
+- **Full tag synonym parity (`localStore.ts`, `android-app/src/shims/actions/taxonomy.ts`, `LocalAdminView.tsx`)**: persisted directly in local SQLite and indexed live in the explorer search.
+
 ## [0.9.4] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)

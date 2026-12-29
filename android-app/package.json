@@ -1,6 +1,6 @@
 {
   "name": "gastromap-android",
-  "version": "0.9.4",
+  "version": "0.9.5",
   "private": true,
   "license": "UNLICENSED",
   "description": "GastroMap Android shell (Capacitor + SQLite local + AdMob + Play Billing)",

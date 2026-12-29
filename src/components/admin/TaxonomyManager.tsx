@@ -16,6 +16,7 @@ import {
   deleteTagAction,
   deleteMultipleTagsAction,
   deleteEmptyTagsAction,
+  updateTagSynonymsAction,
 } from "@/lib/actions/taxonomy";
 import type { Occasion } from "@/db/schema";
 import { PaginationBar } from "@/components/ui/PaginationBar";
@@ -27,13 +28,17 @@ import {
   formatOccasionOptionLabel,
 } from "@/components/ui/OccasionIcon";
 import { findSimilarTagClusters, type SimilarTagCluster } from "@/lib/taxonomy-merge";
-import { getAiStatusAction, suggestTagMergesWithAiAction } from "@/lib/actions/ai";
+import {
+  getAiStatusAction,
+  suggestTagMergesWithAiAction,
+  suggestTagSynonymsWithAiAction,
+} from "@/lib/actions/ai";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 
 interface TaxonomyManagerProps {
   initialOccasions: Array<Occasion & { placesCount: number }>;
-  initialTags: Array<{ id: string; name: string; placesCount: number }>;
+  initialTags: Array<{ id: string; name: string; placesCount: number; synonyms?: string[] }>;
   section?: "occasions" | "tags";
   defaultOpen?: boolean;
   explicitGroupId?: string | null;
@@ -48,7 +53,7 @@ export function TaxonomyManager({
   explicitGroupId,
   onChanged,
 }: TaxonomyManagerProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { toast } = useToast();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<"occasions" | "tags">(section || "occasions");
@@ -83,7 +88,65 @@ export function TaxonomyManager({
 
   // Lista local para reactividad inmediata
   const [occasionsList, setOccasionsList] = useState(initialOccasions);
-  const [tagsList, setTagsList] = useState(initialTags);
+  const [tagsList, setTagsList] = useState<
+    Array<{ id: string; name: string; placesCount: number; synonyms?: string[] }>
+  >(initialTags);
+  const [editingSynonymsTagId, setEditingSynonymsTagId] = useState<string | null>(null);
+  const [synonymsDraft, setSynonymsDraft] = useState("");
+  const [savingSynonyms, setSavingSynonyms] = useState(false);
+  const [suggestingSynonyms, setSuggestingSynonyms] = useState(false);
+
+  async function handleSuggestSynonymsWithAi(tagName: string) {
+    if (!aiEnabled || suggestingSynonyms) return;
+    setSuggestingSynonyms(true);
+    try {
+      const existing = synonymsDraft
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await suggestTagSynonymsWithAiAction({
+        tagName,
+        existing,
+        locale: locale === "en" ? "en" : "es",
+      });
+      if (res.error) {
+        toast(res.error, { kind: "error" });
+        return;
+      }
+      const added = res.synonyms || [];
+      if (added.length > 0) {
+        const merged = Array.from(new Set([...existing, ...added]));
+        setSynonymsDraft(merged.join(", "));
+      }
+    } catch {
+      toast(t("admin_taxonomy.ai_detect_tags_error"), { kind: "error" });
+    } finally {
+      setSuggestingSynonyms(false);
+    }
+  }
+
+  async function handleSaveSynonyms(tagId: string, tagName: string) {
+    if (savingSynonyms) return;
+    setSavingSynonyms(true);
+    const list = synonymsDraft
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const res = await updateTagSynonymsAction(tagId, list, explicitGroupId);
+    setSavingSynonyms(false);
+    if (res.error) {
+      toast(res.error, { kind: "error" });
+      return;
+    }
+    const saved = res.synonyms || list;
+    setTagsList((prev) =>
+      prev.map((tg) => (tg.id === tagId ? { ...tg, synonyms: saved } : tg))
+    );
+    setEditingSynonymsTagId(null);
+    setSynonymsDraft("");
+    toast(t("admin_taxonomy.synonyms_saved", { tag: tagName }), { kind: "success" });
+    onChanged?.();
+  }
 
   useEffect(() => {
     setOccasionsList(initialOccasions);
@@ -1344,10 +1407,97 @@ export function TaxonomyManager({
                                 {t("admin_taxonomy.empty_badge")}
                               </span>
                             )}
+                            {Array.isArray(tag.synonyms) && tag.synonyms.length > 0 && (
+                              <div className="mt-1 flex flex-wrap items-center gap-1">
+                                <span className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400">
+                                  =
+                                </span>
+                                {tag.synonyms.map((syn) => (
+                                  <span
+                                    key={syn}
+                                    className="px-1.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 text-[10px] font-semibold"
+                                  >
+                                    {syn}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {editingSynonymsTagId === tag.id && (
+                              <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={synonymsDraft}
+                                  onChange={(e) => setSynonymsDraft(e.target.value)}
+                                  placeholder={t("admin_taxonomy.synonyms_placeholder")}
+                                  title={t("admin_taxonomy.synonyms_hint")}
+                                  className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-[11px] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                />
+                                <div className="flex items-center gap-1 shrink-0 flex-wrap">
+                                  {aiEnabled && (
+                                    <button
+                                      type="button"
+                                      disabled={suggestingSynonyms}
+                                      onClick={() => handleSuggestSynonymsWithAi(tag.name)}
+                                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-[10.5px] font-bold cursor-pointer disabled:opacity-50"
+                                    >
+                                      <span
+                                        className={`material-symbols-outlined text-[13px] leading-none ${
+                                          suggestingSynonyms ? "animate-spin" : ""
+                                        }`}
+                                      >
+                                        {suggestingSynonyms ? "progress_activity" : "auto_awesome"}
+                                      </span>
+                                      <span>
+                                        {suggestingSynonyms
+                                          ? t("admin_taxonomy.ai_suggest_synonyms_loading")
+                                          : t("admin_taxonomy.ai_suggest_synonyms_btn")}
+                                      </span>
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={savingSynonyms}
+                                    onClick={() => handleSaveSynonyms(tag.id, tag.name)}
+                                    className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold cursor-pointer disabled:opacity-50"
+                                  >
+                                    {t("common.save")}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingSynonymsTagId(null)}
+                                    className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold cursor-pointer"
+                                  >
+                                    {t("common.cancel")}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
 
                         <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingSynonymsTagId === tag.id) {
+                                setEditingSynonymsTagId(null);
+                              } else {
+                                setEditingSynonymsTagId(tag.id);
+                                setSynonymsDraft((tag.synonyms || []).join(", "));
+                              }
+                            }}
+                            className={`px-2 py-1 rounded text-[11px] transition cursor-pointer ${
+                              editingSynonymsTagId === tag.id
+                                ? "bg-indigo-600 text-white"
+                                : "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200"
+                            }`}
+                            title={t("admin_taxonomy.synonyms_btn")}
+                            aria-label={t("admin_taxonomy.synonyms_btn")}
+                          >
+                            <span className="material-symbols-outlined text-[15px] leading-none">
+                              translate
+                            </span>
+                          </button>
                           <button
                             onClick={() =>
                               setEditingItem({ type: "tag", id: tag.id, name: tag.name })

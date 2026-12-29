@@ -17,7 +17,11 @@ import {
 import type { PlaceWithDetails } from "../../../src/lib/actions/places";
 import { navigateAndroidRoute } from "../shims/next/link";
 import { AiSettingsCard } from "../../../src/components/admin/AiSettingsCard";
-import { getAiStatusAction, suggestTagMergesWithAiAction } from "../shims/actions/ai";
+import {
+  getAiStatusAction,
+  suggestTagMergesWithAiAction,
+  suggestTagSynonymsWithAiAction,
+} from "../shims/actions/ai";
 import { CustomSelect } from "../../../src/components/ui/CustomSelect";
 import {
   clearLocalGooglePlacesKey,
@@ -79,6 +83,55 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiTagLoading, setAiTagLoading] = useState(false);
   const [aiTagGroups, setAiTagGroups] = useState<Array<{ canonical: string; duplicates: string[] }>>([]);
+  const [editingSynTagId, setEditingSynTagId] = useState<string | null>(null);
+  const [synDraft, setSynDraft] = useState("");
+  const [suggestingSynAi, setSuggestingSynAi] = useState(false);
+
+  async function handleSuggestLocalSynonymsAi(tagName: string) {
+    if (!aiEnabled || suggestingSynAi) return;
+    setSuggestingSynAi(true);
+    try {
+      const existing = synDraft
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await suggestTagSynonymsWithAiAction({
+        tagName,
+        existing,
+        locale: "es",
+      });
+      if (res.error) {
+        refresh(res.error);
+        return;
+      }
+      const added = res.synonyms || [];
+      if (added.length > 0) {
+        setSynDraft(Array.from(new Set([...existing, ...added])).join(", "));
+      }
+    } catch {
+      refresh("No se pudieron sugerir sinónimos con IA.");
+    } finally {
+      setSuggestingSynAi(false);
+    }
+  }
+
+  function handleSaveLocalTagSynonyms(tagId: string, tagName: string) {
+    const cleanList: string[] = [];
+    const seen = new Set<string>([tagName.toLowerCase()]);
+    for (const raw of synDraft.split(",")) {
+      const clean = raw.trim().toLowerCase().replace(/^#+/, "").slice(0, 50);
+      if (!clean || seen.has(clean)) continue;
+      seen.add(clean);
+      cleanList.push(clean);
+      if (cleanList.length >= 25) break;
+    }
+    saveLocalTags(
+      tags.map((t) => (t.id === tagId ? { ...t, synonyms: cleanList } : t))
+    );
+    setEditingSynTagId(null);
+    setSynDraft("");
+    refresh(`Sinónimos guardados para #${tagName}.`);
+  }
 
   useEffect(() => {
     let active = true;
@@ -983,7 +1036,30 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                     >
                       <span>
                         #{tg.name} <span className="opacity-65">({count})</span>
+                        {Array.isArray(tg.synonyms) && tg.synonyms.length > 0 && (
+                          <span className="ml-1 text-[10px] text-indigo-600 dark:text-indigo-300 font-bold">
+                            ={tg.synonyms.length}
+                          </span>
+                        )}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingSynTagId === tg.id) {
+                            setEditingSynTagId(null);
+                          } else {
+                            setEditingSynTagId(tg.id);
+                            setSynDraft((tg.synonyms || []).join(", "));
+                          }
+                        }}
+                        title="Sinónimos"
+                        aria-label="Sinónimos"
+                        className="text-indigo-500 hover:text-indigo-700 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[13px] leading-none block">
+                          translate
+                        </span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteTag(tg.id, tg.name)}
@@ -997,6 +1073,57 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                 })
               )}
             </div>
+            {editingSynTagId && (() => {
+              const targetTag = tags.find((t) => t.id === editingSynTagId);
+              if (!targetTag) return null;
+              return (
+                <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
+                  <div className="text-[11px] font-bold text-indigo-900 dark:text-indigo-200">
+                    Sinónimos de #{targetTag.name}
+                  </div>
+                  <input
+                    type="text"
+                    value={synDraft}
+                    onChange={(e) => setSynDraft(e.target.value)}
+                    placeholder="galleta, galletas, pasta..."
+                    className="w-full px-3 py-1.5 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-xs"
+                  />
+                  <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                    {aiEnabled && (
+                      <button
+                        type="button"
+                        disabled={suggestingSynAi}
+                        onClick={() => handleSuggestLocalSynonymsAi(targetTag.name)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        <span
+                          className={`material-symbols-outlined text-[13px] leading-none ${
+                            suggestingSynAi ? "animate-spin" : ""
+                          }`}
+                        >
+                          {suggestingSynAi ? "progress_activity" : "auto_awesome"}
+                        </span>
+                        <span>{suggestingSynAi ? "Sugiriendo…" : "Sugerir con IA"}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setEditingSynTagId(null)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSaveLocalTagSynonyms(targetTag.id, targetTag.name)}
+                      className="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      Guardar
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
             {tags.length >= 2 && (
               <form
                 onSubmit={handleMergeTags}

@@ -216,7 +216,7 @@ export async function getOccasions(
  */
 export async function getTagsWithCount(
   explicitGroupId?: string | null
-): Promise<Array<{ id: string; name: string; placesCount: number }>> {
+): Promise<Array<{ id: string; name: string; placesCount: number; synonyms?: string[] }>> {
   const user = await getCurrentUser();
   if (!user) return [];
 
@@ -226,17 +226,41 @@ export async function getTagsWithCount(
   if (scope.mode === "all") {
     const placeIds = await getPlaceIdsInScope(scope, user.id);
     if (placeIds.length === 0) return [];
-    const counts = await db
-      .select({
-        tag: placeTags.tag,
-        count: sql<number>`cast(count(*) as integer)`,
-      })
-      .from(placeTags)
-      .where(inArray(placeTags.placeId, placeIds))
-      .groupBy(placeTags.tag);
+    const [counts, scopeTags] = await Promise.all([
+      db
+        .select({
+          tag: placeTags.tag,
+          count: sql<number>`cast(count(*) as integer)`,
+        })
+        .from(placeTags)
+        .where(inArray(placeTags.placeId, placeIds))
+        .groupBy(placeTags.tag),
+      db
+        .select({ id: tags.id, synonyms: tags.synonyms })
+        .from(tags),
+    ]);
+    const synMap = new Map<string, Set<string>>();
+    for (const st of scopeTags) {
+      const list = Array.isArray(st.synonyms) ? st.synonyms : [];
+      if (list.length === 0) continue;
+      let set = synMap.get(st.id);
+      if (!set) {
+        set = new Set<string>();
+        synMap.set(st.id, set);
+      }
+      for (const s of list) {
+        const clean = String(s || "").trim();
+        if (clean) set.add(clean);
+      }
+    }
 
     return counts
-      .map((c) => ({ id: c.tag, name: c.tag, placesCount: c.count }))
+      .map((c) => ({
+        id: c.tag,
+        name: c.tag,
+        placesCount: c.count,
+        synonyms: Array.from(synMap.get(c.tag) || []),
+      }))
       .sort((a, b) => b.placesCount - a.placesCount || a.name.localeCompare(b.name));
   }
 
@@ -264,10 +288,11 @@ export async function getTagsWithCount(
 
   const countMap = new Map(counts.map((c) => [c.tag, c.count]));
   const tagIds = new Set<string>(allTags.map((t) => t.id));
-  const result: Array<{ id: string; name: string; placesCount: number }> = allTags.map((t) => ({
+  const result: Array<{ id: string; name: string; placesCount: number; synonyms?: string[] }> = allTags.map((t) => ({
     id: t.id,
     name: t.name,
     placesCount: countMap.get(t.id) || 0,
+    synonyms: Array.isArray(t.synonyms) ? t.synonyms : [],
   }));
 
   for (const c of counts) {
@@ -492,9 +517,21 @@ export async function renameTagAction(
   if (!cleanNew) return { error: "El nombre no es válido." };
   if (cleanNew === oldTag) return { success: true };
 
+  const [existingOld] = await db
+    .select({ synonyms: tags.synonyms })
+    .from(tags)
+    .where(and(eq(tags.scopeKey, scope.scopeKey), eq(tags.id, oldTag)))
+    .limit(1);
+  const oldSynonyms = Array.isArray(existingOld?.synonyms) ? existingOld.synonyms : [];
+
   await db
     .insert(tags)
-    .values({ scopeKey: scope.scopeKey, id: cleanNew, name: cleanNew })
+    .values({
+      scopeKey: scope.scopeKey,
+      id: cleanNew,
+      name: cleanNew,
+      synonyms: oldSynonyms,
+    })
     .onConflictDoNothing();
 
   const placeIds = await getPlaceIdsInScope(scope, currentUser.id);
@@ -523,6 +560,58 @@ export async function renameTagAction(
   revalidatePath("/new");
   revalidatePath("/admin");
   return { success: true };
+}
+
+/**
+ * Actualiza la lista de sinónimos de una etiqueta (p. ej. cookie -> ["galleta", "galletas"]).
+ */
+export async function updateTagSynonymsAction(
+  tagId: string,
+  synonyms: string[],
+  explicitGroupId?: string | null
+): Promise<{ success?: boolean; synonyms?: string[]; error?: string }> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) return { error: "No autorizado." };
+
+  const scope = await resolveTaxonomyScope(explicitGroupId);
+  if (!scope || scope.mode === "all" || !scope.canManage) {
+    return { error: "No autorizado." };
+  }
+
+  const cleanTagId = tagId.trim().toLowerCase().replace(/^#+/, "");
+  if (!cleanTagId) return { error: "Etiqueta no válida." };
+
+  const seen = new Set<string>([cleanTagId]);
+  const cleanSynonyms: string[] = [];
+  for (const raw of Array.isArray(synonyms) ? synonyms : []) {
+    const clean = String(raw || "")
+      .trim()
+      .toLowerCase()
+      .replace(/^#+/, "")
+      .slice(0, 50);
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    cleanSynonyms.push(clean);
+    if (cleanSynonyms.length >= 25) break;
+  }
+
+  await db
+    .insert(tags)
+    .values({
+      scopeKey: scope.scopeKey,
+      id: cleanTagId,
+      name: cleanTagId,
+      synonyms: cleanSynonyms,
+    })
+    .onConflictDoUpdate({
+      target: [tags.scopeKey, tags.id],
+      set: { synonyms: cleanSynonyms },
+    });
+
+  revalidatePath("/");
+  revalidatePath("/new");
+  revalidatePath("/admin");
+  return { success: true, synonyms: cleanSynonyms };
 }
 
 export async function mergeTagsAction(

@@ -78,6 +78,7 @@ export const tags = pgTable(
     scopeKey: varchar("scope_key", { length: 80 }).notNull().default("global"), // 'group:<uuid>' | 'personal:<uuid>' | 'global'
     id: varchar("id", { length: 50 }).notNull(), // normalizado ej. 'italiana'
     name: varchar("name", { length: 50 }).notNull(),
+    synonyms: jsonb("synonyms").$type<string[]>().notNull().default([]),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

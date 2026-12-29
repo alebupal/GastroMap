@@ -77,6 +77,22 @@ const DEFAULT_DEMO_ADMIN: DemoAdminDescriptor = {
   locale: "es",
 };
 
+const DEMO_TAG_SYNONYMS: Record<string, string[]> = {
+  cookie: ["galleta", "galletas", "cookies"],
+  cheesecake: ["tarta de queso", "cheescake", "pastel de queso"],
+  tartas: ["tarta de queso", "cheesecake", "pastel", "reposteria"],
+  tapas: ["tapeo", "raciones", "canas"],
+  cafe: ["cafeteria", "espresso", "specialty coffee"],
+  burgers: ["hamburguesa", "hamburguesas", "smash"],
+  arroces: ["paella", "arroz", "arroceria"],
+  parrilla: ["brasa", "asador", "chuleton"],
+  brunch: ["desayuno tardio", "tortitas"],
+  pintxos: ["pinchos", "barra vasca"],
+  panaderia: ["obrador", "croissant", "bolleria"],
+  ramen: ["japo", "japones", "fideos"],
+  sushi: ["japo", "japones", "nigiri"],
+};
+
 const DEMO_GROUP_NAME = "Grupo Demo Gastro";
 const LEGACY_DEMO_GROUP_NAMES = ["Tapeo & Amigos"];
 const DEMO_SAVED_FILTERS = [
@@ -633,9 +649,10 @@ async function seedDemoPlaceWithDetails(params: {
   }
 
   for (const t of item.tags) {
+    const defaultSynonyms = DEMO_TAG_SYNONYMS[t.toLowerCase()] || [];
     await db
       .insert(tags)
-      .values({ scopeKey, id: t, name: t })
+      .values({ scopeKey, id: t, name: t, synonyms: defaultSynonyms })
       .onConflictDoNothing();
     const [existingTag] = await db
       .select({ id: placeTags.id })
