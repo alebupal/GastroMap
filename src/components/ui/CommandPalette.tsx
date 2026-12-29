@@ -194,12 +194,13 @@ export function CommandPalette({
 
   const modal = (
     <div
-      className="fixed inset-0 z-[1200] flex items-start justify-center pt-[10vh] p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm gm-backdrop-in text-left"
+      className="fixed inset-0 z-[1200] flex items-end sm:items-start justify-center sm:pt-[10vh] p-0 sm:p-4 bg-slate-950/70 backdrop-blur-sm gm-backdrop-in text-left"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[75vh] gm-modal-in">
+      <div className="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl pb-[env(safe-area-inset-bottom,0px)] shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85dvh] sm:max-h-[75vh] gm-slide-up sm:gm-modal-in">
+        <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mt-2.5 mb-0.5 sm:hidden shrink-0" />
         {/* Input de búsqueda rápida */}
         <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
           <span className="material-symbols-outlined text-xl text-orange-600 shrink-0">search</span>

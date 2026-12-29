@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.8] - 2026-12-29
+
+### 🌐 Web / Server (Docker)
+- **New unified “Where to go?” and “Organize” menus (`WhereToGoMenu.tsx`, `ExplorerMoreMenu.tsx`, `MobileFilterBar.tsx`, `PlacesExplorer.tsx`)**:
+  - **`Where to go?`** groups decision tools by intent (**I'll decide** → Assistant, **Surprise me** → Wheel/Tournament/Full plan, **Let the group decide** → Polls with live counter, and **For you** → taste-based sorting).
+  - **`Organize`** (replaces `⋯`) groups **To complete** (amber counter) and **Import / Export** with zero duplication.
+  - On **mobile**, row 2 stays clean with no clipped scrolling (`Filters`, `Near me`, `Where to go?`, `Organize`), opening touch bottom-sheets (*To list* and *Save filter* moved inside *Organize*).
+- **Bottom-sheet modals & group switcher on mobile (`UserHeader.tsx`, `CommandPalette.tsx`, `InviteQrModal.tsx`)**:
+  - Workspace/group switcher now opens as a mobile bottom-sheet and lifts `<header>` to `z-[1050]` so it never sits behind the map's `Scroll list` button.
+  - `CommandPalette` and `InviteQrModal` converted to mobile bottom-sheets (`items-end`, drag handle, and `safe-area-inset-bottom`), unifying 100% of modals.
+- **Upgrades to “Quick note / To complete” (`QuickNotesModal.tsx`)**:
+  - **Paste multiple notes at once**: multiline mode to capture several recommendations in one go (1 per line, stripping bullets/numbers).
+  - **In-modal search**: live accent-insensitive filter once you have more than 2 notes.
+  - **Aging badge & filter (`7+ days`)**: highlights notes older than 7 days and adds a quick `Older (N)` filter button.
+- **What's new banner (`src/lib/whats-new.ts`)**: updated to `0.8.8`.
+
+### 📱 Android App
+- **Full parity for “Where to go?” and “To complete”**: both upgrades share the exact same UI and local SQLite shims in `android-app/`.
+- **Version bump (`versionCode 808` / `0.8.8`)**: automatically synced via `npm run bump -- 0.8.8`.
+
 ## [0.8.7] - 2026-12-29
 
 ### 🌐 Web / Server (Docker)

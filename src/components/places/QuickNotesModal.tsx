@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { getRelativeQuickNoteDate, parseQuickNoteForForm } from "@/lib/quick-notes-utils";
@@ -19,6 +19,21 @@ interface QuickNotesModalProps {
   onCompleteNote: (note: QuickPlaceNoteItem) => void;
 }
 
+function normalizeForSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function parseBulkQuickNoteLines(raw: string): string[] {
+  return raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").trim())
+    .filter((line) => line.length > 0)
+    .map((line) => line.slice(0, 500));
+}
+
 export function QuickNotesModal({
   notes,
   groupId,
@@ -29,15 +44,71 @@ export function QuickNotesModal({
   const { t } = useT();
   const { toast } = useToast();
   const [newText, setNewText] = useState("");
+  const [bulkMode, setBulkMode] = useState(false);
   const [savingNew, setSavingNew] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [onlyStale, setOnlyStale] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const notesWithMeta = useMemo(
+    () =>
+      notes.map((note) => {
+        const rel = getRelativeQuickNoteDate(note.createdAt);
+        const isStale = rel.kind === "days" && (rel.days ?? 0) >= 7;
+        return { note, rel, isStale };
+      }),
+    [notes]
+  );
+
+  const staleCount = useMemo(
+    () => notesWithMeta.filter((item) => item.isStale).length,
+    [notesWithMeta]
+  );
+
+  const filteredNotes = useMemo(() => {
+    const q = normalizeForSearch(searchQuery.trim());
+    return notesWithMeta.filter(({ note, isStale }) => {
+      if (onlyStale && !isStale) return false;
+      if (!q) return true;
+      return normalizeForSearch(note.text).includes(q);
+    });
+  }, [notesWithMeta, onlyStale, searchQuery]);
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
+    if (savingNew) return;
+
+    if (bulkMode) {
+      const lines = parseBulkQuickNoteLines(newText);
+      if (lines.length === 0) return;
+      setSavingNew(true);
+      const created: QuickPlaceNoteItem[] = [];
+      let failed = 0;
+      for (const line of lines) {
+        const res = await createQuickNoteAction(line, groupId);
+        if (res.note) {
+          created.push(res.note);
+        } else {
+          failed += 1;
+        }
+      }
+      setSavingNew(false);
+      if (created.length > 0) {
+        onNotesChange([...created.reverse(), ...notes]);
+        setNewText("");
+        setBulkMode(false);
+        toast(t("quick_notes.bulk_saved_toast", { count: created.length }), { kind: "success" });
+      }
+      if (failed > 0) {
+        toast(t("quick_notes.error_save"), { kind: "error" });
+      }
+      return;
+    }
+
     const clean = newText.trim();
-    if (!clean || savingNew) return;
+    if (!clean) return;
     setSavingNew(true);
     const res = await createQuickNoteAction(clean, groupId);
     setSavingNew(false);
@@ -78,6 +149,8 @@ export function QuickNotesModal({
     toast(t("quick_notes.deleted_toast"), { kind: "success" });
   }
 
+  const bulkLineCount = bulkMode ? parseBulkQuickNoteLines(newText).length : 0;
+
   return (
     <div
       className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
@@ -114,24 +187,95 @@ export function QuickNotesModal({
           </button>
         </div>
 
-        <form onSubmit={handleAdd} className="p-4 border-b border-slate-100 dark:border-slate-800 flex gap-2">
-          <input
-            type="text"
-            value={newText}
-            onChange={(e) => setNewText(e.target.value)}
-            maxLength={500}
-            placeholder={t("quick_notes.placeholder")}
-            className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
-          />
-          <button
-            type="submit"
-            disabled={savingNew || !newText.trim()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition cursor-pointer shrink-0"
-          >
-            <span className="material-symbols-outlined text-[18px] leading-none">add</span>
-            <span className="hidden sm:inline">{t("quick_notes.add_btn")}</span>
-          </button>
+        <form onSubmit={handleAdd} className="p-4 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+          {bulkMode ? (
+            <textarea
+              value={newText}
+              onChange={(e) => setNewText(e.target.value)}
+              rows={4}
+              placeholder={t("quick_notes.bulk_placeholder")}
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 resize-none"
+            />
+          ) : (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={newText}
+                onChange={(e) => setNewText(e.target.value)}
+                maxLength={500}
+                placeholder={t("quick_notes.placeholder")}
+                className="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500"
+              />
+              <button
+                type="submit"
+                disabled={savingNew || !newText.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 px-3.5 py-2.5 text-xs font-bold text-white transition cursor-pointer shrink-0"
+              >
+                <span className="material-symbols-outlined text-[18px] leading-none">add</span>
+                <span className="hidden sm:inline">{t("quick_notes.add_btn")}</span>
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setBulkMode((prev) => !prev)}
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 transition cursor-pointer"
+            >
+              <span className="material-symbols-outlined text-[14px] leading-none">
+                {bulkMode ? "short_text" : "playlist_add"}
+              </span>
+              <span>
+                {bulkMode ? t("quick_notes.single_mode_btn") : t("quick_notes.bulk_mode_btn")}
+              </span>
+            </button>
+
+            {bulkMode && (
+              <button
+                type="submit"
+                disabled={savingNew || bulkLineCount === 0}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px] leading-none">add</span>
+                <span>{t("quick_notes.bulk_add_btn", { count: bulkLineCount })}</span>
+              </button>
+            )}
+          </div>
         </form>
+
+        {(notes.length > 2 || staleCount > 0) && (
+          <div className="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/60 flex flex-wrap items-center gap-2">
+            {notes.length > 2 && (
+              <div className="relative flex-1 min-w-[160px] flex items-center">
+                <span className="material-symbols-outlined text-[16px] text-slate-400 absolute left-2.5 pointer-events-none leading-none">
+                  search
+                </span>
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={t("quick_notes.search_placeholder")}
+                  className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                />
+              </div>
+            )}
+            {staleCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setOnlyStale((prev) => !prev)}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer shrink-0 ${
+                  onlyStale
+                    ? "bg-amber-500 border-amber-500 text-white"
+                    : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/70 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[14px] leading-none">schedule</span>
+                <span>{t("quick_notes.stale_filter", { count: staleCount })}</span>
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
           {notes.length === 0 ? (
@@ -146,13 +290,39 @@ export function QuickNotesModal({
                 {t("quick_notes.empty_desc")}
               </p>
             </div>
+          ) : filteredNotes.length === 0 ? (
+            <div className="py-8 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                {t("quick_notes.no_results")}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  setOnlyStale(false);
+                }}
+                className="text-xs font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+              >
+                {t("quick_notes.clear_search")}
+              </button>
+            </div>
           ) : (
-            notes.map((note) => {
+            filteredNotes.map(({ note, rel, isStale }) => {
               const isEditing = editingId === note.id;
+              const dateLabel =
+                rel.kind === "today"
+                  ? t("quick_notes.date_today")
+                  : rel.kind === "yesterday"
+                  ? t("quick_notes.date_yesterday")
+                  : t("quick_notes.date_days_ago", { count: rel.days ?? 2 });
               return (
                 <div
                   key={note.id}
-                  className="rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5"
+                  className={`rounded-2xl border p-3.5 space-y-2.5 ${
+                    isStale
+                      ? "border-amber-300/90 dark:border-amber-700/70 bg-amber-50/40 dark:bg-amber-950/20"
+                      : "border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40"
+                  }`}
                 >
                   {isEditing ? (
                     <div className="space-y-2">
@@ -195,20 +365,17 @@ export function QuickNotesModal({
                         >
                           {note.text}
                         </p>
-                        {(() => {
-                          const rel = getRelativeQuickNoteDate(note.createdAt);
-                          const label =
-                            rel.kind === "today"
-                              ? t("quick_notes.date_today")
-                              : rel.kind === "yesterday"
-                              ? t("quick_notes.date_yesterday")
-                              : t("quick_notes.date_days_ago", { count: rel.days ?? 2 });
-                          return (
-                            <p className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
-                              {label}
-                            </p>
-                          );
-                        })()}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                            {dateLabel}
+                          </span>
+                          {isStale && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                              <span className="material-symbols-outlined text-[12px] leading-none">schedule</span>
+                              {t("quick_notes.stale_badge")}
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">

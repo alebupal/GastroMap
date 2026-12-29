@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.8.6",
+  version: "0.8.8",
   summary: {
-    es: "Nuevo «Apunte rápido» (bandeja Por completar): guarda recomendaciones en segundos y complétalas luego con calma. Además, los enlaces externos en Android ahora se abren en Chrome.",
-    en: "New “Quick note” inbox (To complete): jot down recommendations in seconds and finish adding them later. External links in Android now open in Chrome.",
+    es: "Nuevo menú «¿Dónde vamos?» para decidir al instante (Asistente, Al azar, Encuestas y Para ti), y mejoras en «Por completar» con buscador, pegado múltiple y aviso de apuntes antiguos.",
+    en: "New “Where to go?” menu for faster decisions (Assistant, Random, Polls & For you), plus “To complete” upgrades with search, bulk paste and aging badges.",
   },
 };

@@ -47,6 +47,7 @@
     "friends": "De amigos",
     "unexplored": "Por descubrir",
     "more_filters": "+ Filtros",
+    "organize_menu": "Organizar",
     "hide_filters": "Ocultar filtros",
     "active_filter_count": "Filtro activo ({count})",
     "plans_title": "PLANES / CATEGORÍAS",
@@ -2057,7 +2058,28 @@
     "empty_title": "No tienes apuntes pendientes",
     "empty_desc": "Anota aquí cualquier recomendación rápida y complétala cuando tengas un rato.",
     "saved_toast": "✓ Apunte guardado en «Por completar»",
+    "bulk_saved_toast": "✓ {count} apuntes guardados en «Por completar»",
+    "bulk_mode_btn": "Pegar varios",
+    "single_mode_btn": "Solo uno",
+    "bulk_placeholder": "Pega una recomendación por línea:\n- Restaurante Juni (recomendado por Ana)\n- Bar El Faro, pedir bravas",
+    "bulk_add_btn": "Apuntar ({count})",
+    "search_placeholder": "Buscar en tus apuntes...",
+    "stale_filter": "Antiguos ({count})",
+    "stale_badge": "+7 días",
+    "no_results": "Ningún apunte coincide con la búsqueda",
+    "clear_search": "Limpiar búsqueda",
     "deleted_toast": "Apunte descartado",
     "error_save": "No se pudo guardar el apunte"
+  },
+  "where_to_go": {
+    "button": "¿Dónde vamos?",
+    "decide_self_title": "Decido yo",
+    "decide_self_desc": "Asistente guiado por precio, plan y distancia",
+    "random_title": "No quiero pensar",
+    "random_desc": "Ruleta, torneo 1 vs 1 o plan completo",
+    "group_title": "Que decida el grupo",
+    "group_desc": "Crea o vota en una encuesta rápida",
+    "for_you_title": "Para ti",
+    "for_you_desc": "Ordena según tus favoritos y gustos"
   }
 }

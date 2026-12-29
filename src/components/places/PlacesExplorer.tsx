@@ -33,6 +33,7 @@ import { ExplorerMobileMapCard } from "./explorer/ExplorerMobileMapCard";
 import { ExplorerPagination } from "./explorer/ExplorerPagination";
 import { ExplorerCompareBar } from "./explorer/ExplorerCompareBar";
 import { ExplorerMoreMenu } from "./explorer/ExplorerMoreMenu";
+import { WhereToGoMenu } from "./explorer/WhereToGoMenu";
 import { ExplorerRadiusBar } from "./explorer/ExplorerRadiusBar";
 import { ExplorerSavedFiltersBar } from "./explorer/ExplorerSavedFiltersBar";
 import { ExplorerForYouBanner } from "./explorer/ExplorerForYouBanner";
@@ -375,6 +376,7 @@ export function PlacesExplorer({
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [isExportImportOpen, setIsExportImportOpen] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
+  const [showWhereToGo, setShowWhereToGo] = useState(false);
   const [showDesktopFiltersRow, setShowDesktopFiltersRow] = useState(false);
   const [isBulkAddListOpen, setIsBulkAddListOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -1615,6 +1617,10 @@ export function PlacesExplorer({
           setInitialPollId(null);
           setIsPollsOpen(true);
         }}
+        quickNotesCount={quickNotes.length}
+        onOpenQuickNotes={() => setIsQuickNotesOpen(true)}
+        onOpenExportImport={() => setIsExportImportOpen(true)}
+        onSelectForYou={() => setSortBy("for_you")}
       />
 
       <ExplorerSavedFiltersBar
@@ -1697,21 +1703,36 @@ export function PlacesExplorer({
               </div>
             )}
 
-            {/* Menú desplegable de herramientas secundarias (Al azar, Encuestas, Importar/Exportar) */}
-            <ExplorerMoreMenu
-              isOpen={showMoreActions}
+            {/* Entrada unificada «¿Dónde vamos?» */}
+            <WhereToGoMenu
+              isOpen={showWhereToGo}
               workspaceMode={workspaceMode}
               openPollsCount={openPollsCount}
-              quickNotesCount={quickNotes.length}
               filteredPlacesCount={filteredPlaces.length}
-              onToggle={() => setShowMoreActions((prev) => !prev)}
-              onClose={() => setShowMoreActions(false)}
+              onToggle={() => {
+                setShowMoreActions(false);
+                setShowWhereToGo((prev) => !prev);
+              }}
+              onClose={() => setShowWhereToGo(false)}
+              onOpenAssistant={() => setIsAssistantOpen(true)}
               onOpenRandom={() => setIsRandomModalOpen(true)}
               onOpenPolls={() => {
                 setPollPreselectedIds([]);
                 setInitialPollId(null);
                 setIsPollsOpen(true);
               }}
+              onSelectForYou={() => setSortBy("for_you")}
+            />
+
+            {/* Menú desplegable de utilidades (Por completar, Importar/Exportar) */}
+            <ExplorerMoreMenu
+              isOpen={showMoreActions}
+              quickNotesCount={quickNotes.length}
+              onToggle={() => {
+                setShowWhereToGo(false);
+                setShowMoreActions((prev) => !prev);
+              }}
+              onClose={() => setShowMoreActions(false)}
               onOpenQuickNotes={() => setIsQuickNotesOpen(true)}
               onOpenExportImport={() => setIsExportImportOpen(true)}
             />
