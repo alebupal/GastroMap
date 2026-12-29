@@ -9,6 +9,8 @@ export interface ParsedQuickNoteAiSuggestion {
 export interface NaturalFilterAiResult {
   query: string;
   city: string | null;
+  neighborhood?: string | null;
+  nearMe?: boolean;
   priceLevels: Array<1 | 2 | 3 | 4>;
   tags: string[];
   minRating: number | null;

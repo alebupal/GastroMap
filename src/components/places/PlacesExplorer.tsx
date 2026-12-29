@@ -414,9 +414,18 @@ export function PlacesExplorer({
       .map((lvl) => priceSymbols[lvl])
       .filter((v): v is string => Boolean(v));
 
-    setTextSearch(res.query || "");
+    const effectiveQuery = res.query || res.neighborhood || "";
+    setTextSearch(effectiveQuery);
     if (res.city) {
       setSelectedCities([res.city]);
+    }
+    if (res.nearMe) {
+      if (userLocation) {
+        if (!radiusKm) setRadiusKm(5);
+        setSortBy("distance");
+      } else {
+        handleRequestLocation();
+      }
     }
     if (mappedPrices.length > 0) {
       setSelectedPrices(mappedPrices);
@@ -534,6 +543,7 @@ export function PlacesExplorer({
   }, [placesData]);
 
   const [minRating, setMinRating] = useState<number | null>(null);
+  const [minComments, setMinComments] = useState<number | null>(null);
   // Filtro «Plan con amigos» (usuarios con los que vas + modo de coincidencia)
   const [selectedFriendIds, setSelectedFriendIds] = useState<string[]>([]);
   const [friendsFilterMode, setFriendsFilterMode] = useState<
@@ -1097,6 +1107,7 @@ export function PlacesExplorer({
     setOnlyFavorites(false);
     setOnlyPending(false);
     setMinRating(null);
+    setMinComments(null);
     setSelectedFriendIds([]);
     setFriendsFilterMode("untried_or_pending");
     setIncludeMeWithFriends(true);
@@ -1252,7 +1263,22 @@ export function PlacesExplorer({
     [placesData, currentUserId, workspaceMode]
   );
 
+  const forNowOccasionIds = useMemo(
+    () => getTimeBasedOccasionIds(new Date().getHours(), occasionsList),
+    [occasionsList]
+  );
+
+  const isForNowActive =
+    forNowOccasionIds.length > 0 &&
+    selectedOccasions.length === forNowOccasionIds.length &&
+    forNowOccasionIds.every((id) => selectedOccasions.includes(id));
+
   function handleApplyForNowPreset() {
+    if (isForNowActive) {
+      setSelectedOccasions([]);
+      setCurrentPage(1);
+      return;
+    }
     const matchedIds = getTimeBasedOccasionIds(new Date().getHours(), occasionsList);
     setSelectedOccasions(matchedIds);
     setShowClosedPlaces(false);
@@ -1288,6 +1314,7 @@ export function PlacesExplorer({
         onlyFavorites,
         onlyPending,
         minRating,
+        minComments,
         selectedFriendIds,
         friendsFilterMode,
         includeMeWithFriends,
@@ -1322,6 +1349,7 @@ export function PlacesExplorer({
       onlyFavorites,
       onlyPending,
       minRating,
+      minComments,
       selectedFriendIds,
       onlyAddedByMe,
       onlyGroupUntried,
@@ -1356,6 +1384,7 @@ export function PlacesExplorer({
     selectedSpaceFilterIds,
     experienceFilter,
     minRating,
+    minComments,
     selectedFriendIds,
     onlyAddedByMe,
     onlyGroupUntried,
@@ -1570,6 +1599,7 @@ export function PlacesExplorer({
     (onlyFavorites ? 1 : 0) +
     (onlyPending ? 1 : 0) +
     (minRating !== null ? 1 : 0) +
+    (minComments !== null ? 1 : 0) +
     (selectedFriendIds.length > 0 ? 1 : 0) +
     (onlyAddedByMe ? 1 : 0) +
     (onlyGroupUntried ? 1 : 0) +
@@ -2275,12 +2305,17 @@ export function PlacesExplorer({
               );
             })}
 
-            {/* Acceso rápido «Para ahora» según la hora del día */}
+            {/* Acceso rápido «Para ahora» según la hora del día (pulsando de nuevo se desactiva) */}
             {occasionsList.length > 0 && (
               <button
                 type="button"
                 onClick={handleApplyForNowPreset}
-                className="px-2.5 py-1 rounded-full text-xs font-bold shrink-0 transition cursor-pointer flex items-center gap-1 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                aria-pressed={isForNowActive}
+                className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 transition cursor-pointer flex items-center gap-1 border ${
+                  isForNowActive
+                    ? "bg-amber-600 text-white border-amber-600 shadow-xs"
+                    : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200/80 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/50"
+                }`}
                 title={t("places.for_now_tooltip")}
               >
                 <span className="material-symbols-outlined text-[14px] leading-none">schedule</span>
@@ -2822,6 +2857,16 @@ export function PlacesExplorer({
                         <span className="material-symbols-outlined text-xs leading-none">close</span>
                       </button>
                     )}
+                    {minComments !== null && (
+                      <button
+                        type="button"
+                        onClick={() => setMinComments(null)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60 text-[11px] font-bold hover:bg-sky-100 transition active:scale-95 cursor-pointer"
+                      >
+                        <span>💬 {minComments}+</span>
+                        <span className="material-symbols-outlined text-xs leading-none">close</span>
+                      </button>
+                    )}
                     {selectedFriendIds.length > 0 && (
                       <button
                         type="button"
@@ -3315,6 +3360,11 @@ export function PlacesExplorer({
           onSelectTowns={(vals) => setSelectedTowns(vals)}
           minRating={minRating}
           onSelectMinRating={(val) => setMinRating(val)}
+          minComments={minComments}
+          onSelectMinComments={(val) => {
+            setMinComments(val);
+            setCurrentPage(1);
+          }}
           friendOptions={friendSelectOptions}
           selectedFriendIds={selectedFriendIds}
           onSelectFriends={setSelectedFriendIds}

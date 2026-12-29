@@ -53,6 +53,8 @@ interface DecisionAssistantModalProps {
   onSelectTowns?: (towns: string[]) => void;
   minRating?: number | null;
   onSelectMinRating?: (rating: number | null) => void;
+  minComments?: number | null;
+  onSelectMinComments?: (count: number | null) => void;
   friendOptions?: MultiSelectOption[];
   selectedFriendIds?: string[];
   onSelectFriends?: (ids: string[]) => void;
@@ -143,6 +145,8 @@ export function DecisionAssistantModal({
   onSelectTowns,
   minRating = null,
   onSelectMinRating,
+  minComments = null,
+  onSelectMinComments,
   friendOptions = [],
   selectedFriendIds = [],
   onSelectFriends,
@@ -451,8 +455,8 @@ export function DecisionAssistantModal({
             </div>
           )}
 
-          {/* 2b. Platos estrella («Qué pedir») */}
-          {(dishes.length > 0 || onToggleWithDishes) && (
+          {/* 2b. Platos estrella («Qué pedir») — solo si hay sitios con platos estrella */}
+          {(dishes.length > 0 || (onToggleWithDishes && withDishesCount > 0)) && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">
@@ -869,6 +873,41 @@ export function DecisionAssistantModal({
                       className={`py-2 px-2 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer border truncate ${
                         active
                           ? "bg-amber-500 border-amber-500 text-white shadow-xs"
+                          : "bg-[#f8f9ff] dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* 6b. Comentarios mínimos */}
+          {onSelectMinComments && (
+            <div>
+              <label className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1 mb-2">
+                <span className="material-symbols-outlined text-sm text-sky-500 leading-none">forum</span>
+                <span>{t("places.min_comments_label")}</span>
+              </label>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
+                {[
+                  { val: null as number | null, label: t("places.min_rating_any") },
+                  { val: 1, label: "1+" },
+                  { val: 2, label: "2+" },
+                  { val: 4, label: "4+" },
+                  { val: 6, label: "6+" },
+                ].map((opt) => {
+                  const active = minComments === opt.val;
+                  return (
+                    <button
+                      key={String(opt.val)}
+                      type="button"
+                      onClick={() => onSelectMinComments(opt.val)}
+                      className={`py-2 px-2 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer border truncate ${
+                        active
+                          ? "bg-sky-600 border-sky-600 text-white shadow-xs"
                           : "bg-[#f8f9ff] dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700 text-slate-700 dark:text-slate-300"
                       }`}
                     >

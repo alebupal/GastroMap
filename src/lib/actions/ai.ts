@@ -279,9 +279,11 @@ export async function parseNaturalFilterWithAiAction(input: {
     maxTokens: 280,
     system: [
       'Convert a restaurant search request into strict JSON filters:',
-      '{"query": string, "city": string|null, "priceLevels": number[], "tags": string[], "minRating": number|null, "experience": "all"|"untried"|"visited_by_me"|"favorite"|"pending"}.',
+      '{"query": string, "city": string|null, "neighborhood": string|null, "nearMe": boolean, "priceLevels": number[], "tags": string[], "minRating": number|null, "experience": "all"|"untried"|"visited_by_me"|"favorite"|"pending"}.',
       'Rules:',
-      '- Set "query" to "" unless the user names a specific restaurant, dish, cuisine, or street. NEVER copy the whole sentence or generic filter words (like "algo", "sitio", "barato", "económico", "caro", "cerca", "no probado", "por descubrir", "favorito", "quiero ir") into "query".',
+      '- Set "query" to a concise keyword ONLY if the user names a specific restaurant, dish, pastry, or cuisine (e.g. "croissant", "ramen", "Casa Lucio"). NEVER copy the whole sentence or generic filter words (like "algo", "sitio", "me apetece", "barato", "económico", "caro", "cerca de mí", "no probado", "por descubrir", "favorito", "quiero ir") into "query".',
+      '- Set "nearMe" to true when the user says "cerca de mí", "cerca", "a mi alrededor", "near me", or "nearby". Otherwise false.',
+      '- Set "neighborhood" to a specific district/neighborhood/area if mentioned (e.g. "centro", "albaicín", "realejo", "chueca", "malasaña", "triana", "gràcia"). Otherwise null.',
       '- Map priceLevels strictly: 1 = cheap/barato/<20€, 2 = mid/medio/20-30€, 3 = pricey/caro/30-40€, 4 = luxury/muy caro/>40€.',
       '- Map experience strictly: "untried" = not tried/no probado/por descubrir, "pending" = want to go/pendiente/quiero ir, "visited_by_me" = already visited/ya he ido/visitado, "favorite" = favorite/favorito, otherwise "all".',
       '- Only pick city/tags from the provided lists when they clearly match.',
@@ -303,9 +305,22 @@ export async function parseNaturalFilterWithAiAction(input: {
   const minRating = Number.isFinite(rawRating) && rawRating >= 1 && rawRating <= 10 ? Math.round(rawRating) : null;
   const priceLevels = sanitizePriceLevels(parsed.priceLevels);
   const city = typeof parsed.city === "string" && parsed.city.trim() ? parsed.city.trim() : null;
+  const neighborhood =
+    typeof parsed.neighborhood === "string" && parsed.neighborhood.trim()
+      ? parsed.neighborhood.trim().slice(0, 60)
+      : null;
+  const nearMe =
+    parsed.nearMe === true ||
+    /\b(cerca de m[ií]|cerca|a mi alrededor|near me|nearby|close by)\b/i.test(clean);
   const tags = sanitizeStringArray(parsed.tags, 6, true);
   const hasStructuredFilters =
-    Boolean(city) || priceLevels.length > 0 || tags.length > 0 || minRating !== null || experience !== "all";
+    Boolean(city) ||
+    Boolean(neighborhood) ||
+    nearMe ||
+    priceLevels.length > 0 ||
+    tags.length > 0 ||
+    minRating !== null ||
+    experience !== "all";
 
   let query = typeof parsed.query === "string" ? parsed.query.trim().slice(0, 100) : "";
   const norm = (s: string) => s.toLowerCase().replaceAll(/[.,;:!?¿¡"'«»]/g, "").replaceAll(/\s+/g, " ").trim();
@@ -321,6 +336,8 @@ export async function parseNaturalFilterWithAiAction(input: {
     filter: {
       query,
       city,
+      neighborhood,
+      nearMe,
       priceLevels,
       tags,
       minRating,

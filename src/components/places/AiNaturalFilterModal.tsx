@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
+import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import {
   parseNaturalFilterWithAiAction,
   type NaturalFilterAiResult,
@@ -25,6 +26,7 @@ export function AiNaturalFilterModal({
   const { toast } = useToast();
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
+  const sheet = useSwipeToClose(onClose);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,17 +49,21 @@ export function AiNaturalFilterModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/65 backdrop-blur-xs"
+      style={sheet.backdropStyle}
+      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/65 backdrop-blur-xs gm-backdrop-in"
       onClick={onClose}
     >
       <div
+        ref={sheet.sheetRef}
+        style={sheet.sheetStyle}
+        {...sheet.sheetHandlers}
         role="dialog"
         aria-modal="true"
         aria-label={t("ai.natural_filter_title")}
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 gm-slide-up sm:gm-modal-in"
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl p-5 pt-2 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-5 space-y-4 gm-slide-up sm:gm-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto sm:hidden" />
+        <SheetHandle {...sheet.handleHandlers} />
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-300 inline-flex items-center justify-center shrink-0">

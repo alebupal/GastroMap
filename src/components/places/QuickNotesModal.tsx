@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
+import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { getRelativeQuickNoteDate, parseQuickNoteForForm } from "@/lib/quick-notes-utils";
 import {
   getAiStatusAction,
@@ -58,6 +59,7 @@ export function QuickNotesModal({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiBusyId, setAiBusyId] = useState<string | null>(null);
+  const sheet = useSwipeToClose(onClose);
 
   useEffect(() => {
     let active = true;
@@ -186,16 +188,21 @@ export function QuickNotesModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      style={sheet.backdropStyle}
+      className="fixed inset-0 z-[1200] flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4 gm-backdrop-in"
       onClick={onClose}
     >
       <div
+        ref={sheet.sheetRef}
+        style={sheet.sheetStyle}
+        {...sheet.sheetHandlers}
         role="dialog"
         aria-modal="true"
         aria-label={t("quick_notes.title")}
-        className="w-full sm:max-w-lg max-h-[85vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+        className="w-full sm:max-w-lg max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden gm-slide-up sm:gm-modal-in"
         onClick={(e) => e.stopPropagation()}
       >
+        <SheetHandle {...sheet.handleHandlers} />
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 shrink-0">

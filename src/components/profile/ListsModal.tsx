@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import {
   getMyListsAction,
@@ -48,7 +49,7 @@ import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
 import { useToast } from "@/components/ui/Toast";
-import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
+import { useSwipeToClose, SheetHandle, DraggableSheet } from "@/components/ui/BottomSheet";
 import { HelpTip } from "@/components/ui/HelpTip";
 
 interface ListsModalProps {
@@ -77,6 +78,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   // Lista desplegada y sus paradas
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [openMenuListId, setOpenMenuListId] = useState<string | null>(null);
+  const [listMenuPos, setListMenuPos] = useState<{ top?: number; bottom?: number; right?: number } | null>(null);
   const [openExportListId, setOpenExportListId] = useState<string | null>(null);
   const [itemsByList, setItemsByList] = useState<Record<string, ListPlaceItemDetail[]>>({});
   const [loadingItemsId, setLoadingItemsId] = useState<string | null>(null);
@@ -1051,7 +1053,21 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                           {/* Menú ⋯ compacto para acciones secundarias */}
                           <button
                             type="button"
-                            onClick={() => setOpenMenuListId((prev) => (prev === l.id ? null : l.id))}
+                            onClick={(e) => {
+                              if (openMenuListId === l.id) {
+                                setOpenMenuListId(null);
+                                return;
+                              }
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const spaceBelow = window.innerHeight - rect.bottom;
+                              const right = Math.max(12, window.innerWidth - rect.right);
+                              if (spaceBelow < 280 && rect.top > 280) {
+                                setListMenuPos({ bottom: window.innerHeight - rect.top + 6, right });
+                              } else {
+                                setListMenuPos({ top: rect.bottom + 6, right });
+                              }
+                              setOpenMenuListId(l.id);
+                            }}
                             aria-label={t("lists.more_actions_aria")}
                             title={t("lists.more_actions_aria")}
                             className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-900 transition cursor-pointer"
@@ -1061,8 +1077,25 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                             </span>
                           </button>
 
-                          {openMenuListId === l.id && (
-                            <div className="absolute right-0 top-full mt-1.5 z-40 w-56 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl p-1.5 space-y-0.5 gm-popover-in">
+                          {openMenuListId === l.id && typeof document !== "undefined" &&
+                            createPortal(
+                              <DraggableSheet
+                                onClose={() => setOpenMenuListId(null)}
+                                backdropClassName="fixed inset-0 z-[1340] bg-slate-950/55 backdrop-blur-[1px] sm:bg-transparent sm:backdrop-blur-none gm-backdrop-in"
+                                panelStyle={
+                                  window.innerWidth >= 640 && listMenuPos
+                                    ? {
+                                        top: listMenuPos.top,
+                                        bottom: listMenuPos.bottom,
+                                        right: listMenuPos.right,
+                                      }
+                                    : undefined
+                                }
+                                panelClassName="fixed inset-x-0 bottom-0 max-h-[82dvh] rounded-t-3xl pb-[calc(1rem+env(safe-area-inset-bottom,0px))] gm-slide-up overflow-y-auto z-[1350] bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 shadow-2xl p-2.5 pt-1 space-y-0.5 sm:inset-x-auto sm:bottom-auto sm:w-56 sm:max-h-[75dvh] sm:rounded-2xl sm:border sm:p-1.5 sm:pb-1.5 sm:gm-popover-in"
+                              >
+                                  <div className="sm:hidden px-2.5 pb-2 mb-1 border-b border-slate-100 dark:border-slate-800 text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate">
+                                    {l.name}
+                                  </div>
                               {l.placesCount > 0 && (
                                 <>
                                   <div className="px-2.5 pt-1 pb-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
@@ -1195,8 +1228,9 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                   </button>
                                 </>
                               )}
-                            </div>
-                          )}
+                              </DraggableSheet>,
+                              document.body
+                            )}
                         </div>
                       </div>
                     )}
