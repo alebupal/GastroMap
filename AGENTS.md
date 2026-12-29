@@ -64,7 +64,7 @@ Reglas estáticas verificadas por `npm run security:check` para prevenir alertas
 - **`release/X.Y.Z`** (ej. `release/0.5.2`):
   - Nace **desde `main`** (limpia, sin contenido no aprobado de `dev`).
   - Se mergean en ella **únicamente** las ramas `tasks/*` aprobadas para esa versión.
-  - En esta rama se realiza el *bump* de versión (`package.json`, `README_ES.MD`, `README.MD`, `CHANGELOG_ES.MD`, `CHANGELOG.MD`, `landing/*`, `SECURITY.md` si cambia versión menor) y se ejecuta obligatoriamente `npm run preflight`.
+  - En esta rama se realiza el *bump* de versión (`package.json`, `README_ES.md`, `README.md`, `CHANGELOG_ES.md`, `CHANGELOG.md`, `landing/*`, `SECURITY.md` si cambia versión menor) y se ejecuta obligatoriamente `npm run preflight`.
 - **Cierre de release y limpieza:**
   1. Mergear `release/X.Y.Z` → **`main`**, crear el tag `vX.Y.Z` y publicar la Release en GitHub.
   2. Mergear `release/X.Y.Z` → **`dev`** para sincronizar la versión y los últimos ajustes de QA.
@@ -136,9 +136,9 @@ Reglas estáticas verificadas por `npm run security:check` para prevenir alertas
 ## 📝 Regla Estricta de Documentación (.MDs) ante Cambios o Novedades
 > ⚠️ **REGLA OBLIGATORIA:** Cada vez que se desarrolle una nueva funcionalidad, se modifique el comportamiento existente o se añada una mejora visible, **ES OBLIGATORIO ACTUALIZAR LOS ARCHIVOS .MD**:
 >
-> 1. **`CHANGELOG_ES.MD` y `CHANGELOG.MD`**: Registrar los cambios detallados en su versión correspondiente (`[X.Y.Z]`), **siempre separados claramente en `### 🌐 Web / Servidor (Docker)` y `### 📱 App Android`** (y `### 🎨 Landing y Visor` cuando aplique), tanto en español como en inglés.
-> 2. **`README_ES.MD`, `README.MD` y `SECURITY.md`**: Resumen público de lo que hace la aplicación para quien la descubra en GitHub (**sin detalles técnicos de implementación interna**) y actualizar obligatoriamente el badge `version-X.Y.Z-blue.svg` en ambos README (además de la línea soportada `0.X.x` en `SECURITY.md` cuando cambie de versión menor).
-> 3. **`DOCUMENTACION.MD` y `DOCUMENTATION.MD`**: Guía y manual completo sobre **cómo usar la web**, flujos de trabajo, pantallas, importación/exportación y administración, enfocado en el uso práctico del usuario y administrador (sin tecnicismos de código fuente).
+> 1. **`CHANGELOG_ES.md` y `CHANGELOG.md`**: Registrar los cambios detallados en su versión correspondiente (`[X.Y.Z]`), **siempre separados claramente en `### 🌐 Web / Servidor (Docker)` y `### 📱 App Android`** (y `### 🎨 Landing y Visor` cuando aplique), tanto en español como en inglés.
+> 2. **`README_ES.md`, `README.md` y `SECURITY.md`**: Resumen público de lo que hace la aplicación para quien la descubra en GitHub (**sin detalles técnicos de implementación interna**) y actualizar obligatoriamente el badge `version-X.Y.Z-blue.svg` en ambos README (además de la línea soportada `0.X.x` en `SECURITY.md` cuando cambie de versión menor).
+> 3. **`DOCUMENTACION.md` y `DOCUMENTATION.md`**: Guía y manual completo sobre **cómo usar la web**, flujos de trabajo, pantallas, importación/exportación y administración, enfocado en el uso práctico del usuario y administrador (sin tecnicismos de código fuente).
 
 ---
 

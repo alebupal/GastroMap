@@ -77,12 +77,12 @@ test("Documentación local: /api/docs lee exclusivamente disco y Dockerfile copi
   assert.equal(apiDocs.includes("fetch("), false);
 
   for (const docFile of [
-    "README.MD",
-    "README_ES.MD",
-    "CHANGELOG.MD",
-    "CHANGELOG_ES.MD",
-    "DOCUMENTACION.MD",
-    "DOCUMENTATION.MD",
+    "README.md",
+    "README_ES.md",
+    "CHANGELOG.md",
+    "CHANGELOG_ES.md",
+    "DOCUMENTACION.md",
+    "DOCUMENTATION.md",
   ]) {
     assert.ok(dockerfile.includes(docFile), `Dockerfile debe copiar ${docFile}`);
     assert.ok(nextConfig.includes(docFile), `next.config.ts debe incluir ${docFile}`);

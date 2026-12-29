@@ -18,7 +18,7 @@ Guarda los restaurantes que te recomiendan, compártelos sin obligar a nadie a r
   - **Superadmin:** `admin` / `admin`
   - **Usuario normal:** `demo` / `demo`
 - **Visor de listas sin servidor:** https://gastromap.duckdns.org/view
-- **Documentación:** [Guía completa](DOCUMENTACION.MD) · [Self-Hosting](SELF_HOSTING_ES.md) · [Privacidad](PRIVACY_ES.md) · [Seguridad](SECURITY_ES.md) · [Contribuir](CONTRIBUTING_ES.md) · [Cambios](CHANGELOG_ES.MD) · [Apoyar](SPONSORS_ES.MD)
+- **Documentación:** [Guía completa](DOCUMENTACION.md) · [Self-Hosting](SELF_HOSTING_ES.md) · [Privacidad](PRIVACY_ES.md) · [Seguridad](SECURITY_ES.md) · [Contribuir](CONTRIBUTING_ES.md) · [Cambios](CHANGELOG_ES.md) · [Apoyar](SPONSORS_ES.md)
 
 ---
 

@@ -53,12 +53,12 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     "/api/docs/[type]": [
-      "./README.MD",
-      "./README_ES.MD",
-      "./CHANGELOG.MD",
-      "./CHANGELOG_ES.MD",
-      "./DOCUMENTACION.MD",
-      "./DOCUMENTATION.MD",
+      "./README.md",
+      "./README_ES.md",
+      "./CHANGELOG.md",
+      "./CHANGELOG_ES.md",
+      "./DOCUMENTACION.md",
+      "./DOCUMENTATION.md",
     ],
     "/landing": ["./landing/**"],
     "/landing/[asset]": ["./landing/**"],

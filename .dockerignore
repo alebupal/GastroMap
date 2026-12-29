@@ -9,6 +9,14 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 *.md
+!README.md
+!README_ES.md
+!CHANGELOG.md
+!CHANGELOG_ES.md
+!DOCUMENTACION.md
+!DOCUMENTATION.md
+!SPONSORS.md
+!SPONSORS_ES.md
 !PRIVACY.md
 !PRIVACY_ES.md
 !SECURITY.md

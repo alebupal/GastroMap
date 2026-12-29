@@ -2,7 +2,7 @@
 /**
  * Sincroniza la versión de GastroMap desde `package.json` (fuente única de verdad)
  * hacia Android (`android-app/package.json`, `android-app/version.json`, `android-app/README.md`)
- * y los badges de `README_ES.MD` / `README.MD`.
+ * y los badges de `README_ES.md` / `README.md`.
  *
  * Fórmula determinista para Google Play:
  *   versionCode = major * 10000 + minor * 100 + patch
@@ -114,7 +114,7 @@ if (androidVersion.versionName !== targetVersion || androidVersion.versionCode !
   if (writeJsonIfChanged("android-app/version.json", androidVersion)) changed.push("android-app/version.json");
 }
 
-for (const readme of ["README_ES.MD", "README.MD"]) {
+for (const readme of ["README_ES.md", "README.md"]) {
   if (
     replaceIfChanged(readme, (src) =>
       src.replace(/badge\/version-\d+\.\d+\.\d+-blue\.svg/g, `badge/version-${targetVersion}-blue.svg`)
@@ -182,6 +182,6 @@ if (changed.length === 0) {
 } else {
   console.log(`✔ Sincronizado a v${targetVersion} (versionCode ${targetCode}): ${changed.join(", ")}`);
   if (explicitVersion) {
-    console.log("  Recuerda actualizar CHANGELOG_ES.MD, CHANGELOG.MD y (si hay novedades visibles) src/lib/whats-new.ts.");
+    console.log("  Recuerda actualizar CHANGELOG_ES.md, CHANGELOG.md y (si hay novedades visibles) src/lib/whats-new.ts.");
   }
 }

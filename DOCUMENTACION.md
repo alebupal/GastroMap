@@ -34,8 +34,8 @@ GastroMap se adapta a cómo quieras usarlo:
 - [PRIVACY_ES.md](PRIVACY_ES.md) — Qué datos salen del dispositivo o servidor, cuándo y cómo desactivarlo.
 - [SECURITY_ES.md](SECURITY_ES.md) — Medidas de seguridad, alcances y reporte privado de vulnerabilidades.
 - [CONTRIBUTING_ES.md](CONTRIBUTING_ES.md) — Cómo contribuir y tabla de licencias por carpeta.
-- [CHANGELOG_ES.MD](CHANGELOG_ES.MD) — Historial completo de versiones y cambios.
-- [SPONSORS.MD](SPONSORS.MD) — Patrocinadores y formas de apoyar el proyecto.
+- [CHANGELOG_ES.md](CHANGELOG_ES.md) — Historial completo de versiones y cambios.
+- [SPONSORS.md](SPONSORS.md) — Patrocinadores y formas de apoyar el proyecto.
 
 ---
 

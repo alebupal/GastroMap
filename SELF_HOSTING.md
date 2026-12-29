@@ -44,6 +44,15 @@ labels:
 - **Scheme:** `http` · **Forward Hostname / IP:** Docker host IP · **Forward Port:** `3000`
 - Enable **Block Common Exploits**, **Websockets Support**, and request an SSL certificate (**Force SSL**).
 
+#### Separate domain for the landing page (optional, NPM *Advanced* tab)
+If you want to serve the static landing on your root domain while blocking app routes there:
+
+- **Pages:** `/` → `/landing`, `/docs.html` → `/landing/docs.html`, `/view` and `/view.html` → `/landing/view.html`, `/privacy` → `/landing/privacy.html`, `/terms` → `/landing/terms.html`.
+- **Clean shortcuts (`301`):** `/docs`, `/readme`, `/changelog`, `/sponsors`, `/self-hosting`, `/security`, `/contributing` → `/docs.html?tab=<tab>&lang=es` (plus `/index.html` → `/`, `/sponsors.html` → `/sponsors`, `/privacy.html` → `/privacy`, `/terms.html` → `/terms`).
+- **Static assets:** `/styles.css`, `/script.js`, **`/layout.js`**, `/docs.js`, `/view.js`, `/shot-*.png`, `/favicon.png`, `/og-image.{png,svg}`, `/robots.txt`, `/sitemap.xml` → `/landing/<file>`.
+- **Docs API:** `location ^~ /api/docs/` with `limit_except GET OPTIONS { deny all; }`.
+- **Fallback:** `location / { return 404; }`.
+
 ## 3. Backups and Restore (`pg_dump`)
 
 Alongside JSON backups from `/admin`, schedule regular SQL dumps in production:
