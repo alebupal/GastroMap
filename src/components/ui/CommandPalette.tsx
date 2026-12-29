@@ -55,7 +55,9 @@ export function CommandPalette({
     if (isOpen) {
       setQuery("");
       setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 20);
+      setTimeout(() => {
+        if (window.innerWidth >= 640) inputRef.current?.focus();
+      }, 20);
     }
   }, [isOpen]);
 
@@ -209,8 +211,24 @@ export function CommandPalette({
         className="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl pb-[env(safe-area-inset-bottom,0px)] shadow-2xl border-t sm:border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col max-h-[85dvh] sm:max-h-[75vh] gm-slide-up sm:gm-modal-in"
       >
         <SheetHandle {...sheet.handleHandlers} />
-        {/* Input de búsqueda rápida */}
-        <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+        {/* Cabecera compacta en móvil (acciones rápidas sin buscador redundante) */}
+        <div className="sm:hidden px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900 dark:text-slate-100">
+            <span className="material-symbols-outlined text-[20px] text-orange-600 leading-none">bolt</span>
+            <span>{t("nav.quick_actions")}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("common.close")}
+            className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-lg leading-none">close</span>
+          </button>
+        </div>
+
+        {/* Input de búsqueda rápida (escritorio / ⌘K) */}
+        <div className="hidden sm:flex px-4 py-3.5 border-b border-slate-100 dark:border-slate-800 items-center gap-3">
           <span className="material-symbols-outlined text-xl text-orange-600 shrink-0">search</span>
           <input
             ref={inputRef}
@@ -220,16 +238,16 @@ export function CommandPalette({
             placeholder={t("command_palette.placeholder")}
             className="flex-1 bg-transparent text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
           />
-          <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-lg bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500">
+          <kbd className="inline-flex items-center px-2 py-0.5 rounded-lg bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-500">
             ESC
           </kbd>
         </div>
 
         {/* Resultados */}
         <div className="p-3 overflow-y-auto flex-1 space-y-4">
-          {/* Sitios */}
+          {/* Sitios (solo escritorio / ⌘K) */}
           {filteredPlaces.length > 0 && (
-            <div className="space-y-1">
+            <div className="hidden sm:block space-y-1">
               <div className="px-2.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                 {t("command_palette.places_section")}
               </div>

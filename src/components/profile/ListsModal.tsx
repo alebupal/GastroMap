@@ -45,6 +45,7 @@ import {
   type OfflineListSnapshot,
 } from "@/lib/offline-lists";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
+import { getAiStatusAction, planItineraryDaysWithAiAction } from "@/lib/actions/ai";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
 import { useAppMode } from "@/lib/app-mode";
@@ -93,6 +94,71 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [editingMetaId, setEditingMetaId] = useState<string | null>(null);
   const [metaDayDraft, setMetaDayDraft] = useState("");
   const [metaNoteDraft, setMetaNoteDraft] = useState("");
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiPlanDays, setAiPlanDays] = useState<2 | 3>(2);
+  const [aiPlanningListId, setAiPlanningListId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    getAiStatusAction()
+      .then((s) => {
+        if (active) setAiEnabled(s.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
+
+  async function handlePlanListWithAi(listId: string) {
+    const items = itemsByList[listId] || [];
+    if (!aiEnabled || aiPlanningListId || items.length < 2) return;
+    setAiPlanningListId(listId);
+    try {
+      const res = await planItineraryDaysWithAiAction({
+        days: aiPlanDays,
+        places: items.map((it) => ({
+          id: it.placeId,
+          name: it.name,
+          city: [it.city, it.address].filter(Boolean).join(", "),
+          tags: [],
+        })),
+      });
+      if (res.error || !res.plan || res.plan.length === 0) {
+        toast(res.error || t("lists.ai_plan_error"), { kind: "error" });
+        return;
+      }
+      const planMap = new Map(res.plan.map((p) => [p.placeId, p]));
+      await Promise.all(
+        res.plan.map((entry) =>
+          updateListItemMetaAction(listId, entry.placeId, {
+            dayLabel: entry.dayLabel || null,
+            note: entry.stopNote || null,
+          })
+        )
+      );
+      setItemsByList((prev) => ({
+        ...prev,
+        [listId]: (prev[listId] || []).map((it) => {
+          const p = planMap.get(it.placeId);
+          if (!p) return it;
+          return {
+            ...it,
+            dayLabel: p.dayLabel || it.dayLabel,
+            note: p.stopNote || it.note,
+          };
+        }),
+      }));
+      toast(t("lists.ai_plan_done", { days: aiPlanDays }), { kind: "success" });
+    } catch {
+      toast(t("lists.ai_plan_error"), { kind: "error" });
+    } finally {
+      setAiPlanningListId(null);
+    }
+  }
   const [savingMeta, setSavingMeta] = useState(false);
 
   // Datos compartidos del editor (candidatos + taxonomía del espacio)
@@ -1443,6 +1509,35 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {!l.isAuto && (
                                 <>
+                                  {aiEnabled && items.length >= 2 && (
+                                    <div className="inline-flex items-center rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 overflow-hidden shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => setAiPlanDays((d) => (d === 2 ? 3 : 2))}
+                                        className="px-2 py-1.5 text-[10.5px] font-extrabold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 transition cursor-pointer border-r border-indigo-200/70 dark:border-indigo-800/60"
+                                        title={t("lists.ai_plan_days_label", { days: aiPlanDays })}
+                                      >
+                                        {aiPlanDays}d
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={aiPlanningListId === l.id}
+                                        onClick={() => handlePlanListWithAi(l.id)}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 disabled:opacity-60 transition cursor-pointer"
+                                      >
+                                        <span
+                                          className={`material-symbols-outlined text-[14px] leading-none ${
+                                            aiPlanningListId === l.id ? "animate-spin" : ""
+                                          }`}
+                                        >
+                                          {aiPlanningListId === l.id
+                                            ? "progress_activity"
+                                            : "auto_awesome"}
+                                        </span>
+                                        <span>{t("lists.ai_plan_btn")}</span>
+                                      </button>
+                                    </div>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => handleOpenTable(l)}

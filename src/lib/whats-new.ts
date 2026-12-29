@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.2",
+  version: "0.9.4",
   summary: {
-    es: "Nuevo filtro por comentarios mínimos, «Para ahora» activable/desactivable, guía «Cómo funciona» renovada (con pestaña IA), búsqueda IA con «cerca de mí» y barrios, y cierre tipo persiana en todos los menús móviles.",
-    en: "New minimum comments filter, toggleable “For now” preset, updated “How it works” guide (with AI tab), AI “near me” & neighborhood detection, and smooth drag-to-close across all mobile menus.",
+    es: "3 nuevas funciones de IA (itinerarios de 2–3 días en listas, etiquetas similares y comparativa lista para WhatsApp), buscador móvil al 100 % con Acciones rápidas, menús táctiles más amplios, acceso directo «Añadir sede» y apertura automática de PDF/imágenes en Android.",
+    en: "3 new AI tools (2–3 day list itineraries, similar tag detection, and WhatsApp-ready comparison), full-width mobile search with Quick actions, larger touch menus, “Add branch” shortcut, and auto-opening PDF/image downloads on Android.",
   },
 };

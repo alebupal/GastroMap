@@ -27,6 +27,7 @@ import {
   formatOccasionOptionLabel,
 } from "@/components/ui/OccasionIcon";
 import { findSimilarTagClusters, type SimilarTagCluster } from "@/lib/taxonomy-merge";
+import { getAiStatusAction, suggestTagMergesWithAiAction } from "@/lib/actions/ai";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 
@@ -251,6 +252,60 @@ export function TaxonomyManager({
   const [bulkTagMergeOpen, setBulkTagMergeOpen] = useState(false);
   const [bulkTagMergeTarget, setBulkTagMergeTarget] = useState("");
   const [mergingClusterIdx, setMergingClusterIdx] = useState<number | null>(null);
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiTagLoading, setAiTagLoading] = useState(false);
+  const [aiTagClusters, setAiTagClusters] = useState<SimilarTagCluster[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((s) => {
+        if (active) setAiEnabled(s.enabled);
+      })
+      .catch(() => {
+        if (active) setAiEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleDetectAiTags() {
+    if (!aiEnabled || aiTagLoading || tagsList.length < 2) return;
+    setAiTagLoading(true);
+    setError(null);
+    try {
+      const res = await suggestTagMergesWithAiAction(tagsList.map((tg) => tg.name));
+      if (res.error) {
+        toast(res.error, { kind: "error" });
+        return;
+      }
+      const byName = new Map(tagsList.map((tg) => [tg.name.toLowerCase(), tg]));
+      const built: SimilarTagCluster[] = [];
+      for (const group of res.groups || []) {
+        const target = byName.get(group.canonical.toLowerCase());
+        if (!target) continue;
+        const sources = group.duplicates
+          .map((d) => byName.get(d.toLowerCase()))
+          .filter((tg): tg is NonNullable<typeof tg> => Boolean(tg && tg.id !== target.id));
+        if (sources.length > 0) {
+          built.push({
+            suggestedTarget: target,
+            sources,
+            allTags: [target, ...sources],
+          });
+        }
+      }
+      setAiTagClusters(built);
+      if (built.length === 0) {
+        toast(t("admin_taxonomy.ai_detect_tags_empty"), { kind: "info" });
+      }
+    } catch {
+      toast(t("admin_taxonomy.ai_detect_tags_error"), { kind: "error" });
+    } finally {
+      setAiTagLoading(false);
+    }
+  }
 
   async function handleMergeCluster(cluster: SimilarTagCluster, idx: number) {
     if (loading || mergingClusterIdx !== null) return;
@@ -262,6 +317,9 @@ export function TaxonomyManager({
       setError(res.error);
     } else {
       setTagsList((prev) => prev.filter((tg) => !sourceIds.includes(tg.id)));
+      setAiTagClusters((prev) =>
+        prev.filter((c) => c.suggestedTarget.id !== cluster.suggestedTarget.id)
+      );
       setSelectedTagIds((prev) => {
         const next = new Set(prev);
         sourceIds.forEach((id) => next.delete(id));
@@ -301,6 +359,7 @@ export function TaxonomyManager({
       setError(res.error);
     } else {
       setTagsList((prev) => prev.filter((tg) => !sourceIds.includes(tg.id)));
+      setAiTagClusters((prev) => prev.filter((c) => c.suggestedTarget.id !== target));
       setSelectedTagIds(new Set());
       setBulkTagMergeOpen(false);
       toast(
@@ -758,18 +817,45 @@ export function TaxonomyManager({
               </div>
 
               {/* Sugerencias de etiquetas similares o duplicadas */}
-              {similarTagClusters.length > 0 && (
+              {(similarTagClusters.length > 0 || aiTagClusters.length > 0 || (aiEnabled && tagsList.length >= 2)) && (
                 <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
                         auto_fix_high
                       </span>
-                      <span>{t("admin_taxonomy.similar_tags_title", { count: String(similarTagClusters.length) })}</span>
+                      <span>
+                        {t("admin_taxonomy.similar_tags_title", {
+                          count: String(aiTagClusters.length || similarTagClusters.length),
+                        })}
+                      </span>
                     </p>
+                    {aiEnabled && tagsList.length >= 2 && (
+                      <button
+                        type="button"
+                        disabled={aiTagLoading}
+                        onClick={handleDetectAiTags}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                      >
+                        <span
+                          className={`material-symbols-outlined text-[13px] leading-none ${
+                            aiTagLoading ? "animate-spin" : ""
+                          }`}
+                        >
+                          {aiTagLoading ? "progress_activity" : "auto_awesome"}
+                        </span>
+                        <span>
+                          {aiTagLoading
+                            ? t("admin_taxonomy.ai_detect_tags_loading")
+                            : t("admin_taxonomy.ai_detect_tags_btn")}
+                        </span>
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5">
-                    {similarTagClusters.slice(0, 5).map((cluster, idx) => (
+                    {(aiTagClusters.length > 0 ? aiTagClusters : similarTagClusters)
+                      .slice(0, 8)
+                      .map((cluster, idx) => (
                       <div
                         key={cluster.suggestedTarget.id}
                         className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
@@ -1084,18 +1170,45 @@ export function TaxonomyManager({
               </div>
 
               {/* Sugerencias de etiquetas similares o duplicadas */}
-              {similarTagClusters.length > 0 && (
+              {(similarTagClusters.length > 0 || aiTagClusters.length > 0 || (aiEnabled && tagsList.length >= 2)) && (
                 <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
                         auto_fix_high
                       </span>
-                      <span>{t("admin_taxonomy.similar_tags_title", { count: String(similarTagClusters.length) })}</span>
+                      <span>
+                        {t("admin_taxonomy.similar_tags_title", {
+                          count: String(aiTagClusters.length || similarTagClusters.length),
+                        })}
+                      </span>
                     </p>
+                    {aiEnabled && tagsList.length >= 2 && (
+                      <button
+                        type="button"
+                        disabled={aiTagLoading}
+                        onClick={handleDetectAiTags}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                      >
+                        <span
+                          className={`material-symbols-outlined text-[13px] leading-none ${
+                            aiTagLoading ? "animate-spin" : ""
+                          }`}
+                        >
+                          {aiTagLoading ? "progress_activity" : "auto_awesome"}
+                        </span>
+                        <span>
+                          {aiTagLoading
+                            ? t("admin_taxonomy.ai_detect_tags_loading")
+                            : t("admin_taxonomy.ai_detect_tags_btn")}
+                        </span>
+                      </button>
+                    )}
                   </div>
                   <div className="space-y-1.5">
-                    {similarTagClusters.slice(0, 5).map((cluster, idx) => (
+                    {(aiTagClusters.length > 0 ? aiTagClusters : similarTagClusters)
+                      .slice(0, 8)
+                      .map((cluster, idx) => (
                       <div
                         key={cluster.suggestedTarget.id}
                         className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"

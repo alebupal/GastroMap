@@ -18,6 +18,7 @@
     "get_android_app": "Descargar App Android",
     "my_stats": "Mis estadísticas y Wrapped",
     "documentation": "Documentación",
+    "quick_actions": "Acciones rápidas",
     "official_website": "Web oficial",
     "sponsors": "Sponsors",
     "donate_paypal": "Donar con PayPal",
@@ -241,7 +242,8 @@
     "toggle_branches": "Ver todas las direcciones",
     "branch_primary": "Principal",
     "map_pick_branch_title": "¿Qué sede localizar?",
-    "map_all_branches": "Ver todas las sedes ({count})"
+    "map_all_branches": "Ver todas las sedes ({count})",
+    "add_branch_menu": "Añadir sede"
   },
   "location": {
     "use_my_location_btn": "Usar mi ubicación",
@@ -644,7 +646,13 @@
     "copy_options": "Copiar",
     "copy_options_tooltip": "Copiar opciones comparadas en texto",
     "share_whatsapp": "Enviar a WhatsApp",
-    "create_poll": "Crear votación"
+    "create_poll": "Crear votación",
+    "ai_verdict_btn": "Comparar con IA",
+    "ai_verdict_loading": "Comparando…",
+    "ai_verdict_title": "Recomendación IA",
+    "ai_verdict_copy_wa": "Copiar para WhatsApp",
+    "ai_verdict_copied": "Comparativa IA copiada para WhatsApp.",
+    "ai_verdict_error": "No se pudo generar la comparativa con IA."
   },
   "export_import": {
     "truncated_note": "lote limitado a 300 sitios; quedaron {count} pendientes",
@@ -1123,6 +1131,10 @@
     "deleting": "Eliminando...",
     "merge_selected": "Fusionar ({count})",
     "similar_tags_title": "Posibles etiquetas duplicadas ({count})",
+    "ai_detect_tags_btn": "Detectar similares con IA",
+    "ai_detect_tags_loading": "Analizando…",
+    "ai_detect_tags_empty": "No se encontraron etiquetas duplicadas o equivalentes.",
+    "ai_detect_tags_error": "No se pudo analizar las etiquetas con IA.",
     "unify_into": "Unificar en {target}",
     "merge_selected_title": "Fusionar {count} etiquetas",
     "merge_selected_desc": "Todas las apariciones de las etiquetas seleccionadas pasarán a la etiqueta destino elegida:",
@@ -1552,6 +1564,10 @@
     "hash_link_too_long_toast": "Esta lista es muy grande para un enlace #hash; usa el archivo .gastromap",
     "open_day_route_tooltip": "Abrir ruta de «{day}» en Google Maps",
     "day_route_chip": "Ruta {day}",
+    "ai_plan_btn": "Organizar con IA",
+    "ai_plan_days_label": "{days} días",
+    "ai_plan_done": "Itinerario organizado en {days} días.",
+    "ai_plan_error": "No se pudo generar el itinerario con IA.",
     "filter_on_map_btn": "Ver en el mapa",
     "filtered_on_map_toast": "Mostrando sitios de «{name}»",
     "download_pdf_btn": "Descargar PDF",

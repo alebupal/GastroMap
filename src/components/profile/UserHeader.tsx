@@ -552,22 +552,6 @@ export function UserHeader({
             </button>
           )}
 
-          {/* Botón búsqueda rápida estilo Stitch en móvil (solo en explorador principal) */}
-          {pathname === "/" && (
-            <button
-              type="button"
-              onClick={() => {
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_COMMAND_PALETTE));
-                }
-              }}
-              className="lg:hidden w-9 h-9 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center transition cursor-pointer active:scale-95"
-              aria-label={t("command_palette.placeholder")}
-            >
-              <span className="material-symbols-outlined text-[20px] leading-none">search</span>
-            </button>
-          )}
-
           {/* Aviso de nueva versión disponible estilo TVSpy */}
           {updateInfo?.hasUpdate && (
             <a
@@ -709,9 +693,9 @@ export function UserHeader({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setIsMenuOpen(false)}
-                      className="md:hidden w-full flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 font-bold transition text-left"
+                      className="md:hidden w-full flex items-center gap-3 sm:gap-2 px-3 py-3 sm:py-2 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/80 dark:border-amber-800/60 text-sm sm:text-xs text-amber-800 dark:text-amber-200 font-bold transition text-left"
                     >
-                      <span className="material-symbols-outlined text-base leading-none text-amber-600">
+                      <span className="material-symbols-outlined text-[22px] sm:text-base leading-none text-amber-600">
                         new_releases
                       </span>
                       <span className="truncate">
@@ -725,9 +709,9 @@ export function UserHeader({
                     <Link
                       href="/admin"
                       onClick={() => setIsMenuOpen(false)}
-                      className="sm:hidden w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-orange-700 dark:text-orange-300 bg-orange-50/70 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-bold transition text-left"
+                      className="sm:hidden w-full flex items-center gap-3 px-3 py-3 rounded-xl text-sm text-orange-700 dark:text-orange-300 bg-orange-50/70 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/50 font-bold transition text-left"
                     >
-                      <span className="material-symbols-outlined text-base leading-none">admin_panel_settings</span>
+                      <span className="material-symbols-outlined text-[22px] leading-none">admin_panel_settings</span>
                       <span>{t("nav.admin")}</span>
                     </Link>
                   )}
@@ -740,9 +724,9 @@ export function UserHeader({
                         setIsMenuOpen(false);
                         setIsListsOpen(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                      <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                         collections_bookmark
                       </span>
                       <span>{t("lists.menu_label")}</span>
@@ -752,9 +736,9 @@ export function UserHeader({
                       <Link
                         href="/explore"
                         onClick={() => setIsMenuOpen(false)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                        className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-orange-600 dark:text-orange-400">
                           travel_explore
                         </span>
                         <span>{t("explore.menu_label")}</span>
@@ -768,9 +752,9 @@ export function UserHeader({
                           setIsMenuOpen(false);
                           setIsGroupsOpen(true);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                        className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                           group
                         </span>
                         <span>{t("nav.my_groups")}</span>
@@ -792,9 +776,9 @@ export function UserHeader({
                           }
                           setIsActivityOpen(true);
                         }}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                        className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500 group-hover:text-amber-600 transition-colors">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-amber-500 group-hover:text-amber-600 transition-colors">
                           notifications_active
                         </span>
                         <span className="flex-1">{t("activity.menu_label")}</span>
@@ -810,9 +794,9 @@ export function UserHeader({
                         setIsMenuOpen(false);
                         setIsStatsOpen(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                      <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                         bar_chart
                       </span>
                       <span>{t("nav.my_stats")}</span>
@@ -827,10 +811,10 @@ export function UserHeader({
                         setIsMenuOpen(false);
                         openQuickGuide();
                       }}
-                      className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="w-full flex items-center justify-between gap-2 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                      <span className="flex items-center gap-3 sm:gap-2.5 min-w-0">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-orange-600 dark:text-orange-400">
                           help_outline
                         </span>
                         <span>{t("help.quick_guide_btn")}</span>
@@ -843,9 +827,9 @@ export function UserHeader({
                     <Link
                       href="/docs"
                       onClick={() => setIsMenuOpen(false)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                      <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                         menu_book
                       </span>
                       <span>{t("nav.documentation")}</span>
@@ -856,7 +840,7 @@ export function UserHeader({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => setIsMenuOpen(false)}
-                      className="hidden sm:flex w-full items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="hidden sm:flex w-full items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
                       <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                         language
@@ -870,9 +854,9 @@ export function UserHeader({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => setIsMenuOpen(false)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/35 font-semibold transition cursor-pointer text-left group"
+                        className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/35 font-semibold transition cursor-pointer text-left group"
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-amber-500">
                           volunteer_activism
                         </span>
                         <span>{t("nav.donate_paypal")}</span>
@@ -889,9 +873,9 @@ export function UserHeader({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => setIsMenuOpen(false)}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/35 font-semibold transition cursor-pointer text-left group"
+                          className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-orange-700 dark:text-orange-300 hover:bg-orange-50 dark:hover:bg-orange-950/35 font-semibold transition cursor-pointer text-left group"
                         >
-                          <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                          <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-orange-600">
                             android
                           </span>
                           <span>{t("nav.get_android_app")}</span>
@@ -905,9 +889,9 @@ export function UserHeader({
                             setIsMenuOpen(false);
                             setIsAdFreeModalOpen(true);
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
+                          className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-semibold transition cursor-pointer text-left group"
                         >
-                          <span className="material-symbols-outlined text-[18px] leading-none text-amber-500">
+                          <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-amber-500">
                             workspace_premium
                           </span>
                           <span>{t("monetization.title")}</span>
@@ -925,9 +909,9 @@ export function UserHeader({
                               window.location.href = "https://localhost/?switchMode=1";
                             }
                           }}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                          className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                         >
-                          <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                          <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-orange-600">
                             swap_horiz
                           </span>
                           <span>{t("android_mode.switch_mode_btn")}</span>
@@ -944,9 +928,9 @@ export function UserHeader({
                         setIsMenuOpen(false);
                         setIsEditProfileOpen(true);
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                      className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                     >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
+                      <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
                         manage_accounts
                       </span>
                       <span>{t("nav.profile")}</span>
@@ -956,9 +940,9 @@ export function UserHeader({
                       <Link
                         href="/admin"
                         onClick={() => setIsMenuOpen(false)}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
+                        className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition cursor-pointer text-left group"
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none text-orange-600">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none text-orange-600">
                           tune
                         </span>
                         <span>{t("nav.local_settings")}</span>
@@ -980,13 +964,13 @@ export function UserHeader({
                         setClearingCache(false);
                         window.location.replace(window.location.pathname + window.location.search);
                       }}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl font-semibold transition cursor-pointer text-left group disabled:opacity-50 ${
+                      className={`w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-sm sm:text-xs font-semibold transition cursor-pointer text-left group disabled:opacity-50 ${
                         confirmClearCache
                           ? "bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800/60"
                           : "text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800"
                       }`}
                     >
-                      <span className={`material-symbols-outlined text-[18px] leading-none ${confirmClearCache ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors"}`}>
+                      <span className={`material-symbols-outlined text-[22px] sm:text-[18px] leading-none ${confirmClearCache ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors"}`}>
                         cleaning_services
                       </span>
                       <span>
@@ -1006,9 +990,9 @@ export function UserHeader({
                     <form action={logoutAction}>
                       <button
                         type="submit"
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold transition cursor-pointer text-left text-xs"
+                        className="w-full flex items-center gap-3 sm:gap-2.5 px-3 py-3 sm:py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold transition cursor-pointer text-left text-sm sm:text-xs"
                       >
-                        <span className="material-symbols-outlined text-[18px] leading-none">
+                        <span className="material-symbols-outlined text-[22px] sm:text-[18px] leading-none">
                           logout
                         </span>
                         <span>{t("nav.logout")}</span>

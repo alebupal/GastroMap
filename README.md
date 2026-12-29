@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.md)
 
-[![Version](https://img.shields.io/badge/version-0.9.3-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.9.4-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Google Play](https://img.shields.io/badge/Google%20Play-GastroMap-34A853.svg)](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
@@ -42,9 +42,9 @@ Save the restaurants friends recommend, share lists without forcing anyone to si
 - **Decide as a group:** combine **Plan with friends**, **For you (Your taste)**, **Random picker** (*Wheel*, *1v1 Tournament*, *Full plan*), **Comparator**, **Live polls** (server), and **Stats / Passport / Wrapped**.
 - **100% isolated workspaces:** every user gets a private **Personal Map** and can create or join **Friend Groups** via invite links (expiry, usage cap, optional approval, and Open Graph previews).
 - **Portability & zero lock-in:** import and export **JSON, CSV (Google Takeout), GeoJSON, KML, GPX, and PDF**, plus full JSON backups in `/admin`.
-- **Optional AI (BYOK):** disabled by default and compatible with **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**. Includes an inline `✦ AI` search toggle (with *“near me”* and district/neighborhood detection), `✦ Complete with AI` when pasting links or WhatsApp/Instagram/TikTok messages, review summaries, freeform list extraction, estimated cost tracking, and full Android Local Mode support (native SQLite).
+- **Optional AI (BYOK):** disabled by default and compatible with **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**. Includes an inline `✦ AI` search toggle (with *“near me”* and district/neighborhood detection), `✦ Complete with AI` when pasting links or WhatsApp/Instagram/TikTok messages, **Organize with AI** in lists (2–3 days with meal tips), **Detect similar tags with AI**, **Compare with AI** (pros/cons, budget estimate & WhatsApp copy), review summaries, freeform list extraction, estimated cost tracking, and full Android Local Mode support (native SQLite).
 - **Built-in Documentation Center (8 docs):** available in English and Spanish on the landing (`/landing/docs.html`), web app (`/docs`), and offline inside the Android app.
-- **Full Android app:** offline *Local Mode* with **Manage** panel (*Data Health*, *Trash*, *Import / Restore JSON*, and *APIs & AI* with optional Google Places New BYOK) or connected to your self-hosted server right inside the app; external links open in your system browser.
+- **Full Android app:** offline *Local Mode* with **Manage** panel (*Data Health*, *Trash*, *Import / Restore JSON*, and *APIs & AI* with optional Google Places New BYOK) or connected to your self-hosted server right inside the app. Includes reliable Share-from-Maps on cold start, **auto-open downloads** (PDF, images, `.ics`), 100%-width mobile search with integrated **Quick actions**, larger touch menus, and an **Add branch** shortcut.
 
 ---
 
