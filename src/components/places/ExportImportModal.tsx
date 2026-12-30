@@ -401,7 +401,7 @@ const SAMPLE_TEMPLATES = {
 
 export function ExportImportModal({ isOpen, onClose, places, targetSpace }: ExportImportModalProps) {
   const { t } = useT();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [tab, setTab] = useState<"export" | "import">("export");
   const [previewItems, setPreviewItems] = useState<ImportPlacePayload[]>([]);
   const [fileName, setFileName] = useState<string>("");

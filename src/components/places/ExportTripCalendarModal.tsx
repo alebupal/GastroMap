@@ -34,7 +34,7 @@ export function ExportTripCalendarModal({
 }: ExportTripCalendarModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [startDateStr, setStartDateStr] = useState(() => getTodayDateString());
 
   useEffect(() => {

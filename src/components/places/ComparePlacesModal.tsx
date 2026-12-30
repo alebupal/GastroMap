@@ -77,7 +77,7 @@ export function ComparePlacesModal({
 }: ComparePlacesModalProps) {
   const { t, locale } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiVerdict, setAiVerdict] = useState<{

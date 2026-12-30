@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { downloadBlob } from "@/lib/download-file";
 import {
   bulkDeletePlacesAction,
   deletePlaceAction,
@@ -160,6 +161,7 @@ export function PlacesTableManager({
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiWebSearchEnabled, setAiWebSearchEnabled] = useState(false);
   const [showBulkAiAudit, setShowBulkAiAudit] = useState(false);
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -309,6 +311,23 @@ export function PlacesTableManager({
       icon: "📍",
     }));
   }, [availableCities]);
+  const availableTagsMemo = useMemo(
+    () => Array.from(new Set(placesList.flatMap((p) => p.tags || []))),
+    [placesList]
+  );
+
+  const incompleteCount = useMemo(
+    () =>
+      placesList.filter(
+        (p) =>
+          !p.priceRange ||
+          p.priceRange === "???" ||
+          !p.notes?.trim() ||
+          !p.tags?.length
+      ).length,
+    [placesList]
+  );
+
   // Sitios filtrados y ordenados en la tabla
   const filteredPlaces = useMemo(() => {
     const q = normalizeSearchText(searchQuery);
@@ -328,6 +347,12 @@ export function PlacesTableManager({
       }
       if (cityFilter !== "all" && parsed.city !== cityFilter) {
         return false;
+      }
+      if (onlyIncomplete) {
+        const missingPrice = !p.priceRange || p.priceRange === "???";
+        const missingNotes = !p.notes || !p.notes.trim();
+        const missingTags = !p.tags || p.tags.length === 0;
+        if (!missingPrice && !missingNotes && !missingTags) return false;
       }
 
       if (!q) return true;
@@ -397,7 +422,7 @@ export function PlacesTableManager({
         }
       }
     });
-  }, [placesList, searchQuery, spaceFilter, countryFilter, cityFilter, sortField, sortDir, t]);
+  }, [placesList, searchQuery, spaceFilter, countryFilter, cityFilter, onlyIncomplete, sortField, sortDir, t]);
 
   // Selección individual
   function toggleSelect(id: string) {
@@ -455,7 +480,6 @@ export function PlacesTableManager({
     const dateStamp = new Date().toISOString().slice(0, 10);
     const jsonStr = JSON.stringify(selectedPlaces, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json" });
-    const { downloadBlob } = await import("@/lib/download-file");
     await downloadBlob(blob, `gastromap-backup-sitios-${selectedPlaces.length}-${dateStamp}.json`);
   }
 
@@ -804,7 +828,7 @@ export function PlacesTableManager({
           />
         </div>
       ) : (
-      <div className="space-y-4 gm-tab-in">
+      <div className="w-full min-w-0 max-w-full space-y-4 gm-tab-in">
       {lastCopyBatch && (
         <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-900 dark:text-emerald-200">
           <span className="font-bold">
@@ -849,9 +873,9 @@ export function PlacesTableManager({
       )}
 
       {/* Barra de control y búsqueda */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 flex-1">
-          <div className="relative w-full sm:flex-1 sm:max-w-sm">
+      <div className="w-full min-w-0 max-w-full overflow-x-hidden flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div className="min-w-0 w-full flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5 flex-1">
+          <div className="relative w-full min-w-0 sm:flex-1 sm:max-w-sm">
             <span className="material-symbols-outlined text-base text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none leading-none">
               search
             </span>
@@ -867,7 +891,7 @@ export function PlacesTableManager({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2">
+          <div className="min-w-0 w-full grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center gap-2">
           {showSpaceColumn && spaceOptions.length > 0 && (
             <SearchableSelect
               value={spaceFilter}
@@ -939,6 +963,26 @@ export function PlacesTableManager({
               buttonClassName="w-full sm:w-auto bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-700"
             />
           )}
+
+          <button
+            type="button"
+            onClick={() => {
+              setOnlyIncomplete((prev) => !prev);
+              setCurrentPage(1);
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition cursor-pointer w-full sm:w-auto sm:shrink-0 ${
+              onlyIncomplete
+                ? "bg-amber-500/15 border-amber-500/60 text-amber-800 dark:text-amber-300"
+                : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-amber-400"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px] leading-none">
+              assignment_late
+            </span>
+            <span>
+              {t("admin_places.incomplete_filter")} ({incompleteCount})
+            </span>
+          </button>
           </div>
         </div>
 
@@ -1507,7 +1551,7 @@ export function PlacesTableManager({
         <EditPlaceModal
           place={editingPlace}
           occasionsList={occasionsList}
-          availableTags={Array.from(new Set(placesList.flatMap((p) => p.tags || [])))}
+          availableTags={availableTagsMemo}
           isOpen={true}
           onClose={() => setEditingPlace(null)}
           canReassignAuthor={true}
@@ -1520,7 +1564,7 @@ export function PlacesTableManager({
           isOpen={true}
           onClose={() => setShowBulkAiAudit(false)}
           places={selectedPlacesList}
-          availableTags={Array.from(new Set(placesList.flatMap((p) => p.tags || [])))}
+          availableTags={availableTagsMemo}
           occasionsList={occasionsList}
           useWebSearch={aiWebSearchEnabled}
           onPlaceUpdated={(updated) => {

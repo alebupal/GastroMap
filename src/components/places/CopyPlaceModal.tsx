@@ -37,7 +37,7 @@ export function CopyPlaceModal({
 }: CopyPlaceModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [mounted, setMounted] = useState(false);
   const [copyingTo, setCopyingTo] = useState<string | null>(null);
   const [moveOriginal, setMoveOriginal] = useState(false);

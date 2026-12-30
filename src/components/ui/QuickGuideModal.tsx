@@ -14,7 +14,7 @@ type GuideTab = "basics" | "saving" | "ai";
 export function QuickGuideModal({ isOpen, onClose }: QuickGuideModalProps) {
   const { t } = useT();
   const [tab, setTab] = useState<GuideTab>("basics");
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   useEffect(() => {
     if (!isOpen) return;

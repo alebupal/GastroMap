@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { getUserStatsAction, type UserStatsData, type CountItem } from "@/lib/actions/stats";
 import { useT } from "@/lib/i18n/client";
+import { downloadDataUrl } from "@/lib/download-file";
 import { SITE_URL, SITE_DISPLAY_URL } from "@/lib/site-config";
 import { useAppMode } from "@/lib/app-mode";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
@@ -106,7 +107,7 @@ function MiniBarList({
 export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
   const { t } = useT();
   const { canUseGroups } = useAppMode();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [activeTab, setActiveTab] = useState<"overview" | "passport" | "wrapped">("overview");
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [spaceFilter, setSpaceFilter] = useState<string>("all");
@@ -262,7 +263,6 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
     ctx.font = "600 18px sans-serif";
     ctx.fillText(`GastroMap ${w.year}  •  @${username}  •  ${SITE_DISPLAY_URL}`, 56, 628);
 
-    const { downloadDataUrl } = await import("@/lib/download-file");
     await downloadDataUrl(canvas.toDataURL("image/png"), `gastromap-wrapped-${w.year}-${username}.png`);
   }
 

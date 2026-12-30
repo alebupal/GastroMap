@@ -506,6 +506,17 @@ export function GroupAdminDashboard({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-orange-400 hover:text-orange-600 transition shrink-0"
+              aria-label={t("ui.view_explorer")}
+              title={t("ui.view_explorer")}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                home
+              </span>
+              <span className="hidden sm:inline">{t("ui.view_explorer")}</span>
+            </Link>
             <div className="hidden sm:flex items-center gap-2">
               <ThemeToggle />
               <LanguageSelector />

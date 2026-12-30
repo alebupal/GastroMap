@@ -27,7 +27,7 @@ export function AddToListModal({
 }: AddToListModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [mounted, setMounted] = useState(false);
   const [lists, setLists] = useState<UserPlaceListSummary[]>([]);
   const [loading, setLoading] = useState(false);

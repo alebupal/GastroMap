@@ -138,7 +138,11 @@ export async function validateSessionToken(
   const { session, user } = result;
 
   // Si la cuenta está desactivada o la sesión expiró, revocar y retornar null
-  if (user.status === "disabled" || Date.now() >= session.expiresAt.getTime()) {
+  if (user.status === "disabled") {
+    await db.delete(sessions).where(eq(sessions.userId, user.id));
+    return null;
+  }
+  if (Date.now() >= session.expiresAt.getTime()) {
     await db.delete(sessions).where(eq(sessions.id, sessionId));
     return null;
   }

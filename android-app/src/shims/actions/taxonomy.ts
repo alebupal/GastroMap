@@ -1,8 +1,10 @@
 import {
   getLocalOccasions,
+  getLocalPlaces,
   getLocalTags,
   newLocalId,
   saveLocalOccasions,
+  saveLocalPlaces,
   saveLocalTags,
 } from "../../local/localStore";
 
@@ -23,8 +25,18 @@ export async function renameOccasionAction(id: string, name: string, icon?: stri
   return { success: true };
 }
 
-export async function deleteOccasionAction(id: string) {
+export async function deleteOccasionAction(id: string, replacementId?: string | null) {
   saveLocalOccasions(getLocalOccasions().filter((o) => o.id !== id));
+  const places = getLocalPlaces();
+  let changed = false;
+  const nextPlaces = places.map((p) => {
+    const curr = p.occasions || [];
+    if (!curr.includes(id)) return p;
+    changed = true;
+    const mapped = curr.map((o) => (o === id ? replacementId || "" : o)).filter(Boolean);
+    return { ...p, occasions: Array.from(new Set(mapped)) };
+  });
+  if (changed) saveLocalPlaces(nextPlaces);
   return { success: true };
 }
 
@@ -37,8 +49,24 @@ export async function createTagAction(name: string) {
 }
 
 export async function renameTagAction(id: string, name: string) {
-  const clean = name.trim().replace(/^#/, "");
-  saveLocalTags(getLocalTags().map((t) => (t.id === id ? { ...t, name: clean || t.name } : t)));
+  const clean = name.trim().replace(/^#/, "").toLowerCase();
+  if (!clean) return { error: "El nombre es obligatorio." };
+  const allTags = getLocalTags();
+  const target = allTags.find((t) => t.id === id || t.name.toLowerCase() === id.toLowerCase());
+  const oldLower = (target?.name || id).toLowerCase();
+  saveLocalTags(allTags.map((t) => (t.id === id || t.name.toLowerCase() === oldLower ? { ...t, name: clean } : t)));
+  const places = getLocalPlaces();
+  let changed = false;
+  const nextPlaces = places.map((p) => {
+    const curr = p.tags || [];
+    if (!curr.some((tg) => tg.toLowerCase() === oldLower)) return p;
+    changed = true;
+    return {
+      ...p,
+      tags: Array.from(new Set(curr.map((tg) => (tg.toLowerCase() === oldLower ? clean : tg)))),
+    };
+  });
+  if (changed) saveLocalPlaces(nextPlaces);
   return { success: true };
 }
 
@@ -73,29 +101,72 @@ export async function updateTagSynonymsAction(
   return { success: true, synonyms: cleanSynonyms };
 }
 
-export async function deleteTagAction(id: string) {
-  saveLocalTags(getLocalTags().filter((t) => t.id !== id));
+export async function deleteTagAction(id: string, replacementTag?: string | null) {
+  const allTags = getLocalTags();
+  const target = allTags.find((t) => t.id === id || t.name.toLowerCase() === id.toLowerCase());
+  const oldLower = (target?.name || id).toLowerCase();
+  const repl = replacementTag?.trim().replace(/^#/, "").toLowerCase() || "";
+  saveLocalTags(allTags.filter((t) => t.id !== id && t.name.toLowerCase() !== oldLower));
+  const places = getLocalPlaces();
+  let changed = false;
+  const nextPlaces = places.map((p) => {
+    const curr = p.tags || [];
+    if (!curr.some((tg) => tg.toLowerCase() === oldLower)) return p;
+    changed = true;
+    const mapped = curr
+      .map((tg) => (tg.toLowerCase() === oldLower ? repl : tg))
+      .filter(Boolean);
+    return { ...p, tags: Array.from(new Set(mapped)) };
+  });
+  if (changed) saveLocalPlaces(nextPlaces);
   return { success: true };
 }
 
 export async function deleteEmptyOccasionsAction() {
-  return { success: true, deletedCount: 0 };
+  const used = new Set<string>();
+  for (const p of getLocalPlaces()) {
+    for (const o of p.occasions || []) used.add(o);
+  }
+  const all = getLocalOccasions();
+  const kept = all.filter((o) => used.has(o.id));
+  saveLocalOccasions(kept);
+  return { success: true, deletedCount: all.length - kept.length };
 }
+
 export async function deleteEmptyTagsAction() {
-  return { success: true, deletedCount: 0 };
+  const used = new Set<string>();
+  for (const p of getLocalPlaces()) {
+    for (const tg of p.tags || []) used.add(tg.toLowerCase());
+  }
+  const all = getLocalTags();
+  const kept = all.filter((t) => used.has(t.name.toLowerCase()));
+  saveLocalTags(kept);
+  return { success: true, deletedCount: all.length - kept.length };
 }
-export async function deleteMultipleOccasionsAction() {
+
+export async function deleteMultipleOccasionsAction(ids: string[]) {
+  const drop = new Set(ids);
+  saveLocalOccasions(getLocalOccasions().filter((o) => !drop.has(o.id)));
   return { success: true };
 }
-export async function deleteMultipleTagsAction() {
+
+export async function deleteMultipleTagsAction(ids: string[]) {
+  const drop = new Set(ids.map((x) => x.toLowerCase()));
+  saveLocalTags(getLocalTags().filter((t) => !drop.has(t.id.toLowerCase()) && !drop.has(t.name.toLowerCase())));
   return { success: true };
 }
-export async function mergeOccasionsAction() {
-  return { success: true };
+
+export async function mergeOccasionsAction(sourceId: string, targetId: string) {
+  return deleteOccasionAction(sourceId, targetId);
 }
-export async function mergeTagsAction() {
-  return { success: true };
+
+export async function mergeTagsAction(sourceTag: string, targetTag: string) {
+  return deleteTagAction(sourceTag, targetTag);
 }
-export async function mergeTagsBatchAction() {
+
+export async function mergeTagsBatchAction(sources: string[], targetTag: string) {
+  for (const s of sources) {
+    await deleteTagAction(s, targetTag);
+  }
   return { success: true };
 }

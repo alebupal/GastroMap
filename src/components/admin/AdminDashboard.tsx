@@ -99,6 +99,15 @@ export function AdminDashboard({
   const [systemSubTab, setSystemSubTab] = useState<SystemSubTab>(initialNav.systemSubTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileMenuOpen]);
+
   function selectTab(tab: AdminTab) {
     setActiveTab(tab);
     setMobileMenuOpen(false);
@@ -207,7 +216,7 @@ export function AdminDashboard({
   );
 
   return (
-    <div className="min-h-screen flex overflow-x-clip bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+    <div className="min-h-screen w-full max-w-full flex overflow-x-clip bg-[#faf8ff] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
       {/* Sidebar escritorio */}
       <aside className="hidden lg:block w-64 shrink-0 bg-[#f2f3ff] dark:bg-slate-900/90 border-r border-slate-200/70 dark:border-slate-800/80 sticky top-0 h-screen overflow-y-auto overflow-x-hidden">
         {sidebarContent}
@@ -246,6 +255,18 @@ export function AdminDashboard({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 sm:py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-orange-400 hover:text-orange-600 transition shrink-0"
+              aria-label={t("ui.view_explorer")}
+              title={t("ui.view_explorer")}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none text-orange-600 dark:text-orange-400">
+                home
+              </span>
+              <span className="hidden sm:inline">{t("ui.view_explorer")}</span>
+            </Link>
+
             <div className="hidden sm:flex items-center gap-2">
               <ThemeToggle />
               <LanguageSelector />
@@ -262,7 +283,7 @@ export function AdminDashboard({
         {/* Contenido activo */}
         <main
           key={activeTab}
-          className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] space-y-6 gm-tab-in"
+          className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto overflow-x-clip px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] space-y-6 gm-tab-in"
         >
           {insecureEnvVars.length > 0 && (
             <div

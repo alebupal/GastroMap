@@ -36,7 +36,7 @@ export function BulkCopyPlacesModal({
 }: BulkCopyPlacesModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [mounted, setMounted] = useState(false);
 
   const [step, setStep] = useState<1 | 2>(1);

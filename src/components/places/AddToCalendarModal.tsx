@@ -53,7 +53,7 @@ export function AddToCalendarModal({
 }: AddToCalendarModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   const [title, setTitle] = useState(defaultTitle || `🍽️ ${place.name}`);
   const [dateStr, setDateStr] = useState(() => getSmartDefaults().dateStr);

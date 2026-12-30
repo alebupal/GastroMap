@@ -35,7 +35,7 @@ export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps
   const { t, locale } = useT();
   const { canUseGroups } = useAppMode();
   const router = useRouter();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [groups, setGroups] = useState<SharingGroupWithMembers[]>([]);
   const [loading, setLoading] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");

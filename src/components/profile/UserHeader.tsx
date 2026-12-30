@@ -99,7 +99,9 @@ export function UserHeader({
 
   useEffect(() => {
     if (!isMenuOpen) return;
+    if (typeof window !== "undefined" && window.innerWidth < 640) return;
     const updateMenuPos = () => {
+      if (window.innerWidth < 640) return;
       const rect = menuRef.current?.getBoundingClientRect();
       if (!rect) return;
       setMenuPos({
@@ -216,9 +218,22 @@ export function UserHeader({
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      if (params.get("openLists") === "1") {
+      const openParam = params.get("open");
+      if (params.get("openLists") === "1" || openParam === "lists") {
         setIsListsOpen(true);
         params.delete("openLists");
+        params.delete("open");
+      } else if (openParam === "groups") {
+        setIsGroupsOpen(true);
+        params.delete("open");
+      } else if (openParam === "stats") {
+        setIsStatsOpen(true);
+        params.delete("open");
+      } else if (openParam === "profile") {
+        setIsEditProfileOpen(true);
+        params.delete("open");
+      }
+      if (openParam || window.location.search.includes("openLists=1")) {
         const qs = params.toString();
         window.history.replaceState(
           null,

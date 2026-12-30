@@ -79,10 +79,22 @@ export function isValidAiBaseUrl(raw: string | null | undefined): boolean {
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-    const host = url.hostname.toLowerCase();
-    // Bloquear metadatos de cloud (anti-SSRF básico)
-    if (host === "169.254.169.254" || host === "metadata.google.internal") {
+    const host = url.hostname.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
+    // Bloquear metadatos de cloud e IPs link-local / CGNAT IMDS (anti-SSRF)
+    if (
+      host === "metadata.google.internal" ||
+      host === "metadata" ||
+      host === "100.100.100.200" ||
+      host === "fd00:ec2::254" ||
+      host.startsWith("169.254.") ||
+      host.startsWith("::ffff:169.254.")
+    ) {
       return false;
+    }
+    const cgnat = /^100\.(\d{1,3})\./.exec(host);
+    if (cgnat) {
+      const second = Number(cgnat[1]);
+      if (second >= 64 && second <= 127) return false;
     }
     return true;
   } catch {

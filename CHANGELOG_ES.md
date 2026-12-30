@@ -5,6 +5,28 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.8] - 2026-12-30
+
+### 🌐 Web / Servidor (Docker)
+- **Scroll móvil corregido en toda la app (`BottomSheet.tsx` + 24 modales)**: corregido el bug donde modales montados con `isOpen={false}` (como `BulkCopyPlacesModal` en `/admin?tab=places`) llamaban a `useSwipeToClose(onClose)` sin `{ disabled: !isOpen }`, dejando bloqueado `overflow: hidden` en `html`/`body`. Corregido también el desbordamiento horizontal en `SearchableSelect.tsx`, `AdminDashboard.tsx` y `PlacesTableManager.tsx`.
+- **Menú de usuario unificado y bottom-sheet en móvil (`AdminUserMenu.tsx`, `UserHeader.tsx`)**: ahora el menú del avatar en Superadmin y Panel de grupo sale desde abajo con `DraggableSheet` y comparte las mismas opciones principales mediante atajos `/?open=lists|groups|stats|profile`, **Explorar**, **Documentación**, **Donar con PayPal**, **Limpiar caché** y **Cerrar sesión**.
+- **Botón rápido de inicio en cabecera de Superadmin y Panel de grupo (`AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: acceso directo `home` para volver al Explorador (`/`) en 1 toque, y cierre con `Escape` en el drawer móvil de Superadmin.
+- **Filtro rápido «Incompletos» en *Tabla Sitios* (`PlacesTableManager.tsx`)**: muestra con 1 clic los locales sin precio (`???`), sin descripción o sin etiquetas para auditarlos en lote con IA.
+- **Endurecimiento de seguridad y backend (`places.ts`, `ai.ts`, `client.ts`, `config.ts`, `web-search.ts`, `auth.ts`)**:
+  - `parseUrlAction`, `searchAddressAction` y `reverseGeocodeAction` ahora exigen sesión activa (`getCurrentUser()`) y validación de grupo/coordenadas.
+  - `createPlaceAction` y `updatePlaceAction` validan protocolo `http:`/`https:` en `googleMapsUrl`, rango de coordenadas y longitudes máximas; `updatePlaceAction` opera dentro de `db.transaction()` filtrando `isNull(deletedAt)`.
+  - `enrichPlaceDraftWithAiAction` filtra `tags` estrictamente por el `scopeKey` del espacio activo (evitando fugas entre grupos) y acota prompts.
+  - `isValidAiBaseUrl` amplía el bloqueo SSRF (rangos link-local/CGNAT/IPv6 IMDS), los `fetch()` de IA/SearXNG deshabilitan redirecciones (`redirect: "error"`), y `searchWithSearxng` limita el tamaño de respuesta a 512 KB.
+  - Eliminado el N+1 de permisos en `bulkDeletePlacesAction` (máx. 200 sitios por lote) y revocación completa de sesiones si una cuenta pasa a `disabled`.
+- **Rendimiento y accesibilidad (`BulkAiAuditModal.tsx`, `PlacesTableManager.tsx`, `UserHeader.tsx`, `StatsModal.tsx`, `ListsModal.tsx`)**: `BulkAiAuditModal` añade `useSwipeToClose`, bloqueo de scroll, cierre con `Escape`/backdrop y `aria-label`; memoización de cálculos repetidos y unificación de `download-file.ts`.
+
+### 📱 App Android
+- **Paridad completa en *Gestión local* (`LocalAdminView.tsx`, `shims/actions/taxonomy.ts`)**:
+  - Añadidos el filtro rápido **«Incompletos»**, botón **`Auditar IA ({n})`** en lote (`BulkAiAuditModal`), buscador de etiquetas por nombre/sinónimos y detección IA separada (**`Detectar duplicadas`** / **`Detectar sinónimos`**) con casillas por etiqueta.
+  - `renameTagAction`, `deleteTagAction`, `deleteOccasionAction`, `deleteEmpty*` y `mergeTagsBatchAction` ahora actualizan realmente los sitios en SQLite local.
+  - Botones táctiles más grandes (`28×28px`, iconos `16px`) en pastillas de etiquetas y ocasiones, y botones de fila más cómodos en *Sitios*.
+  - **Splash nativo de GastroMap (`patch-android.mjs`)**: eliminados los `splash.png` por defecto de Capacitor y sustituidos por `drawable/splash.xml` y `values-v31/styles.xml` con el icono de GastroMap.
+
 ## [0.9.7] - 2026-12-30
 
 ### 🌐 Web / Servidor (Docker)

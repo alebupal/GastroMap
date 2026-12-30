@@ -41,7 +41,7 @@ export function GroupPollsModal({
 }: GroupPollsModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   const [polls, setPolls] = useState<GroupPollSummary[]>([]);
   const [loading, setLoading] = useState(true);

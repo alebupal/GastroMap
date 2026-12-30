@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import { updatePlaceAction } from "@/lib/actions/places";
@@ -10,6 +10,7 @@ import {
 } from "@/lib/actions/ai";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
+import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 
 interface BulkAiAuditModalProps {
   isOpen: boolean;
@@ -66,6 +67,26 @@ export function BulkAiAuditModal({
   const [running, setRunning] = useState(false);
   const [applyingAll, setApplyingAll] = useState(false);
   const [progress, setProgress] = useState(0);
+  const sheet = useSwipeToClose(
+    () => {
+      if (!running && !applyingAll) onClose();
+    },
+    { disabled: !isOpen || running || applyingAll }
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !running && !applyingAll) onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, running, applyingAll, onClose]);
+
+  const readyCount = useMemo(
+    () => entries.filter((e) => e.status === "ready").length,
+    [entries]
+  );
 
   if (!isOpen || typeof document === "undefined") return null;
 
@@ -92,6 +113,7 @@ export function BulkAiAuditModal({
           currentTags: place.tags || [],
           currentOccasions: place.occasions || [],
           currentDishes,
+          groupId: place.groupId ?? null,
           useWebSearch,
           locale: locale === "en" ? "en" : "es",
         });
@@ -277,12 +299,27 @@ export function BulkAiAuditModal({
     toast(t("bulk_ai_audit.applied_toast").replace("{count}", String(ok)), { kind: "success" });
   }
 
-  const readyCount = entries.filter((e) => e.status === "ready").length;
   const totalCount = Math.min(places.length, 25);
 
   return createPortal(
-    <div className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm">
-      <div className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+    <div
+      className="fixed inset-0 z-[1150] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-sm gm-backdrop-in"
+      style={sheet.backdropStyle}
+      onClick={() => {
+        if (!running && !applyingAll) onClose();
+      }}
+    >
+      <div
+        ref={sheet.sheetRef}
+        style={sheet.sheetStyle}
+        {...sheet.sheetHandlers}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("bulk_ai_audit.title").replace("{count}", String(totalCount))}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden gm-modal-in"
+      >
+        <SheetHandle {...sheet.handleHandlers} />
         <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
           <div className="min-w-0">
             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -298,7 +335,8 @@ export function BulkAiAuditModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full inline-flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            aria-label={t("common.close")}
+            className="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
           >
             <span className="material-symbols-outlined text-lg">close</span>
           </button>

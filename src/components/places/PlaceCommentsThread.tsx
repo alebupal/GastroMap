@@ -353,7 +353,7 @@ export function PlaceCommentsThread({
   onOpenPrivateNotesModal,
 }: PlaceCommentsThreadProps) {
   const { t } = useT();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [mounted, setMounted] = useState(false);
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [loading, setLoading] = useState(false);

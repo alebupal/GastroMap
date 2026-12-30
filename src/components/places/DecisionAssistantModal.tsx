@@ -174,7 +174,7 @@ export function DecisionAssistantModal({
 }: DecisionAssistantModalProps) {
   const { t } = useT();
   const { canUseGroups } = useAppMode();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [tagQuery, setTagQuery] = useState("");
   const [showAllTags, setShowAllTags] = useState(false);
   const [dishQuery, setDishQuery] = useState("");

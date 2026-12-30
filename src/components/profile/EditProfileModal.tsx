@@ -27,7 +27,7 @@ export function EditProfileModal({
 }: EditProfileModalProps) {
   const { t, locale: currentContextLocale } = useT();
   const { isLocal } = useAppMode();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [username, setUsername] = useState(currentUser.username || "");
   const [name, setName] = useState(currentUser.name || "");
   const [email, setEmail] = useState(currentUser.email || "");
