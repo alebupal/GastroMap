@@ -357,6 +357,23 @@ export function DraggableSheet({
   onClickPanel?: (e: React.MouseEvent<HTMLDivElement>) => void;
   children: React.ReactNode;
 }) {
+  const [isClosing, setIsClosing] = useState(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const handleAnimatedClose = useCallback(() => {
+    if (isClosing) return;
+    setIsClosing(true);
+    closeTimerRef.current = setTimeout(() => {
+      onClose();
+    }, 160);
+  }, [isClosing, onClose]);
+
   const sheet = useSwipeToClose(onClose, { lockScrollOnDesktop: false });
 
   const mergedRef = (node: HTMLDivElement | null) => {
@@ -372,8 +389,8 @@ export function DraggableSheet({
       <div
         aria-hidden="true"
         style={sheet.backdropStyle}
-        onClick={onClose}
-        className={backdropClassName}
+        onClick={handleAnimatedClose}
+        className={`${backdropClassName}${isClosing ? " gm-backdrop-out" : ""}`}
       />
       <div
         ref={mergedRef}
@@ -383,7 +400,7 @@ export function DraggableSheet({
         style={{ ...panelStyle, ...sheet.sheetStyle }}
         onClick={onClickPanel}
         {...sheet.sheetHandlers}
-        className={panelClassName}
+        className={`${panelClassName}${isClosing ? " gm-sheet-out" : ""}`}
       >
         <SheetHandle {...sheet.handleHandlers} />
         {children}

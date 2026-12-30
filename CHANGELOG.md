@@ -5,6 +5,36 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.10] - 2026-12-30
+
+### 🌐 Web / Server (Docker)
+- ***My filters* dropdown with natural-language summary & search (`ExplorerSavedFiltersBar.tsx`, `saved-filter-criteria.ts`, `PlacesExplorer.tsx`)**:
+  - Replaced the row of saved filter chips with a single **`My filters [N] ▾`** button next to **`Filters ▾`** on desktop (saving a full row), opening a vertical `gm-popover-in` list.
+  - Each saved filter shows a **natural-language summary** below its name (`summarizeSavedFilterCriteria`, e.g., *"Granada · €€ · #tapas · Want to go"*), with an automatic **search input** once there are 4+ saved filters.
+- **Closed places sorted last & interactive pill (`explorer-filters.ts`, `PlacesExplorer.tsx`)**:
+  - When shown, permanently closed places are always sorted at the bottom while preserving the active sort order for open places.
+  - New eye-icon toggle pill next to the counter (`visibility_off` / `visibility`): **`1 closed`** / **`Hide closed (1)`** (fixed `{count}` interpolation).
+- **Cleaner mobile Explorer & header (`MobileFilterBar.tsx`, `UserHeader.tsx`, `HorizontalScroll.tsx`)**:
+  - Row 1 pairs a wider search bar with a circular **`Filters`** (`tune`) button on the right; Row 2 is a single horizontal carousel with **dynamic fade edges on both sides** (`edgeFade`); Row 3 is fixed with no horizontal scroll (**`My filters`**, **`Near me`**, **`Decide`**, and a circular **`Organize`** icon button).
+  - Reordered **`Want to go`** before **`Favorites`** on desktop and mobile.
+  - Clarified desktop labels: **`Filters ▾`** (quick bar toggle) vs. **`More filters`** (full modal).
+  - Widened the mobile workspace switcher (`flex-1 min-w-0`) so long group names fit comfortably.
+- **Visual unification, sheets & animations (`globals.css`, `BottomSheet.tsx`, `ThemeToggle.tsx`, `LanguageSelector.tsx`, `AdminUserMenu.tsx`, `ListsModal.tsx`, `ExplorerBanners.tsx`, `AdminDashboard.tsx`)**:
+  - **Circular view transition** when toggling light/dark theme (`startViewTransition` + `clip-path`, respecting `prefers-reduced-motion`).
+  - Smooth exit animations (`gm-sheet-out` / `gm-backdrop-out`) on `DraggableSheet`, `gm-panel-reveal` on desktop quick filters, and reactive `gm-pop` on counters/badges.
+  - **Language selector** now opens as a mobile bottom-sheet (with search when > 6 languages).
+  - **Mobile user menu** adds a close `×` button and displays **`Light | Dark`** labels in `ThemeToggle`.
+  - Removed the redundant bottom **`Close`** footer in *My lists & guides* (`ListsModal.tsx`).
+  - Unified warm gradient and circular `×` button across `ExplorerBanners.tsx` and `AdminDashboard.tsx` alerts.
+
+### 📱 Android App
+- **Share from Google Maps while app is open (`patch-android.mjs`, `App.tsx`)**:
+  - In **Server Mode**, `MainActivity` now navigates directly to the allowed server host (`<origin>/new?url=...`) on warm-resume `ACTION_SEND` intents.
+  - In **Local Mode**, added a `visibilitychange` listener to flush pending share/deep-link intents when returning to foreground.
+- **Shared Maps URL parsing (`android-app/src/shims/actions/places.ts`)**:
+  - Uses `extractFirstUrl` when shared text precedes the URL, supports reversed `<meta content="..." property="og:*">` attributes, and falls back to `headers.location` on `302` redirects.
+- **UI parity**: inherits the shared *My filters* sheet, closed-places pill, redesigned mobile filter bar, bottom-sheet language selector, and circular theme transition.
+
 ## [0.9.9] - 2026-12-30
 
 ### 🌐 Web / Server (Docker)

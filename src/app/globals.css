@@ -364,8 +364,34 @@ html:not(.dark) .leaflet-container {
   100% { background-position: 200% 0; }
 }
 
+@keyframes gm-backdrop-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes gm-sheet-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+}
+
 .gm-backdrop-in {
   animation: gm-backdrop-in 180ms ease-out both;
+}
+
+.gm-backdrop-out {
+  animation: gm-backdrop-out 160ms ease-in both;
+  pointer-events: none;
+}
+
+.gm-sheet-out {
+  animation: gm-sheet-out 170ms cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
 }
 
 .gm-modal-in {
@@ -472,6 +498,21 @@ html:not(.dark) .leaflet-container {
 
 .gm-moon-swing {
   animation: gm-moon-swing 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Transición circular suave al alternar entre modo claro y oscuro */
+html.gm-theme-vt::view-transition-old(root),
+html.gm-theme-vt::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.gm-theme-vt::view-transition-old(root) {
+  z-index: 1;
+}
+
+html.gm-theme-vt::view-transition-new(root) {
+  z-index: 2;
 }
 
 /* Despliegue fluido para paneles de filtros y buscadores expandibles */
@@ -727,9 +768,11 @@ html:not(.dark) .leaflet-container {
 /* Accesibilidad: desactivar animaciones si el usuario prefiere movimiento reducido */
 @media (prefers-reduced-motion: reduce) {
   .gm-backdrop-in,
+  .gm-backdrop-out,
   .gm-modal-in,
   .gm-popover-in,
   .gm-slide-up,
+  .gm-sheet-out,
   .gm-pop,
   .gm-focus-pulse,
   .gm-bar-grow,

@@ -88,12 +88,23 @@ export function AdminUserMenu({
     <>
       <div className="p-3 sm:p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm sm:text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-            @{displayUsername}
-          </span>
-          <span className="text-[10px] sm:text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white uppercase tracking-wider shrink-0">
-            {roleLabel}
-          </span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-sm sm:text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+              @{displayUsername}
+            </span>
+            <span className="text-[10px] sm:text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white uppercase tracking-wider shrink-0">
+              {roleLabel}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+            className="sm:hidden p-1 -mr-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer inline-flex items-center justify-center shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px] leading-none">close</span>
+          </button>
         </div>
         <p className="text-xs sm:text-[11px] text-slate-400 truncate mt-0.5">
           {currentUser.email}
@@ -101,7 +112,7 @@ export function AdminUserMenu({
       </div>
 
       <div className="sm:hidden flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-        <ThemeToggle />
+        <ThemeToggle showLabels className="flex-1" />
         <LanguageSelector />
       </div>
 

@@ -85,8 +85,9 @@ Al abrir por primera vez una instancia limpia:
 ### Explorador gastronómico
 - **Búsqueda universal y paleta de comandos (`Ctrl+K` / `⌘+K`):** busca por nombre, ciudad, dirección, notas, etiquetas, planes, platos estrella y comentarios.
 - **Selectores de experiencia combinables:**
-  - `Todos`, `Favoritos`, `Quiero ir`, `Ya he ido` y `Por descubrir` (combinables entre sí).
-  - Chips de filtros activos con cierre directo (`✕`), **Compartir vista** (URL con filtros sincronizados) y **Mis filtros** (combinaciones guardadas).
+  - `Todos`, `Quiero ir`, `Favoritos`, `Ya he ido` y `Por descubrir` (combinables entre sí).
+  - Chips de filtros activos con cierre directo (`✕`), **Compartir vista** (URL con filtros sincronizados) y **Mis filtros** (menú desplegable / hoja inferior con **resumen en lenguaje natural** de cada filtro y **buscador automático** si guardas 4 o más).
+  - **Cerrados visibles/ocultos:** píldora con icono de ojo junto al contador (`1 cerrado` / `Ocultar cerrados (1)`); al mostrarlos aparecen siempre al final de la lista.
 - **Filtros avanzados:**
   - País (`+195`), ciudad, municipio, rangos de precio (`< 20 €`, `20–30 €`, `30–40 €`, `> 40 €`), nota mínima (`7+`, `8+`, `9+`), **comentarios mínimos** (`1+`, `2+`, `4+`, `6+`), planes/ocasiones y `#etiquetas` (las opciones seleccionadas aparecen siempre al principio).
   - **Platos estrella («Qué pedir»):** interruptor **Con platos estrella**; al activarlo se despliegan el buscador y los distintos platos estrella guardados.

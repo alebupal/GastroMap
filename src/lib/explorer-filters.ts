@@ -437,5 +437,10 @@ export function filterAndSortPlaces(params: ExplorerFilterParams): PlaceWithDeta
     result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
+  // Cuando se muestran sitios cerrados, mandarlos siempre al final manteniendo el orden elegido
+  if (showClosedPlaces) {
+    result.sort((a, b) => Number(Boolean(a.isClosed)) - Number(Boolean(b.isClosed)));
+  }
+
   return result;
 }

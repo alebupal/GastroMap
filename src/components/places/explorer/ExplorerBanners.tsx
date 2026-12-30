@@ -90,7 +90,7 @@ export function ExplorerBanners({
       )}
 
       {showWhatsNewBanner && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-orange-50/80 dark:bg-orange-950/30 border border-orange-200/70 dark:border-orange-800/50 text-[11.5px] text-slate-700 dark:text-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 text-[11.5px] text-slate-700 dark:text-slate-200 shadow-xs">
           <div className="flex items-start gap-2 min-w-0">
             <span className="material-symbols-outlined text-base text-orange-600 dark:text-orange-400 leading-none shrink-0 mt-0.5">
               new_releases
@@ -108,27 +108,45 @@ export function ExplorerBanners({
               </Link>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              onDismissWhatsNew();
-              try {
-                localStorage.setItem("gastromap_whats_new_seen_version", APP_VERSION);
-              } catch {
-                /* Silencioso */
-              }
-            }}
-            className="self-end sm:self-center shrink-0 px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition cursor-pointer"
-          >
-            {t("help.whats_new_dismiss")}
-          </button>
+          <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                onDismissWhatsNew();
+                try {
+                  localStorage.setItem("gastromap_whats_new_seen_version", APP_VERSION);
+                } catch {
+                  /* Silencioso */
+                }
+              }}
+              className="px-3 py-1 rounded-full bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold transition cursor-pointer"
+            >
+              {t("help.whats_new_dismiss")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onDismissWhatsNew();
+                try {
+                  localStorage.setItem("gastromap_whats_new_seen_version", APP_VERSION);
+                } catch {
+                  /* Silencioso */
+                }
+              }}
+              aria-label={t("common.close")}
+              title={t("common.close")}
+              className="p-1 rounded-full text-slate-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-orange-100/70 dark:hover:bg-orange-950/60 transition cursor-pointer inline-flex items-center justify-center"
+            >
+              <span className="material-symbols-outlined text-[16px] leading-none">close</span>
+            </button>
+          </div>
         </div>
       )}
 
       {!showOnboardingBanner && !showWhatsNewBanner && showMoreMenuTip && placesCount >= 5 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/60 dark:border-indigo-800/50 text-[11px] text-indigo-800 dark:text-indigo-200">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-gradient-to-r from-orange-50 via-amber-50/70 to-white dark:from-orange-950/40 dark:via-slate-900 dark:to-slate-900 border border-orange-200/80 dark:border-orange-900/50 text-[11px] text-slate-700 dark:text-slate-200 shadow-xs">
           <span className="inline-flex items-center gap-1.5 min-w-0">
-            <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none shrink-0">
+            <span className="material-symbols-outlined text-sm text-orange-600 dark:text-orange-400 leading-none shrink-0">
               tips_and_updates
             </span>
             <span className="truncate">
@@ -146,9 +164,10 @@ export function ExplorerBanners({
               }
             }}
             aria-label={t("common.close")}
-            className="text-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 text-xs font-bold shrink-0 cursor-pointer px-1"
+            title={t("common.close")}
+            className="p-1 rounded-full text-slate-400 hover:text-orange-700 dark:hover:text-orange-300 hover:bg-orange-100/70 dark:hover:bg-orange-950/60 transition shrink-0 cursor-pointer inline-flex items-center justify-center"
           >
-            ✕
+            <span className="material-symbols-outlined text-[16px] leading-none">close</span>
           </button>
         </div>
       )}

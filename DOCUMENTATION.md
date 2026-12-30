@@ -85,8 +85,9 @@ On first access to a fresh instance:
 ### Explorer
 - **Universal search & Command Palette (`Ctrl+K` / `⌘+K`):** searches names, cities, addresses, notes, tags, occasions, standout dishes, and comments.
 - **Combinable experience filters:**
-  - `All`, `Favorites`, `Want to go`, `Visited`, and `Untried` (combinable together).
-  - Removable active filter chips (`✕`), **Share view** (URL synced with active filters), and **Saved filters**.
+  - `All`, `Want to go`, `Favorites`, `Visited`, and `Untried` (combinable together).
+  - Removable active filter chips (`✕`), **Share view** (URL synced with active filters), and **My filters** (dropdown / mobile bottom-sheet with a **natural-language summary** for each saved filter and automatic **search** when you have 4+).
+  - **Closed places toggle:** eye-icon pill next to the counter (`1 closed` / `Hide closed (1)`); when shown, closed spots are always sorted at the bottom.
 - **Advanced filters:**
   - Country (`+195`), city, municipality, price ranges (`< €20`, `€20–30`, `€30–40`, `> €40`), minimum rating (`7+`, `8+`, `9+`), **minimum comments** (`1+`, `2+`, `4+`, `6+`), occasions, and `#tags` (selected options float to the top).
   - **Standout dishes (“What to order”):** **With standout dishes** toggle; activating it reveals the dish search box and individual dish pills.

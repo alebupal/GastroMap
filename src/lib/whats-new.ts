@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.9",
+  version: "0.9.10",
   summary: {
-    es: "Al añadir sitios por enlace la IA ahora usa la ciudad y la búsqueda web configurada (Gemini o SearXNG), redacta descripciones más completas, evita inventar etiquetas genéricas y mejora las búsquedas en SearXNG.",
-    en: "Adding places by link now passes city and configured web search (Gemini or SearXNG) to AI, writes richer descriptions, avoids guessing generic tags, and improves SearXNG search accuracy.",
+    es: "Nuevo menú Mis filtros con resumen en lenguaje natural y buscador, barra móvil rediseñada, sitios cerrados ordenados al final con botón de ojo, transición circular claro/oscuro y mejoras al compartir desde Google Maps en Android.",
+    en: "New My filters menu with natural-language summaries and search, redesigned mobile filter bar, closed spots sorted last with an eye toggle, circular theme transition, and improved Google Maps sharing on Android.",
   },
 };

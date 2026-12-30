@@ -452,15 +452,36 @@ if (mainJavaPath) {
 
     private void flushPendingIntentsToWebView() {
         if (getBridge() == null || getBridge().getWebView() == null) return;
+        android.webkit.WebView webView = getBridge().getWebView();
         if (pendingShareText != null && !pendingShareText.isEmpty()) {
+            String currentUrl = webView.getUrl();
+            boolean isLocalApp = currentUrl == null
+                || currentUrl.startsWith("https://localhost")
+                || currentUrl.startsWith("http://localhost")
+                || currentUrl.startsWith("capacitor://localhost");
+            if (!isLocalApp && (currentUrl.startsWith("http://") || currentUrl.startsWith("https://"))) {
+                try {
+                    android.net.Uri u = android.net.Uri.parse(currentUrl);
+                    String currentHost = u.getHost() != null ? u.getHost().toLowerCase() : "";
+                    String allowedHost = getSharedPreferences("gastromap_prefs", MODE_PRIVATE)
+                        .getString("allowed_server_host", "");
+                    if (!allowedHost.isEmpty() && allowedHost.equalsIgnoreCase(currentHost)) {
+                        String origin = u.getScheme() + "://" + u.getAuthority();
+                        String target = origin + "/new?url=" + android.net.Uri.encode(pendingShareText);
+                        pendingShareText = null;
+                        webView.loadUrl(target);
+                        return;
+                    }
+                } catch (Exception ignored) {}
+            }
             final String jsPayload = org.json.JSONObject.quote(pendingShareText);
             String js = "window.__gastromapPendingShare=" + jsPayload + ";window.dispatchEvent(new CustomEvent('gastromap:share-received',{detail:{text:" + jsPayload + "}}));";
-            getBridge().getWebView().evaluateJavascript(js, null);
+            webView.evaluateJavascript(js, null);
         }
         if (pendingDeepLinkUrl != null && !pendingDeepLinkUrl.isEmpty()) {
             final String jsUrl = org.json.JSONObject.quote(pendingDeepLinkUrl);
             String js = "window.__gastromapPendingDeepLink=" + jsUrl + ";window.dispatchEvent(new CustomEvent('gastromap:deep-link',{detail:{url:" + jsUrl + "}}));";
-            getBridge().getWebView().evaluateJavascript(js, null);
+            webView.evaluateJavascript(js, null);
         }
     }
 
