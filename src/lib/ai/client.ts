@@ -83,9 +83,9 @@ export async function generateAiText(
     return { text: null, error: "Invalid AI base URL" };
   }
 
-  const timeoutMs = options.timeoutMs ?? 15000;
+  const timeoutMs = Math.min(Math.max(Number(options.timeoutMs ?? 15000) || 15000, 1000), 60000);
   const temperature = options.temperature ?? 0.2;
-  const maxTokens = options.maxTokens ?? 512;
+  const maxTokens = Math.min(Math.max(Number(options.maxTokens ?? 512) || 512, 32), 8192);
   const { signal, cleanup } = buildAbortSignal(timeoutMs);
 
   try {
@@ -112,6 +112,7 @@ export async function generateAiText(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        redirect: "error",
         signal,
       });
       if (!res.ok) {
@@ -160,6 +161,7 @@ export async function generateAiText(
           "anthropic-version": "2023-06-01",
         },
         body: JSON.stringify(body),
+        redirect: "error",
         signal,
       });
       if (!res.ok) {
@@ -212,6 +214,7 @@ export async function generateAiText(
       method: "POST",
       headers,
       body: JSON.stringify(body),
+      redirect: "error",
       signal,
     });
     if (!res.ok) {
@@ -261,7 +264,7 @@ export async function listAiModels(config: AiResolvedConfig): Promise<AiListMode
       if (!config.apiKey) return { models: [], error: "Missing Gemini API key" };
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(config.apiKey)}`,
-        { signal }
+        { redirect: "error", signal }
       );
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
@@ -286,6 +289,7 @@ export async function listAiModels(config: AiResolvedConfig): Promise<AiListMode
           "x-api-key": config.apiKey,
           "anthropic-version": "2023-06-01",
         },
+        redirect: "error",
         signal,
       });
       if (!res.ok) {
@@ -304,7 +308,7 @@ export async function listAiModels(config: AiResolvedConfig): Promise<AiListMode
     const base = rawBase.replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
     const headers: Record<string, string> = {};
     if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
-    const res = await fetch(`${base}/models`, { headers, signal });
+    const res = await fetch(`${base}/models`, { headers, redirect: "error", signal });
     if (!res.ok) {
       const errBody = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       const detail = errBody?.error?.message?.slice(0, 120);

@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.8] - 2026-12-30
+
+### 🌐 Web / Server (Docker)
+- **Fixed mobile scroll lock app-wide (`BottomSheet.tsx` + 24 modals)**: fixed the bug where closed modals calling `useSwipeToClose(onClose)` without `{ disabled: !isOpen }` (such as `BulkCopyPlacesModal` on `/admin?tab=places`) locked `html`/`body` with `overflow: hidden`. Also fixed horizontal overflow in `SearchableSelect.tsx`, `AdminDashboard.tsx`, and `PlacesTableManager.tsx`.
+- **Unified mobile bottom-sheet user menu (`AdminUserMenu.tsx`, `UserHeader.tsx`)**: Superadmin and Group Admin avatar menu now slides up via `DraggableSheet` and shares the same main shortcuts via `/?open=lists|groups|stats|profile`, **Explore**, **Documentation**, **Donate with PayPal**, **Clear cache**, and **Log out**.
+- **Quick Home button in Superadmin & Group Admin headers (`AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: one-tap `home` shortcut back to the Explorer (`/`), plus `Escape` key closing on the Superadmin mobile drawer.
+- **Quick “Incomplete” filter in *Places* table (`PlacesTableManager.tsx`)**: isolates places missing price (`???`), description, or tags to pair directly with bulk AI audits.
+- **Security & backend hardening (`places.ts`, `ai.ts`, `client.ts`, `config.ts`, `web-search.ts`, `auth.ts`)**:
+  - `parseUrlAction`, `searchAddressAction`, and `reverseGeocodeAction` now require authentication (`getCurrentUser()`) and group/coordinate validation.
+  - `createPlaceAction` and `updatePlaceAction` enforce `http:`/`https:` on `googleMapsUrl`, coordinate bounds, and max field lengths; `updatePlaceAction` runs inside `db.transaction()` filtering `isNull(deletedAt)`.
+  - `enrichPlaceDraftWithAiAction` strictly scopes `tags` queries to the active workspace `scopeKey` (preventing cross-tenant leaks) and clamps prompt inputs.
+  - `isValidAiBaseUrl` expands SSRF blocking (link-local/CGNAT/IPv6 IMDS), AI/SearXNG `fetch()` calls disable redirects (`redirect: "error"`), and `searchWithSearxng` caps response size at 512 KB.
+  - Removed the N+1 permission loop in `bulkDeletePlacesAction` (capped at 200 places) and revoked all sessions when an account is `disabled`.
+- **Performance & accessibility (`BulkAiAuditModal.tsx`, `PlacesTableManager.tsx`, `UserHeader.tsx`, `StatsModal.tsx`, `ListsModal.tsx`)**: `BulkAiAuditModal` adds `useSwipeToClose`, scroll lock, `Escape`/backdrop close, and `aria-label`; memoized repeated inline filters and unified `download-file.ts` imports.
+
+### 📱 Android App
+- **Full *Local Manage* parity (`LocalAdminView.tsx`, `shims/actions/taxonomy.ts`)**:
+  - Added **“Incomplete”** quick filter, bulk **`AI Audit ({n})`** (`BulkAiAuditModal`), tag search matching synonyms, and split AI detection (**`Detect duplicates`** / **`Detect synonyms`**) with per-tag checkboxes.
+  - `renameTagAction`, `deleteTagAction`, `deleteOccasionAction`, `deleteEmpty*`, and `mergeTagsBatchAction` now update local SQLite places properly instead of no-op stubs.
+  - Larger touch targets (`28×28px`, `16px` icons) on tag/occasion pills and row action buttons in *Places*.
+  - **Native GastroMap splash screen (`patch-android.mjs`)**: removed Capacitor's default `splash.png` assets and replaced them with `drawable/splash.xml` and `values-v31/styles.xml` using the GastroMap icon.
+
 ## [0.9.7] - 2026-12-30
 
 ### 🌐 Web / Server (Docker)

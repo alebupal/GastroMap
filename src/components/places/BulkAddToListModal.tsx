@@ -41,7 +41,7 @@ export function BulkAddToListModal({
 }: BulkAddToListModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   const [lists, setLists] = useState<UserPlaceListSummary[]>([]);
   const [loading, setLoading] = useState(false);

@@ -54,6 +54,7 @@ export async function searchWithSearxng(
     const res = await fetch(url.toString(), {
       method: "GET",
       headers: { Accept: "application/json" },
+      redirect: "error",
       signal: controller.signal,
     });
 
@@ -65,7 +66,11 @@ export async function searchWithSearxng(
       };
     }
 
-    const data = (await res.json()) as {
+    const rawText = await res.text();
+    if (rawText.length > 512 * 1024) {
+      return { results: [], sources: [], error: "SearXNG response too large" };
+    }
+    const data = JSON.parse(rawText) as {
       results?: Array<{ title?: unknown; url?: unknown; content?: unknown }>;
     };
     const rawItems = Array.isArray(data.results) ? data.results : [];

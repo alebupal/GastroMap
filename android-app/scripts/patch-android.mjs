@@ -128,6 +128,54 @@ if (fs.existsSync(stylesXmlPath)) {
     fs.writeFileSync(stylesXmlPath, styles, "utf8");
   }
 }
+
+// 3b. Eliminar splash.png por defecto de Capacitor (icono de Capacitor) y usar el de GastroMap
+if (fs.existsSync(resDest)) {
+  for (const entry of fs.readdirSync(resDest, { withFileTypes: true })) {
+    if (entry.isDirectory() && entry.name.startsWith("drawable")) {
+      const splashPng = path.join(resDest, entry.name, "splash.png");
+      if (fs.existsSync(splashPng)) {
+        fs.rmSync(splashPng, { force: true });
+      }
+    }
+  }
+  const drawableDir = path.join(resDest, "drawable");
+  fs.mkdirSync(drawableDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(drawableDir, "splash.xml"),
+    [
+      '<?xml version="1.0" encoding="utf-8"?>',
+      '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">',
+      '    <item android:drawable="@color/ic_launcher_background" />',
+      '    <item',
+      '        android:width="128dp"',
+      '        android:height="128dp"',
+      '        android:drawable="@mipmap/ic_launcher_foreground"',
+      '        android:gravity="center" />',
+      "</layer-list>",
+      "",
+    ].join("\n"),
+    "utf8"
+  );
+  const valuesV31Dir = path.join(resDest, "values-v31");
+  fs.mkdirSync(valuesV31Dir, { recursive: true });
+  fs.writeFileSync(
+    path.join(valuesV31Dir, "styles.xml"),
+    [
+      '<?xml version="1.0" encoding="utf-8"?>',
+      "<resources>",
+      '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">',
+      '        <item name="android:background">@drawable/splash</item>',
+      '        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>',
+      '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>',
+      "    </style>",
+      "</resources>",
+      "",
+    ].join("\n"),
+    "utf8"
+  );
+  console.log("[patch-android] Splash de Capacitor sustituido por splash nativo de GastroMap.");
+}
 const nightStylesDir = path.join(resDest, "values-night");
 fs.mkdirSync(nightStylesDir, { recursive: true });
 fs.writeFileSync(

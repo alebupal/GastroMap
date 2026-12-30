@@ -37,7 +37,7 @@ export function AdFreeSubscriptionModal({
 }: AdFreeSubscriptionModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [busyPlan, setBusyPlan] = useState<AdFreePlanId | "restore" | null>(null);
   const [livePrices, setLivePrices] = useState<Partial<Record<AdFreePlanId, string>>>({});
 

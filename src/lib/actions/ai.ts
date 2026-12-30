@@ -4,6 +4,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { appSettings, tags as tagsTable } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { buildScopeKey, getActiveWorkspace, getGroupMembership } from "@/lib/workspace";
 import { decryptApiKey, encryptApiKey, maskApiKey } from "@/lib/places-api";
 import { generateAiText, listAiModels, type AiGenerateOptions, type AiWebSource } from "@/lib/ai/client";
 import { searchWithSearxng } from "@/lib/ai/web-search";
@@ -293,7 +294,7 @@ async function requireConfiguredAi() {
   if (!user) return { error: "Unauthorized" as const };
   const cfg = await resolveAiConfig();
   if (!cfg) return { error: "AI is not configured" as const };
-  return { cfg };
+  return { cfg, user };
 }
 
 export async function parseQuickNoteWithAiAction(
@@ -461,6 +462,7 @@ export async function enrichPlaceDraftWithAiAction(input: {
   currentOccasions?: string[];
   currentDishes?: string[];
   tagSynonyms?: Record<string, string[]>;
+  groupId?: string | null;
   useWebSearch?: boolean;
   locale?: "es" | "en";
 }): Promise<{ enrichment?: AiEnrichedPlaceDraft; error?: string }> {
@@ -472,20 +474,40 @@ export async function enrichPlaceDraftWithAiAction(input: {
   const desc = (input.description ?? "").trim().slice(0, 700);
   if (!name && !rawText && !desc) return { error: "Empty place data" };
 
-  // Load tag synonyms automatically so the AI maps synonyms to canonical tags
+  // Resolver scopeKey del espacio activo (nunca filtrar etiquetas de otros grupos/usuarios)
+  let targetGroupId: string | null = null;
+  if (input.groupId !== undefined) {
+    if (input.groupId) {
+      const m = await getGroupMembership(guard.user.id, input.groupId);
+      if (!m.isMember && guard.user.role !== "admin") {
+        return { error: "Unauthorized" };
+      }
+      targetGroupId = input.groupId;
+    }
+  } else {
+    const ws = await getActiveWorkspace();
+    targetGroupId = ws?.mode === "group" ? ws.groupId : null;
+  }
+  const activeScopeKey = buildScopeKey(targetGroupId, guard.user.id);
+
+  // Load tag synonyms automatically scoped strictly to the active workspace
   const synMap = new Map<string, string[]>();
   if (input.tagSynonyms) {
     for (const [k, list] of Object.entries(input.tagSynonyms)) {
-      if (Array.isArray(list) && list.length > 0) synMap.set(k.toLowerCase(), list);
+      if (Array.isArray(list) && list.length > 0) {
+        synMap.set(k.toLowerCase().slice(0, 50), list.map((s) => String(s).trim().slice(0, 50)).filter(Boolean).slice(0, 6));
+      }
     }
   } else {
     try {
       const dbTags = await db
         .select({ id: tagsTable.id, synonyms: tagsTable.synonyms })
-        .from(tagsTable);
+        .from(tagsTable)
+        .where(eq(tagsTable.scopeKey, activeScopeKey))
+        .limit(200);
       for (const row of dbTags) {
         const list = Array.isArray(row.synonyms)
-          ? row.synonyms.map((s) => String(s || "").trim()).filter(Boolean)
+          ? row.synonyms.map((s) => String(s || "").trim().slice(0, 50)).filter(Boolean)
           : [];
         if (list.length > 0) {
           const prev = synMap.get(row.id.toLowerCase()) ?? [];
@@ -498,7 +520,7 @@ export async function enrichPlaceDraftWithAiAction(input: {
   }
 
   const allTags = Array.from(new Set([...input.existingTags, ...synMap.keys()]))
-    .map((t) => t.trim())
+    .map((t) => t.trim().slice(0, 50))
     .filter(Boolean)
     .slice(0, 140);
   const existingHint = allTags
@@ -510,11 +532,14 @@ export async function enrichPlaceDraftWithAiAction(input: {
 
   const occHint = input.availableOccasions
     .slice(0, 25)
-    .map((o) => `${o.id}:${o.name}`)
+    .map((o) => `${String(o.id).slice(0, 40)}:${String(o.name).slice(0, 60)}`)
     .join(", ");
   const validOccIds = new Set(input.availableOccasions.map((o) => o.id));
   const langHint = input.locale === "en" ? "English" : "Spanish";
-  const currentTagsClean = (input.currentTags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const currentTagsClean = (input.currentTags ?? [])
+    .map((t) => t.trim().toLowerCase().slice(0, 50))
+    .filter(Boolean)
+    .slice(0, 30);
   const currentTagsSet = new Set(currentTagsClean);
   const isAuditMode = currentTagsClean.length > 0 || (input.currentOccasions?.length ?? 0) > 0;
 

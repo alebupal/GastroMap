@@ -478,6 +478,7 @@ export async function enrichPlaceDraftWithAiAction(input: {
   currentOccasions?: string[];
   currentDishes?: string[];
   tagSynonyms?: Record<string, string[]>;
+  groupId?: string | null;
   useWebSearch?: boolean;
   locale?: "es" | "en";
 }): Promise<{ enrichment?: AiEnrichedPlaceDraft; error?: string }> {

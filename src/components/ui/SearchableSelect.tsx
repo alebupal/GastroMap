@@ -164,7 +164,7 @@ export function SearchableSelect({
   }
 
   return (
-    <div className={`relative inline-block ${className}`}>
+    <div className={`relative block min-w-0 ${className}`}>
       {/* Botón selector principal */}
       <button
         ref={buttonRef}
@@ -172,14 +172,14 @@ export function SearchableSelect({
         aria-label={ariaLabel || displayLabel}
         aria-expanded={isOpen}
         onClick={handleToggleOpen}
-        className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold outline-none focus:outline-none focus:ring-0 focus-visible:outline-none cursor-pointer shadow-xs transition shrink-0 ${isFiltered
+        className={`flex items-center justify-between gap-2 min-w-0 max-w-full px-3 py-1.5 rounded-xl border text-xs font-bold outline-none focus:outline-none focus:ring-0 focus-visible:outline-none cursor-pointer shadow-xs transition ${isFiltered
           ? "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300"
           : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100"
           } ${buttonClassName}`}
       >
-        <span className="flex items-center gap-1.5 truncate">
+        <span className="flex items-center gap-1.5 min-w-0 truncate">
           {displayIcon && <span className="text-base shrink-0">{displayIcon}</span>}
-          <span className="truncate max-w-[200px] sm:max-w-[260px]">{displayLabel}</span>
+          <span className="truncate">{displayLabel}</span>
         </span>
         <span className="text-slate-400 text-[10px] shrink-0 ml-1">
           {isOpen ? "▲" : "▼"}

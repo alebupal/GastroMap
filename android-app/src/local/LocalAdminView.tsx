@@ -17,6 +17,7 @@ import {
 import type { PlaceWithDetails } from "../../../src/lib/actions/places";
 import { navigateAndroidRoute } from "../shims/next/link";
 import { AiSettingsCard } from "../../../src/components/admin/AiSettingsCard";
+import { BulkAiAuditModal } from "../../../src/components/admin/BulkAiAuditModal";
 import {
   getAiStatusAction,
   suggestTagMergesWithAiAction,
@@ -81,8 +82,14 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   const [showGoogleGuide, setShowGoogleGuide] = useState(false);
   const googleUsage = useMemo(() => getLocalGooglePlacesUsage(), [tick]);
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiWebSearchEnabled, setAiWebSearchEnabled] = useState(false);
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [showBulkAiAudit, setShowBulkAiAudit] = useState(false);
+  const [tagSearch, setTagSearch] = useState("");
   const [aiTagLoading, setAiTagLoading] = useState(false);
+  const [aiTagMode, setAiTagMode] = useState<"duplicates" | "synonyms">("duplicates");
   const [aiTagGroups, setAiTagGroups] = useState<Array<{ canonical: string; duplicates: string[] }>>([]);
+  const [uncheckedLocalDups, setUncheckedLocalDups] = useState<Set<string>>(new Set());
   const [editingSynTagId, setEditingSynTagId] = useState<string | null>(null);
   const [synDraft, setSynDraft] = useState("");
   const [suggestingSynAi, setSuggestingSynAi] = useState(false);
@@ -137,29 +144,44 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
     let active = true;
     getAiStatusAction()
       .then((s) => {
-        if (active) setAiEnabled(s.enabled);
+        if (active) {
+          setAiEnabled(s.enabled);
+          setAiWebSearchEnabled(Boolean(s.webSearchEnabled));
+        }
       })
       .catch(() => {
-        if (active) setAiEnabled(false);
+        if (active) {
+          setAiEnabled(false);
+          setAiWebSearchEnabled(false);
+        }
       });
     return () => {
       active = false;
     };
   }, [tab]);
 
-  async function handleDetectAiLocalTags() {
+  async function handleDetectAiLocalTags(mode: "duplicates" | "synonyms") {
     if (!aiEnabled || aiTagLoading || tags.length < 2) return;
+    setAiTagMode(mode);
     setAiTagLoading(true);
     try {
-      const res = await suggestTagMergesWithAiAction(tags.map((t) => t.name));
+      const res = await suggestTagMergesWithAiAction(
+        tags.map((t) => t.name),
+        mode
+      );
       if (res.error) {
         refresh(res.error);
         return;
       }
       const groups = res.groups || [];
       setAiTagGroups(groups);
+      setUncheckedLocalDups(new Set());
       if (groups.length === 0) {
-        refresh("No se encontraron etiquetas duplicadas o equivalentes.");
+        refresh(
+          mode === "synonyms"
+            ? "No se detectaron sinónimos claros entre tus etiquetas."
+            : "No se encontraron etiquetas duplicadas."
+        );
       }
     } catch {
       refresh("No se pudo analizar las etiquetas con IA.");
@@ -169,7 +191,36 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   }
 
   function handleApplyLocalTagGroup(canonical: string, duplicates: string[]) {
-    const dupSet = new Set(duplicates.map((d) => d.toLowerCase()));
+    const selectedDups = duplicates.filter(
+      (d) => !uncheckedLocalDups.has(`${canonical}::${d}`)
+    );
+    if (selectedDups.length === 0) {
+      refresh("Marca al menos una etiqueta para unificar.");
+      return;
+    }
+    const dupSet = new Set(selectedDups.map((d) => d.toLowerCase()));
+    if (aiTagMode === "synonyms") {
+      const targetTag = tags.find((t) => t.name.toLowerCase() === canonical.toLowerCase());
+      const mergedSyns = Array.from(
+        new Set([
+          ...(targetTag?.synonyms || []),
+          ...selectedDups.map((d) => d.trim().toLowerCase()),
+        ])
+      )
+        .filter((s) => s !== canonical.toLowerCase())
+        .slice(0, 25);
+      saveLocalTags(
+        tags
+          .filter((t) => !dupSet.has(t.name.toLowerCase()))
+          .map((t) =>
+            t.name.toLowerCase() === canonical.toLowerCase()
+              ? { ...t, synonyms: mergedSyns }
+              : t
+          )
+      );
+    } else {
+      saveLocalTags(tags.filter((t) => !dupSet.has(t.name.toLowerCase())));
+    }
     const updatedPlaces = places.map((p) => {
       const curr = p.tags || [];
       if (!curr.some((tg) => dupSet.has(tg.toLowerCase()))) return p;
@@ -186,9 +237,12 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
       return { ...p, tags: merged };
     });
     saveLocalPlaces(updatedPlaces);
-    saveLocalTags(tags.filter((t) => !dupSet.has(t.name.toLowerCase())));
     setAiTagGroups((prev) => prev.filter((g) => g.canonical !== canonical));
-    refresh(`Etiquetas fusionadas en #${canonical}.`);
+    refresh(
+      aiTagMode === "synonyms"
+        ? `Sinónimos guardados y unificados en #${canonical}.`
+        : `Etiquetas unificadas en #${canonical}.`
+    );
   }
 
   function handleSaveGoogleLimit() {
@@ -324,10 +378,28 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
     return counts;
   }, [places]);
 
+  const incompleteCount = useMemo(
+    () =>
+      places.filter(
+        (p) =>
+          !p.priceRange ||
+          p.priceRange === "???" ||
+          !(p.notes || "").trim() ||
+          (p.tags || []).length === 0
+      ).length,
+    [places]
+  );
+
   const filteredPlaces = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return places;
     return places.filter((p) => {
+      if (onlyIncomplete) {
+        const missingPrice = !p.priceRange || p.priceRange === "???";
+        const missingNotes = !(p.notes || "").trim();
+        const missingTags = (p.tags || []).length === 0;
+        if (!missingPrice && !missingNotes && !missingTags) return false;
+      }
+      if (!q) return true;
       const occNames = (p.occasions || []).map((id) => occasionNameById.get(id) || id);
       const hay = [
         p.name,
@@ -343,7 +415,17 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [places, search, occasionNameById]);
+  }, [places, search, onlyIncomplete, occasionNameById]);
+
+  const filteredLocalTags = useMemo(() => {
+    const q = tagSearch.trim().toLowerCase();
+    if (!q) return tags;
+    return tags.filter(
+      (tg) =>
+        tg.name.toLowerCase().includes(q) ||
+        (tg.synonyms || []).some((s) => s.toLowerCase().includes(q))
+    );
+  }, [tags, tagSearch]);
 
   function refresh(msg?: string) {
     setTick((t) => t + 1);
@@ -722,6 +804,32 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
               placeholder="Buscar por nombre, ciudad, dirección, categoría o etiqueta…"
               className="flex-1 min-w-[200px] px-3.5 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
             />
+            <button
+              type="button"
+              onClick={() => setOnlyIncomplete((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl border text-xs font-bold transition cursor-pointer ${
+                onlyIncomplete
+                  ? "bg-amber-500/15 border-amber-500/60 text-amber-800 dark:text-amber-300"
+                  : "bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+              }`}
+            >
+              <span className="material-symbols-outlined text-sm leading-none">
+                assignment_late
+              </span>
+              <span>Incompletos ({incompleteCount})</span>
+            </button>
+            {selectedIds.size > 0 && aiEnabled && (
+              <button
+                type="button"
+                onClick={() => setShowBulkAiAudit(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-sm leading-none">
+                  auto_awesome
+                </span>
+                <span>Auditar IA ({selectedIds.size})</span>
+              </button>
+            )}
             {selectedIds.size > 0 && (
               <button
                 type="button"
@@ -834,18 +942,20 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                       <button
                         type="button"
                         onClick={() => navigateAndroidRoute(`/?focus=${encodeURIComponent(p.id)}`)}
-                        className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        className="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                         title="Ver / Editar en mapa"
+                        aria-label="Ver / Editar en mapa"
                       >
-                        <span className="material-symbols-outlined text-base leading-none">edit_location_alt</span>
+                        <span className="material-symbols-outlined text-[18px] leading-none">edit_location_alt</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeletePlace(p.id, p.name)}
-                        className="p-1.5 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                        className="p-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
                         title="Mover a la papelera"
+                        aria-label="Mover a la papelera"
                       >
-                        <span className="material-symbols-outlined text-base leading-none">delete</span>
+                        <span className="material-symbols-outlined text-[18px] leading-none">delete</span>
                       </button>
                     </div>
                   </div>
@@ -913,7 +1023,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                 return (
                   <span
                     key={o.id}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                    className={`inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full text-xs font-semibold ${
                       count === 0
                         ? "bg-slate-100/60 dark:bg-slate-800/50 text-slate-400"
                         : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200"
@@ -925,7 +1035,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                     <button
                       type="button"
                       onClick={() => handleDeleteOccasion(o.id)}
-                      className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                      className="w-7 h-7 rounded-full inline-flex items-center justify-center text-base leading-none text-rose-500 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 hover:text-rose-700 cursor-pointer"
                       aria-label={`Eliminar ${o.name}`}
                     >
                       ×
@@ -1019,16 +1129,25 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                 Añadir
               </button>
             </form>
-            <div className="flex flex-wrap gap-1.5">
-              {tags.length === 0 ? (
-                <p className="text-xs text-slate-500">Aún no hay etiquetas.</p>
+            <input
+              type="search"
+              value={tagSearch}
+              onChange={(e) => setTagSearch(e.target.value)}
+              placeholder="Buscar etiqueta o sinónimo…"
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
+            />
+            <div className="flex flex-wrap gap-2">
+              {filteredLocalTags.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  {tags.length === 0 ? "Aún no hay etiquetas." : "Sin resultados."}
+                </p>
               ) : (
-                tags.map((tg) => {
+                filteredLocalTags.map((tg) => {
                   const count = tagCounts.get(tg.name.toLowerCase()) || 0;
                   return (
                     <span
                       key={tg.id}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 pl-3 pr-1.5 py-1.5 rounded-full text-xs font-semibold ${
                         count === 0
                           ? "bg-orange-50/50 dark:bg-orange-950/20 text-orange-400"
                           : "bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300"
@@ -1037,7 +1156,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                       <span>
                         #{tg.name} <span className="opacity-65">({count})</span>
                         {Array.isArray(tg.synonyms) && tg.synonyms.length > 0 && (
-                          <span className="ml-1 text-[10px] text-indigo-600 dark:text-indigo-300 font-bold">
+                          <span className="ml-1 text-[11px] text-indigo-600 dark:text-indigo-300 font-bold">
                             ={tg.synonyms.length}
                           </span>
                         )}
@@ -1054,16 +1173,16 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                         }}
                         title="Sinónimos"
                         aria-label="Sinónimos"
-                        className="text-indigo-500 hover:text-indigo-700 cursor-pointer"
+                        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/50 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[13px] leading-none block">
+                        <span className="material-symbols-outlined text-[16px] leading-none block">
                           translate
                         </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteTag(tg.id, tg.name)}
-                        className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                        className="w-7 h-7 rounded-full inline-flex items-center justify-center text-base leading-none text-rose-500 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 hover:text-rose-700 cursor-pointer"
                         aria-label={`Eliminar ${tg.name}`}
                       >
                         ×
@@ -1132,52 +1251,110 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-[11px] font-bold text-slate-500">Fusionar etiquetas</div>
                   {aiEnabled && (
-                    <button
-                      type="button"
-                      disabled={aiTagLoading}
-                      onClick={handleDetectAiLocalTags}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[10.5px] font-bold transition cursor-pointer shrink-0"
-                    >
-                      <span
-                        className={`material-symbols-outlined text-[13px] leading-none ${
-                          aiTagLoading ? "animate-spin" : ""
-                        }`}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={aiTagLoading}
+                        onClick={() => handleDetectAiLocalTags("duplicates")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
                       >
-                        {aiTagLoading ? "progress_activity" : "auto_awesome"}
-                      </span>
-                      <span>{aiTagLoading ? "Analizando…" : "Detectar similares con IA"}</span>
-                    </button>
+                        <span
+                          className={`material-symbols-outlined text-[14px] leading-none ${
+                            aiTagLoading && aiTagMode === "duplicates" ? "animate-spin" : ""
+                          }`}
+                        >
+                          {aiTagLoading && aiTagMode === "duplicates"
+                            ? "progress_activity"
+                            : "auto_awesome"}
+                        </span>
+                        <span>
+                          {aiTagLoading && aiTagMode === "duplicates"
+                            ? "Analizando…"
+                            : "Detectar duplicadas"}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={aiTagLoading}
+                        onClick={() => handleDetectAiLocalTags("synonyms")}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
+                      >
+                        <span
+                          className={`material-symbols-outlined text-[14px] leading-none ${
+                            aiTagLoading && aiTagMode === "synonyms" ? "animate-spin" : ""
+                          }`}
+                        >
+                          {aiTagLoading && aiTagMode === "synonyms"
+                            ? "progress_activity"
+                            : "translate"}
+                        </span>
+                        <span>
+                          {aiTagLoading && aiTagMode === "synonyms"
+                            ? "Analizando…"
+                            : "Detectar sinónimos"}
+                        </span>
+                      </button>
+                    </div>
                   )}
                 </div>
                 {aiTagGroups.length > 0 && (
                   <div className="p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-1.5">
-                    {aiTagGroups.map((g) => (
-                      <div
-                        key={g.canonical}
-                        className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
-                      >
-                        <div className="flex items-center gap-1 flex-wrap min-w-0">
-                          <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold text-[10.5px]">
-                            #{g.canonical}
-                          </span>
-                          {g.duplicates.map((d) => (
-                            <span
-                              key={d}
-                              className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-[10.5px]"
-                            >
-                              #{d}
-                            </span>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleApplyLocalTagGroup(g.canonical, g.duplicates)}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold cursor-pointer shrink-0"
+                    {aiTagGroups.map((g) => {
+                      const selectedCount = g.duplicates.filter(
+                        (d) => !uncheckedLocalDups.has(`${g.canonical}::${d}`)
+                      ).length;
+                      return (
+                        <div
+                          key={g.canonical}
+                          className="flex flex-wrap items-center justify-between gap-2 px-2 py-2 rounded-lg bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
                         >
-                          Unificar → #{g.canonical}
-                        </button>
-                      </div>
-                    ))}
+                          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                            <span className="px-2.5 py-1 rounded-full bg-indigo-600 text-white font-bold text-[11px]">
+                              #{g.canonical}
+                            </span>
+                            {g.duplicates.map((d) => {
+                              const key = `${g.canonical}::${d}`;
+                              const checked = !uncheckedLocalDups.has(key);
+                              return (
+                                <label
+                                  key={d}
+                                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[11px] font-bold cursor-pointer ${
+                                    checked
+                                      ? "bg-slate-100 dark:bg-slate-800 border-indigo-300 dark:border-indigo-700 text-slate-700 dark:text-slate-200"
+                                      : "bg-transparent border-slate-200 dark:border-slate-700 text-slate-400 line-through"
+                                  }`}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() =>
+                                      setUncheckedLocalDups((prev) => {
+                                        const next = new Set(prev);
+                                        if (next.has(key)) next.delete(key);
+                                        else next.add(key);
+                                        return next;
+                                      })
+                                    }
+                                    className="rounded accent-indigo-600"
+                                  />
+                                  <span>#{d}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                          <button
+                            type="button"
+                            disabled={selectedCount === 0}
+                            onClick={() => handleApplyLocalTagGroup(g.canonical, g.duplicates)}
+                            className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-[11px] font-bold cursor-pointer shrink-0"
+                          >
+                            {aiTagMode === "synonyms"
+                              ? `Guardar sinónimos → #${g.canonical}`
+                              : `Unificar → #${g.canonical}`}
+                          </button>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
@@ -1534,6 +1711,18 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
             En Modo Local solo se muestran las herramientas aplicables a tu dispositivo (sin usuarios, invitaciones, auditoría ni configuración de servidor).
           </p>
         </div>
+      )}
+
+      {showBulkAiAudit && (
+        <BulkAiAuditModal
+          isOpen={true}
+          onClose={() => setShowBulkAiAudit(false)}
+          places={places.filter((p) => selectedIds.has(p.id))}
+          availableTags={tags.map((t) => t.name)}
+          occasionsList={occasions}
+          useWebSearch={aiWebSearchEnabled}
+          onPlaceUpdated={() => refresh()}
+        />
       )}
     </div>
   );

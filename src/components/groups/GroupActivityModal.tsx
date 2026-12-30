@@ -41,7 +41,7 @@ export function GroupActivityModal({
 }: GroupActivityModalProps) {
   const { t, locale } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   const [items, setItems] = useState<GroupActivityItem[]>([]);
   const [loading, setLoading] = useState(true);

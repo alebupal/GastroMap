@@ -55,7 +55,7 @@ export function RandomPickerModal({
   onSendToPoll,
 }: RandomPickerModalProps) {
   const { t } = useT();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [selectedPlace, setSelectedPlace] = useState<PlaceWithDetails | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [excludeVisited, setExcludeVisited] = useState(false);

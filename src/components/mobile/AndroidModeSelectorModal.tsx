@@ -22,7 +22,7 @@ export function AndroidModeSelectorModal({
   const [urlInput, setUrlInput] = useState(serverUrl ?? "");
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   if (!isOpen) return null;
 

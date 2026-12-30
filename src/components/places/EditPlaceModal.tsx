@@ -61,7 +61,7 @@ export function EditPlaceModal({
   const { t, locale } = useT();
   const { toast } = useToast();
   const router = useRouter();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [name, setName] = useState(place.name);
   const [googleMapsUrl, setGoogleMapsUrl] = useState(place.googleMapsUrl || "");
   const [city, setCity] = useState(place.city || "");
@@ -193,6 +193,7 @@ export function EditPlaceModal({
         currentTags: selectedTags,
         currentOccasions: selectedOccasions,
         currentDishes,
+        groupId: place.groupId ?? null,
         useWebSearch: aiWebSearchEnabled,
         locale: locale === "en" ? "en" : "es",
       });

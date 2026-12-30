@@ -153,7 +153,37 @@ export interface CreatePlaceResult {
   duplicates?: DuplicateConflictInfo[];
 }
 
+function validateSafeHttpUrl(raw: string | null | undefined): { url: string | null; invalid?: boolean } {
+  const clean = (raw || "").trim();
+  if (!clean) return { url: null };
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return { url: null, invalid: true };
+    }
+    return { url: parsed.toString().slice(0, 1000) };
+  } catch {
+    return { url: null, invalid: true };
+  }
+}
+
 export async function parseUrlAction(rawUrl: string, targetSpace?: string | null) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    throw new Error("No autorizado.");
+  }
+
+  const groupId =
+    targetSpace && targetSpace !== "personal"
+      ? targetSpace.replace(/^group:/, "")
+      : null;
+  if (groupId) {
+    const membership = await getGroupMembership(currentUser.id, groupId);
+    if (!membership.isMember) {
+      throw new Error("No perteneces al grupo seleccionado.");
+    }
+  }
+
   const cleanTrimmed = (rawUrl || "").trim();
   const hasHttpUrl = /https?:\/\//i.test(cleanTrimmed);
   const rawCoords = !hasHttpUrl ? parseRawCoordinates(cleanTrimmed) : null;
@@ -185,11 +215,6 @@ export async function parseUrlAction(rawUrl: string, targetSpace?: string | null
           };
         })()
       : parseGoogleMapsUrl(resolvedDetails.resolvedUrl);
-
-  const groupId =
-    targetSpace && targetSpace !== "personal"
-      ? targetSpace.replace(/^group:/, "")
-      : null;
 
   let latitude = parsed.latitude ?? resolvedDetails.htmlLat;
   let longitude = parsed.longitude ?? resolvedDetails.htmlLng;
@@ -331,6 +356,8 @@ export async function searchAddressAction(
   query: string,
   options?: SearchAddressOptions
 ): Promise<GeocodingResult[]> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) return [];
   return searchAddressWithFallback(query, options);
 }
 
@@ -338,6 +365,11 @@ export async function reverseGeocodeAction(
   lat: number,
   lng: number
 ): Promise<GeocodingResult | null> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return null;
+  }
   return reverseGeocodeNominatim(lat, lng);
 }
 
@@ -370,14 +402,18 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
     return { error: "Debes iniciar sesión para añadir un sitio." };
   }
 
-  const name = (formData.get("name") as string)?.trim();
-  const address = (formData.get("address") as string)?.trim() || null;
-  const city = (formData.get("city") as string)?.trim() || null;
-  const explicitCountry = (formData.get("country") as string)?.trim() || null;
+  const name = (formData.get("name") as string)?.trim().slice(0, 160);
+  const address = (formData.get("address") as string)?.trim().slice(0, 300) || null;
+  const city = (formData.get("city") as string)?.trim().slice(0, 120) || null;
+  const explicitCountry = (formData.get("country") as string)?.trim().slice(0, 80) || null;
   const country = explicitCountry || parseCityCountry(city, address).country || null;
-  const googleMapsUrl = (formData.get("googleMapsUrl") as string)?.trim() || null;
+  const urlCheck = validateSafeHttpUrl(formData.get("googleMapsUrl") as string);
+  if (urlCheck.invalid) {
+    return { error: "El enlace de Google Maps debe empezar por http:// o https://." };
+  }
+  const googleMapsUrl = urlCheck.url;
   const priceRange = (formData.get("priceRange") as string) || "???";
-  const notes = (formData.get("notes") as string)?.trim() || null;
+  const notes = (formData.get("notes") as string)?.trim().slice(0, 2000) || null;
 
   const latStr = formData.get("latitude") as string;
   const lngStr = formData.get("longitude") as string;
@@ -390,10 +426,19 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
     return { error: "El nombre del establecimiento es obligatorio." };
   }
 
-  if (latitude === null || isNaN(latitude) || longitude === null || isNaN(longitude)) {
+  if (
+    latitude === null ||
+    !Number.isFinite(latitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude === null ||
+    !Number.isFinite(longitude) ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
     return {
       error:
-        "Las coordenadas (latitud y longitud) son obligatorias para situar el establecimiento en el mapa.",
+        "Las coordenadas (latitud y longitud) son obligatorias y deben estar en rango válido.",
     };
   }
 
@@ -737,7 +782,7 @@ export async function updatePlaceAction(
   const [existing] = await db
     .select()
     .from(places)
-    .where(eq(places.id, placeId))
+    .where(and(eq(places.id, placeId), isNull(places.deletedAt)))
     .limit(1);
 
   if (!existing) {
@@ -749,34 +794,51 @@ export async function updatePlaceAction(
     return { error: "No tienes permiso para editar este establecimiento." };
   }
 
-  const name = (formData.get("name") as string)?.trim();
+  const name = (formData.get("name") as string)?.trim().slice(0, 160);
   if (!name || name.length < 2) {
     return { error: "El nombre del establecimiento es obligatorio." };
   }
 
-  const address = (formData.get("address") as string)?.trim() || null;
-  const city = (formData.get("city") as string)?.trim() || null;
-  const explicitCountry = (formData.get("country") as string)?.trim() || null;
+  const address = (formData.get("address") as string)?.trim().slice(0, 300) || null;
+  const city = (formData.get("city") as string)?.trim().slice(0, 120) || null;
+  const explicitCountry = (formData.get("country") as string)?.trim().slice(0, 80) || null;
   const country = explicitCountry || parseCityCountry(city, address).country || null;
-  const googleMapsUrl = (formData.get("googleMapsUrl") as string)?.trim() || null;
+  const urlCheck = validateSafeHttpUrl(formData.get("googleMapsUrl") as string);
+  if (urlCheck.invalid) {
+    return { error: "El enlace de Google Maps debe empezar por http:// o https://." };
+  }
+  const googleMapsUrl = urlCheck.url;
   const priceRange = (formData.get("priceRange") as string) || "???";
-  const notes = (formData.get("notes") as string)?.trim() || null;
+  const notes = (formData.get("notes") as string)?.trim().slice(0, 2000) || null;
 
   const latStr = (formData.get("latitude") as string)?.trim();
   const lngStr = (formData.get("longitude") as string)?.trim();
   const parsedLat = latStr ? parseFloat(latStr) : null;
   const parsedLng = lngStr ? parseFloat(lngStr) : null;
-  const latitude = parsedLat !== null && !isNaN(parsedLat) ? parsedLat : null;
-  const longitude = parsedLng !== null && !isNaN(parsedLng) ? parsedLng : null;
+  const latitude = parsedLat !== null && Number.isFinite(parsedLat) ? parsedLat : null;
+  const longitude = parsedLng !== null && Number.isFinite(parsedLng) ? parsedLng : null;
 
-  if (latitude === null || isNaN(latitude) || longitude === null || isNaN(longitude)) {
+  if (
+    latitude === null ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude === null ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
     return {
       error:
-        "Las coordenadas (latitud y longitud) son obligatorias para situar el establecimiento en el mapa.",
+        "Las coordenadas (latitud y longitud) son obligatorias y deben estar en rango válido.",
     };
   }
 
-  const occasionsSelected = formData.getAll("occasions") as string[];
+  const occasionsSelected = Array.from(
+    new Set(
+      (formData.getAll("occasions") as string[])
+        .map((o) => o.trim().toLowerCase())
+        .filter((o) => o.length > 0 && o.length <= 60)
+    )
+  );
   const formTags = (formData.getAll("tags") as string[])
     .flatMap((t) => t.split(","))
     .map((t) => t.trim().toLowerCase())
@@ -799,60 +861,79 @@ export async function updatePlaceAction(
     if (!targetAuthor) {
       return { error: "El usuario seleccionado como autor no existe." };
     }
+    if (existing.groupId && currentUser.role !== "admin") {
+      const targetMembership = await getGroupMembership(targetAuthor.id, existing.groupId);
+      if (!targetMembership.isMember) {
+        return { error: "El autor seleccionado no pertenece a este grupo." };
+      }
+    }
     nextCreatedById = targetAuthor.id;
   }
 
-  await db
-    .update(places)
-    .set({
-      name,
-      address,
-      city,
-      country,
-      latitude,
-      longitude,
-      googleMapsUrl,
-      mapsUrlKey: normalizeMapsUrlKey(googleMapsUrl),
-      ...(formData.has("isClosed")
-        ? { isClosed: formData.get("isClosed") === "true" }
-        : {}),
-      priceRange,
-      notes,
-      createdById: nextCreatedById,
-      updatedAt: new Date(),
-    })
-    .where(eq(places.id, placeId));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(places)
+      .set({
+        name,
+        address,
+        city,
+        country,
+        latitude,
+        longitude,
+        googleMapsUrl,
+        mapsUrlKey: normalizeMapsUrlKey(googleMapsUrl),
+        ...(formData.has("isClosed")
+          ? { isClosed: formData.get("isClosed") === "true" }
+          : {}),
+        priceRange,
+        notes,
+        createdById: nextCreatedById,
+        updatedAt: new Date(),
+      })
+      .where(eq(places.id, placeId));
 
-  await db.delete(placeOccasions).where(eq(placeOccasions.placeId, placeId));
-  if (occasionsSelected.length > 0) {
-    await db.insert(placeOccasions).values(
-      occasionsSelected.map((occ) => ({
-        placeId,
-        occasion: occ,
-      }))
-    );
-  }
-
-  await db.delete(placeTags).where(eq(placeTags.placeId, placeId));
-  if (uniqueTags.length > 0) {
-    await db
-      .insert(tags)
-      .values(
-        uniqueTags.map((t) => ({
-          scopeKey,
-          id: t,
-          name: t,
+    await tx.delete(placeOccasions).where(eq(placeOccasions.placeId, placeId));
+    if (occasionsSelected.length > 0) {
+      await tx
+        .insert(occasionsTable)
+        .values(
+          occasionsSelected.map((occ) => ({
+            scopeKey,
+            id: occ,
+            name: occ,
+            icon: "🍽️",
+          }))
+        )
+        .onConflictDoNothing();
+      await tx.insert(placeOccasions).values(
+        occasionsSelected.map((occ) => ({
+          placeId,
+          occasion: occ,
         }))
-      )
-      .onConflictDoNothing();
+      );
+    }
 
-    await db.insert(placeTags).values(
-      uniqueTags.map((t) => ({
-        placeId,
-        tag: t,
-      }))
-    );
-  }
+    await tx.delete(placeTags).where(eq(placeTags.placeId, placeId));
+    if (uniqueTags.length > 0) {
+      await tx
+        .insert(tags)
+        .values(
+          uniqueTags.map((t) => ({
+            scopeKey,
+            id: t,
+            name: t,
+          }))
+        )
+        .onConflictDoNothing();
+
+      await tx.insert(placeTags).values(
+        uniqueTags.map((t) => ({
+          placeId,
+          tag: t,
+        }))
+      );
+    }
+  });
 
   await logAudit({
     actorUserId: currentUser.id,
@@ -883,7 +964,7 @@ export async function copyPlaceToSpaceAction(
   const [source] = await db
     .select()
     .from(places)
-    .where(eq(places.id, sourcePlaceId))
+    .where(and(eq(places.id, sourcePlaceId), isNull(places.deletedAt)))
     .limit(1);
 
   if (!source) {
@@ -1063,20 +1144,42 @@ export async function bulkDeletePlacesAction(placeIds: string[]) {
   if (!placeIds || placeIds.length === 0) {
     return { error: "No se seleccionó ningún establecimiento para eliminar." };
   }
+  const safeIds = Array.from(new Set(placeIds)).slice(0, 200);
 
   const targetPlaces = await db
     .select({ id: places.id, groupId: places.groupId, createdById: places.createdById })
     .from(places)
-    .where(and(inArray(places.id, placeIds), isNull(places.deletedAt)));
+    .where(and(inArray(places.id, safeIds), isNull(places.deletedAt)));
 
   if (targetPlaces.length === 0) {
     return { error: "No se encontraron los establecimientos seleccionados." };
   }
 
   if (currentUser.role !== "admin") {
+    const groupIds = Array.from(
+      new Set(targetPlaces.map((p) => p.groupId).filter((g): g is string => Boolean(g)))
+    );
+    const adminGroupSet = new Set<string>();
+    if (groupIds.length > 0) {
+      const memberships = await db
+        .select({ groupId: sharingGroupMembers.groupId, role: sharingGroupMembers.role })
+        .from(sharingGroupMembers)
+        .where(
+          and(
+            eq(sharingGroupMembers.userId, currentUser.id),
+            inArray(sharingGroupMembers.groupId, groupIds)
+          )
+        );
+      for (const m of memberships) {
+        if (m.role === "creator" || m.role === "admin") adminGroupSet.add(m.groupId);
+      }
+    }
     for (const p of targetPlaces) {
-      const perms = await getPlacePermissions(currentUser, p);
-      if (!perms.isGroupAdmin) {
+      const allowed =
+        p.groupId === null
+          ? p.createdById === currentUser.id
+          : adminGroupSet.has(p.groupId);
+      if (!allowed) {
         return {
           error: "Solo los administradores del espacio pueden eliminar establecimientos en bloque.",
         };

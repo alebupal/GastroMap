@@ -17,7 +17,7 @@ interface InviteQrModalProps {
 export function InviteQrModal({ isOpen, onClose, url, title }: InviteQrModalProps) {
   const { t } = useT();
   const { toast } = useToast();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   useEffect(() => {
     if (!isOpen) return;

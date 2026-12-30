@@ -40,7 +40,7 @@ export function CommandPalette({
   onOpenExportImport,
 }: CommandPaletteProps) {
   const { t } = useT();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");

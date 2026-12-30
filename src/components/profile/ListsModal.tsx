@@ -48,6 +48,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getAiStatusAction, planItineraryDaysWithAiAction } from "@/lib/actions/ai";
 import { copyText } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
+import { downloadBlob } from "@/lib/download-file";
 import { useAppMode } from "@/lib/app-mode";
 import { useToast } from "@/components/ui/Toast";
 import { useSwipeToClose, SheetHandle, DraggableSheet } from "@/components/ui/BottomSheet";
@@ -65,7 +66,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const { canSharePublicLinks } = useAppMode();
   const { toast } = useToast();
   const router = useRouter();
-  const sheet = useSwipeToClose(onClose);
+  const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
 
   const [lists, setLists] = useState<UserPlaceListSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -824,7 +825,6 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           .toLowerCase()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, "") || "lista";
-      const { downloadBlob } = await import("@/lib/download-file");
       await downloadBlob(blob, `${slugBase}-gastromap.pdf`);
       toast(t("lists.pdf_downloaded_toast"), { kind: "success" });
     } finally {
