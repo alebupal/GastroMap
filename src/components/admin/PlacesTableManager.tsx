@@ -17,6 +17,8 @@ import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { EditPlaceModal } from "@/components/places/EditPlaceModal";
 import { BulkCopyPlacesModal } from "@/components/places/BulkCopyPlacesModal";
+import { BulkAiAuditModal } from "./BulkAiAuditModal";
+import { getAiStatusAction } from "@/lib/actions/ai";
 import { TrashPlacesPanel } from "./TrashPlacesPanel";
 import { DataHealthPanel } from "./DataHealthPanel";
 import { SegmentedTabs } from "@/components/ui/SegmentedTabs";
@@ -155,6 +157,29 @@ export function PlacesTableManager({
     [placesList, duplicateMap, sameNameMap]
   );
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiWebSearchEnabled, setAiWebSearchEnabled] = useState(false);
+  const [showBulkAiAudit, setShowBulkAiAudit] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getAiStatusAction()
+      .then((status) => {
+        if (active) {
+          setAiEnabled(status.enabled);
+          setAiWebSearchEnabled(Boolean(status.webSearchEnabled));
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setAiEnabled(false);
+          setAiWebSearchEnabled(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [showBulkCopyModal, setShowBulkCopyModal] = useState(false);
   const [lastCopyBatch, setLastCopyBatch] = useState<{
     batchId: string;
@@ -944,6 +969,17 @@ export function PlacesTableManager({
                 </button>
               )}
 
+              {aiEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setShowBulkAiAudit(true)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition cursor-pointer shadow-xs"
+                >
+                  <span className="material-symbols-outlined text-sm leading-none">auto_awesome</span>
+                  <span>{t("bulk_ai_audit.btn").replace("{count}", String(selectedIds.size))}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={handleBulkBackup}
@@ -1475,6 +1511,21 @@ export function PlacesTableManager({
           isOpen={true}
           onClose={() => setEditingPlace(null)}
           canReassignAuthor={true}
+        />
+      )}
+
+      {/* Modal de auditoría IA masiva */}
+      {showBulkAiAudit && (
+        <BulkAiAuditModal
+          isOpen={true}
+          onClose={() => setShowBulkAiAudit(false)}
+          places={selectedPlacesList}
+          availableTags={Array.from(new Set(placesList.flatMap((p) => p.tags || [])))}
+          occasionsList={occasionsList}
+          useWebSearch={aiWebSearchEnabled}
+          onPlaceUpdated={(updated) => {
+            setPlacesList((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+          }}
         />
       )}
 

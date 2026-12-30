@@ -26,9 +26,19 @@ export interface AiEnrichedPlaceDraft {
   title: string | null;
   priceRange: "€" | "€€" | "€€€" | "€€€€" | null;
   tags: string[];
+  removeTags?: string[];
   occasionIds: string[];
   dishes: string[];
   summaryNote: string | null;
+  address?: string | null;
+  city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  possibleClosed?: {
+    isClosed: boolean;
+    reason: string | null;
+  } | null;
+  sources?: Array<{ title: string; url: string }>;
 }
 
 export interface AiImportedPlaceItem {

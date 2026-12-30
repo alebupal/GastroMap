@@ -7,10 +7,14 @@ export type AiProvider =
   | "openrouter"
   | "ollama";
 
+export type AiWebSearchMode = "off" | "gemini" | "searxng";
+
 export interface AiPublicStatus {
   enabled: boolean;
   provider: AiProvider;
   model: string | null;
+  webSearchEnabled?: boolean;
+  webSearchMode?: AiWebSearchMode;
 }
 
 export interface AiResolvedConfig {
@@ -18,6 +22,9 @@ export interface AiResolvedConfig {
   model: string;
   baseUrl: string | null;
   apiKey: string | null;
+  webSearchEnabled?: boolean;
+  webSearchMode?: AiWebSearchMode;
+  searxngUrl?: string | null;
   source: "db" | "env" | "none";
 }
 
@@ -26,7 +33,16 @@ export const AI_SETTING_KEYS = {
   model: "ai_model",
   baseUrl: "ai_base_url",
   apiKeyEncrypted: "ai_api_key_encrypted",
+  webSearch: "ai_web_search",
+  webSearchMode: "ai_web_search_mode",
+  searxngUrl: "ai_searxng_url",
 } as const;
+
+export function normalizeAiWebSearchMode(raw: string | null | undefined, legacyEnabled?: boolean): AiWebSearchMode {
+  const v = (raw ?? "").trim().toLowerCase();
+  if (v === "gemini" || v === "searxng" || v === "off") return v;
+  return legacyEnabled ? "gemini" : "off";
+}
 
 export const AI_DEFAULT_MODELS: Record<Exclude<AiProvider, "disabled">, string> = {
   gemini: "gemini-3.5-flash-lite",

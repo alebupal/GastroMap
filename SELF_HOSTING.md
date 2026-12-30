@@ -27,6 +27,35 @@ AI is **disabled by default** (`AI_PROVIDER=disabled`). Configure it from `/admi
 - `AI_API_KEY`: required except for `ollama`
 - `AI_BASE_URL`: base URL for `ollama` or OpenAI-compatible endpoints (anti-SSRF validated)
 
+### Optional Web Search When Auditing Places (Gemini Native or SearXNG)
+From `/admin → System & Audit → Artificial Intelligence` you can choose how GastroMap verifies **permanent closures**, **real pricing**, and **menu details** when clicking **`Complete / Audit with AI`** in *Edit Place*:
+
+| Mode | Supported providers | Extra Docker container? | Extra API key? | Android Local Mode |
+|---|---|---|---|---|
+| **Off** (default) | All | No | No | — |
+| **Gemini (native)** | `gemini` only (`google_search` grounding) | **No** | **No** (uses same Gemini key) | **Yes** (with internet) |
+| **SearXNG (optional)** | **All** (Ollama, Groq, OpenRouter, Claude, OpenAI, Gemini) | **Yes** (`websearch` profile) | **No** | Only via external URL |
+
+#### Enable optional SearXNG in Docker
+`docker-compose.yml` defines the `searxng` service under `profiles: ["websearch"]`: **running plain `docker compose up -d` does not download or start it** (zero overhead).
+
+To enable it:
+```bash
+# Option A: start manually
+docker compose --profile websearch up -d
+
+# Option B: persist in your .env
+COMPOSE_PROFILES=websearch
+SEARXNG_SECRET=$(openssl rand -hex 24)
+```
+
+Then open `/admin → System & Audit → Artificial Intelligence`:
+1. Under **Web search when auditing places**, choose **`SearXNG (optional)`**.
+2. Keep the default internal URL **`http://searxng:8080`** (no public host ports required).
+3. Click **`Test`** to confirm connectivity (`✓ SearXNG responded properly`) and save.
+
+> **Footprint & notes:** SearXNG is very lightweight (~150–300 MB RAM, near-0% idle CPU, ~150–200 MB image, no database). It mounts [`docker/searxng/settings.yml`](docker/searxng/settings.yml) with JSON output enabled strictly for the internal Docker network. If a search engine rate-limits your server IP, adjust engines to favor DuckDuckGo/Brave/Qwant.
+
 ## 2. Reverse Proxy (HTTPS required in production)
 
 ### Caddy

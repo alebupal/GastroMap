@@ -4,6 +4,11 @@ import {
   type AiResolvedConfig,
 } from "@/lib/ai/config";
 
+export interface AiWebSource {
+  title: string;
+  url: string;
+}
+
 export interface AiGenerateOptions {
   system?: string;
   prompt: string;
@@ -11,15 +16,46 @@ export interface AiGenerateOptions {
   temperature?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Activa búsqueda web nativa (actualmente Google Search grounding en Gemini). */
+  webSearch?: boolean;
 }
 
 export interface AiGenerateResult {
   text: string | null;
   error?: string;
+  sources?: AiWebSource[];
   usage?: {
     inputTokens: number;
     outputTokens: number;
   };
+}
+
+function sanitizeWebSources(rawChunks: unknown): AiWebSource[] {
+  if (!Array.isArray(rawChunks)) return [];
+  const seen = new Set<string>();
+  const out: AiWebSource[] = [];
+  for (const chunk of rawChunks) {
+    if (!chunk || typeof chunk !== "object") continue;
+    const web = (chunk as { web?: { uri?: unknown; title?: unknown } }).web;
+    const rawUri = typeof web?.uri === "string" ? web.uri.trim() : "";
+    if (!rawUri) continue;
+    try {
+      const parsed = new URL(rawUri);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") continue;
+      const href = parsed.toString();
+      if (seen.has(href)) continue;
+      seen.add(href);
+      const title =
+        typeof web?.title === "string" && web.title.trim()
+          ? web.title.trim().slice(0, 80)
+          : parsed.hostname.replace(/^www\./, "");
+      out.push({ title, url: href });
+      if (out.length >= 5) break;
+    } catch {
+      continue;
+    }
+  }
+  return out;
 }
 
 function buildAbortSignal(timeoutMs: number): { signal: AbortSignal; cleanup: () => void } {
@@ -56,14 +92,19 @@ export async function generateAiText(
     if (config.provider === "gemini") {
       if (!config.apiKey) return { text: null, error: "Missing Gemini API key" };
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
+      const useWebSearch = Boolean(options.webSearch);
       const body: Record<string, unknown> = {
         contents: [{ role: "user", parts: [{ text: options.prompt }] }],
         generationConfig: {
           temperature,
           maxOutputTokens: maxTokens,
-          ...(options.jsonMode ? { responseMimeType: "application/json" } : {}),
+          // Google Search grounding no es compatible con responseMimeType JSON en todos los modelos
+          ...(options.jsonMode && !useWebSearch ? { responseMimeType: "application/json" } : {}),
         },
       };
+      if (useWebSearch) {
+        body.tools = [{ google_search: {} }];
+      }
       if (options.system) {
         body.systemInstruction = { parts: [{ text: options.system }] };
       }
@@ -79,17 +120,25 @@ export async function generateAiText(
         return { text: null, error: detail ? `Gemini ${res.status}: ${detail}` : `Gemini HTTP ${res.status}` };
       }
       const data = (await res.json()) as {
-        candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+        candidates?: Array<{
+          content?: { parts?: Array<{ text?: string }> };
+          groundingMetadata?: { groundingChunks?: unknown[] };
+        }>;
         usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
       };
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? null;
+      const sources = useWebSearch
+        ? sanitizeWebSources(data.candidates?.[0]?.groundingMetadata?.groundingChunks)
+        : undefined;
       const usage = data.usageMetadata
         ? {
             inputTokens: Math.max(0, Number(data.usageMetadata.promptTokenCount ?? 0)),
             outputTokens: Math.max(0, Number(data.usageMetadata.candidatesTokenCount ?? 0)),
           }
         : undefined;
-      return text ? { text, usage } : { text: null, error: "Empty AI response" };
+      return text
+        ? { text, usage, ...(sources && sources.length > 0 ? { sources } : {}) }
+        : { text: null, error: "Empty AI response" };
     }
 
     if (config.provider === "claude") {

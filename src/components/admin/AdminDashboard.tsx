@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { logoutAction } from "@/lib/actions/auth";
+import { AdminUserMenu } from "./AdminUserMenu";
 import { UsersManager } from "./UsersManager";
 import { AdminGroupsManager } from "./AdminGroupsManager";
 import { SettingsManager } from "./SettingsManager";
@@ -98,29 +98,6 @@ export function AdminDashboard({
   const [usersInitialSubTab] = useState<"users" | "invites">(initialNav.usersSubTab);
   const [systemSubTab, setSystemSubTab] = useState<SystemSubTab>(initialNav.systemSubTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isUserMenuOpen) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
-        setIsUserMenuOpen(false);
-      }
-    }
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setIsUserMenuOpen(false);
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isUserMenuOpen]);
-
-  const displayUsername =
-    currentUser.username || currentUser.name.toLowerCase().replace(/\s+/g, "");
 
   function selectTab(tab: AdminTab) {
     setActiveTab(tab);
@@ -274,89 +251,11 @@ export function AdminDashboard({
               <LanguageSelector />
             </div>
 
-            {/* Menú desplegable de usuario en el header (igual que en la app principal) */}
-            <div className="relative shrink-0" ref={userMenuRef}>
-              <button
-                type="button"
-                onClick={() => setIsUserMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 p-1 pl-1 pr-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-                aria-label="Abrir menú de usuario"
-                aria-expanded={isUserMenuOpen}
-              >
-                <div className="relative">
-                  <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-950/80 text-orange-900 dark:text-orange-200 font-bold text-xs flex items-center justify-center shadow-xs border border-orange-200 dark:border-orange-800">
-                    {displayUsername.charAt(0).toUpperCase()}
-                  </div>
-                  <span className="absolute -bottom-1 -right-1 px-1 rounded-full bg-violet-600 text-white text-[8px] leading-tight font-black uppercase tracking-wider">
-                    Super
-                  </span>
-                </div>
-                <span className="material-symbols-outlined text-sm text-slate-400">
-                  {isUserMenuOpen ? "expand_less" : "expand_more"}
-                </span>
-              </button>
-
-              {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-56 sm:w-64 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl dark:shadow-2xl z-50 p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150">
-                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                        @{displayUsername}
-                      </span>
-                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white uppercase tracking-wider">
-                        SUPERADMIN
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-slate-400 truncate mt-0.5">
-                      {currentUser.email}
-                    </p>
-                  </div>
-
-                  <div className="sm:hidden flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                    <ThemeToggle />
-                    <LanguageSelector />
-                  </div>
-
-                  <div className="pt-1 space-y-0.5 text-xs">
-                    <Link
-                      href="/"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition text-left group"
-                    >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                        map
-                      </span>
-                      <span>{t("ui.view_explorer")}</span>
-                    </Link>
-
-                    <Link
-                      href="/docs"
-                      onClick={() => setIsUserMenuOpen(false)}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-300 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 font-semibold transition text-left group"
-                    >
-                      <span className="material-symbols-outlined text-[18px] leading-none text-slate-500 dark:text-slate-400 group-hover:text-orange-600 transition-colors">
-                        menu_book
-                      </span>
-                      <span>{t("nav.documentation")}</span>
-                    </Link>
-                  </div>
-
-                  <div className="pt-1 border-t border-slate-100 dark:border-slate-800">
-                    <form action={logoutAction}>
-                      <button
-                        type="submit"
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-bold transition cursor-pointer text-left text-xs"
-                      >
-                        <span className="material-symbols-outlined text-[18px] leading-none">
-                          logout
-                        </span>
-                        <span>{t("nav.logout")}</span>
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              )}
-            </div>
+            <AdminUserMenu
+              currentUser={currentUser}
+              badgeLabel="Super"
+              roleLabel="SUPERADMIN"
+            />
           </div>
         </header>
 
@@ -374,9 +273,9 @@ export function AdminDashboard({
                 gpp_maybe
               </span>
               <div className="text-xs leading-relaxed">
-                <p className="font-bold">{t("admin.insecure_secrets_title")}</p>
+                <p className="font-bold">{t("admin_demo.insecure_secrets_title")}</p>
                 <p className="text-rose-900/90 dark:text-rose-200/90 mt-0.5">
-                  {t("admin.insecure_secrets_desc", { vars: insecureEnvVars.join(", ") })}
+                  {t("admin_demo.insecure_secrets_desc", { vars: insecureEnvVars.join(", ") })}
                 </p>
               </div>
             </div>
@@ -392,9 +291,9 @@ export function AdminDashboard({
                   warning
                 </span>
                 <div className="text-xs leading-relaxed">
-                  <p className="font-bold">{t("admin.default_password_title")}</p>
+                  <p className="font-bold">{t("admin_demo.default_password_title")}</p>
                   <p className="text-rose-800/90 dark:text-rose-200/90 mt-0.5">
-                    {t("admin.default_password_desc")}
+                    {t("admin_demo.default_password_desc")}
                   </p>
                 </div>
               </div>
@@ -403,7 +302,7 @@ export function AdminDashboard({
                 onClick={() => setActiveTab("users")}
                 className="shrink-0 self-start sm:self-center px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer"
               >
-                {t("admin.default_password_cta")}
+                {t("admin_demo.default_password_cta")}
               </button>
             </div>
           )}

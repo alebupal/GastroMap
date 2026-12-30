@@ -59,8 +59,18 @@ export async function countUsers(): Promise<number> {
       .from(users);
     return result[0]?.count ?? 0;
   } catch (error) {
-    console.error("[Auth] Error en countUsers (base de datos sin tablas?):", error);
-    return 0;
+    const pgCode =
+      (error as { code?: string; cause?: { code?: string } })?.code ??
+      (error as { code?: string; cause?: { code?: string } })?.cause?.code;
+    // Solo tratar como instalación inicial (0 usuarios) si aún no existe la tabla `users`.
+    // Ante errores de red o credenciales (p. ej. 28P01 / ECONNREFUSED), propagar el error
+    // para evitar redirigir falsamente a /setup.
+    if (pgCode === "42P01") {
+      console.error("[Auth] Tabla users aún no creada en countUsers:", error);
+      return 0;
+    }
+    console.error("[Auth] Error de conexión o consulta en countUsers:", error);
+    throw error;
   }
 }
 

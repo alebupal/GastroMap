@@ -154,7 +154,7 @@ GastroMap keeps data strictly isolated in separate **workspaces**:
 - **Roles:**
   - Global: `SUPERADMIN` and `USER`.
   - Per group: `CREATOR`, `GROUP ADMIN`, and `MEMBER`.
-- **Group admin panel (`/group-admin`):** stats, bulk copy/move, **Data Health** (possible duplicates, same name, and multi-location grouping), **30-day Trash**, members/invites (with QR), group taxonomy (with tag merging), and settings (export and encrypted per-group Google Places API key).
+- **Group admin panel (`/group-admin`):** unified header sharing the same **user dropdown menu** as Superadmin (avatar, role badge, Explorer/Admin/Docs links, and logout), stats, bulk copy/move, **Data Health** (possible duplicates, same name, and multi-location grouping), **30-day Trash**, members/invites (with QR), **group taxonomy** (search by **name and synonyms**, inline synonym editor, and split AI tools: **`Detect duplicates`** and **`Detect synonyms`**, both with per-tag checkboxes), and settings (export and encrypted per-group Google Places API key).
 
 ---
 
@@ -177,7 +177,22 @@ GastroMap keeps data strictly isolated in separate **workspaces**:
 Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites, safe deletion with `@deleted_user`, and *Impersonate*), **Places** (global moderation, Data Health, and paginated Trash), and **System & Audit** (General & Access, Demo, JSON Backups, and Audit Logs).
 
 - **Weak/placeholder secret alert:** if production detects placeholder or weak `SESSION_SECRET`, `POSTGRES_PASSWORD`, or `DATABASE_URL` values, `/admin` shows a critical warning (without exposing values).
-- **Optional AI (BYOK):** collapsible **Artificial Intelligence** card in `/admin → System & Audit` below *Settings & Maps*. Supports **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**, with automatic live model loading, connection test, **AES-256-GCM** encrypted keys, and **Usage & estimated cost** panel (real input/output tokens, monthly & all-time totals, reset button). Enables the inline `✦ AI` search toggle (incl. *“near me”* and district/neighborhood detection), `✦ Complete with AI` when pasting links/messages (WhatsApp, Instagram, TikTok), **With AI** quick notes, **Summarize with AI** reviews, and **Extract with AI** freeform import.
+- **Optional AI (BYOK):** collapsible **Artificial Intelligence** card in `/admin → System & Audit` below *Settings & Maps*. Supports **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**, with automatic live model loading, connection test, **AES-256-GCM** encrypted keys, and **Usage & estimated cost** panel (real input/output tokens, monthly & all-time totals, reset button).
+  - **Search & lists:** inline `✦ AI` search toggle (incl. *“near me”* and district/neighborhood detection), **With AI** quick notes, **Summarize with AI** reviews, **Organize with AI** in lists (2–3 days), **Compare with AI** (pros/cons, budget & WhatsApp copy), and **Extract with AI** freeform import.
+  - **AI place audit (`Complete / Audit with AI`):** when clicked inside *Edit Place*, the AI analyzes the name, city, notes, and current values using **all your tag synonyms** (e.g. `cookies` → `galletas`, `cheesecake` → `tartadequeso`) and enforcing a strict rule: **specific menu dishes (`croquetas`, `codillo`, `torrija`, etc.) belong in *Standout dishes*, never in *Tags***. Before saving, it opens an **interactive checkbox preview** to accept or reject each change individually:
+    - **Suggested tags to add** (`+tag`) and **current tags suggested to remove** (`-tag`).
+    - **Standout dishes** kept separate from tags.
+    - **Suggested occasions**, **estimated price range**, and **summary note**.
+    - When web search is enabled: **verified location** (`address`, `city`, and `coordinates`, pre-checked only when currently missing), **`Possibly closed`** alert (with short reason and checkbox to set `isClosed`), and clickable **Sources checked**.
+  - **Optional web search when auditing places (3 modes in Superadmin):**
+    - **Off** (default): AI audits consistency strictly against existing text and taxonomy.
+    - **Gemini (native):** uses **`google_search` grounding** with your existing Gemini API key—**no extra Docker container and no extra API key** (runs only when clicking *Complete / Audit with AI*, never automatically in *New Place*). Also works in **Android Local Mode** when online.
+    - **SearXNG (optional):** pre-searches via an optional **SearXNG** container compatible with **any AI provider** (Ollama, Groq, OpenRouter, Claude, OpenAI, or Gemini). Defined in `docker-compose.yml` under `profiles: ["websearch"]` so it is never downloaded unless you opt in: run `docker compose --profile websearch up -d`, select **`SearXNG (optional)`** in *AI Settings*, keep `http://searxng:8080`, and click **`Test`**. On Android Local Mode it only applies if you point to an external URL you host.
+    - For security, GastroMap **never** mounts the Docker socket (`/var/run/docker.sock`): the panel toggles usage and checks connectivity, while container lifecycle stays under your control in Docker.
+  - **Split AI taxonomy tools (`Tags` tab):**
+    - **`Detect duplicates`:** groups typos, singular/plural forms, accents, and spelling variants to merge into a canonical tag.
+    - **`Detect synonyms`:** groups semantic equivalents and translations (`cookies` ↔ `galletas`, `cocktail` ↔ `cócteles`) to save them as **synonyms** on the target tag.
+    - Both views include **per-tag checkboxes** inside each group so you choose exactly which tags to unify. The **Occasions / Plans** tab no longer displays the duplicate-tags panel.
 - **`admin / admin` warning:** alerts you when the default password is still active outside auto-reset demo mode.
 - **Docker CLI password recovery:**
   ```bash
@@ -213,7 +228,7 @@ Organized into 5 sections: **Overview**, **Groups**, **Users** (platform invites
 
 ## 12. Android App (Local Mode vs Server Mode)
 
-- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete**, **Lists**, **Stats**, **Manage panel** (with **Data Health**, **Trash**, **Import / Restore JSON**, **View / Edit** button in *Places*, and **`APIs & AI`** tab to store your AI key and/or **Google Places API (New)** key with monthly limit, cache savings, and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
+- **Local Mode (offline):** local SQLite storage on your phone with no account or server. Includes **Quick note / To complete**, **merged Photon + Nominatim venue search with “Place name” autocomplete**, **Lists**, **Stats**, **Manage panel** (with **Data Health**, **Trash**, **Import / Restore JSON**, **View / Edit** button in *Places*, and **`APIs & AI`** tab to store your AI key, **audit web search selector** —**Gemini native** works directly from your phone when online; **SearXNG** only via an external URL— and/or **Google Places API (New)** key with monthly limit, cache savings, and cost tracker in native SQLite), JSON backups, short Maps link resolution, and viewer import (`gastromap://import`).
 - **Server Mode:** connect to your Docker instance from the avatar menu (or `/login`) for private groups, polls, activity feed, and public guides (ad-free), loaded directly inside the app without opening Chrome.
 - **Touch menus & modals:** on mobile, every context menu and modal opens as a bottom-sheet with background scroll locking and smooth drag-to-close from the top handle bar.
 - **External links in browser:** external `http://`/`https://` links (GitHub, official site, PayPal, Google Play, WhatsApp, Instagram) open in Chrome / your default browser instead of inside the `WebView`.

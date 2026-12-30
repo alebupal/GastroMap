@@ -38,5 +38,26 @@ services:
       db:
         condition: service_healthy
 
+  # Búsqueda web opcional para auditar fichas con cualquier proveedor de IA.
+  # No se descarga ni arranca con `docker compose up -d` normal.
+  # Para activarlo: `docker compose --profile websearch up -d`
+  searxng:
+    image: searxng/searxng:latest
+    container_name: gastromap_searxng
+    restart: unless-stopped
+    profiles:
+      - websearch
+    volumes:
+      - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-gastromap-internal-searxng-secret}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8080/healthz' >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
 volumes:
   pgdata:
