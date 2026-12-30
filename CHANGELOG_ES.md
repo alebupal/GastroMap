@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.9] - 2026-12-30
+
+### 🌐 Web / Servidor (Docker)
+- **Autocompletado IA con búsqueda web y ciudad al añadir sitios (`NewPlaceForm.tsx`)**: al pegar o compartir un enlace de Google Maps (especialmente enlaces con metadatos OpenGraph vacíos), `NewPlaceForm` ahora envía `city`, `groupId` (del espacio/grupo destino) y `useWebSearch` a `enrichPlaceDraftWithAiAction`, esperando además a que resuelva `getAiStatusAction()` para evitar condiciones de carrera.
+- **Descripciones más completas y sin etiquetas inventadas (`src/lib/actions/ai.ts`)**:
+  - Nuevo prompt de `summaryNote` (2–3 frases concretas sobre cocina, ambiente, especialidades y formato/precio) que prohíbe relleno genérico tipo *«Restaurante situado en <Ciudad>.»* o repetir solo el nombre.
+  - Rango de `tags` ajustado a `0–6` con regla anti-alucinación para no asignar etiquetas genéricas (`casera`, `tradicional`, etc.) cuando no hay datos fiables.
+  - `maxTokens` ampliado (`900` con búsqueda web / `480` sin ella) y límite de `summaryNote` ampliado de `320` a `480` caracteres.
+- **Consulta SearXNG corregida (`src/lib/actions/ai.ts`)**: elimina el país tras la coma (`Zaragoza, España` → `Zaragoza`) y las palabras `cerrado`/`direccion` (`closed`/`address`) que contaminaban los resultados con restaurantes cerrados ajenos.
+
+### 📱 App Android
+- **Paridad en enriquecimiento IA (`android-app/src/shims/actions/ai.ts`)**: aplicadas las mismas mejoras en `summaryNote` (sin repetir el nombre ni relleno genérico), regla anti-alucinación de etiquetas (`0–6`), `maxTokens` ampliado y consulta limpia para SearXNG.
+
 ## [0.9.8] - 2026-12-30
 
 ### 🌐 Web / Servidor (Docker)

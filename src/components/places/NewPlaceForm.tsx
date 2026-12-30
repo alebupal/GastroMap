@@ -99,7 +99,13 @@ export function NewPlaceForm({
   );
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiWebSearchEnabled, setAiWebSearchEnabled] = useState(false);
   const [enrichingAi, setEnrichingAi] = useState(false);
+  const aiStatusRef = useRef<{ enabled: boolean; webSearchEnabled: boolean }>({
+    enabled: false,
+    webSearchEnabled: false,
+  });
+  const aiStatusPromiseRef = useRef<Promise<{ enabled: boolean; webSearchEnabled: boolean }> | null>(null);
   const [nameSuggestions, setNameSuggestions] = useState<GeocodingResult[]>([]);
   const [showNameSuggestions, setShowNameSuggestions] = useState(false);
   const [isSearchingName, setIsSearchingName] = useState(false);
@@ -123,13 +129,29 @@ export function NewPlaceForm({
 
   useEffect(() => {
     let active = true;
-    getAiStatusAction()
+    const promise = getAiStatusAction()
       .then((status) => {
-        if (active) setAiEnabled(status.enabled);
+        const next = {
+          enabled: Boolean(status.enabled),
+          webSearchEnabled: Boolean(status.webSearchEnabled),
+        };
+        aiStatusRef.current = next;
+        if (active) {
+          setAiEnabled(next.enabled);
+          setAiWebSearchEnabled(next.webSearchEnabled);
+        }
+        return next;
       })
       .catch(() => {
-        if (active) setAiEnabled(false);
+        const fallback = { enabled: false, webSearchEnabled: false };
+        aiStatusRef.current = fallback;
+        if (active) {
+          setAiEnabled(false);
+          setAiWebSearchEnabled(false);
+        }
+        return fallback;
       });
+    aiStatusPromiseRef.current = promise;
     return () => {
       active = false;
     };
@@ -322,18 +344,28 @@ export function NewPlaceForm({
 
   async function runAiEnrich(opts?: {
     overrideName?: string;
+    overrideCity?: string;
     overrideDescription?: string;
     overridePastedText?: string;
     overridePrice?: string;
     overrideNotes?: string;
+    overrideEnabled?: boolean;
+    overrideWebSearch?: boolean;
     silentIfEmpty?: boolean;
   }) {
-    if (!aiEnabled || enrichingAi) return;
+    const isEnabled = opts?.overrideEnabled ?? (aiEnabled || aiStatusRef.current.enabled);
+    if (!isEnabled || enrichingAi) return;
+    const useWebSearch = opts?.overrideWebSearch ?? (aiWebSearchEnabled || aiStatusRef.current.webSearchEnabled);
     const targetName = (opts?.overrideName ?? name).trim();
+    const targetCity = (opts?.overrideCity ?? city).trim();
     const targetDesc = (opts?.overrideDescription ?? lastResolvedDescRef.current).trim();
     const targetPasted = (opts?.overridePastedText ?? lastRawPastedRef.current).trim();
     const targetNotes = opts?.overrideNotes ?? notes;
     const currentPrice = opts?.overridePrice ?? priceRange;
+    const resolvedGroupId =
+      targetSpace && targetSpace !== "personal"
+        ? targetSpace.replace(/^group:/, "")
+        : null;
 
     if (!targetName && !targetDesc && !targetPasted && !targetNotes.trim()) {
       if (!opts?.silentIfEmpty) toast(t("ai.enrich_error"), { kind: "error" });
@@ -344,10 +376,13 @@ export function NewPlaceForm({
     try {
       const res = await enrichPlaceDraftWithAiAction({
         name: targetName,
+        city: targetCity || undefined,
         rawPastedText: targetPasted || targetNotes.trim() || undefined,
         description: targetDesc || undefined,
         existingTags: popularTags,
         availableOccasions: availableOccasions.map((o) => ({ id: o.id, name: o.name })),
+        groupId: resolvedGroupId,
+        useWebSearch,
         locale: locale === "en" ? "en" : "es",
       });
       if (res.error || !res.enrichment) {
@@ -369,11 +404,17 @@ export function NewPlaceForm({
       }
       const dishesLine =
         info.dishes.length > 0 ? `${t("ai.enrich_dishes_prefix")}${info.dishes.join(", ")}` : "";
-      if (info.summaryNote || dishesLine) {
+      const norm = (s: string) =>
+        s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+      const validSummary =
+        info.summaryNote && norm(info.summaryNote) !== norm(targetName)
+          ? info.summaryNote
+          : "";
+      if (validSummary || dishesLine) {
         const currentNotesTrim = targetNotes.trim();
         const additions: string[] = [];
-        if (info.summaryNote && !currentNotesTrim.includes(info.summaryNote)) {
-          additions.push(info.summaryNote);
+        if (validSummary && !currentNotesTrim.includes(validSummary)) {
+          additions.push(validSummary);
         }
         if (dishesLine && !currentNotesTrim.toLowerCase().includes(info.dishes[0].toLowerCase())) {
           additions.push(dishesLine);
@@ -426,6 +467,7 @@ export function NewPlaceForm({
     setResolving(true);
     setError(null);
     let resolvedName = name;
+    let resolvedCity = city;
     let resolvedPrice = priceRange;
     let resolvedDesc = "";
     let resolvedNotes = notes;
@@ -487,9 +529,12 @@ export function NewPlaceForm({
         );
       }
       if (parsed.locationDetails?.city) {
-        setCity(
-          formatCityCountry(parsed.locationDetails.city, parsed.locationDetails.country)
+        const formattedCity = formatCityCountry(
+          parsed.locationDetails.city,
+          parsed.locationDetails.country
         );
+        setCity(formattedCity);
+        resolvedCity = formattedCity;
       }
     } catch {
       // Ignorar fallo de parseo
@@ -497,13 +542,19 @@ export function NewPlaceForm({
       setResolving(false);
     }
 
-    if (aiEnabled && (hasExtraContext || resolvedName.trim() || resolvedDesc)) {
+    const aiStatus = aiStatusPromiseRef.current
+      ? await aiStatusPromiseRef.current
+      : aiStatusRef.current;
+    if (aiStatus.enabled && (hasExtraContext || resolvedName.trim() || resolvedDesc)) {
       void runAiEnrich({
         overrideName: resolvedName,
+        overrideCity: resolvedCity,
         overrideDescription: resolvedDesc,
         overridePastedText: hasExtraContext ? pastedFullText : undefined,
         overridePrice: resolvedPrice,
         overrideNotes: resolvedNotes,
+        overrideEnabled: aiStatus.enabled,
+        overrideWebSearch: aiStatus.webSearchEnabled,
         silentIfEmpty: true,
       });
     }

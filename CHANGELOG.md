@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.9] - 2026-12-30
+
+### 🌐 Web / Server (Docker)
+- **AI enrichment with web search & city when adding places (`NewPlaceForm.tsx`)**: when pasting or sharing a Google Maps link (especially links with empty OpenGraph metadata), `NewPlaceForm` now passes `city`, `groupId` (from the selected target space), and `useWebSearch` to `enrichPlaceDraftWithAiAction`, and awaits `getAiStatusAction()` to avoid mount race conditions.
+- **Richer descriptions & no hallucinated tags (`src/lib/actions/ai.ts`)**:
+  - Upgraded `summaryNote` prompt (2–3 concrete sentences on cuisine, vibe, specialties, and format/price) forbidding generic filler like *"Restaurant located in <City>."* or repeating only the venue name.
+  - Adjusted `tags` range to `0–6` with an anti-hallucination rule so generic tags (`homemade`, `traditional`, etc.) are never invented without evidence.
+  - Raised `maxTokens` (`900` with web search / `480` without) and expanded `summaryNote` cap from `320` to `480` characters.
+- **Fixed SearXNG search query (`src/lib/actions/ai.ts`)**: strips the country suffix after the comma (`Zaragoza, Spain` → `Zaragoza`) and drops `cerrado`/`direccion` (`closed`/`address`) so results focus on the actual restaurant instead of unrelated closed venues.
+
+### 📱 Android App
+- **AI enrichment parity (`android-app/src/shims/actions/ai.ts`)**: synced the same `summaryNote` prompt/filters, anti-hallucination `tags` rule (`0–6`), expanded `maxTokens`, and cleaner SearXNG query.
+
 ## [0.9.8] - 2026-12-30
 
 ### 🌐 Web / Server (Docker)
