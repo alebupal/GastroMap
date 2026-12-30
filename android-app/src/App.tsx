@@ -1159,13 +1159,28 @@ export function App() {
         "El almacenamiento local está lleno. Exporta una copia de seguridad y elimina sitios antiguos antes de seguir guardando."
       );
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== "visible") return;
+      const pendingShare = win.__gastromapPendingShare || win.GastroMapFiles?.consumePendingShare?.() || "";
+      if (pendingShare) {
+        delete win.__gastromapPendingShare;
+        processSharedText(pendingShare);
+      }
+      const pendingLink = win.__gastromapPendingDeepLink || win.GastroMapFiles?.consumePendingDeepLink?.() || "";
+      if (pendingLink) {
+        delete win.__gastromapPendingDeepLink;
+        void processDeepLink(pendingLink);
+      }
+    };
     window.addEventListener("gastromap:share-received", onShareEvent);
     window.addEventListener("gastromap:deep-link", onDeepLinkEvent);
     window.addEventListener("gastromap:local-storage-error", onStorageError);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.removeEventListener("gastromap:share-received", onShareEvent);
       window.removeEventListener("gastromap:deep-link", onDeepLinkEvent);
       window.removeEventListener("gastromap:local-storage-error", onStorageError);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 

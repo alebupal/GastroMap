@@ -376,3 +376,88 @@ export function normalizeSavedFilterCriteria(
     sortBy,
   };
 }
+
+/**
+ * Construye una descripción breve en lenguaje natural de lo que incluye un filtro guardado
+ * (p. ej. "Granada · €€ · #tapas · Quiero ir").
+ */
+export function summarizeSavedFilterCriteria(
+  raw: SavedFilterCriteria | null | undefined,
+  opts?: {
+    locale?: "es" | "en";
+    occasionNamesById?: Record<string, string>;
+  }
+): string {
+  const s = normalizeSavedFilterCriteria(raw);
+  const isEn = opts?.locale === "en";
+  const occMap = opts?.occasionNamesById ?? {};
+  const parts: string[] = [];
+
+  if (s.onlyPending || s.experienceFilter === "pending") {
+    parts.push(isEn ? "Want to go" : "Quiero ir");
+  } else if (s.onlyFavorites || s.experienceFilter === "favorite") {
+    parts.push(isEn ? "Favorites" : "Favoritos");
+  } else if (s.experienceFilter === "visited_by_me") {
+    parts.push(isEn ? "Visited" : "Ya he ido");
+  } else if (s.experienceFilter === "untried") {
+    parts.push(isEn ? "Unexplored" : "Por descubrir");
+  }
+
+  const locationItems = [...s.selectedCities, ...s.selectedTowns, ...s.selectedCountries];
+  if (locationItems.length > 0) {
+    parts.push(
+      locationItems.length > 2
+        ? `${locationItems.slice(0, 2).join(", ")} +${locationItems.length - 2}`
+        : locationItems.join(", ")
+    );
+  }
+
+  if (s.selectedOccasions.length > 0) {
+    const names = s.selectedOccasions.map((id) => occMap[id] || id);
+    parts.push(names.length > 2 ? `${names.slice(0, 2).join(", ")} +${names.length - 2}` : names.join(", "));
+  }
+
+  if (s.selectedPrices.length > 0) {
+    parts.push(s.selectedPrices.join(", "));
+  }
+
+  if (s.selectedTags.length > 0) {
+    const tags = s.selectedTags.slice(0, 2).map((tg) => (tg.startsWith("#") ? tg : `#${tg}`));
+    parts.push(s.selectedTags.length > 2 ? `${tags.join(" ")} +${s.selectedTags.length - 2}` : tags.join(" "));
+  }
+
+  if (s.selectedDishes.length > 0) {
+    parts.push(
+      s.selectedDishes.length > 1
+        ? `${s.selectedDishes[0]} +${s.selectedDishes.length - 1}`
+        : s.selectedDishes[0]
+    );
+  }
+
+  if (s.minRating !== null) {
+    parts.push(isEn ? `Rating ≥ ${s.minRating}` : `Nota ≥ ${s.minRating}`);
+  }
+
+  if (s.radiusKm !== null) {
+    parts.push(isEn ? `Within ${s.radiusKm} km` : `A menos de ${s.radiusKm} km`);
+  }
+
+  if (s.onlyWithDishes) parts.push(isEn ? "With dishes" : "Con platos");
+  if (s.onlyAddedByMe) parts.push(isEn ? "Added by me" : "Añadidos por mí");
+  if (s.onlyGroupUntried) parts.push(isEn ? "New for group" : "Nuevo para el grupo");
+  if (s.onlyGroupGems) parts.push(isEn ? "Group gems" : "Joyas del grupo");
+  if (s.selectedFriendIds.length > 0) {
+    parts.push(
+      isEn
+        ? `With ${s.selectedFriendIds.length} friend${s.selectedFriendIds.length === 1 ? "" : "s"}`
+        : `Con ${s.selectedFriendIds.length} amigo${s.selectedFriendIds.length === 1 ? "" : "s"}`
+    );
+  }
+  if (s.showClosedPlaces) parts.push(isEn ? "Incl. closed" : "Incl. cerrados");
+  if (s.textSearch.trim()) parts.push(`«${s.textSearch.trim()}»`);
+
+  if (parts.length === 0) {
+    return isEn ? "All places" : "Todos los sitios";
+  }
+  return parts.join(" · ");
+}

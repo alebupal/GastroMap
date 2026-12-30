@@ -1,14 +1,61 @@
 "use client";
 
-import React, { useRef, useEffect } from "react";
+import React, { useRef, useEffect, useState, useCallback } from "react";
 
 interface HorizontalScrollProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   className?: string;
+  edgeFade?: boolean;
 }
 
-export function HorizontalScroll({ children, className = "", ...props }: HorizontalScrollProps) {
+export function HorizontalScroll({
+  children,
+  className = "",
+  edgeFade = false,
+  style,
+  ...props
+}: HorizontalScrollProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [fadeState, setFadeState] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
+
+  const updateFade = useCallback(() => {
+    const el = containerRef.current;
+    if (!el || !edgeFade) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setFadeState((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right }
+    );
+  }, [edgeFade]);
+
+  useEffect(() => {
+    if (!edgeFade) return;
+    const el = containerRef.current;
+    if (!el) return;
+    updateFade();
+    el.addEventListener("scroll", updateFade, { passive: true });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updateFade) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", updateFade);
+    return () => {
+      el.removeEventListener("scroll", updateFade);
+      ro?.disconnect();
+      window.removeEventListener("resize", updateFade);
+    };
+  }, [edgeFade, updateFade, children]);
+
+  const maskImage = edgeFade
+    ? fadeState.left && fadeState.right
+      ? "linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent)"
+      : fadeState.left
+        ? "linear-gradient(to right, transparent, black 24px)"
+        : fadeState.right
+          ? "linear-gradient(to right, black calc(100% - 24px), transparent)"
+          : undefined
+    : undefined;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -81,6 +128,7 @@ export function HorizontalScroll({ children, className = "", ...props }: Horizon
     <div
       ref={containerRef}
       className={`overflow-x-auto no-scrollbar select-none ${className}`}
+      style={maskImage ? { ...style, maskImage, WebkitMaskImage: maskImage } : style}
       {...props}
     >
       {children}

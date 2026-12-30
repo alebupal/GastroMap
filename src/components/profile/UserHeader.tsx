@@ -318,7 +318,7 @@ export function UserHeader({
           </Link>
 
           {workspace && !isLocal && (
-            <div className="relative min-w-0" ref={spaceMenuRef}>
+            <div className="relative flex-1 min-w-0" ref={spaceMenuRef}>
               <button
                 type="button"
                 disabled={switchingSpace || !canUseGroups}
@@ -327,7 +327,7 @@ export function UserHeader({
                   setIsSpaceMenuOpen((prev) => !prev);
                 }}
                 aria-expanded={isSpaceMenuOpen}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition cursor-pointer max-w-[175px] sm:max-w-[240px] shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-xs font-extrabold text-slate-800 dark:text-slate-100 transition cursor-pointer max-w-full sm:max-w-[300px] shadow-2xs"
                 title={t("spaces.switcher_tooltip")}
               >
                 <span className="text-sm leading-none shrink-0">
@@ -678,15 +678,29 @@ export function UserHeader({
               >
                 {/* Cabecera con datos del usuario */}
                 <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800/80">
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
-                      @{displayUsername}
-                    </span>
-                    {currentUser.role === "admin" && (
-                      <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white uppercase tracking-wider">
-                        {isLocal ? "ADMIN" : "SUPERADMIN"}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                        @{displayUsername}
                       </span>
-                    )}
+                      {currentUser.role === "admin" && (
+                        <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-violet-600 text-white uppercase tracking-wider shrink-0">
+                          {isLocal ? "ADMIN" : "SUPERADMIN"}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsMenuOpen(false);
+                        setConfirmClearCache(false);
+                      }}
+                      aria-label={t("common.close")}
+                      title={t("common.close")}
+                      className="sm:hidden p-1 -mr-1 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition cursor-pointer inline-flex items-center justify-center shrink-0"
+                    >
+                      <span className="material-symbols-outlined text-[18px] leading-none">close</span>
+                    </button>
                   </div>
                   <p className="text-[11px] text-slate-400 truncate mt-0.5">
                     {currentUser.email}
@@ -695,7 +709,7 @@ export function UserHeader({
 
                 {/* Tema e idioma rápidos en móvil dentro del menú */}
                 <div className="sm:hidden flex items-center justify-between gap-2 px-2 py-1.5 rounded-xl bg-[#f8f9ff] dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800">
-                  <ThemeToggle />
+                  <ThemeToggle showLabels className="flex-1" />
                   <LanguageSelector />
                 </div>
 

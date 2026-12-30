@@ -1755,10 +1755,14 @@ export function PlacesExplorer({
         onToggleAiSearchMode={() => setAiSearchMode((v) => !v)}
         onAiSearchQueryChange={setAiSearchQuery}
         onSubmitAiSearch={handleRunAiSearch}
+        savedFilters={savedFilters}
+        onApplySavedFilter={handleApplySavedFilter}
+        onDeleteSavedFilter={handleDeleteSavedFilter}
       />
 
       <ExplorerSavedFiltersBar
         variant="mobile"
+        mode="form"
         savedFilters={savedFilters}
         isSaveFilterOpen={isSaveFilterOpen}
         newFilterName={newFilterName}
@@ -1983,7 +1987,7 @@ export function PlacesExplorer({
         {/* Fila 1: Colección básica + botón «Filtros» (revelación progresiva) */}
         <div
           className={`flex flex-wrap items-center justify-between gap-2 ${
-            showDesktopFiltersRow || activeFiltersCount > 0 || isSaveFilterOpen || savedFilters.length > 0
+            showDesktopFiltersRow || activeFiltersCount > 0 || isSaveFilterOpen
               ? "border-b border-slate-100 dark:border-slate-800/60 pb-2"
               : ""
           }`}
@@ -1991,8 +1995,8 @@ export function PlacesExplorer({
           <div className="relative flex items-stretch gap-1 bg-[#f2f3ff] dark:bg-slate-800/70 p-1 rounded-full overflow-x-auto scrollbar-none text-xs font-semibold">
             {[
               { key: "all", icon: null, iconClass: "", label: `${t("places.all")} (${experienceCounts.total})` },
-              { key: "favorite", icon: "star", iconClass: "text-amber-500", label: `${t("places.favorites")} (${experienceCounts.favorites})` },
               { key: "pending", icon: "schedule", iconClass: "text-orange-600 dark:text-orange-400", label: `${t("places.want_to_go")} (${experienceCounts.pending})` },
+              { key: "favorite", icon: "star", iconClass: "text-amber-500", label: `${t("places.favorites")} (${experienceCounts.favorites})` },
               { key: "visited_by_me", icon: "check_circle", iconClass: "text-emerald-600 dark:text-emerald-400", label: `${t("places.visited")} (${experienceCounts.visited})` },
               { key: "untried", icon: "auto_awesome", iconClass: "text-amber-600 dark:text-amber-400", label: `${t("places.unexplored")} (${experienceCounts.untried})` },
             ].map((item) => {
@@ -2097,6 +2101,20 @@ export function PlacesExplorer({
                 <span>{t("places.save_filter")}</span>
               </button>
             )}
+            <ExplorerSavedFiltersBar
+              variant="desktop"
+              mode="trigger"
+              savedFilters={savedFilters}
+              occasions={occasionsList}
+              isSaveFilterOpen={isSaveFilterOpen}
+              newFilterName={newFilterName}
+              savingFilter={savingFilter}
+              onFilterNameChange={setNewFilterName}
+              onSaveFilter={handleSaveCurrentFilter}
+              onCloseSaveForm={() => setIsSaveFilterOpen(false)}
+              onApplyFilter={handleApplySavedFilter}
+              onDeleteFilter={handleDeleteSavedFilter}
+            />
             <button
               type="button"
               onClick={() => setShowDesktopFiltersRow((v) => !v)}
@@ -2110,16 +2128,27 @@ export function PlacesExplorer({
               <span className="material-symbols-outlined text-sm leading-none">tune</span>
               <span>{t("places.more_filters")}</span>
               {activeFiltersCount > 0 && (
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
+                <span
+                  key={activeFiltersCount}
+                  className="min-w-[18px] h-[18px] px-1 rounded-full bg-orange-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none gm-pop"
+                >
                   {activeFiltersCount}
                 </span>
               )}
+              <span
+                className={`material-symbols-outlined text-sm leading-none transition-transform ${
+                  showDesktopFiltersRow || activeFiltersCount > 0 ? "rotate-180" : ""
+                }`}
+              >
+                expand_more
+              </span>
             </button>
           </div>
         </div>
 
         <ExplorerSavedFiltersBar
           variant="desktop"
+          mode="form"
           savedFilters={savedFilters}
           isSaveFilterOpen={isSaveFilterOpen}
           newFilterName={newFilterName}
@@ -2134,7 +2163,7 @@ export function PlacesExplorer({
 
         {/* Fila 2: Segmentación por Grupos, Ubicación, Precios, Categorías y Tags (oculta hasta pulsar «Filtros») */}
         {(showDesktopFiltersRow || activeFiltersCount > 0) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="gm-panel-reveal flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {/* Filtro por Espacio (solo en vista combinada 'all') */}
             {workspaceMode === "all" && availableSpaces.length > 1 && (
@@ -2390,7 +2419,7 @@ export function PlacesExplorer({
               >
                 tune
               </span>
-              <span>{t("places.more_filters").replace(/^\+\s*/, "")}</span>
+              <span>{t("places.all_filters")}</span>
               {activeFiltersCount > 0 && (
                 <span
                   key={activeFiltersCount}
@@ -2524,10 +2553,36 @@ export function PlacesExplorer({
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0">
+                    <span
+                      key={`mob-count-${filteredPlaces.length}`}
+                      className="text-xs font-extrabold text-slate-800 dark:text-slate-100 whitespace-nowrap shrink-0 gm-pop"
+                    >
                       {filteredPlaces.length}{" "}
                       {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
                     </span>
+                    {closedPlacesCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowClosedPlaces((prev) => !prev);
+                          setCurrentPage(1);
+                        }}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                          showClosedPlaces
+                            ? "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-950/60"
+                            : "bg-slate-100/80 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/70 text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:text-orange-600 dark:hover:text-orange-400"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[12px] leading-none">
+                          {showClosedPlaces ? "visibility" : "visibility_off"}
+                        </span>
+                        <span>
+                          {showClosedPlaces
+                            ? t("places.hide_closed_count", { count: closedPlacesCount })
+                            : t(closedPlacesCount === 1 ? "places.closed_hidden_single" : "places.closed_hidden_plural", { count: closedPlacesCount })}
+                        </span>
+                      </button>
+                    )}
                     {totalPages > 1 && (
                       <span className="px-1.5 py-0.5 rounded-full bg-[#ffddb8] dark:bg-amber-950/60 text-[#684000] dark:text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0">
                         {t("places.page_of", { current: currentPage, total: totalPages })}
@@ -2973,9 +3028,35 @@ export function PlacesExplorer({
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300 font-medium px-1 lg:px-0 flex-wrap">
                   <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-                    <span className="font-extrabold text-orange-600 text-sm whitespace-nowrap">
+                    <span
+                      key={`desk-count-${filteredPlaces.length}`}
+                      className="font-extrabold text-orange-600 text-sm whitespace-nowrap gm-pop"
+                    >
                       {filteredPlaces.length} {filteredPlaces.length === 1 ? t("places.locale_single") : t("places.locales_count")}
                     </span>
+                    {closedPlacesCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowClosedPlaces((prev) => !prev);
+                          setCurrentPage(1);
+                        }}
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-semibold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                          showClosedPlaces
+                            ? "bg-orange-50 dark:bg-orange-950/40 border-orange-200 dark:border-orange-800/60 text-orange-700 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-950/60"
+                            : "bg-slate-100/80 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/70 text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:text-orange-600 dark:hover:text-orange-400"
+                        }`}
+                      >
+                        <span className="material-symbols-outlined text-[13px] leading-none">
+                          {showClosedPlaces ? "visibility" : "visibility_off"}
+                        </span>
+                        <span>
+                          {showClosedPlaces
+                            ? t("places.hide_closed_count", { count: closedPlacesCount })
+                            : t(closedPlacesCount === 1 ? "places.closed_hidden_single" : "places.closed_hidden_plural", { count: closedPlacesCount })}
+                        </span>
+                      </button>
+                    )}
                     {totalPages > 1 && (
                       <>
                         <span className="text-slate-300 dark:text-slate-700">•</span>

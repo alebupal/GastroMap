@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { HorizontalScroll } from "@/components/ui/HorizontalScroll";
 import { DraggableSheet } from "@/components/ui/BottomSheet";
 import { MOBILE_NAV_EVENTS } from "@/components/layout/MobileBottomNav";
 import { useT } from "@/lib/i18n/client";
 import type { PlaceWithDetails } from "@/lib/actions/places";
+import type { SavedFilterItem } from "@/lib/actions/saved-filters";
+import { summarizeSavedFilterCriteria } from "@/lib/saved-filter-criteria";
 
 interface MobileFilterBarProps {
   textSearch: string;
@@ -55,6 +57,9 @@ interface MobileFilterBarProps {
   onToggleAiSearchMode?: () => void;
   onAiSearchQueryChange?: (value: string) => void;
   onSubmitAiSearch?: () => void;
+  savedFilters?: SavedFilterItem[];
+  onApplySavedFilter?: (filter: SavedFilterItem) => void;
+  onDeleteSavedFilter?: (id: string) => void;
 }
 
 export function MobileFilterBar({
@@ -102,16 +107,47 @@ export function MobileFilterBar({
   onToggleAiSearchMode,
   onAiSearchQueryChange,
   onSubmitAiSearch,
+  savedFilters = [],
+  onApplySavedFilter,
+  onDeleteSavedFilter,
 }: MobileFilterBarProps) {
-  const { t } = useT();
-  const [activeSheet, setActiveSheet] = useState<"where" | "organize" | null>(null);
+  const { t, locale } = useT();
+  const [activeSheet, setActiveSheet] = useState<"where" | "organize" | "saved" | null>(null);
+  const [savedSearchQuery, setSavedSearchQuery] = useState("");
+
+  const occasionNamesById = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const o of sortedOccasions) map[o.id] = o.name;
+    return map;
+  }, [sortedOccasions]);
+
+  const enrichedSavedFilters = useMemo(
+    () =>
+      savedFilters.map((sf) => ({
+        filter: sf,
+        summary: summarizeSavedFilterCriteria(sf.criteria, {
+          locale: locale === "en" ? "en" : "es",
+          occasionNamesById,
+        }),
+      })),
+    [savedFilters, locale, occasionNamesById]
+  );
+
+  const visibleSavedFilters = useMemo(() => {
+    const q = savedSearchQuery.trim().toLowerCase();
+    if (!q) return enrichedSavedFilters;
+    return enrichedSavedFilters.filter(
+      ({ filter, summary }) =>
+        filter.name.toLowerCase().includes(q) || summary.toLowerCase().includes(q)
+    );
+  }, [enrichedSavedFilters, savedSearchQuery]);
 
   return (
     <section className="lg:hidden space-y-2.5">
-      {/* Fila 1: Buscador píldora a ancho completo (más cómodo con modo IA) */}
-      <div className="flex items-center">
+      {/* Fila 1: Buscador píldora + botón Filtros (estándar móvil) */}
+      <div className="flex items-center gap-2">
         <div
-          className={`w-full min-w-0 flex items-center rounded-full px-3.5 py-2 shadow-xs border transition ${
+          className={`flex-1 min-w-0 flex items-center rounded-full px-3.5 py-2 shadow-xs border transition ${
             aiEnabled && aiSearchMode
               ? "bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-400/80 dark:border-indigo-500/60 ring-2 ring-indigo-500/30"
               : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 focus-within:ring-2 focus-within:ring-orange-500/40"
@@ -196,24 +232,33 @@ export function MobileFilterBar({
               <span>{t("ai.search_badge")}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              if (typeof window !== "undefined") {
-                window.dispatchEvent(new Event(MOBILE_NAV_EVENTS.OPEN_COMMAND_PALETTE));
-              }
-            }}
-            aria-label={t("nav.quick_actions")}
-            title={t("nav.quick_actions")}
-            className="ml-1 inline-flex items-center justify-center w-7 h-7 rounded-full text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-950/50 transition shrink-0 cursor-pointer active:scale-95"
-          >
-            <span className="material-symbols-outlined text-[18px] leading-none">bolt</span>
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={onToggleExtraFilters}
+          aria-expanded={showExtraFilters}
+          aria-label={t("places.more_filters").replace(/^\+\s*/, "")}
+          title={t("places.more_filters").replace(/^\+\s*/, "")}
+          className={`relative w-10 h-10 rounded-full inline-flex items-center justify-center shrink-0 cursor-pointer border shadow-xs transition active:scale-95 ${
+            showExtraFilters || activeFiltersCount > 0
+              ? "bg-orange-600 border-orange-600 text-white shadow-orange-600/25"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-orange-600 dark:text-orange-400"
+          }`}
+        >
+          <span className="material-symbols-outlined text-[20px] leading-none">tune</span>
+          {activeFiltersCount > 0 && (
+            <span
+              key={activeFiltersCount}
+              className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[10px] font-black inline-flex items-center justify-center leading-none shadow-xs gm-pop"
+            >
+              {activeFiltersCount}
+            </span>
+          )}
+        </button>
       </div>
 
       {/* Fila 2: Carrusel horizontal de píldoras rápidas */}
-      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 pr-7 cursor-grab active:cursor-grabbing [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
+      <HorizontalScroll edgeFade className="flex items-center gap-1.5 pb-0.5 -mx-1 px-2 cursor-grab active:cursor-grabbing">
         <button
           type="button"
           onClick={() => {
@@ -263,32 +308,6 @@ export function MobileFilterBar({
         <button
           type="button"
           onClick={() =>
-            onToggleFavorites
-              ? onToggleFavorites()
-              : onSelectExperience(experienceFilter === "favorite" ? "all" : "favorite")
-          }
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
-            onlyFavorites || experienceFilter === "favorite"
-              ? "bg-orange-600 text-white shadow-xs"
-              : "bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
-          }`}
-        >
-          <span
-            className={`material-symbols-outlined text-[14px] leading-none ${
-              onlyFavorites || experienceFilter === "favorite" ? "text-white" : "text-amber-500"
-            }`}
-          >
-            star
-          </span>
-          <span>{t("places.favorites")}</span>
-          <span className="text-[11px] opacity-75 font-extrabold">
-            {initialPlaces.filter((p) => p.isFavorite).length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
             onTogglePending
               ? onTogglePending()
               : onSelectExperience(experienceFilter === "pending" ? "all" : "pending")
@@ -309,6 +328,32 @@ export function MobileFilterBar({
           <span>{t("places.want_to_go")}</span>
           <span className="text-[11px] opacity-75 font-extrabold">
             {initialPlaces.filter((p) => p.personalStatus === "pending").length}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() =>
+            onToggleFavorites
+              ? onToggleFavorites()
+              : onSelectExperience(experienceFilter === "favorite" ? "all" : "favorite")
+          }
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition shrink-0 cursor-pointer ${
+            onlyFavorites || experienceFilter === "favorite"
+              ? "bg-orange-600 text-white shadow-xs"
+              : "bg-[#f2f3ff] dark:bg-slate-800/80 text-slate-700 dark:text-slate-200"
+          }`}
+        >
+          <span
+            className={`material-symbols-outlined text-[14px] leading-none ${
+              onlyFavorites || experienceFilter === "favorite" ? "text-white" : "text-amber-500"
+            }`}
+          >
+            star
+          </span>
+          <span>{t("places.favorites")}</span>
+          <span className="text-[11px] opacity-75 font-extrabold">
+            {initialPlaces.filter((p) => p.isFavorite).length}
           </span>
         </button>
 
@@ -383,26 +428,77 @@ export function MobileFilterBar({
         })}
       </HorizontalScroll>
 
-      {/* Fila 3: Tira compacta de accesos estrella (Filtros destacado, Cerca de mí y Al azar) */}
-      <HorizontalScroll className="flex items-center gap-1.5 pb-0.5 -mx-1 px-1 pr-7 cursor-grab active:cursor-grabbing [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
+      {/* Fila 3: Barra fija sin scroll (3 acciones principales que siempre caben) */}
+      <div className="flex items-center gap-1.5">
+        {savedFilters.length > 0 && onApplySavedFilter && (
+          <button
+            type="button"
+            onClick={() => setActiveSheet("saved")}
+            aria-label={t("places.saved_filters_label")}
+            title={t("places.saved_filters_label")}
+            className={`flex-auto min-w-0 inline-flex items-center justify-center gap-1 px-2 py-2 rounded-full text-[11px] font-bold whitespace-nowrap transition active:scale-95 cursor-pointer border ${
+              activeSheet === "saved"
+                ? "bg-orange-50 dark:bg-orange-950/40 border-orange-300 dark:border-orange-700/70 text-orange-700 dark:text-orange-300"
+                : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px] leading-none text-orange-600 shrink-0">
+              bookmark
+            </span>
+            <span className="truncate">{t("places.saved_filters_label")}</span>
+            <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-black text-slate-600 dark:text-slate-300 inline-flex items-center justify-center leading-none shrink-0">
+              {savedFilters.length}
+            </span>
+          </button>
+        )}
+
         <button
           type="button"
-          onClick={onToggleExtraFilters}
-          aria-expanded={showExtraFilters}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[11px] font-extrabold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer border ${
-            showExtraFilters || activeFiltersCount > 0
-              ? "bg-orange-600 border-orange-600 text-white shadow-sm shadow-orange-600/25"
-              : "bg-orange-50 dark:bg-orange-950/50 border-orange-200/90 dark:border-orange-800/70 text-orange-700 dark:text-orange-300"
+          onClick={onToggleLocation}
+          disabled={isLocating}
+          className={`flex-auto min-w-0 inline-flex items-center justify-center gap-1 px-2 py-2 rounded-full text-[11px] font-bold whitespace-nowrap transition active:scale-95 cursor-pointer border ${
+            userLocation
+              ? "bg-blue-600 border-blue-600 text-white shadow-xs"
+              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-orange-600 dark:text-orange-400"
           }`}
+          aria-label={t("places.near_me")}
         >
-          <span className="material-symbols-outlined text-[15px] leading-none">tune</span>
-          <span>{t("places.more_filters").replace(/^\+\s*/, "")}</span>
-          {activeFiltersCount > 0 && (
-            <span
-              key={activeFiltersCount}
-              className="min-w-[16px] h-[16px] px-1 rounded-full bg-white text-orange-700 text-[10px] font-black inline-flex items-center justify-center leading-none gm-pop"
-            >
-              {activeFiltersCount}
+          <span className="material-symbols-outlined text-[15px] leading-none shrink-0">
+            {isLocating ? "hourglass_empty" : "near_me"}
+          </span>
+          <span className="truncate">{isLocating ? t("places.locating") : t("places.near_me")}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSheet("where")}
+          aria-label={t("where_to_go.button")}
+          className="flex-auto min-w-0 inline-flex items-center justify-center gap-1 px-2 py-2 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-200 text-[11px] font-bold whitespace-nowrap transition active:scale-95 cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[15px] leading-none shrink-0">
+            explore
+          </span>
+          <span className="truncate">{t("where_to_go.button_short")}</span>
+          {showPolls && openPollsCount > 0 && (
+            <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none shrink-0">
+              {openPollsCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSheet("organize")}
+          aria-label={t("places.organize_menu")}
+          title={t("places.organize_menu")}
+          className="relative w-9 h-9 rounded-full inline-flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300"
+        >
+          <span className="material-symbols-outlined text-[17px] leading-none">
+            inventory_2
+          </span>
+          {quickNotesCount > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black inline-flex items-center justify-center leading-none">
+              {quickNotesCount}
             </span>
           )}
         </button>
@@ -413,62 +509,12 @@ export function MobileFilterBar({
             onClick={onResetFilters}
             title={t("places.reset_filters")}
             aria-label={t("places.reset_filters")}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 gm-popover-in"
+            className="w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition active:scale-95 cursor-pointer bg-rose-50 dark:bg-rose-950/50 border border-rose-200/80 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 gm-popover-in"
           >
-            <span className="material-symbols-outlined text-[15px] leading-none">filter_alt_off</span>
-            <span>{t("places.clear_filter")}</span>
+            <span className="material-symbols-outlined text-[16px] leading-none">filter_alt_off</span>
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={onToggleLocation}
-          disabled={isLocating}
-          className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer border ${
-            userLocation
-              ? "bg-blue-600 border-blue-600 text-white shadow-xs"
-              : "bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 text-orange-600 dark:text-orange-400"
-          }`}
-          aria-label={t("places.near_me")}
-        >
-          <span className="material-symbols-outlined text-[15px] leading-none">
-            {isLocating ? "hourglass_empty" : "near_me"}
-          </span>
-          <span className="hidden xs:inline">{isLocating ? t("places.locating") : t("places.near_me")}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSheet("where")}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 text-indigo-700 dark:text-indigo-200 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[15px] leading-none">
-            explore
-          </span>
-          <span>{t("where_to_go.button")}</span>
-          {showPolls && openPollsCount > 0 && (
-            <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
-              {openPollsCount}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSheet("organize")}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-bold whitespace-nowrap transition active:scale-95 shrink-0 cursor-pointer"
-        >
-          <span className="material-symbols-outlined text-[15px] leading-none text-slate-500">
-            inventory_2
-          </span>
-          <span>{t("places.organize_menu")}</span>
-          {quickNotesCount > 0 && (
-            <span className="min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black inline-flex items-center justify-center leading-none">
-              {quickNotesCount}
-            </span>
-          )}
-        </button>
-      </HorizontalScroll>
+      </div>
 
       {activeSheet && (
         <DraggableSheet
@@ -477,12 +523,22 @@ export function MobileFilterBar({
           panelClassName="fixed inset-x-0 bottom-0 z-[1200] w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl p-4 pt-1 pb-[calc(1.75rem+env(safe-area-inset-bottom,0px))] space-y-2.5 gm-slide-up"
           role="dialog"
           ariaModal
-          ariaLabel={activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
+          ariaLabel={
+            activeSheet === "where"
+              ? t("where_to_go.button")
+              : activeSheet === "saved"
+                ? t("places.saved_filters_label")
+                : t("places.organize_menu")
+          }
           onClickPanel={(e) => e.stopPropagation()}
         >
             <div className="flex items-center justify-between px-1 pb-1">
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                {activeSheet === "where" ? t("where_to_go.button") : t("places.organize_menu")}
+                {activeSheet === "where"
+                  ? t("where_to_go.button")
+                  : activeSheet === "saved"
+                    ? t("places.saved_filters_label")
+                    : t("places.organize_menu")}
               </h3>
               <button
                 type="button"
@@ -494,7 +550,89 @@ export function MobileFilterBar({
               </button>
             </div>
 
-            {activeSheet === "where" ? (
+            {activeSheet === "saved" ? (
+              <div className="space-y-2">
+                {savedFilters.length >= 4 && (
+                  <div className="flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+                    <span className="material-symbols-outlined text-base text-slate-400 leading-none">
+                      search
+                    </span>
+                    <input
+                      type="text"
+                      value={savedSearchQuery}
+                      onChange={(e) => setSavedSearchQuery(e.target.value)}
+                      placeholder={t("places.saved_filters_search_placeholder")}
+                      className="flex-1 min-w-0 bg-transparent text-base sm:text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none"
+                    />
+                    {savedSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSavedSearchQuery("")}
+                        aria-label={t("common.close")}
+                        className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-sm leading-none">close</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="space-y-1.5 max-h-[55dvh] overflow-y-auto">
+                  {visibleSavedFilters.length === 0 ? (
+                    <p className="px-3 py-6 text-center text-sm text-slate-400">
+                      {t("places.saved_filters_no_matches")}
+                    </p>
+                  ) : (
+                    visibleSavedFilters.map(({ filter: sf, summary }) => (
+                      <div
+                        key={sf.id}
+                        className="flex items-center gap-1 rounded-2xl bg-slate-50 dark:bg-slate-800/70"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveSheet(null);
+                            setSavedSearchQuery("");
+                            onApplySavedFilter?.(sf);
+                          }}
+                          title={t("places.apply_filter_tooltip")}
+                          className="flex-1 min-w-0 flex items-start gap-3 p-3 text-left cursor-pointer"
+                        >
+                          <span className="w-9 h-9 rounded-xl bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 inline-flex items-center justify-center shrink-0 mt-0.5">
+                            <span className="material-symbols-outlined text-[18px] leading-none">
+                              bookmark
+                            </span>
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-bold text-slate-900 dark:text-white">
+                              {sf.name}
+                            </span>
+                            <span className="block truncate text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                              {summary}
+                            </span>
+                          </span>
+                        </button>
+                        {onDeleteSavedFilter && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteSavedFilter(sf.id);
+                              if (savedFilters.length <= 1) setActiveSheet(null);
+                            }}
+                            aria-label={t("places.delete_filter_tooltip")}
+                            title={t("places.delete_filter_tooltip")}
+                            className="p-2.5 mr-1.5 rounded-xl text-slate-400 hover:text-rose-500 active:bg-rose-50 dark:active:bg-rose-950/40 transition cursor-pointer shrink-0"
+                          >
+                            <span className="material-symbols-outlined text-[18px] leading-none">
+                              delete
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            ) : activeSheet === "where" ? (
               <div className="space-y-1.5">
                 <button
                   type="button"

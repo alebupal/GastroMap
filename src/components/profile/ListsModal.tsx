@@ -892,7 +892,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
         </div>
 
         {/* Contenido scrollable */}
-        <div className="p-4 sm:p-6 space-y-4 overflow-y-auto flex-1">
+        <div className="p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-6 space-y-4 overflow-y-auto flex-1">
           {/* Formulario nueva guía */}
           <form
             onSubmit={handleCreate}
@@ -1826,16 +1826,6 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           )}
         </div>
 
-        {/* Pie */}
-        <div className="px-5 sm:px-6 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom,0px))] sm:py-3.5 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2 rounded-full bg-[#f2f3ff] hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs transition cursor-pointer"
-          >
-            {t("common.close")}
-          </button>
-        </div>
       </div>
 
       {tripCalendarTarget && (

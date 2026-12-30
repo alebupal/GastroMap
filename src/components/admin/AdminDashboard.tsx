@@ -98,6 +98,8 @@ export function AdminDashboard({
   const [usersInitialSubTab] = useState<"users" | "invites">(initialNav.usersSubTab);
   const [systemSubTab, setSystemSubTab] = useState<SystemSubTab>(initialNav.systemSubTab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dismissedInsecureAlert, setDismissedInsecureAlert] = useState(false);
+  const [dismissedDefaultPwdAlert, setDismissedDefaultPwdAlert] = useState(false);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -285,29 +287,40 @@ export function AdminDashboard({
           key={activeTab}
           className="flex-1 min-w-0 w-full max-w-[1440px] mx-auto overflow-x-clip px-3 sm:px-6 lg:px-8 py-4 sm:py-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] space-y-6 gm-tab-in"
         >
-          {insecureEnvVars.length > 0 && (
+          {insecureEnvVars.length > 0 && !dismissedInsecureAlert && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 rounded-2xl border-2 border-rose-500 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/70 px-4 py-3 text-rose-950 dark:text-rose-100 shadow-xs"
+              className="flex items-start justify-between gap-2.5 rounded-2xl border border-rose-300/90 dark:border-rose-800/70 bg-gradient-to-r from-rose-50 via-orange-50/60 to-white dark:from-rose-950/60 dark:via-slate-900 dark:to-slate-900 px-4 py-3 text-rose-950 dark:text-rose-100 shadow-xs"
             >
-              <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-xl shrink-0 mt-0.5">
-                gpp_maybe
-              </span>
-              <div className="text-xs leading-relaxed">
-                <p className="font-bold">{t("admin_demo.insecure_secrets_title")}</p>
-                <p className="text-rose-900/90 dark:text-rose-200/90 mt-0.5">
-                  {t("admin_demo.insecure_secrets_desc", { vars: insecureEnvVars.join(", ") })}
-                </p>
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-xl shrink-0 mt-0.5">
+                  gpp_maybe
+                </span>
+                <div className="text-xs leading-relaxed">
+                  <p className="font-bold">{t("admin_demo.insecure_secrets_title")}</p>
+                  <p className="text-rose-900/90 dark:text-rose-200/90 mt-0.5">
+                    {t("admin_demo.insecure_secrets_desc", { vars: insecureEnvVars.join(", ") })}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => setDismissedInsecureAlert(true)}
+                aria-label={t("common.close")}
+                title={t("common.close")}
+                className="shrink-0 p-1 rounded-full text-slate-400 hover:text-rose-700 dark:hover:text-rose-200 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 transition cursor-pointer inline-flex items-center justify-center"
+              >
+                <span className="material-symbols-outlined text-[18px] leading-none">close</span>
+              </button>
             </div>
           )}
 
-          {hasDefaultAdminPassword && (
+          {hasDefaultAdminPassword && !dismissedDefaultPwdAlert && (
             <div
               role="alert"
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50 dark:bg-rose-950/50 px-4 py-3 text-rose-900 dark:text-rose-100 shadow-xs"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-300/90 dark:border-rose-800/70 bg-gradient-to-r from-rose-50 via-orange-50/60 to-white dark:from-rose-950/60 dark:via-slate-900 dark:to-slate-900 px-4 py-3 text-rose-900 dark:text-rose-100 shadow-xs"
             >
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0">
                 <span className="material-symbols-outlined text-rose-600 dark:text-rose-400 text-xl shrink-0 mt-0.5">
                   warning
                 </span>
@@ -318,13 +331,24 @@ export function AdminDashboard({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setActiveTab("users")}
-                className="shrink-0 self-start sm:self-center px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer"
-              >
-                {t("admin_demo.default_password_cta")}
-              </button>
+              <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("users")}
+                  className="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  {t("admin_demo.default_password_cta")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDismissedDefaultPwdAlert(true)}
+                  aria-label={t("common.close")}
+                  title={t("common.close")}
+                  className="p-1 rounded-full text-slate-400 hover:text-rose-700 dark:hover:text-rose-200 hover:bg-rose-100/80 dark:hover:bg-rose-900/50 transition cursor-pointer inline-flex items-center justify-center"
+                >
+                  <span className="material-symbols-outlined text-[18px] leading-none">close</span>
+                </button>
+              </div>
             </div>
           )}
 

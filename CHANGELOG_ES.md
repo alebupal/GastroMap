@@ -5,6 +5,36 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.10] - 2026-12-30
+
+### 🌐 Web / Servidor (Docker)
+- **Menú desplegable *Mis filtros* con resumen y buscador (`ExplorerSavedFiltersBar.tsx`, `saved-filter-criteria.ts`, `PlacesExplorer.tsx`)**:
+  - Sustituida la fila de chips guardados por el botón **`Mis filtros [N] ▾`** junto a **`Filtros ▾`** en escritorio (ahorrando una fila completa), con despliegue vertical `gm-popover-in`.
+  - Cada filtro guardado muestra debajo un **resumen en lenguaje natural** (`summarizeSavedFilterCriteria`, p. ej. *«Granada · €€ · #tapas · Quiero ir»*) y aparece un **buscador automático** al tener 4 o más filtros.
+- **Sitios cerrados siempre al final y píldora interactiva (`explorer-filters.ts`, `PlacesExplorer.tsx`)**:
+  - Al mostrar locales cerrados, ahora se ordenan siempre al final de la lista manteniendo el orden elegido para el resto.
+  - Nuevo botón píldora junto al contador con icono de ojo (`visibility_off` / `visibility`): **`1 cerrado`** / **`Ocultar cerrados (1)`** (corregida interpolación `{count}`).
+- **Explorador móvil y cabecera más limpios (`MobileFilterBar.tsx`, `UserHeader.tsx`, `HorizontalScroll.tsx`)**:
+  - Fila 1 con buscador amplio + botón circular **`Filtros`** (`tune`) a la derecha; Fila 2 como único carrusel horizontal con **degradado dinámico a ambos lados** (`edgeFade`); Fila 3 fija sin scroll (**`Mis filtros`**, **`Cerca de mí`**, **`Decidir`** y acceso circular a **`Organizar`**).
+  - Reordenado **`Quiero ir`** antes que **`Favoritos`** en escritorio y móvil.
+  - Etiquetas claras **`Filtros ▾`** (barra rápida) y **`Más filtros`** (modal completo) en escritorio.
+  - Selector de grupo en cabecera móvil ampliado (`flex-1 min-w-0`) para mostrar el nombre completo.
+- **Unificación visual, menús y animaciones (`globals.css`, `BottomSheet.tsx`, `ThemeToggle.tsx`, `LanguageSelector.tsx`, `AdminUserMenu.tsx`, `ListsModal.tsx`, `ExplorerBanners.tsx`, `AdminDashboard.tsx`)**:
+  - **Transición circular al cambiar entre modo claro y oscuro** (`startViewTransition` + `clip-path`, respetando `prefers-reduced-motion`).
+  - Animación de salida suave (`gm-sheet-out` / `gm-backdrop-out`) en `DraggableSheet`, `gm-panel-reveal` en filtros rápidos y `gm-pop` reactivo en contadores/badges.
+  - **Selector de idioma** como *bottom-sheet* en móvil (con buscador cuando hay más de 6 idiomas).
+  - **Menú de usuario móvil** con botón `×` y etiquetas visibles **`Claro | Oscuro`** en `ThemeToggle`.
+  - Eliminado el pie redundante **`Cerrar`** en *Mis listas y guías* (`ListsModal.tsx`).
+  - Unificado el degradado cálido y el botón circular `×` en banners de `ExplorerBanners.tsx` y alertas de `AdminDashboard.tsx`.
+
+### 📱 App Android
+- **Compartir desde Google Maps con la app abierta (`patch-android.mjs`, `App.tsx`)**:
+  - En **Modo Servidor**, `MainActivity` ahora navega directamente al host remoto permitido (`<origin>/new?url=...`) cuando llega un `ACTION_SEND` en segundo plano.
+  - En **Modo Local**, añadido listener de `visibilitychange` para consumir intents pendientes al volver a primer plano.
+- **Análisis de enlaces compartidos (`android-app/src/shims/actions/places.ts`)**:
+  - Usa `extractFirstUrl` para enlaces precedidos de texto, soporta el orden inverso de atributos en `<meta content="..." property="og:*">` y lee `headers.location` como respaldo tras redirecciones `302`.
+- **Paridad visual**: incluye todas las mejoras compartidas de *Mis filtros*, píldora de cerrados, barra móvil rediseñada, selector de idioma *bottom-sheet* y transición circular claro/oscuro.
+
 ## [0.9.9] - 2026-12-30
 
 ### 🌐 Web / Servidor (Docker)

@@ -1,11 +1,81 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { useTheme } from "./ThemeProvider";
 import { useT } from "@/lib/i18n/client";
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
+type ViewTransitionDocument = Document & {
+  startViewTransition?: (cb: () => void) => {
+    ready: Promise<void>;
+    finished: Promise<void>;
+  };
+};
+
+export function ThemeToggle({
+  className = "",
+  showLabels = false,
+}: {
+  className?: string;
+  showLabels?: boolean;
+}) {
   const { theme, toggleTheme } = useTheme();
   const { t } = useT();
+
+  function handleSwitch(target: "light" | "dark", e: MouseEvent<HTMLButtonElement>) {
+    if (theme === target) return;
+    const doc = document as ViewTransitionDocument;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    if (!doc.startViewTransition || prefersReduced) {
+      toggleTheme();
+      return;
+    }
+
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const root = document.documentElement;
+    root.classList.add("gm-theme-vt");
+
+    const transition = doc.startViewTransition(() => {
+      toggleTheme();
+    });
+
+    transition.ready
+      .then(() => {
+        root.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 420,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        /* Fallback silencioso */
+      });
+
+    transition.finished
+      .finally(() => {
+        root.classList.remove("gm-theme-vt");
+      })
+      .catch(() => {
+        root.classList.remove("gm-theme-vt");
+      });
+  }
 
   return (
     <div
@@ -24,9 +94,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       />
       <button
         type="button"
-        onClick={() => {
-          if (theme !== "light") toggleTheme();
-        }}
+        onClick={(e) => handleSwitch("light", e)}
         className={`relative z-10 group flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-colors duration-200 active:scale-95 cursor-pointer ${
           theme === "light"
             ? "text-slate-900"
@@ -45,13 +113,11 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         >
           light_mode
         </span>
-        <span className="hidden sm:inline text-[11px]">{t("theme.light")}</span>
+        <span className={showLabels ? "inline text-[11px]" : "hidden sm:inline text-[11px]"}>{t("theme.light")}</span>
       </button>
       <button
         type="button"
-        onClick={() => {
-          if (theme !== "dark") toggleTheme();
-        }}
+        onClick={(e) => handleSwitch("dark", e)}
         className={`relative z-10 group flex items-center justify-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold transition-colors duration-200 active:scale-95 cursor-pointer ${
           theme === "dark"
             ? "text-amber-400"
@@ -70,7 +136,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         >
           dark_mode
         </span>
-        <span className="hidden sm:inline text-[11px]">{t("theme.dark")}</span>
+        <span className={showLabels ? "inline text-[11px]" : "hidden sm:inline text-[11px]"}>{t("theme.dark")}</span>
       </button>
     </div>
   );

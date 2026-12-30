@@ -9,7 +9,7 @@ import type {
   PotentialDuplicate,
   TrashPlaceItem,
 } from "../../../../src/lib/actions/places";
-import { looksLikeStreetAddress } from "../../../../src/lib/maps";
+import { extractFirstUrl, looksLikeStreetAddress } from "../../../../src/lib/maps";
 import {
   getLocalOccasions,
   getLocalPlaces,
@@ -137,11 +137,15 @@ function isGenericGoogleTitle(title: string | null): boolean {
 }
 
 function extractMetaContent(html: string, propertyName: string): string | null {
-  const regex = new RegExp(
+  const regexForward = new RegExp(
     `<meta[^>]+(?:property|name)=["']${propertyName}["'][^>]+content=["']([^"']+)["']`,
     "i"
   );
-  const m = html.match(regex);
+  const regexReverse = new RegExp(
+    `<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${propertyName}["']`,
+    "i"
+  );
+  const m = html.match(regexForward) || html.match(regexReverse);
   if (!m?.[1]) return null;
   const ENTITY_MAP: Record<string, string> = {
     "&amp;": "&",
@@ -244,7 +248,8 @@ function suggestOccasionIdsFromText(text: string): string[] {
 
 export async function parseUrlAction(rawUrl: string) {
   const trimmed = (rawUrl || "").trim();
-  const httpUrl = /^https?:\/\//i.test(trimmed) ? trimmed : null;
+  const extractedUrl = extractFirstUrl(trimmed);
+  const httpUrl = /^https?:\/\//i.test(extractedUrl) ? extractedUrl : null;
 
   let resolvedUrl = httpUrl ? unwrapGoogleConsentUrl(httpUrl) : null;
   let coords = extractCoordsFromText(trimmed);
@@ -266,7 +271,12 @@ export async function parseUrlAction(rawUrl: string) {
               get?: (opts: {
                 url: string;
                 headers?: Record<string, string>;
-              }) => Promise<{ url?: string; status?: number; data?: unknown }>;
+              }) => Promise<{
+                url?: string;
+                status?: number;
+                headers?: Record<string, string>;
+                data?: unknown;
+              }>;
             };
           };
         };
@@ -281,9 +291,17 @@ export async function parseUrlAction(rawUrl: string) {
             "SOCS=CAESHAgBEhJnd3NfMjAyMzA4MTAtMF9SQ0EaAmVzIAEaBgiA_LyaBg; CONSENT=YES+cb.20210328-17-p0.es+FX+999",
         };
         let res = await capHttp.get({ url: resolvedUrl, headers });
-        if (res?.url && /^https?:\/\//i.test(res.url)) {
-          const unwrapped = unwrapGoogleConsentUrl(res.url);
-          const wasConsent = unwrapped !== res.url;
+        const headerLocation =
+          res?.headers?.location || res?.headers?.Location || "";
+        const nextCandidate =
+          res?.url && /^https?:\/\//i.test(res.url)
+            ? res.url
+            : headerLocation && /^https?:\/\//i.test(headerLocation)
+              ? headerLocation
+              : "";
+        if (nextCandidate) {
+          const unwrapped = unwrapGoogleConsentUrl(nextCandidate);
+          const wasConsent = unwrapped !== nextCandidate;
           resolvedUrl = unwrapped;
           if (wasConsent) {
             res = await capHttp.get({ url: resolvedUrl, headers });
