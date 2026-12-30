@@ -27,6 +27,35 @@ La IA está **desactivada por defecto** (`AI_PROVIDER=disabled`). Puedes configu
 - `AI_API_KEY`: obligatoria salvo en `ollama`
 - `AI_BASE_URL`: URL base para `ollama` o endpoints compatibles OpenAI (con validación anti-SSRF)
 
+### Búsqueda web opcional al auditar sitios (Gemini nativo o SearXNG)
+Desde `/admin → Sistema y Auditoría → Inteligencia Artificial` puedes elegir cómo verifica GastroMap si un local ha **cerrado permanentemente**, su **rango de precio real** y su **carta** al pulsar **`Completar / Auditar con IA`** en *Editar sitio*:
+
+| Modo | Proveedores compatibles | ¿Requiere Docker extra? | ¿Requiere otra API key? | Funciona en Android Local |
+|---|---|---|---|---|
+| **Desactivada** (por defecto) | Todos | No | No | — |
+| **Gemini (nativo)** | Solo `gemini` (`google_search` grounding) | **No** | **No** (misma clave de Gemini) | **Sí** (con internet) |
+| **SearXNG (opcional)** | **Todos** (Ollama, Groq, OpenRouter, Claude, OpenAI, Gemini) | **Sí** (perfil `websearch`) | **No** | Solo si apuntas a una URL externa |
+
+#### Activar SearXNG opcional en Docker
+`docker-compose.yml` incluye el servicio `searxng` bajo `profiles: ["websearch"]`: **con `docker compose up -d` normal no se descarga ni arranca** (0 consumo).
+
+Para activarlo:
+```bash
+# Opción A: arrancarlo manualmente
+docker compose --profile websearch up -d
+
+# Opción B: dejarlo activo en tu .env
+COMPOSE_PROFILES=websearch
+SEARXNG_SECRET=$(openssl rand -hex 24)
+```
+
+Después entra en `/admin → Sistema y Auditoría → Inteligencia Artificial`:
+1. En **Búsqueda web al auditar sitios**, elige **`SearXNG (opcional)`**.
+2. Deja la URL interna por defecto **`http://searxng:8080`** (no necesita abrir puertos públicos al host).
+3. Pulsa **`Probar`** para confirmar que responde (`✓ SearXNG responde correctamente`) y guarda.
+
+> **Consumo y notas:** SearXNG es muy ligero (~150–300 MB de RAM, ~0 % CPU en reposo y ~150–200 MB de imagen, sin base de datos). Usa el archivo [`docker/searxng/settings.yml`](docker/searxng/settings.yml) con salida JSON habilitada solo para la red interna de Docker. Si ves errores o bloqueos de motores concretos, revisa esa configuración o prioriza DuckDuckGo/Brave/Qwant.
+
 ## 2. Reverse proxy (HTTPS obligatorio en producción)
 
 ### Caddy

@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.5",
+  version: "0.9.7",
   summary: {
-    es: "Nuevos sinónimos en etiquetas (ej. #cookie ↔ galleta, #cheesecake ↔ tarta de queso) con sugerencia automática de IA, y demos enriquecidas con sitios con varios comentarios, sedes extra y apuntes rápidos.",
-    en: "New tag synonyms (e.g. #cookie ↔ biscuit, #cheesecake ↔ tarta de queso) with optional AI suggestions, plus richer demos with multi-comment spots, extra branches, and quick notes.",
+    es: "Nueva auditoría de fichas con IA (precio, descripción, etiquetas/ocasiones, platos destacados, ubicación y detección de cierres) con búsqueda web opcional en Gemini o SearXNG, y detección separada de etiquetas duplicadas y sinónimos con selección por casillas.",
+    en: "New AI place audit (price, description, tags/occasions, standout dishes, location, and closure checks) with optional Gemini or SearXNG web search, plus split duplicate vs. synonym tag detection with checkboxes.",
   },
 };

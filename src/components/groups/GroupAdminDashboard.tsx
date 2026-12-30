@@ -31,6 +31,7 @@ import { RoleLegendCard } from "@/components/admin/RoleLegendCard";
 import { PaginationBar } from "@/components/ui/PaginationBar";
 import { ExportImportModal } from "@/components/places/ExportImportModal";
 import { InviteQrModal } from "@/components/ui/InviteQrModal";
+import { AdminUserMenu } from "@/components/admin/AdminUserMenu";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
@@ -504,9 +505,16 @@ export function GroupAdminDashboard({
             </div>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 shrink-0">
-            <ThemeToggle />
-            <LanguageSelector />
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:flex items-center gap-2">
+              <ThemeToggle />
+              <LanguageSelector />
+            </div>
+            <AdminUserMenu
+              currentUser={currentUser}
+              badgeLabel={currentUser.role === "admin" ? "Super" : "Admin"}
+              roleLabel={currentUser.role === "admin" ? "SUPERADMIN" : "ADMIN"}
+            />
           </div>
         </header>
 

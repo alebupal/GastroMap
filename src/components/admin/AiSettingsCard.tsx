@@ -10,9 +10,10 @@ import {
   resetAdminAiUsageAction,
   saveAdminAiSettingsAction,
   testAdminAiConnectionAction,
+  testAdminSearxngAction,
   type AiUsageStats,
 } from "@/lib/actions/ai";
-import { AI_DEFAULT_MODELS, type AiProvider } from "@/lib/ai/config";
+import { AI_DEFAULT_MODELS, type AiProvider, type AiWebSearchMode } from "@/lib/ai/config";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 
 const AI_PROVIDER_GUIDES: Record<
@@ -68,6 +69,9 @@ export function AiSettingsCard() {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [maskedApiKey, setMaskedApiKey] = useState<string | null>(null);
   const [source, setSource] = useState<"db" | "env" | "none">("none");
+  const [webSearchMode, setWebSearchMode] = useState<AiWebSearchMode>("off");
+  const [searxngUrl, setSearxngUrl] = useState("");
+  const [testingSearxng, setTestingSearxng] = useState(false);
   const [usage, setUsage] = useState<AiUsageStats | null>(null);
   const [resettingUsage, setResettingUsage] = useState(false);
 
@@ -84,6 +88,8 @@ export function AiSettingsCard() {
       setBaseUrl(res.settings.baseUrl);
       setHasApiKey(res.settings.hasApiKey);
       setMaskedApiKey(res.settings.maskedApiKey);
+      setWebSearchMode(res.settings.webSearchMode ?? (res.settings.webSearchEnabled ? "gemini" : "off"));
+      setSearxngUrl(res.settings.searxngUrl ?? "");
       setSource(res.settings.source);
     }
     if (usageRes.usage) {
@@ -160,6 +166,8 @@ export function AiSettingsCard() {
       model: model.trim(),
       baseUrl: baseUrl.trim(),
       apiKey: apiKey.trim() || undefined,
+      webSearchMode,
+      searxngUrl: searxngUrl.trim(),
     });
     setSaving(false);
     if (res.error) {
@@ -279,6 +287,11 @@ export function AiSettingsCard() {
                     if (next !== "disabled") {
                       setModel(AI_DEFAULT_MODELS[next]);
                     }
+                    if (next === "gemini") {
+                      setWebSearchMode((prev) => (prev === "off" ? "gemini" : prev));
+                    } else {
+                      setWebSearchMode((prev) => (prev === "gemini" ? "off" : prev));
+                    }
                   }}
                   options={[
                     { value: "disabled", label: t("admin_ai.provider_disabled") },
@@ -390,6 +403,95 @@ export function AiSettingsCard() {
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-900 dark:text-slate-100"
                   />
                 </label>
+              )}
+
+              {provider !== "disabled" && (
+                <div className="sm:col-span-2 rounded-xl border border-indigo-200/80 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/35 px-3 py-2.5 space-y-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <span className="text-[11px] font-bold text-indigo-800 dark:text-indigo-200">
+                      {t("admin_ai.web_search_mode_label")}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: "off", label: t("admin_ai.web_search_mode_off") },
+                          ...(provider === "gemini"
+                            ? [{ id: "gemini", label: t("admin_ai.web_search_mode_gemini") }]
+                            : []),
+                          { id: "searxng", label: t("admin_ai.web_search_mode_searxng") },
+                        ] as Array<{ id: AiWebSearchMode; label: string }>
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setWebSearchMode(opt.id);
+                            if (opt.id === "searxng" && !searxngUrl.trim()) {
+                              setSearxngUrl("http://searxng:8080");
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer ${
+                            webSearchMode === opt.id
+                              ? "bg-indigo-600 text-white"
+                              : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {webSearchMode === "gemini" && provider === "gemini" && (
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                      {t("admin_ai.web_search_desc")}
+                    </p>
+                  )}
+                  {webSearchMode === "searxng" && (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="url"
+                          value={searxngUrl}
+                          onChange={(e) => setSearxngUrl(e.target.value)}
+                          placeholder="http://searxng:8080"
+                          className="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-900 dark:text-slate-100"
+                        />
+                        <button
+                          type="button"
+                          disabled={testingSearxng}
+                          onClick={async () => {
+                            setTestingSearxng(true);
+                            const res = await testAdminSearxngAction(searxngUrl || "http://searxng:8080");
+                            setTestingSearxng(false);
+                            if (res.ok) {
+                              toast(
+                                t("admin_ai.searxng_test_ok").replace("{count}", String(res.count ?? 0)),
+                                { kind: "success" }
+                              );
+                            } else {
+                              toast(
+                                `${t("admin_ai.searxng_test_error")} (${res.error})`,
+                                { kind: "error" }
+                              );
+                            }
+                          }}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-[11px] font-bold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/40 disabled:opacity-50 transition cursor-pointer shrink-0"
+                        >
+                          <span className="material-symbols-outlined text-[14px] leading-none">
+                            {testingSearxng ? "progress_activity" : "wifi_tethering"}
+                          </span>
+                          <span>{t("admin_ai.searxng_test_btn")}</span>
+                        </button>
+                      </div>
+                      <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                        {t("admin_ai.searxng_hint")}{" "}
+                        <code className="px-1 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-[10px]">
+                          docker compose --profile websearch up -d
+                        </code>
+                      </p>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

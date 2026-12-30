@@ -1,0 +1,17 @@
+# Configuración mínima de SearXNG para uso interno opcional con GastroMap.
+# Habilita salida JSON para que GastroMap pueda auditar fichas de sitios
+# con cualquier proveedor de IA (Ollama, Groq, OpenRouter, Claude, OpenAI o Gemini).
+use_default_settings: true
+
+server:
+  # No exponer públicamente; solo se consume desde la red interna de Docker.
+  secret_key: "gastromap-internal-searxng-key-change-me"
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  formats:
+    - html
+    - json

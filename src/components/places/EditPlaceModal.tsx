@@ -15,7 +15,7 @@ import {
 } from "@/lib/actions/places";
 import type { PlaceLocation } from "@/db/schema";
 import { getAssignableAuthorsAction, type AssignableAuthorOption } from "@/lib/actions/users";
-import { enrichPlaceDraftWithAiAction, getAiStatusAction } from "@/lib/actions/ai";
+import { enrichPlaceDraftWithAiAction, getAiStatusAction, type AiEnrichedPlaceDraft } from "@/lib/actions/ai";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { SearchableSelect } from "@/components/ui/SearchableSelect";
@@ -72,7 +72,21 @@ export function EditPlaceModal({
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(place.occasions || []);
   const [selectedTags, setSelectedTags] = useState<string[]>(place.tags || []);
   const [aiEnabled, setAiEnabled] = useState(false);
+  const [aiWebSearchEnabled, setAiWebSearchEnabled] = useState(false);
   const [enrichingAi, setEnrichingAi] = useState(false);
+  const [aiAudit, setAiAudit] = useState<{
+    enrichment: AiEnrichedPlaceDraft;
+    addTags: string[];
+    removeTags: string[];
+    selectedAddTags: Set<string>;
+    selectedRemoveTags: Set<string>;
+    applyOccasions: boolean;
+    applyPrice: boolean;
+    selectedDishes: Set<string>;
+    applyNote: boolean;
+    applyLocation: boolean;
+    applyMarkClosed: boolean;
+  } | null>(null);
   const [notes, setNotes] = useState(place.notes || "");
   const [isClosed, setIsClosed] = useState(place.isClosed ?? false);
   const [createdById, setCreatedById] = useState(place.createdById);
@@ -149,10 +163,16 @@ export function EditPlaceModal({
     let active = true;
     getAiStatusAction()
       .then((status) => {
-        if (active) setAiEnabled(status.enabled);
+        if (active) {
+          setAiEnabled(status.enabled);
+          setAiWebSearchEnabled(Boolean(status.webSearchEnabled));
+        }
       })
       .catch(() => {
-        if (active) setAiEnabled(false);
+        if (active) {
+          setAiEnabled(false);
+          setAiWebSearchEnabled(false);
+        }
       });
     return () => {
       active = false;
@@ -163,11 +183,17 @@ export function EditPlaceModal({
     if (!aiEnabled || enrichingAi || !name.trim()) return;
     setEnrichingAi(true);
     try {
+      const currentDishes = (place.dishes || []).map((d) => d.name);
       const res = await enrichPlaceDraftWithAiAction({
         name: name.trim(),
+        city: city.trim() || undefined,
         description: notes.trim() || undefined,
         existingTags: availableTags,
         availableOccasions: occasionsList.map((o) => ({ id: o.id, name: o.name })),
+        currentTags: selectedTags,
+        currentOccasions: selectedOccasions,
+        currentDishes,
+        useWebSearch: aiWebSearchEnabled,
         locale: locale === "en" ? "en" : "es",
       });
       if (res.error || !res.enrichment) {
@@ -175,33 +201,120 @@ export function EditPlaceModal({
         return;
       }
       const info = res.enrichment;
-      if (info.priceRange && priceRange === "???") {
-        setPriceRange(info.priceRange);
+      const currentSet = new Set(selectedTags.map((x) => x.toLowerCase()));
+      const addTags = info.tags.filter((tag) => !currentSet.has(tag.toLowerCase()));
+      const removeTags = (info.removeTags ?? []).filter((tag) => currentSet.has(tag.toLowerCase()));
+      const currentOccSorted = [...selectedOccasions].sort().join(",");
+      const newOccSorted = [...info.occasionIds].sort().join(",");
+      const hasOccDiff = info.occasionIds.length > 0 && newOccSorted !== currentOccSorted;
+      const hasPriceDiff = Boolean(info.priceRange && info.priceRange !== priceRange);
+      const currentNotesTrim = notes.trim();
+      const hasNote = Boolean(info.summaryNote && !currentNotesTrim.includes(info.summaryNote));
+      const newDishes = info.dishes.filter(
+        (d) =>
+          !currentDishes.some((cd) => cd.toLowerCase() === d.toLowerCase()) &&
+          !currentNotesTrim.toLowerCase().includes(d.toLowerCase())
+      );
+      const hasClosedAlert = Boolean(info.possibleClosed?.isClosed && !isClosed);
+      const hasLocationSuggestion = Boolean(
+        (info.address && info.address !== address.trim()) ||
+          (info.city && info.city !== city.trim()) ||
+          (typeof info.latitude === "number" && typeof info.longitude === "number" && (!lat.trim() || !lng.trim()))
+      );
+      const isMissingCurrentLocation = !address.trim() || !city.trim() || !lat.trim() || !lng.trim();
+
+      if (
+        addTags.length === 0 &&
+        removeTags.length === 0 &&
+        !hasOccDiff &&
+        !hasPriceDiff &&
+        newDishes.length === 0 &&
+        !hasNote &&
+        !hasClosedAlert &&
+        !hasLocationSuggestion
+      ) {
+        setAiAudit(null);
+        toast(t("ai.audit_no_changes"), { kind: "success" });
+        return;
       }
-      if (info.tags.length > 0) {
-        setSelectedTags((prev) => Array.from(new Set([...prev, ...info.tags])));
-      }
-      if (info.occasionIds.length > 0) {
-        setSelectedOccasions(info.occasionIds);
-      }
-      const dishesLine =
-        info.dishes.length > 0 ? `${t("ai.enrich_dishes_prefix")}${info.dishes.join(", ")}` : "";
-      if (info.summaryNote || dishesLine) {
-        setNotes((prev) => {
-          const trim = prev.trim();
-          const additions: string[] = [];
-          if (info.summaryNote && !trim.includes(info.summaryNote)) additions.push(info.summaryNote);
-          if (dishesLine && !trim.toLowerCase().includes(info.dishes[0].toLowerCase())) additions.push(dishesLine);
-          if (additions.length === 0) return prev;
-          return trim ? `${trim}\n${additions.join("\n")}` : additions.join("\n");
-        });
-      }
-      toast(t("ai.enrich_done"), { kind: "success" });
+
+      setAiAudit({
+        enrichment: {
+          ...info,
+          dishes: newDishes,
+          summaryNote: hasNote ? info.summaryNote : null,
+        },
+        addTags,
+        removeTags,
+        selectedAddTags: new Set(addTags),
+        selectedRemoveTags: new Set(removeTags),
+        applyOccasions: hasOccDiff,
+        applyPrice: Boolean(info.priceRange && priceRange === "???"),
+        selectedDishes: new Set(newDishes),
+        applyNote: hasNote && !currentNotesTrim,
+        applyLocation: hasLocationSuggestion && isMissingCurrentLocation,
+        applyMarkClosed: hasClosedAlert,
+      });
     } catch {
       toast(t("ai.enrich_error"), { kind: "error" });
     } finally {
       setEnrichingAi(false);
     }
+  }
+
+  function applyAiAuditSelection() {
+    if (!aiAudit) return;
+    const removeLower = new Set(Array.from(aiAudit.selectedRemoveTags).map((x) => x.toLowerCase()));
+    const addList = Array.from(aiAudit.selectedAddTags);
+    if (removeLower.size > 0 || addList.length > 0) {
+      setSelectedTags((prev) => {
+        const kept = prev.filter((tag) => !removeLower.has(tag.toLowerCase()));
+        const keptLower = new Set(kept.map((tag) => tag.toLowerCase()));
+        for (const tag of addList) {
+          if (!keptLower.has(tag.toLowerCase())) {
+            kept.push(tag);
+            keptLower.add(tag.toLowerCase());
+          }
+        }
+        return kept;
+      });
+    }
+    if (aiAudit.applyOccasions && aiAudit.enrichment.occasionIds.length > 0) {
+      setSelectedOccasions(aiAudit.enrichment.occasionIds);
+    }
+    if (aiAudit.applyPrice && aiAudit.enrichment.priceRange) {
+      setPriceRange(aiAudit.enrichment.priceRange);
+    }
+    if (aiAudit.applyLocation) {
+      if (aiAudit.enrichment.address) setAddress(aiAudit.enrichment.address);
+      if (aiAudit.enrichment.city) setCity(aiAudit.enrichment.city);
+      if (
+        typeof aiAudit.enrichment.latitude === "number" &&
+        typeof aiAudit.enrichment.longitude === "number"
+      ) {
+        setLat(String(aiAudit.enrichment.latitude));
+        setLng(String(aiAudit.enrichment.longitude));
+      }
+    }
+    if (aiAudit.applyMarkClosed && aiAudit.enrichment.possibleClosed?.isClosed) {
+      setIsClosed(true);
+    }
+    const chosenDishes = Array.from(aiAudit.selectedDishes);
+    const dishesLine =
+      chosenDishes.length > 0 ? `${t("ai.enrich_dishes_prefix")}${chosenDishes.join(", ")}` : "";
+    const noteToAdd = aiAudit.applyNote ? aiAudit.enrichment.summaryNote : null;
+    if (noteToAdd || dishesLine) {
+      setNotes((prev) => {
+        const trim = prev.trim();
+        const additions: string[] = [];
+        if (noteToAdd && !trim.includes(noteToAdd)) additions.push(noteToAdd);
+        if (dishesLine) additions.push(dishesLine);
+        if (additions.length === 0) return prev;
+        return trim ? `${trim}\n${additions.join("\n")}` : additions.join("\n");
+      });
+    }
+    setAiAudit(null);
+    toast(t("ai.enrich_done"), { kind: "success" });
   }
 
   const [resolving, setResolving] = useState(false);
@@ -706,6 +819,289 @@ export function EditPlaceModal({
               placeholder={t("form.notes_placeholder")}
               className="w-full min-h-[84px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-y"
             />
+            {aiAudit && (
+              <div className="mt-2.5 p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-800/70 space-y-2.5 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-bold text-indigo-800 dark:text-indigo-200 flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-sm leading-none">auto_awesome</span>
+                    <span>{t("ai.audit_panel_title")}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setAiAudit(null)}
+                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    {t("ai.audit_dismiss")}
+                  </button>
+                </div>
+
+                {aiAudit.addTags.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                      {t("ai.audit_add_tags")}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiAudit.addTags.map((tag) => {
+                        const checked = aiAudit.selectedAddTags.has(tag);
+                        return (
+                          <label
+                            key={`add-${tag}`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium cursor-pointer transition ${
+                              checked
+                                ? "bg-emerald-100 dark:bg-emerald-900/50 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200"
+                                : "bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setAiAudit((prev) => {
+                                  if (!prev) return prev;
+                                  const next = new Set(prev.selectedAddTags);
+                                  if (next.has(tag)) next.delete(tag);
+                                  else next.add(tag);
+                                  return { ...prev, selectedAddTags: next };
+                                })
+                              }
+                              className="rounded accent-emerald-600"
+                            />
+                            <span>+{tag}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {aiAudit.removeTags.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold text-rose-700 dark:text-rose-300">
+                      {t("ai.audit_remove_tags")}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiAudit.removeTags.map((tag) => {
+                        const checked = aiAudit.selectedRemoveTags.has(tag);
+                        return (
+                          <label
+                            key={`rm-${tag}`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium cursor-pointer transition ${
+                              checked
+                                ? "bg-rose-100 dark:bg-rose-900/50 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 line-through"
+                                : "bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setAiAudit((prev) => {
+                                  if (!prev) return prev;
+                                  const next = new Set(prev.selectedRemoveTags);
+                                  if (next.has(tag)) next.delete(tag);
+                                  else next.add(tag);
+                                  return { ...prev, selectedRemoveTags: next };
+                                })
+                              }
+                              className="rounded accent-rose-600"
+                            />
+                            <span>-{tag}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {aiAudit.enrichment.dishes.length > 0 && (
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                      {t("ai.audit_dishes")}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiAudit.enrichment.dishes.map((dish) => {
+                        const checked = aiAudit.selectedDishes.has(dish);
+                        return (
+                          <label
+                            key={`dish-${dish}`}
+                            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-medium cursor-pointer transition ${
+                              checked
+                                ? "bg-amber-100 dark:bg-amber-900/50 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200"
+                                : "bg-white/70 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 text-slate-500"
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                setAiAudit((prev) => {
+                                  if (!prev) return prev;
+                                  const next = new Set(prev.selectedDishes);
+                                  if (next.has(dish)) next.delete(dish);
+                                  else next.add(dish);
+                                  return { ...prev, selectedDishes: next };
+                                })
+                              }
+                              className="rounded accent-amber-600"
+                            />
+                            <span>{dish}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {aiAudit.enrichment.occasionIds.length > 0 &&
+                  [...aiAudit.enrichment.occasionIds].sort().join(",") !==
+                    [...selectedOccasions].sort().join(",") && (
+                    <label className="flex items-start gap-2 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={aiAudit.applyOccasions}
+                        onChange={(e) =>
+                          setAiAudit((prev) =>
+                            prev ? { ...prev, applyOccasions: e.target.checked } : prev
+                          )
+                        }
+                        className="mt-0.5 rounded accent-indigo-600"
+                      />
+                      <span>
+                        <strong>{t("ai.audit_occasions")}:</strong>{" "}
+                        {aiAudit.enrichment.occasionIds
+                          .map((id) => mergedOccasions.find((o) => o.id === id)?.name || id)
+                          .join(", ")}
+                      </span>
+                    </label>
+                  )}
+
+                {aiAudit.enrichment.priceRange && aiAudit.enrichment.priceRange !== priceRange && (
+                  <label className="flex items-center gap-2 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aiAudit.applyPrice}
+                      onChange={(e) =>
+                        setAiAudit((prev) => (prev ? { ...prev, applyPrice: e.target.checked } : prev))
+                      }
+                      className="rounded accent-indigo-600"
+                    />
+                    <span>
+                      <strong>{t("ai.audit_price")}:</strong> {priceRange} →{" "}
+                      {aiAudit.enrichment.priceRange}
+                    </span>
+                  </label>
+                )}
+
+                {aiAudit.enrichment.summaryNote && (
+                  <label className="flex items-start gap-2 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aiAudit.applyNote}
+                      onChange={(e) =>
+                        setAiAudit((prev) => (prev ? { ...prev, applyNote: e.target.checked } : prev))
+                      }
+                      className="mt-0.5 rounded accent-indigo-600"
+                    />
+                    <span>
+                      <strong>{t("ai.audit_note")}:</strong> {aiAudit.enrichment.summaryNote}
+                    </span>
+                  </label>
+                )}
+
+                {(aiAudit.enrichment.address ||
+                  aiAudit.enrichment.city ||
+                  (typeof aiAudit.enrichment.latitude === "number" &&
+                    typeof aiAudit.enrichment.longitude === "number")) && (
+                  <label className="flex items-start gap-2 text-[11px] text-slate-700 dark:text-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aiAudit.applyLocation}
+                      onChange={(e) =>
+                        setAiAudit((prev) =>
+                          prev ? { ...prev, applyLocation: e.target.checked } : prev
+                        )
+                      }
+                      className="mt-0.5 rounded accent-indigo-600"
+                    />
+                    <span>
+                      <strong>{t("ai.audit_location")}:</strong>{" "}
+                      {[
+                        aiAudit.enrichment.address,
+                        aiAudit.enrichment.city,
+                        typeof aiAudit.enrichment.latitude === "number" &&
+                        typeof aiAudit.enrichment.longitude === "number"
+                          ? `(${aiAudit.enrichment.latitude.toFixed(5)}, ${aiAudit.enrichment.longitude.toFixed(5)})`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </label>
+                )}
+
+                {aiAudit.enrichment.possibleClosed?.isClosed && !isClosed && (
+                  <label className="flex items-start gap-2 rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-2 text-[11px] text-rose-800 dark:text-rose-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={aiAudit.applyMarkClosed}
+                      onChange={(e) =>
+                        setAiAudit((prev) =>
+                          prev ? { ...prev, applyMarkClosed: e.target.checked } : prev
+                        )
+                      }
+                      className="mt-0.5 rounded accent-rose-600"
+                    />
+                    <span>
+                      <strong>{t("ai.audit_possible_closed")}</strong>
+                      {aiAudit.enrichment.possibleClosed.reason
+                        ? ` — ${aiAudit.enrichment.possibleClosed.reason}`
+                        : ""}
+                    </span>
+                  </label>
+                )}
+
+                {aiAudit.enrichment.sources && aiAudit.enrichment.sources.length > 0 && (
+                  <div className="space-y-1 pt-0.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {t("ai.audit_sources")}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {aiAudit.enrichment.sources.map((src) => (
+                        <a
+                          key={src.url}
+                          href={src.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold text-indigo-700 dark:text-indigo-300 hover:underline max-w-[200px] truncate"
+                        >
+                          <span className="material-symbols-outlined text-[11px] leading-none shrink-0">
+                            public
+                          </span>
+                          <span className="truncate">{src.title}</span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setAiAudit(null)}
+                    className="px-3 py-1 rounded-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  >
+                    {t("ai.audit_dismiss")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={applyAiAuditSelection}
+                    className="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-[11px] font-bold text-white cursor-pointer"
+                  >
+                    {t("ai.audit_apply")}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Otras direcciones / Sedes agrupadas */}

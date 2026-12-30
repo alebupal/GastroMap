@@ -5,6 +5,27 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.7] - 2026-12-30
+
+### 🌐 Web / Servidor (Docker)
+- **Corregidas claves de alerta en `/admin` (`AdminDashboard.tsx`)**: las alertas de secretos débiles y de contraseña por defecto `admin / admin` ahora apuntan correctamente a `admin_demo.*`.
+- **Menú de usuario compartido entre Superadmin y Panel de grupo (`AdminUserMenu.tsx`, `AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: ahora la cabecera del panel de grupo incluye el mismo desplegable de usuario con avatar, rol, acceso a Explorador, Administración (si eres superadmin), Documentación y cierre de sesión.
+- **Taxonomía y herramientas IA de etiquetas mejoradas (`TaxonomyManager.tsx`, `src/lib/actions/ai.ts`)**:
+  - El buscador de etiquetas en Administración ahora también encuentra por **sinónimos**.
+  - Eliminado el panel de etiquetas duplicadas que aparecía por error dentro de la pestaña **Planes / Ocasiones**.
+  - Separadas en **dos botones claros**: **`Detectar duplicadas`** (erratas, singular/plural, tildes) y **`Detectar sinónimos`** (equivalencias semánticas/traducciones que se guardan como sinónimos de la etiqueta destino).
+  - Añadidos **checkboxes por etiqueta** dentro de cada sugerencia para elegir exactamente cuáles se unifican.
+- **Auditoría IA de fichas de sitios (`ai.ts`, `parsers.ts`, `EditPlaceModal.tsx`)**:
+  - `enrichPlaceDraftWithAiAction` ahora carga automáticamente los **sinónimos de todas las etiquetas** (para reutilizar la etiqueta canónica y no duplicar) y aplica la regla estricta **etiqueta vs. plato destacado** (los platos concretos van a `dishes`, nunca a `tags`).
+  - Al pulsar **`Completar / Auditar con IA`** en Editar sitio se muestra una **vista previa interactiva con checkboxes** (tags a añadir/quitar, platos destacados, ocasiones, precio estimado y nota resumen) antes de aplicar cambios.
+  - **Búsqueda web opcional al auditar sitios (`src/lib/ai/client.ts`, `src/lib/ai/web-search.ts`, `AiSettingsCard.tsx`, `docker-compose.yml`)**: selector en Superadmin con 3 opciones (**Desactivada**, **Gemini nativo** con `google_search` grounding sin Docker extra, o **SearXNG opcional** con perfil Docker `profiles: ["websearch"]` y botón **Probar**). Solo se ejecuta al pulsar *Completar / Auditar con IA* para verificar si el local cerró (`possibleClosed`), su precio real, carta y **ubicación verificada** (`address`, `city`, `latitude`, `longitude`, pre-marcada solo si faltan datos), mostrando las **fuentes consultadas**.
+  - **Auditoría IA en lote desde *Sitios* (`BulkAiAuditModal.tsx`, `PlacesTableManager.tsx`)**: al seleccionar varios sitios con la IA activa aparece **`Auditar IA ({n})`** para analizarlos secuencialmente (máx. 25), revisar los cambios con checkboxes y aplicarlos en bloque.
+  - **Protección contra falso `/setup` (`src/lib/auth.ts`)**: `countUsers()` ahora solo devuelve `0` ante tabla inexistente (`42P01`) y propaga errores de conexión/credenciales (ej. `POSTGRES_PASSWORD` incorrecta).
+  - **Banner de novedades (`src/lib/whats-new.ts`)** actualizado a `0.9.7` y variables opcionales `COMPOSE_PROFILES=websearch` / `SEARXNG_SECRET` documentadas en `.env.example`.
+
+### 📱 App Android
+- **Paridad de la nueva firma `suggestTagMergesWithAiAction(tagNames, mode)`, de la auditoría IA y del selector de búsqueda web (Gemini nativo / SearXNG externo opcional)** en `android-app/src/shims/actions/ai.ts`.
+
 ## [0.9.6] - 2026-12-30
 
 ### 🌐 Web / Servidor (Docker)

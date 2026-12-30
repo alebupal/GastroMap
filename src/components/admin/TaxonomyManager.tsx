@@ -267,14 +267,17 @@ export function TaxonomyManager({
     });
   }, [occasionsList, occasionSearch, occSortField, occSortDir]);
 
-  // Lista filtrada y ordenada de tags
+  // Lista filtrada y ordenada de tags (incluye búsqueda por sinónimos)
   const filteredTags = useMemo(() => {
     const q = normalizeSearchText(tagSearch);
     const base = !q
       ? [...tagsList]
       : tagsList.filter(
           (tag) =>
-            normalizeSearchText(tag.name).includes(q) || normalizeSearchText(tag.id).includes(q)
+            normalizeSearchText(tag.name).includes(q) ||
+            normalizeSearchText(tag.id).includes(q) ||
+            (Array.isArray(tag.synonyms) &&
+              tag.synonyms.some((syn) => normalizeSearchText(syn).includes(q)))
         );
     const dir = tagSortDir === "asc" ? 1 : -1;
     return base.sort((a, b) => {
@@ -316,8 +319,24 @@ export function TaxonomyManager({
   const [bulkTagMergeTarget, setBulkTagMergeTarget] = useState("");
   const [mergingClusterIdx, setMergingClusterIdx] = useState<number | null>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
-  const [aiTagLoading, setAiTagLoading] = useState(false);
+  const [aiTagLoading, setAiTagLoading] = useState<"duplicates" | "synonyms" | null>(null);
   const [aiTagClusters, setAiTagClusters] = useState<SimilarTagCluster[]>([]);
+  const [aiTagMode, setAiTagMode] = useState<"duplicates" | "synonyms">("duplicates");
+  const [uncheckedSources, setUncheckedSources] = useState<Set<string>>(new Set());
+
+  function sourceSelectionKey(targetId: string, sourceId: string) {
+    return `${targetId}::${sourceId}`;
+  }
+
+  function toggleClusterSource(targetId: string, sourceId: string) {
+    const key = sourceSelectionKey(targetId, sourceId);
+    setUncheckedSources((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -333,12 +352,16 @@ export function TaxonomyManager({
     };
   }, []);
 
-  async function handleDetectAiTags() {
+  async function handleDetectAiTags(mode: "duplicates" | "synonyms") {
     if (!aiEnabled || aiTagLoading || tagsList.length < 2) return;
-    setAiTagLoading(true);
+    setAiTagLoading(mode);
+    setAiTagMode(mode);
     setError(null);
     try {
-      const res = await suggestTagMergesWithAiAction(tagsList.map((tg) => tg.name));
+      const res = await suggestTagMergesWithAiAction(
+        tagsList.map((tg) => tg.name),
+        mode
+      );
       if (res.error) {
         toast(res.error, { kind: "error" });
         return;
@@ -360,26 +383,56 @@ export function TaxonomyManager({
         }
       }
       setAiTagClusters(built);
+      setUncheckedSources(new Set());
       if (built.length === 0) {
         toast(t("admin_taxonomy.ai_detect_tags_empty"), { kind: "info" });
       }
     } catch {
       toast(t("admin_taxonomy.ai_detect_tags_error"), { kind: "error" });
     } finally {
-      setAiTagLoading(false);
+      setAiTagLoading(null);
     }
   }
 
   async function handleMergeCluster(cluster: SimilarTagCluster, idx: number) {
     if (loading || mergingClusterIdx !== null) return;
+    const activeSources = cluster.sources.filter(
+      (s) => !uncheckedSources.has(sourceSelectionKey(cluster.suggestedTarget.id, s.id))
+    );
+    if (activeSources.length === 0) return;
+
     setMergingClusterIdx(idx);
     setError(null);
-    const sourceIds = cluster.sources.map((s) => s.id);
+    const sourceIds = activeSources.map((s) => s.id);
+
+    let updatedSynonyms: string[] | null = null;
+    if (aiTagClusters.length > 0 && aiTagMode === "synonyms") {
+      const targetTag = tagsList.find((tg) => tg.id === cluster.suggestedTarget.id);
+      const existingSyns = Array.isArray(targetTag?.synonyms) ? targetTag.synonyms : [];
+      const mergedSyns = Array.from(
+        new Set([...existingSyns, ...activeSources.map((s) => s.name)])
+      );
+      const synRes = await updateTagSynonymsAction(
+        cluster.suggestedTarget.id,
+        mergedSyns,
+        explicitGroupId
+      );
+      if (synRes.synonyms) updatedSynonyms = synRes.synonyms;
+    }
+
     const res = await mergeTagsBatchAction(sourceIds, cluster.suggestedTarget.id, explicitGroupId);
     if (res.error) {
       setError(res.error);
     } else {
-      setTagsList((prev) => prev.filter((tg) => !sourceIds.includes(tg.id)));
+      setTagsList((prev) =>
+        prev
+          .filter((tg) => !sourceIds.includes(tg.id))
+          .map((tg) =>
+            updatedSynonyms && tg.id === cluster.suggestedTarget.id
+              ? { ...tg, synonyms: updatedSynonyms }
+              : tg
+          )
+      );
       setAiTagClusters((prev) =>
         prev.filter((c) => c.suggestedTarget.id !== cluster.suggestedTarget.id)
       );
@@ -879,81 +932,6 @@ export function TaxonomyManager({
                 </div>
               </div>
 
-              {/* Sugerencias de etiquetas similares o duplicadas */}
-              {(similarTagClusters.length > 0 || aiTagClusters.length > 0 || (aiEnabled && tagsList.length >= 2)) && (
-                <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
-                        auto_fix_high
-                      </span>
-                      <span>
-                        {t("admin_taxonomy.similar_tags_title", {
-                          count: String(aiTagClusters.length || similarTagClusters.length),
-                        })}
-                      </span>
-                    </p>
-                    {aiEnabled && tagsList.length >= 2 && (
-                      <button
-                        type="button"
-                        disabled={aiTagLoading}
-                        onClick={handleDetectAiTags}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
-                      >
-                        <span
-                          className={`material-symbols-outlined text-[13px] leading-none ${
-                            aiTagLoading ? "animate-spin" : ""
-                          }`}
-                        >
-                          {aiTagLoading ? "progress_activity" : "auto_awesome"}
-                        </span>
-                        <span>
-                          {aiTagLoading
-                            ? t("admin_taxonomy.ai_detect_tags_loading")
-                            : t("admin_taxonomy.ai_detect_tags_btn")}
-                        </span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="space-y-1.5">
-                    {(aiTagClusters.length > 0 ? aiTagClusters : similarTagClusters)
-                      .slice(0, 8)
-                      .map((cluster, idx) => (
-                      <div
-                        key={cluster.suggestedTarget.id}
-                        className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
-                      >
-                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                          {cluster.allTags.map((tg, tIdx) => (
-                            <span
-                              key={tg.id}
-                              className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
-                                tIdx === 0
-                                  ? "bg-indigo-600 text-white"
-                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                              }`}
-                            >
-                              #{tg.name} ({tg.placesCount})
-                            </span>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          disabled={mergingClusterIdx === idx || loading}
-                          onClick={() => handleMergeCluster(cluster, idx)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
-                        >
-                          <span className="material-symbols-outlined text-xs leading-none">call_merge</span>
-                          <span>
-                            {t("admin_taxonomy.unify_into", { target: `#${cluster.suggestedTarget.name}` })}
-                          </span>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
               {/* Barra de selección masiva y ordenación */}
               {filteredOccasions.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 text-[11px] text-slate-500 font-medium border border-slate-200 dark:border-slate-800">
@@ -1232,77 +1210,145 @@ export function TaxonomyManager({
                 </div>
               </div>
 
-              {/* Sugerencias de etiquetas similares o duplicadas */}
+              {/* Sugerencias de etiquetas duplicadas y sinónimos (solo en pestaña Etiquetas) */}
               {(similarTagClusters.length > 0 || aiTagClusters.length > 0 || (aiEnabled && tagsList.length >= 2)) && (
                 <div className="p-3 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/50 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-xs font-extrabold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
                       <span className="material-symbols-outlined text-sm text-indigo-600 dark:text-indigo-400 leading-none">
-                        auto_fix_high
+                        {aiTagClusters.length > 0 && aiTagMode === "synonyms"
+                          ? "translate"
+                          : "auto_fix_high"}
                       </span>
                       <span>
-                        {t("admin_taxonomy.similar_tags_title", {
-                          count: String(aiTagClusters.length || similarTagClusters.length),
-                        })}
+                        {aiTagClusters.length > 0 && aiTagMode === "synonyms"
+                          ? t("admin_taxonomy.ai_syns_panel_title", {
+                              count: String(aiTagClusters.length),
+                            })
+                          : t("admin_taxonomy.similar_tags_title", {
+                              count: String(aiTagClusters.length || similarTagClusters.length),
+                            })}
                       </span>
                     </p>
                     {aiEnabled && tagsList.length >= 2 && (
-                      <button
-                        type="button"
-                        disabled={aiTagLoading}
-                        onClick={handleDetectAiTags}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
-                      >
-                        <span
-                          className={`material-symbols-outlined text-[13px] leading-none ${
-                            aiTagLoading ? "animate-spin" : ""
-                          }`}
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          disabled={aiTagLoading !== null}
+                          onClick={() => handleDetectAiTags("duplicates")}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-[11px] font-bold transition cursor-pointer shrink-0"
                         >
-                          {aiTagLoading ? "progress_activity" : "auto_awesome"}
-                        </span>
-                        <span>
-                          {aiTagLoading
-                            ? t("admin_taxonomy.ai_detect_tags_loading")
-                            : t("admin_taxonomy.ai_detect_tags_btn")}
-                        </span>
-                      </button>
+                          <span
+                            className={`material-symbols-outlined text-[13px] leading-none ${
+                              aiTagLoading === "duplicates" ? "animate-spin" : ""
+                            }`}
+                          >
+                            {aiTagLoading === "duplicates" ? "progress_activity" : "auto_awesome"}
+                          </span>
+                          <span>
+                            {aiTagLoading === "duplicates"
+                              ? t("admin_taxonomy.ai_detect_tags_loading")
+                              : t("admin_taxonomy.ai_detect_tags_btn")}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={aiTagLoading !== null}
+                          onClick={() => handleDetectAiTags("synonyms")}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 disabled:opacity-60 text-[11px] font-bold transition cursor-pointer shrink-0"
+                        >
+                          <span
+                            className={`material-symbols-outlined text-[13px] leading-none ${
+                              aiTagLoading === "synonyms" ? "animate-spin" : ""
+                            }`}
+                          >
+                            {aiTagLoading === "synonyms" ? "progress_activity" : "translate"}
+                          </span>
+                          <span>
+                            {aiTagLoading === "synonyms"
+                              ? t("admin_taxonomy.ai_detect_tags_loading")
+                              : t("admin_taxonomy.ai_detect_syns_btn")}
+                          </span>
+                        </button>
+                      </div>
                     )}
                   </div>
                   <div className="space-y-1.5">
                     {(aiTagClusters.length > 0 ? aiTagClusters : similarTagClusters)
                       .slice(0, 8)
-                      .map((cluster, idx) => (
-                      <div
-                        key={cluster.suggestedTarget.id}
-                        className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
-                      >
-                        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                          {cluster.allTags.map((tg, tIdx) => (
-                            <span
-                              key={tg.id}
-                              className={`px-2 py-0.5 rounded-full font-bold text-[11px] ${
-                                tIdx === 0
-                                  ? "bg-indigo-600 text-white"
-                                  : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                              }`}
+                      .map((cluster, idx) => {
+                        const checkedCount = cluster.sources.filter(
+                          (s) =>
+                            !uncheckedSources.has(
+                              sourceSelectionKey(cluster.suggestedTarget.id, s.id)
+                            )
+                        ).length;
+                        return (
+                          <div
+                            key={cluster.suggestedTarget.id}
+                            className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-indigo-900/40 text-xs"
+                          >
+                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                              <span className="px-2 py-0.5 rounded-full font-bold text-[11px] bg-indigo-600 text-white">
+                                #{cluster.suggestedTarget.name} ({cluster.suggestedTarget.placesCount})
+                              </span>
+                              {cluster.sources.map((tg) => {
+                                const isChecked = !uncheckedSources.has(
+                                  sourceSelectionKey(cluster.suggestedTarget.id, tg.id)
+                                );
+                                return (
+                                  <label
+                                    key={tg.id}
+                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-bold text-[11px] cursor-pointer select-none border transition ${
+                                      isChecked
+                                        ? "bg-indigo-50 dark:bg-indigo-950/60 border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-200"
+                                        : "bg-slate-100 dark:bg-slate-800 border-transparent text-slate-400 line-through"
+                                    }`}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={isChecked}
+                                      onChange={() =>
+                                        toggleClusterSource(cluster.suggestedTarget.id, tg.id)
+                                      }
+                                      className="w-3 h-3 rounded text-indigo-600 focus:ring-0 cursor-pointer"
+                                    />
+                                    <span>
+                                      #{tg.name} ({tg.placesCount})
+                                    </span>
+                                  </label>
+                                );
+                              })}
+                            </div>
+                            <button
+                              type="button"
+                              disabled={
+                                mergingClusterIdx === idx || loading || checkedCount === 0
+                              }
+                              onClick={() => handleMergeCluster(cluster, idx)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-40 shrink-0"
                             >
-                              #{tg.name} ({tg.placesCount})
-                            </span>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          disabled={mergingClusterIdx === idx || loading}
-                          onClick={() => handleMergeCluster(cluster, idx)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition cursor-pointer disabled:opacity-50 shrink-0"
-                        >
-                          <span className="material-symbols-outlined text-xs leading-none">call_merge</span>
-                          <span>
-                            {t("admin_taxonomy.unify_into", { target: `#${cluster.suggestedTarget.name}` })}
-                          </span>
-                        </button>
-                      </div>
-                    ))}
+                              <span className="material-symbols-outlined text-xs leading-none">
+                                {aiTagClusters.length > 0 && aiTagMode === "synonyms"
+                                  ? "translate"
+                                  : "call_merge"}
+                              </span>
+                              <span>
+                                {aiTagClusters.length > 0 && aiTagMode === "synonyms"
+                                  ? t("admin_taxonomy.ai_unify_as_synonyms", {
+                                      target: `#${cluster.suggestedTarget.name}`,
+                                    })
+                                  : t("admin_taxonomy.unify_into", {
+                                      target: `#${cluster.suggestedTarget.name}`,
+                                    })}
+                                {checkedCount !== cluster.sources.length
+                                  ? ` (${checkedCount})`
+                                  : ""}
+                              </span>
+                            </button>
+                          </div>
+                        );
+                      })}
                   </div>
                 </div>
               )}

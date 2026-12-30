@@ -13,15 +13,19 @@ import {
   generateAiText,
   listAiModels,
   type AiGenerateOptions,
+  type AiWebSource,
 } from "../../../../src/lib/ai/client";
+import { searchWithSearxng } from "../../../../src/lib/ai/web-search";
 import {
   AI_DEFAULT_MODELS,
   aiProviderRequiresApiKey,
   isValidAiBaseUrl,
   normalizeAiProvider,
+  normalizeAiWebSearchMode,
   type AiProvider,
   type AiPublicStatus,
   type AiResolvedConfig,
+  type AiWebSearchMode,
 } from "../../../../src/lib/ai/config";
 import {
   extractJsonObject,
@@ -34,6 +38,7 @@ import {
   parseAiUsageStats,
 } from "../../../../src/lib/ai/usage";
 import { readLocalKv, writeLocalKv } from "../../local/localSqlite";
+import { getLocalTags } from "../../local/localStore";
 
 export type {
   AdminAiSettingsView,
@@ -55,6 +60,9 @@ interface LocalStoredAiConfig {
   model: string;
   baseUrl: string;
   apiKey: string;
+  webSearchEnabled?: boolean;
+  webSearchMode?: AiWebSearchMode;
+  searxngUrl?: string;
 }
 
 function maskLocalKey(key: string | null | undefined): string | null {
@@ -66,17 +74,22 @@ function maskLocalKey(key: string | null | undefined): string | null {
 
 function readStoredConfig(): LocalStoredAiConfig {
   const raw = readLocalKv(LOCAL_AI_CONFIG_KEY);
-  if (!raw) return { provider: "disabled", model: "", baseUrl: "", apiKey: "" };
+  if (!raw) return { provider: "disabled", model: "", baseUrl: "", apiKey: "", webSearchEnabled: false, webSearchMode: "off", searxngUrl: "" };
   try {
     const parsed = JSON.parse(raw) as Partial<LocalStoredAiConfig>;
+    const legacyEnabled = Boolean(parsed.webSearchEnabled);
+    const webSearchMode = normalizeAiWebSearchMode(parsed.webSearchMode, legacyEnabled);
     return {
       provider: normalizeAiProvider(parsed.provider),
       model: typeof parsed.model === "string" ? parsed.model.trim() : "",
       baseUrl: typeof parsed.baseUrl === "string" ? parsed.baseUrl.trim() : "",
       apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey.trim() : "",
+      webSearchEnabled: legacyEnabled,
+      webSearchMode,
+      searxngUrl: typeof parsed.searxngUrl === "string" ? parsed.searxngUrl.trim() : "",
     };
   } catch {
-    return { provider: "disabled", model: "", baseUrl: "", apiKey: "" };
+    return { provider: "disabled", model: "", baseUrl: "", apiKey: "", webSearchEnabled: false, webSearchMode: "off", searxngUrl: "" };
   }
 }
 
@@ -92,11 +105,19 @@ function resolveLocalAiConfig(): AiResolvedConfig | null {
   const apiKey = stored.apiKey || null;
   if (aiProviderRequiresApiKey(stored.provider) && !apiKey) return null;
   if (stored.provider === "ollama" && (!baseUrl || !isValidAiBaseUrl(baseUrl))) return null;
+  const mode: AiWebSearchMode = stored.webSearchMode ?? (stored.webSearchEnabled ? "gemini" : "off");
+  const searxngUrl = stored.searxngUrl?.trim() || null;
+  const webSearchEnabled =
+    (mode === "gemini" && stored.provider === "gemini") ||
+    (mode === "searxng" && Boolean(searxngUrl && isValidAiBaseUrl(searxngUrl)));
   return {
     provider: stored.provider,
     model,
     baseUrl,
     apiKey,
+    webSearchEnabled,
+    webSearchMode: mode,
+    searxngUrl,
     source: "db",
   };
 }
@@ -128,8 +149,18 @@ function requireLocalAi(): { cfg: AiResolvedConfig } | { error: string } {
 
 export async function getAiStatusAction(): Promise<AiPublicStatus> {
   const cfg = resolveLocalAiConfig();
-  if (!cfg) return { enabled: false, provider: "disabled", model: null };
-  return { enabled: true, provider: cfg.provider, model: cfg.model };
+  if (!cfg) return { enabled: false, provider: "disabled", model: null, webSearchEnabled: false, webSearchMode: "off" };
+  const mode: AiWebSearchMode = cfg.webSearchMode ?? "off";
+  const active =
+    (mode === "gemini" && cfg.provider === "gemini") ||
+    (mode === "searxng" && Boolean(cfg.searxngUrl));
+  return {
+    enabled: true,
+    provider: cfg.provider,
+    model: cfg.model,
+    webSearchEnabled: active,
+    webSearchMode: active ? mode : "off",
+  };
 }
 
 export async function getAdminAiSettingsAction(): Promise<{
@@ -147,6 +178,9 @@ export async function getAdminAiSettingsAction(): Promise<{
       baseUrl: stored.baseUrl,
       hasApiKey: Boolean(stored.apiKey),
       maskedApiKey: maskLocalKey(stored.apiKey),
+      webSearchEnabled: Boolean(stored.webSearchEnabled),
+      webSearchMode: stored.webSearchMode ?? "off",
+      searxngUrl: stored.searxngUrl ?? "",
       source: stored.provider === "disabled" && !stored.apiKey ? "none" : "db",
     },
   };
@@ -157,12 +191,19 @@ export async function saveAdminAiSettingsAction(input: {
   model?: string;
   baseUrl?: string;
   apiKey?: string;
+  webSearchEnabled?: boolean;
+  webSearchMode?: AiWebSearchMode;
+  searxngUrl?: string;
   clearApiKey?: boolean;
 }): Promise<{ ok?: boolean; error?: string }> {
   const provider = normalizeAiProvider(input.provider);
   const baseUrl = (input.baseUrl ?? "").trim();
   if (baseUrl && !isValidAiBaseUrl(baseUrl)) {
     return { error: "Invalid base URL" };
+  }
+  const searxngUrl = (input.searxngUrl ?? "").trim();
+  if (searxngUrl && !isValidAiBaseUrl(searxngUrl)) {
+    return { error: "Invalid SearXNG URL" };
   }
   const prev = readStoredConfig();
   const model =
@@ -172,14 +213,43 @@ export async function saveAdminAiSettingsAction(input: {
     : input.apiKey && input.apiKey.trim()
       ? input.apiKey.trim()
       : prev.apiKey;
+  const webSearchMode: AiWebSearchMode =
+    typeof input.webSearchMode === "string"
+      ? normalizeAiWebSearchMode(input.webSearchMode)
+      : typeof input.webSearchEnabled === "boolean"
+        ? input.webSearchEnabled
+          ? "gemini"
+          : "off"
+        : prev.webSearchMode ?? "off";
+  const webSearchEnabled = webSearchMode === "gemini";
 
-  writeStoredConfig({ provider, model, baseUrl, apiKey });
+  writeStoredConfig({
+    provider,
+    model,
+    baseUrl,
+    apiKey,
+    webSearchEnabled,
+    webSearchMode,
+    searxngUrl: typeof input.searxngUrl === "string" ? searxngUrl : prev.searxngUrl ?? "",
+  });
   try {
     window.dispatchEvent(new Event("gastromap:local-updated"));
   } catch {
     /* Silencioso */
   }
   return { ok: true };
+}
+
+export async function testAdminSearxngAction(rawUrl: string): Promise<{
+  ok: boolean;
+  count?: number;
+  error?: string;
+}> {
+  const url = rawUrl.trim();
+  if (!url) return { ok: false, error: "Invalid SearXNG URL" };
+  const res = await searchWithSearxng(url, "restaurante Madrid", { limit: 3, timeoutMs: 6000 });
+  if (res.error) return { ok: false, error: res.error };
+  return { ok: true, count: res.results.length };
 }
 
 export async function testAdminAiConnectionAction(input?: {
@@ -399,10 +469,16 @@ export async function suggestTagsAndDishesWithAiAction(input: {
 
 export async function enrichPlaceDraftWithAiAction(input: {
   name: string;
+  city?: string;
   rawPastedText?: string;
   description?: string;
   existingTags: string[];
   availableOccasions: Array<{ id: string; name: string }>;
+  currentTags?: string[];
+  currentOccasions?: string[];
+  currentDishes?: string[];
+  tagSynonyms?: Record<string, string[]>;
+  useWebSearch?: boolean;
   locale?: "es" | "en";
 }): Promise<{ enrichment?: AiEnrichedPlaceDraft; error?: string }> {
   const guard = requireLocalAi();
@@ -413,37 +489,131 @@ export async function enrichPlaceDraftWithAiAction(input: {
   const desc = (input.description ?? "").trim().slice(0, 700);
   if (!name && !rawText && !desc) return { error: "Empty place data" };
 
-  const existingHint = input.existingTags.slice(0, 60).join(", ");
+  const synMap = new Map<string, string[]>();
+  if (input.tagSynonyms) {
+    for (const [k, list] of Object.entries(input.tagSynonyms)) {
+      if (Array.isArray(list) && list.length > 0) synMap.set(k.toLowerCase(), list);
+    }
+  } else {
+    try {
+      for (const row of getLocalTags()) {
+        const list = Array.isArray(row.synonyms)
+          ? row.synonyms.map((s) => String(s || "").trim()).filter(Boolean)
+          : [];
+        if (list.length > 0) {
+          synMap.set(row.id.toLowerCase(), Array.from(new Set(list)).slice(0, 6));
+        }
+      }
+    } catch {
+      // Fallback cleanly without synonyms
+    }
+  }
+
+  const allTags = Array.from(new Set([...input.existingTags, ...synMap.keys()]))
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 140);
+  const existingHint = allTags
+    .map((tag) => {
+      const syns = synMap.get(tag.toLowerCase());
+      return syns && syns.length > 0 ? `${tag} (${syns.slice(0, 4).join(", ")})` : tag;
+    })
+    .join(", ");
+
   const occHint = input.availableOccasions
     .slice(0, 25)
     .map((o) => `${o.id}:${o.name}`)
     .join(", ");
   const validOccIds = new Set(input.availableOccasions.map((o) => o.id));
   const langHint = input.locale === "en" ? "English" : "Spanish";
+  const currentTagsClean = (input.currentTags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const currentTagsSet = new Set(currentTagsClean);
+  const isAuditMode = currentTagsClean.length > 0 || (input.currentOccasions?.length ?? 0) > 0;
+
+  const mode: AiWebSearchMode = guard.cfg.webSearchMode ?? "off";
+  const useGeminiSearch =
+    Boolean(input.useWebSearch) &&
+    mode === "gemini" &&
+    guard.cfg.provider === "gemini";
+  const useSearxngSearch =
+    Boolean(input.useWebSearch) &&
+    mode === "searxng" &&
+    Boolean(guard.cfg.searxngUrl);
+  const canUseWebSearch = useGeminiSearch || useSearxngSearch;
+
+  let searxngSources: AiWebSource[] = [];
+  let webSearchContext = "";
+  if (useSearxngSearch && guard.cfg.searxngUrl && name) {
+    const cityPart = input.city?.trim() ? ` ${input.city.trim().slice(0, 60)}` : "";
+    const query =
+      input.locale === "en"
+        ? `"${name}"${cityPart} restaurant address menu price closed`
+        : `"${name}"${cityPart} restaurante direccion carta precio cerrado`;
+    const searchRes = await searchWithSearxng(guard.cfg.searxngUrl, query, {
+      language: input.locale === "en" ? "en" : "es",
+      limit: 5,
+      timeoutMs: 8000,
+    });
+    if (searchRes.results.length > 0) {
+      searxngSources = searchRes.sources;
+      webSearchContext = searchRes.results
+        .map((r, i) => `[${i + 1}] ${r.title}: ${r.content} (${r.url})`)
+        .join("\n");
+    }
+  }
 
   const prompt = [
     name ? `Name: ${name}` : "",
+    input.city?.trim() ? `City/Location: ${input.city.trim().slice(0, 120)}` : "",
     rawText ? `Pasted message (WhatsApp/IG/TikTok): ${rawText}` : "",
     desc ? `Description/Editorial: ${desc}` : "",
+    webSearchContext ? `Web search results:\n${webSearchContext}` : "",
+    currentTagsClean.length > 0 ? `Current tags: [${currentTagsClean.join(", ")}]` : "",
+    input.currentOccasions && input.currentOccasions.length > 0
+      ? `Current occasions: [${input.currentOccasions.join(", ")}]`
+      : "",
+    input.currentDishes && input.currentDishes.length > 0
+      ? `Current standout dishes: [${input.currentDishes.join(", ")}]`
+      : "",
   ]
     .filter(Boolean)
     .join("\n");
 
   const result = await runTrackedAiText(guard.cfg, {
     jsonMode: true,
+    webSearch: useGeminiSearch,
     temperature: 0.2,
-    maxTokens: 320,
+    maxTokens: canUseWebSearch ? 520 : 380,
+    timeoutMs: canUseWebSearch ? 25000 : 15000,
     system: [
-      `Extract structured restaurant draft info in ${langHint} as strict JSON:`,
-      '{"title": string|null, "priceLevel": 1|2|3|4|null, "tags": string[], "occasionIds": string[], "dishes": string[], "summaryNote": string|null}.',
+      `Extract and audit structured restaurant info in ${langHint} as strict JSON (no markdown fences, no commentary outside JSON):`,
+      canUseWebSearch
+        ? '{"title": string|null, "priceLevel": 1|2|3|4|null, "tags": string[], "removeTags": string[], "occasionIds": string[], "dishes": string[], "summaryNote": string|null, "address": string|null, "city": string|null, "latitude": number|null, "longitude": number|null, "possibleClosed": {"isClosed": boolean, "reason": string|null}|null}.'
+        : '{"title": string|null, "priceLevel": 1|2|3|4|null, "tags": string[], "removeTags": string[], "occasionIds": string[], "dishes": string[], "summaryNote": string|null}.',
       "Rules:",
-      "- Never invent addresses or coordinates.",
+      useGeminiSearch
+        ? "- Use Google Search to verify whether the restaurant is permanently closed (or replaced by another business at the same address), its typical price per person, cuisine/format, signature dishes, street address, city/country, and exact coordinates if found."
+        : useSearxngSearch
+          ? "- Use the provided Web search results to verify whether the restaurant is permanently closed (or replaced by another business at the same address), its typical price per person, cuisine/format, signature dishes, street address, city/country, and exact coordinates if found."
+          : "- Never invent addresses, coordinates, or opening status.",
+      canUseWebSearch
+        ? '- address/city/latitude/longitude: fill ONLY when clearly verified by search results (city formatted as "City, Country"); never guess or fabricate coordinates (return null if uncertain).'
+        : "- Never invent addresses or coordinates.",
+      canUseWebSearch
+        ? '- possibleClosed: set {"isClosed": true, "reason": "<short reason>"} ONLY if web sources clearly indicate permanent closure or replacement; otherwise null.'
+        : "",
       "- priceLevel: 1 (<20€), 2 (20-30€), 3 (30-40€), 4 (>40€), or null if unknown/not implied.",
-      `- tags: 1 to 5 concise lowercase tags, strongly preferring existing tags from [${existingHint}].`,
+      `- tags: 1 to 6 concise lowercase tags representing cuisine style, format, ambiance or broad specialty (e.g. tapas, italiano, brasa, terraza, vinos, pasteleria, tartadequeso). Strongly prefer canonical IDs from [${existingHint}]. If a word matches a synonym in parentheses, ALWAYS return the canonical tag ID, never the synonym.`,
+      "- Strict tag vs. dish rule: NEVER put specific single menu dishes (e.g. croquetas, codillo, cachopo, torrija, patatas bravas, naan) in tags — put them in dishes.",
+      isAuditMode
+        ? "- removeTags: list ONLY tags from Current tags that clearly contradict the place description/type, are duplicates of synonyms, or are specific dish names that belong in dishes. Empty array if all current tags are valid."
+        : "- removeTags: always return [].",
       `- occasionIds: 1 to 3 matching IDs ONLY from [${occHint}].`,
-      "- dishes: up to 4 standout dishes explicitly mentioned or strongly implied by the message/description; empty array if none.",
-      "- summaryNote: concise 1-2 sentence useful note summarizing the recommendation and dishes (without URLs). Null if nothing useful to add.",
-    ].join(" "),
+      "- dishes: up to 5 standout dishes explicitly mentioned or strongly implied by the text/description; empty array if none.",
+      "- summaryNote: concise 1-2 sentence useful note summarizing the recommendation and specialties (without URLs). Null if existing description is already good or nothing useful to add.",
+    ]
+      .filter(Boolean)
+      .join(" "),
     prompt,
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };
@@ -466,18 +636,64 @@ export async function enrichPlaceDraftWithAiAction(input: {
     .map((id) => String(id).trim())
     .filter((id) => validOccIds.has(id))
     .slice(0, 3);
+  const removeTags = sanitizeStringArray(parsed.removeTags, 8, true).filter((tag) =>
+    currentTagsSet.has(tag)
+  );
+
+  let possibleClosed: AiEnrichedPlaceDraft["possibleClosed"] = null;
+  if (canUseWebSearch && parsed.possibleClosed && typeof parsed.possibleClosed === "object") {
+    const pc = parsed.possibleClosed as { isClosed?: unknown; reason?: unknown };
+    if (pc.isClosed === true) {
+      possibleClosed = {
+        isClosed: true,
+        reason: typeof pc.reason === "string" && pc.reason.trim() ? pc.reason.trim().slice(0, 220) : null,
+      };
+    }
+  }
+
+  const finalSources =
+    result.sources && result.sources.length > 0
+      ? result.sources
+      : searxngSources.length > 0
+        ? searxngSources
+        : undefined;
+
+  const address =
+    canUseWebSearch && typeof parsed.address === "string" && parsed.address.trim()
+      ? parsed.address.trim().slice(0, 220)
+      : null;
+  const city =
+    canUseWebSearch && typeof parsed.city === "string" && parsed.city.trim()
+      ? parsed.city.trim().slice(0, 120)
+      : null;
+  const rawLat = canUseWebSearch && parsed.latitude !== null && parsed.latitude !== undefined ? Number(parsed.latitude) : NaN;
+  const rawLng = canUseWebSearch && parsed.longitude !== null && parsed.longitude !== undefined ? Number(parsed.longitude) : NaN;
+  const hasValidCoords =
+    Number.isFinite(rawLat) &&
+    Number.isFinite(rawLng) &&
+    rawLat >= -90 &&
+    rawLat <= 90 &&
+    rawLng >= -180 &&
+    rawLng <= 180 &&
+    !(rawLat === 0 && rawLng === 0);
 
   return {
     enrichment: {
       title: typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0, 120) : null,
       priceRange,
-      tags: sanitizeStringArray(parsed.tags, 5, true),
+      tags: sanitizeStringArray(parsed.tags, 6, true),
+      removeTags,
       occasionIds,
-      dishes: sanitizeStringArray(parsed.dishes, 4, false),
+      dishes: sanitizeStringArray(parsed.dishes, 5, false),
       summaryNote:
         typeof parsed.summaryNote === "string" && parsed.summaryNote.trim()
           ? parsed.summaryNote.trim().slice(0, 320)
           : null,
+      ...(address ? { address } : {}),
+      ...(city ? { city } : {}),
+      ...(hasValidCoords ? { latitude: rawLat, longitude: rawLng } : {}),
+      ...(possibleClosed ? { possibleClosed } : {}),
+      ...(finalSources ? { sources: finalSources } : {}),
     },
   };
 }
@@ -645,7 +861,8 @@ export async function generateWrappedNarrativeWithAiAction(input: {
 }
 
 export async function suggestTagMergesWithAiAction(
-  tagNames: string[]
+  tagNames: string[],
+  mode: "duplicates" | "synonyms" = "duplicates"
 ): Promise<{ groups?: Array<{ canonical: string; duplicates: string[] }>; error?: string }> {
   const guard = requireLocalAi();
   if ("error" in guard) return { error: guard.error };
@@ -653,12 +870,16 @@ export async function suggestTagMergesWithAiAction(
   if (cleanTags.length < 2) return { groups: [] };
   const valid = new Set(cleanTags);
 
+  const instruction =
+    mode === "synonyms"
+      ? 'Find DIFFERENT food tags that are semantic synonyms or translations (e.g. cookie/galleta, cheesecake/tarta de queso, japo/japones/sushi, tapas/tapeo, burger/hamburguesa). Do NOT include simple singular/plural or typo variants. Only use tags from the input list. Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}.'
+      : 'Find strictly near-duplicate food tags (singular/plural, accents, typos, capitalization, e.g. cafe/café, hamburguesa/hamburguesas, pizzaria/pizzeria). Do NOT group unrelated concepts or cross-language synonyms. Only use tags from the input list. Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}.';
+
   const result = await runTrackedAiText(guard.cfg, {
     jsonMode: true,
     temperature: 0.1,
     maxTokens: 500,
-    system:
-      'Find near-duplicate and semantically equivalent food tags (singular/plural, accents, typos, abbreviations, synonyms like japo/japones/sushi or tapas/tapeo). Only use tags from the input list. Return strict JSON: {"groups": [{"canonical": string, "duplicates": string[]}]}.',
+    system: instruction,
     prompt: cleanTags.join(", "),
   });
   if (result.error || !result.text) return { error: result.error || "AI request failed" };

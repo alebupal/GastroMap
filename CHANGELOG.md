@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.7] - 2026-12-30
+
+### 🌐 Web / Server (Docker)
+- **Fixed alert translation keys in `/admin` (`AdminDashboard.tsx`)**: weak-secret and default `admin / admin` password alerts now reference `admin_demo.*` properly.
+- **Shared user menu across Superadmin & Group Admin (`AdminUserMenu.tsx`, `AdminDashboard.tsx`, `GroupAdminDashboard.tsx`)**: Group Admin header now includes the same user dropdown with avatar, role badge, Explorer/Admin/Docs links, and logout.
+- **Upgraded Admin Taxonomy & AI tag tools (`TaxonomyManager.tsx`, `src/lib/actions/ai.ts`)**:
+  - Admin tag search now matches **tag synonyms** too.
+  - Removed the misplaced duplicate-tags panel from the **Occasions / Plans** tab.
+  - Split into **two distinct actions**: **`Detect duplicates`** (typos, singular/plural, accents) and **`Detect synonyms`** (semantic equivalents/translations saved as synonyms on the target tag).
+  - Added **per-tag checkboxes** inside each suggested group so you pick exactly which tags to unify.
+- **AI place audit (`ai.ts`, `parsers.ts`, `EditPlaceModal.tsx`)**:
+  - `enrichPlaceDraftWithAiAction` now automatically loads **all tag synonyms** (reusing canonical tag IDs instead of duplicating) and enforces strict **tag vs. standout dish** separation (specific dishes go to `dishes`, never `tags`).
+  - Clicking **`Complete / Audit with AI`** in Edit Place now opens an **interactive checkbox preview** (tags to add/remove, standout dishes, occasions, estimated price range, and summary note) before applying any change.
+  - **Optional web search when auditing places (`src/lib/ai/client.ts`, `src/lib/ai/web-search.ts`, `AiSettingsCard.tsx`, `docker-compose.yml`)**: Superadmin selector with 3 modes (**Off**, **Gemini native** using `google_search` grounding with no extra Docker, or **optional SearXNG** via Docker profile `profiles: ["websearch"]` with a **Test** button). Runs only when clicking *Complete / Audit with AI* to check permanent closures (`possibleClosed`), real pricing, menu, and **verified location** (`address`, `city`, `latitude`, `longitude`, pre-checked only when missing), displaying clickable **sources checked**.
+  - **Bulk AI audit from *Places* table (`BulkAiAuditModal.tsx`, `PlacesTableManager.tsx`)**: when selecting multiple places with AI enabled, an **`AI Audit ({n})`** button runs sequential checks (up to 25), previews every suggestion with checkboxes, and applies them in one click.
+  - **False `/setup` guard (`src/lib/auth.ts`)**: `countUsers()` now returns `0` only on missing table (`42P01`) and rethrows DB connection/credential errors (e.g. wrong `POSTGRES_PASSWORD`).
+  - **Release highlight banner (`src/lib/whats-new.ts`)** updated to `0.9.7` and optional `COMPOSE_PROFILES=websearch` / `SEARXNG_SECRET` added to `.env.example`.
+
+### 📱 Android App
+- **Full parity for `suggestTagMergesWithAiAction(tagNames, mode)`, AI place audit, and web search selector (Gemini native / optional external SearXNG)** in `android-app/src/shims/actions/ai.ts`.
+
 ## [0.9.6] - 2026-12-30
 
 ### 🌐 Web / Server (Docker)
