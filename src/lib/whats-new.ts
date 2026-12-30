@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.7",
+  version: "0.9.9",
   summary: {
-    es: "Nueva auditoría de fichas con IA (precio, descripción, etiquetas/ocasiones, platos destacados, ubicación y detección de cierres) con búsqueda web opcional en Gemini o SearXNG, y detección separada de etiquetas duplicadas y sinónimos con selección por casillas.",
-    en: "New AI place audit (price, description, tags/occasions, standout dishes, location, and closure checks) with optional Gemini or SearXNG web search, plus split duplicate vs. synonym tag detection with checkboxes.",
+    es: "Al añadir sitios por enlace la IA ahora usa la ciudad y la búsqueda web configurada (Gemini o SearXNG), redacta descripciones más completas, evita inventar etiquetas genéricas y mejora las búsquedas en SearXNG.",
+    en: "Adding places by link now passes city and configured web search (Gemini or SearXNG) to AI, writes richer descriptions, avoids guessing generic tags, and improves SearXNG search accuracy.",
   },
 };

@@ -557,11 +557,12 @@ export async function enrichPlaceDraftWithAiAction(input: {
   let searxngSources: AiWebSource[] = [];
   let webSearchContext = "";
   if (useSearxngSearch && guard.cfg.searxngUrl && name) {
-    const cityPart = input.city?.trim() ? ` ${input.city.trim().slice(0, 60)}` : "";
+    const rawCity = input.city?.trim() ? input.city.trim().split(",")[0].trim().slice(0, 50) : "";
+    const cityPart = rawCity ? ` ${rawCity}` : "";
     const query =
       input.locale === "en"
-        ? `"${name}"${cityPart} restaurant address menu price closed`
-        : `"${name}"${cityPart} restaurante direccion carta precio cerrado`;
+        ? `"${name}"${cityPart} restaurant menu price`
+        : `"${name}"${cityPart} restaurante carta precio`;
     const searchRes = await searchWithSearxng(guard.cfg.searxngUrl, query, {
       language: input.locale === "en" ? "en" : "es",
       limit: 5,
@@ -596,7 +597,7 @@ export async function enrichPlaceDraftWithAiAction(input: {
     jsonMode: true,
     webSearch: useGeminiSearch,
     temperature: 0.2,
-    maxTokens: canUseWebSearch ? 520 : 380,
+    maxTokens: canUseWebSearch ? 900 : 480,
     timeoutMs: canUseWebSearch ? 25000 : 15000,
     system: [
       `Extract and audit structured restaurant info in ${langHint} as strict JSON (no markdown fences, no commentary outside JSON):`,
@@ -616,14 +617,14 @@ export async function enrichPlaceDraftWithAiAction(input: {
         ? '- possibleClosed: set {"isClosed": true, "reason": "<short reason>"} ONLY if web sources clearly indicate permanent closure or replacement; otherwise null.'
         : "",
       "- priceLevel: 1 (<20€), 2 (20-30€), 3 (30-40€), 4 (>40€), or null if unknown/not implied.",
-      `- tags: 1 to 6 concise lowercase tags representing cuisine style, format, ambiance or broad specialty (e.g. tapas, italiano, brasa, terraza, vinos, pasteleria, tartadequeso). Strongly prefer canonical IDs from [${existingHint}]. If a word matches a synonym in parentheses, ALWAYS return the canonical tag ID, never the synonym.`,
+      `- tags: 0 to 6 concise lowercase tags representing cuisine style, format, ambiance or broad specialty (e.g. tapas, italiano, asiatico, brasa, terraza, vinos, pasteleria, tartadequeso). Strongly prefer canonical IDs from [${existingHint}]. If a word matches a synonym in parentheses, ALWAYS return the canonical tag ID, never the synonym. If you have NO reliable evidence of the restaurant's cuisine (neither in the text/description nor in web search results), return [] instead of guessing generic tags like "casera" or "tradicional".`,
       "- Strict tag vs. dish rule: NEVER put specific single menu dishes (e.g. croquetas, codillo, cachopo, torrija, patatas bravas, naan) in tags — put them in dishes.",
       isAuditMode
         ? "- removeTags: list ONLY tags from Current tags that clearly contradict the place description/type, are duplicates of synonyms, or are specific dish names that belong in dishes. Empty array if all current tags are valid."
         : "- removeTags: always return [].",
       `- occasionIds: 1 to 3 matching IDs ONLY from [${occHint}].`,
       "- dishes: up to 5 standout dishes explicitly mentioned or strongly implied by the text/description; empty array if none.",
-      "- summaryNote: concise 1-2 sentence useful note summarizing the recommendation and specialties (without URLs). Null if existing description is already good or nothing useful to add.",
+      "- summaryNote: rich, concrete 2-3 sentence gastronomic description (no URLs) detailing cuisine type, style/atmosphere, house specialties, format (e.g. menu del dia, sharing plates, tasting menu), and approximate price/neighborhood when verified. NEVER write generic filler like 'Restaurante situado en <Ciudad>.' or repeat only the restaurant name — return null if there is no concrete culinary information.",
     ]
       .filter(Boolean)
       .join(" "),
@@ -690,6 +691,17 @@ export async function enrichPlaceDraftWithAiAction(input: {
     rawLng <= 180 &&
     !(rawLat === 0 && rawLng === 0);
 
+  const norm = (s: string) =>
+    s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const rawSummary =
+    typeof parsed.summaryNote === "string" && parsed.summaryNote.trim()
+      ? parsed.summaryNote.trim().slice(0, 480)
+      : null;
+  const summaryNote =
+    rawSummary && (!name || norm(rawSummary) !== norm(name))
+      ? rawSummary
+      : null;
+
   return {
     enrichment: {
       title: typeof parsed.title === "string" && parsed.title.trim() ? parsed.title.trim().slice(0, 120) : null,
@@ -698,10 +710,7 @@ export async function enrichPlaceDraftWithAiAction(input: {
       removeTags,
       occasionIds,
       dishes: sanitizeStringArray(parsed.dishes, 5, false),
-      summaryNote:
-        typeof parsed.summaryNote === "string" && parsed.summaryNote.trim()
-          ? parsed.summaryNote.trim().slice(0, 320)
-          : null,
+      summaryNote,
       ...(address ? { address } : {}),
       ...(city ? { city } : {}),
       ...(hasValidCoords ? { latitude: rawLat, longitude: rawLng } : {}),
