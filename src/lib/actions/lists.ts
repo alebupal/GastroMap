@@ -18,7 +18,7 @@ import {
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { buildScopeKey, getActiveWorkspace, getGroupMembership } from "@/lib/workspace";
+import { buildScopeKey, getActiveWorkspace, getGroupMembership, getPlacePermissions } from "@/lib/workspace";
 import {
   hasActiveListFilters,
   matchesListFilterCriteria,
@@ -117,12 +117,14 @@ async function canManageList(
   userRole: string,
   list: { ownerId: string; groupId: string | null }
 ): Promise<boolean> {
-  if (list.ownerId === userId || userRole === "admin") return true;
+  if (userRole === "admin") return true;
   if (list.groupId) {
     const membership = await getGroupMembership(userId, list.groupId);
+    // Haber creado la lista no basta: si ya no eres miembro del grupo pierdes el acceso.
+    if (list.ownerId === userId) return membership.isMember;
     return membership.isGroupAdmin;
   }
-  return false;
+  return list.ownerId === userId;
 }
 
 async function canReadList(
@@ -130,12 +132,32 @@ async function canReadList(
   userRole: string,
   list: { ownerId: string; groupId: string | null }
 ): Promise<boolean> {
-  if (list.ownerId === userId || userRole === "admin") return true;
+  if (userRole === "admin") return true;
   if (list.groupId) {
     const membership = await getGroupMembership(userId, list.groupId);
     return membership.isMember;
   }
-  return false;
+  return list.ownerId === userId;
+}
+
+/**
+ * Devuelve solo los IDs de sitios (no borrados) que pertenecen al MISMO espacio que la lista
+ * (grupo de la lista, o mapa personal de su propietario). Evita insertar sitios ajenos en una lista.
+ */
+async function filterPlaceIdsInListSpace(
+  list: { ownerId: string; groupId: string | null },
+  placeIds: string[]
+): Promise<string[]> {
+  const ids = Array.from(new Set(placeIds.map((id) => id.trim()).filter(Boolean)));
+  if (ids.length === 0) return [];
+  const spaceFilter = list.groupId
+    ? eq(places.groupId, list.groupId)
+    : and(isNull(places.groupId), eq(places.createdById, list.ownerId));
+  const rows = await db
+    .select({ id: places.id })
+    .from(places)
+    .where(and(inArray(places.id, ids), isNull(places.deletedAt), spaceFilter));
+  return rows.map((r) => r.id);
 }
 
 export async function getMyListsAction(): Promise<UserPlaceListSummary[]> {
@@ -460,11 +482,18 @@ export async function createListAction(input: {
   let targetGroupId: string | null = null;
   if (input.initialPlaceId) {
     const [initPlace] = await db
-      .select({ groupId: places.groupId })
+      .select({ id: places.id, groupId: places.groupId, createdById: places.createdById })
       .from(places)
       .where(eq(places.id, input.initialPlaceId))
       .limit(1);
-    targetGroupId = initPlace?.groupId ?? null;
+    if (!initPlace) {
+      return { error: "Sitio no encontrado." };
+    }
+    const perms = await getPlacePermissions(currentUser, initPlace);
+    if (!perms.canRead) {
+      return { error: "No tienes acceso a ese sitio." };
+    }
+    targetGroupId = initPlace.groupId ?? null;
   } else {
     const ws = await getActiveWorkspace();
     targetGroupId = ws?.mode === "group" ? ws.groupId : null;
@@ -713,6 +742,12 @@ export async function togglePlaceInListAction(listId: string, placeId: string) {
     .where(eq(placeListItems.listId, listId));
   const maxPos = currentItems.reduce((acc, item) => Math.max(acc, item.position), -1);
 
+  // Solo se pueden añadir sitios del mismo espacio que la lista.
+  const [allowedPlaceId] = await filterPlaceIdsInListSpace(list, [placeId]);
+  if (!allowedPlaceId) {
+    return { error: "Ese sitio no pertenece al espacio de esta lista." };
+  }
+
   await db.insert(placeListItems).values({
     listId,
     placeId,
@@ -761,6 +796,7 @@ export async function addPlacesToListAction(
     return { error: "Lista no encontrada." };
   }
 
+  const allowedIds = await filterPlaceIdsInListSpace(list, uniqueIds);
   const existingItems = await db
     .select({
       placeId: placeListItems.placeId,
@@ -772,7 +808,7 @@ export async function addPlacesToListAction(
   const existingSet = new Set(existingItems.map((i) => i.placeId));
   let nextPos = existingItems.reduce((acc, item) => Math.max(acc, item.position), -1) + 1;
 
-  const toInsert = uniqueIds.filter((id) => !existingSet.has(id));
+  const toInsert = allowedIds.filter((id) => !existingSet.has(id));
   if (toInsert.length > 0) {
     await db
       .insert(placeListItems)
@@ -885,7 +921,12 @@ export async function syncListPlacesAction(
     return { error: "Lista no encontrada." };
   }
 
-  const desiredSet = new Set(desiredPlaceIds.map((id) => id.trim()).filter(Boolean));
+  const desiredSet = new Set(
+    await filterPlaceIdsInListSpace(
+      list,
+      desiredPlaceIds.map((id) => id.trim()).filter(Boolean)
+    )
+  );
   const existingItems = await db
     .select({
       id: placeListItems.id,

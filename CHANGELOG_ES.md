@@ -8,6 +8,8 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 ## [0.9.12] - 2026-12-31
 
 ### 🌐 Web / Servidor (Docker)
+- **Seguridad en ajustes (`src/lib/settings-store.ts`, `settings.ts`, `places-api.ts`)**: `getSetting` deja de exportarse como Server Action pública (ahora vive en un módulo interno solo servidor) y `google_places_api_key` se cifra en reposo con AES-256-GCM (`enc:v1:`).
+- **Aislamiento multi-espacio en listas (`src/lib/actions/lists.ts`)**: `createListAction`, `togglePlaceInListAction`, `addPlacesToListAction` y `syncListPlacesAction` validan permisos y pertenencia al mismo espacio de la lista; `canReadList`/`canManageList` exigen membresía activa en grupos privados.
 - **Banner móvil de instalación según plataforma (`MobileInstallBanner.tsx`, `UserHeader.tsx`)**: en navegadores móviles (oculto en escritorio, modo standalone y dentro de la app nativa Android), muestra una alerta unificada y descartable con degradado cálido y botón `×`:
   - **iOS (iPhone / iPad)**: indica cómo instalar la app como acceso directo (*Compartir → Añadir a pantalla de inicio*).
   - **Android (navegador)**: muestra el enlace directo a **Google Play** para descargar la app nativa gratuita con modo offline.
@@ -16,6 +18,12 @@ y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org
 - **Botón genérico *Compartir* junto a WhatsApp (`clipboard.ts`, `ListsModal.tsx`, `PublicGuideView.tsx`, `PlaceCard.tsx`, `ComparePlacesModal.tsx`, `RandomPickerModal.tsx`, `GroupPollsModal.tsx`)**: nuevo helper `shareOrCopy()` que abre el menú nativo del sistema (Telegram, Instagram, correo, etc.) y copia al portapapeles como fallback en navegadores de escritorio.
 
 ### 📱 App Android
+- **Paridad y estabilidad en Modo Local (`android-app/src/shims/actions/places.ts`, `export-import.ts`)**:
+  - `createPlaceAction` ahora lee `"occasions"` (antes `"occasionIds"`), normaliza etiquetas, infiere `country`, usa `"???"` como precio por defecto y navega de vuelta al mapa (`/?focus=...`) al guardar.
+  - `updatePlaceAction` ahora soporta `isClosed` (locales cerrados), permite vaciar categorías/etiquetas y actualiza `country`/`updatedAt`.
+  - `parseUrlAction` deja de pasar `googleKey` como `overrideKey` para que vuelvan a funcionar la caché y el límite mensual de Google Places.
+  - `resolveBulkMapLinksAction` alineado con la firma de servidor (`rawText: string` → `{ items, failedCount, totalLinks }`).
+- **Prevención de crash en APK de GitHub Actions (`patch-android.mjs`)**: inyecta `com.google.android.gms.ads.APPLICATION_ID` con `process.env.ADMOB_APP_ID` o el ID oficial de test de Google como respaldo para evitar `IllegalStateException` al arrancar.
 - **Anuncios desactivados también al generar el AAB/APK (`generate-runtime-config.mjs`)**: el generador de `runtime-config.js` ahora incluye `adsEnabled: false` por defecto (reactivable con `ADS_ENABLED=true`), evitando que `npm run prepare:config` volviera a activar AdMob/RevenueCat al compilar.
 - **Carga progresiva en el registro de cambios offline (`LocalDocsRoute.tsx`, `DocsViewer.tsx`)**: al compartir el mismo componente `DocsViewer`, la pestaña *Cambios* en Modo Local también carga las versiones progresivamente al bajar.
 - **Aviso intuitivo para listas grandes en Modo Local (`ListsModal.tsx`)**: al abrir *Compartir*, comprueba automáticamente el límite de URL (`MAX_HASH_PAYLOAD_CHARS`); si lo supera, desactiva *WhatsApp*, *Compartir* y *Enlace* y destaca el aviso con botón clicable para exportar el `.gastromap` y enlace directo al visor web.

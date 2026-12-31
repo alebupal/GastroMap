@@ -6,7 +6,8 @@ import { countUsers, getCurrentUser, verifyPassword } from "@/lib/auth";
 import { getAllPlaces, getDismissedPlaceMatchesForPlaces } from "@/lib/actions/places";
 import { getAllGroupsAdminAction } from "@/lib/actions/groups";
 import { getOccasions, getTagsWithCount } from "@/lib/actions/taxonomy";
-import { getSetting, isExploreListsEnabled, isPublicRegistrationEnabled } from "@/lib/actions/settings";
+import { isExploreListsEnabled, isPublicRegistrationEnabled } from "@/lib/actions/settings";
+import { getSecretSetting } from "@/lib/settings-store";
 import { ensureDemoAutoResetIfDue, getDemoAutoResetConfig } from "@/lib/demo-auto-reset";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
@@ -52,7 +53,7 @@ export default async function AdminPage({
   ] = await Promise.all([
     getAllPlaces(undefined, { forceAllForSuperAdmin: true }),
     getAllGroupsAdminAction(),
-    getSetting("google_places_api_key"),
+    getSecretSetting("google_places_api_key"),
     isPublicRegistrationEnabled(),
     isExploreListsEnabled(),
     getDemoAutoResetConfig(),

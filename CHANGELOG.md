@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.12] - 2026-12-31
 
 ### 🌐 Web / Server (Docker)
+- **Settings security (`src/lib/settings-store.ts`, `settings.ts`, `places-api.ts`)**: `getSetting` is no longer exported as a public Server Action (moved to an internal server-only module) and `google_places_api_key` is encrypted at rest with AES-256-GCM (`enc:v1:`).
+- **Multi-space isolation in lists (`src/lib/actions/lists.ts`)**: `createListAction`, `togglePlaceInListAction`, `addPlacesToListAction`, and `syncListPlacesAction` enforce space ownership and permissions; `canReadList`/`canManageList` require active group membership for private groups.
 - **Platform-aware mobile install banner (`MobileInstallBanner.tsx`, `UserHeader.tsx`)**: on mobile browsers (hidden on desktop, standalone mode, and inside the native Android app), displays a unified dismissible warm-gradient banner with a `×` button:
   - **iOS (iPhone / iPad)**: guides users to install GastroMap to the Home Screen (*Share → Add to Home Screen*).
   - **Android (browser)**: shows a direct **Google Play** link to download the free native app with offline mode.
@@ -16,6 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Generic *Share* button alongside WhatsApp (`clipboard.ts`, `ListsModal.tsx`, `PublicGuideView.tsx`, `PlaceCard.tsx`, `ComparePlacesModal.tsx`, `RandomPickerModal.tsx`, `GroupPollsModal.tsx`)**: new `shareOrCopy()` helper that opens the native share sheet (Telegram, Instagram, email, etc.) with clipboard fallback on desktop browsers.
 
 ### 📱 Android App
+- **Local Mode parity & fixes (`android-app/src/shims/actions/places.ts`, `export-import.ts`)**:
+  - `createPlaceAction` now reads `"occasions"` (instead of `"occasionIds"`), normalizes tags, infers `country`, defaults price to `"???"`, and navigates back to the map (`/?focus=...`) after saving.
+  - `updatePlaceAction` now supports `isClosed`, allows clearing categories/tags, and updates `country`/`updatedAt`.
+  - `parseUrlAction` no longer passes `googleKey` as `overrideKey`, restoring Google Places caching and monthly quota protection.
+  - `resolveBulkMapLinksAction` aligned with the server contract (`rawText: string` → `{ items, failedCount, totalLinks }`).
+- **GitHub Actions APK startup fix (`patch-android.mjs`)**: injects `com.google.android.gms.ads.APPLICATION_ID` from `process.env.ADMOB_APP_ID` or Google's official test App ID fallback to prevent `IllegalStateException` on launch.
 - **Ads stay disabled when building the AAB/APK (`generate-runtime-config.mjs`)**: the `runtime-config.js` generator now emits `adsEnabled: false` by default (re-enable with `ADS_ENABLED=true`), so `npm run prepare:config` no longer turns AdMob/RevenueCat back on at build time.
 - **Progressive loading in offline Changelog (`LocalDocsRoute.tsx`, `DocsViewer.tsx`)**: since Local Mode shares `DocsViewer`, the offline *Changelog* tab also loads older versions progressively on scroll.
 - **Large-list guard & tip in Local Mode (`ListsModal.tsx`)**: opening *Share* checks the URL limit (`MAX_HASH_PAYLOAD_CHARS`) automatically; when exceeded, it disables *WhatsApp*, *Share*, and *Link* and highlights a warning with a clickable `.gastromap` export button and direct web viewer link.

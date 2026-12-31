@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { apiUsage, placesApiCache, sharingGroups } from "@/db/schema";
-import { getSetting } from "@/lib/actions/settings";
+import { getSecretSetting, getSetting } from "@/lib/settings-store";
 import { fetchGooglePlacesDetails } from "@/lib/maps";
 
 let warnedMissingSecret = false;
@@ -181,7 +181,7 @@ export async function resolvePlacesLookup(params: {
 
   // 3. Clave global del proyecto con control de cupos
   const [projectKey, rawGlobalLimit, rawGroupLimit] = await Promise.all([
-    getSetting("google_places_api_key"),
+    getSecretSetting("google_places_api_key"),
     getSetting("places_api_project_monthly_limit"),
     getSetting("places_api_group_default_quota"),
   ]);

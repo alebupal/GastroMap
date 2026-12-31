@@ -104,6 +104,15 @@ if (fs.existsSync(manifestPath)) {
       ].join("\n")
     );
   }
+  if (!xml.includes("com.google.android.gms.ads.APPLICATION_ID")) {
+    // Usar ADMOB_APP_ID si está definido; en builds OSS/CI sin clave usar el App ID de test oficial
+    // para evitar que MobileAdsInitProvider cierre la app al arrancar con IllegalStateException.
+    const admobAppId = (process.env.ADMOB_APP_ID || "").trim() || "ca-app-pub-3940256099942544~3347511713";
+    xml = xml.replace(
+      "</application>",
+      `        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobAppId}" />\n    </application>`
+    );
+  }
   fs.writeFileSync(manifestPath, xml, "utf8");
   console.log("[patch-android] AndroidManifest.xml parcheado.");
 }
