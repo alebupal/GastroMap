@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.10",
+  version: "0.9.11",
   summary: {
-    es: "Nuevo menú Mis filtros con resumen en lenguaje natural y buscador, barra móvil rediseñada, sitios cerrados ordenados al final con botón de ojo, transición circular claro/oscuro y mejoras al compartir desde Google Maps en Android.",
-    en: "New My filters menu with natural-language summaries and search, redesigned mobile filter bar, closed spots sorted last with an eye toggle, circular theme transition, and improved Google Maps sharing on Android.",
+    es: "GastroMap en Android ahora es completamente gratuita y sin anuncios en ambos modos (local y servidor).",
+    en: "GastroMap on Android is now completely free and ad-free in both Local and Server modes.",
   },
 };

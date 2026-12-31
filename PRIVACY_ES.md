@@ -1,6 +1,6 @@
 # Privacidad y conexiones salientes — GastroMap
 
-GastroMap está diseñado para **no enviar telemetría propia, analítica de uso ni perfiles de usuario** a ningún servidor del autor. Sin embargo, para ofrecer mapas, geocodificación, comprobación de actualizaciones o monetización en la app móvil, existen determinadas conexiones salientes que documentamos con total transparencia.
+GastroMap está diseñado para **no enviar telemetría propia, analítica de uso ni perfiles de usuario** a ningún servidor del autor. Sin embargo, para ofrecer mapas, geocodificación o comprobación de actualizaciones, existen determinadas conexiones salientes que documentamos con total transparencia. Actualmente, tanto la versión Web/Docker como la app Android son gratuitas y **no muestran anuncios ni realizan compras integradas**.
 
 ## Tabla de conexiones salientes
 
@@ -11,8 +11,6 @@ GastroMap está diseñado para **no enviar telemetría propia, analítica de uso
 | **Resolución de enlaces cortos** | URL del enlace de Google Maps / Apple Maps | Al pegar un enlace corto para importar un sitio | Google / Apple (con protección anti-SSRF en servidor) | Sí | Introduce el enlace completo o los datos manualmente |
 | **Google Places API** | Nombre / consulta / `place_id` | Solo al usar búsqueda enriquecida o fotos | Google Maps Platform | **Sí** (desactivado si no hay API key) | No configures ninguna API key en `/admin` |
 | **Comprobación de actualizaciones** | Petición `GET` a la API pública de releases | En `/admin` o al pulsar «Buscar actualización» (sin datos de usuarios) | GitHub (`api.github.com`) | Sí | No afecta al funcionamiento si se bloquea en firewall/red |
-| **Anuncios (solo App Android gratuita)** | Identificadores publicitarios y estado de consentimiento (UMP) | Solo en la app Android (nunca en web/Docker) si no hay suscripción sin anuncios | Google AdMob | Sí | Activar la suscripción sin anuncios o usar la versión Web/Docker |
-| **Suscripciones (solo App Android)** | ID anónimo de compra y estado de suscripción | Solo al consultar o adquirir la eliminación de anuncios en Android | RevenueCat / Google Play Billing | Sí | No se invoca en la versión Web/Docker |
 
 ## Dónde viven tus datos
 

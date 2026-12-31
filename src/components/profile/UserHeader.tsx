@@ -911,7 +911,13 @@ export function UserHeader({
                         </a>
                       )}
 
-                      {isNativeAndroid && (
+                      {isNativeAndroid &&
+                        (typeof window === "undefined" ||
+                          (
+                            window as unknown as {
+                              GASTROMAP_ANDROID_CONFIG?: { adsEnabled?: boolean };
+                            }
+                          ).GASTROMAP_ANDROID_CONFIG?.adsEnabled !== false) && (
                         <button
                           type="button"
                           onClick={() => {
