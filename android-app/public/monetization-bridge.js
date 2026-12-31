@@ -47,9 +47,14 @@
     return Boolean(entry && (entry === true || entry.isActive !== false));
   }
 
+  function isAdsEnabled() {
+    var cfg = getConfig();
+    return cfg.adsEnabled !== false;
+  }
+
   var state = {
     isNative: isNativeAndroid(),
-    isAdFree: readCachedAdFree(),
+    isAdFree: isAdsEnabled() ? readCachedAdFree() : true,
     bannerVisible: false,
     configured: false,
   };
@@ -57,6 +62,10 @@
   async function initPurchases() {
     var cfg = getConfig();
     var plugins = getPlugins();
+    if (!isAdsEnabled()) {
+      state.isAdFree = true;
+      return true;
+    }
     if (!state.isNative || !plugins.Purchases || !cfg.revenueCatAndroidKey) {
       return state.isAdFree;
     }
@@ -97,7 +106,7 @@
       return;
     }
 
-    if (state.isAdFree || !cfg.admobBannerId) {
+    if (!isAdsEnabled() || state.isAdFree || !cfg.admobBannerId) {
       if (state.bannerVisible) {
         await hideBanner();
       }
@@ -247,6 +256,11 @@
 
   async function bootstrap() {
     if (!state.isNative) return state;
+    if (!isAdsEnabled()) {
+      state.isAdFree = true;
+      await hideBanner();
+      return state;
+    }
     await initPurchases();
     await syncBanner();
     return state;

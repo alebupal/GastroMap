@@ -5,6 +5,19 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.11] - 2026-12-31
+
+### 🌐 Web / Servidor (Docker)
+- **Menú de usuario (`UserHeader.tsx`)**: oculta automáticamente el acceso *«GastroMap Sin Anuncios»* cuando la app Android tiene los anuncios desactivados (`adsEnabled === false`).
+
+### 📱 App Android
+- **App 100 % gratuita y sin anuncios (`android-app/public/runtime-config.js`, `android-app/public/monetization-bridge.js`)**:
+  - Añadido interruptor reversible `"adsEnabled": false` en `runtime-config.js`.
+  - Cuando está desactivado, `monetization-bridge.js` omite la inicialización de AdMob, el formulario de consentimiento UMP, los banners y RevenueCat, comportándose como `isAdFree = true`.
+
+### 🏠 Landing y Documentación
+- **Limpieza de referencias a anuncios y planes de pago (`landing/index.html`, `landing/script.js`, `landing/terms.html`, `landing/privacy.html`, `PRIVACY_ES.md`, `PRIVACY.md`, `DOCUMENTACION.md`, `DOCUMENTATION.md`)**: eliminadas todas las menciones activas a AdMob, RevenueCat, suscripciones `gastromap_plus_*`, banners y planes de pago en la landing y en la documentación de privacidad.
+
 ## [0.9.10] - 2026-12-30
 
 ### 🌐 Web / Servidor (Docker)

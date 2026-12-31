@@ -18,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.9.10 · Para ti o para tu grupo",
+      "hero.badge": "v0.9.11 · Para ti o para tu grupo",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie.",
       "hero.subtitle":
         "Guarda en segundos los sitios que te recomiendan, compártelos sin obligar a nadie a registrarse y decide con tu grupo dónde ir hoy. Tus datos viven en tu móvil o en tu propio servidor.",
@@ -42,7 +42,7 @@
       "modes.local_li1": "Funciona sin conexión y sin crear cuenta",
       "modes.local_li2": "Listas privadas y notas propias",
       "modes.local_li3": "Comparte con un enlace, imagen Story o archivo .gastromap",
-      "modes.local_li4": "Gratis con anuncios discretos o pago único sin anuncios",
+      "modes.local_li4": "Gratis y sin anuncios en tu móvil",
       "modes.local_cta": "Descargar en Google Play ↗",
       "modes.server_badge": "Comunidad · Sin anuncios",
       "modes.server_title": "🐳 En Grupo (Self-Hosted / Docker)",
@@ -77,7 +77,7 @@
       "modes.r6_a": "Enlace web, Story PNG y .gastromap",
       "modes.r6_s": "Todo lo anterior + guías públicas (/guide/…)",
       "modes.r7_label": "Anuncios y precio",
-      "modes.r7_a": "Gratis (anuncios discretos) o Pro sin anuncios",
+      "modes.r7_a": "Gratis y sin anuncios",
       "modes.r7_s": "Gratis y sin anuncios para siempre",
       "modes.r8_label": "Puesta en marcha",
       "modes.r8_a": "Instalar y listo",
@@ -271,20 +271,20 @@
       "docs.card_contributing_desc": "Licencias y guía para colaborar",
       "docs.open_btn": "Abrir documento ↗",
       "plans.eyebrow": "Transparente y sin sorpresas",
-      "plans.title": "Gratis en tu servidor, flexible en Android",
+      "plans.title": "Gratis en tu servidor y en Android",
       "plans.subtitle":
-        "La versión autohospedada en Docker siempre es 100 % gratuita y sin anuncios. En Google Play puedes usarla gratis o quitar los anuncios con el plan que prefieras.",
+        "Tanto la versión autohospedada en Docker como la app Android son actualmente 100 % gratuitas y sin anuncios.",
       "plans.p1_title": "Self-Hosted (Web / Docker)",
       "plans.p1_desc":
         "0 € para siempre · GPL-3.0. Grupos ilimitados, encuestas, platos «Qué pedir», guías públicas y cero publicidad.",
       "plans.p1_cta": "Desplegar gratis →",
       "plans.p2_title": "App Android (Gratis)",
       "plans.p2_desc":
-        "Modo Local 100 % offline sin API Key + mapas nativos + conexión a tu servidor GastroMap, con un banner discreto.",
+        "Modo Local 100 % offline sin API Key + mapas nativos + conexión a tu servidor GastroMap, sin anuncios ni compras integradas.",
       "plans.p2_cta": "Descargar Android ↗",
-      "plans.p3_title": "Android Sin Anuncios",
+      "plans.p3_title": "Proyecto independiente",
       "plans.p3_desc":
-        "Suscripción mensual, anual o pago único de por vida en Google Play para eliminar los anuncios y apoyar el proyecto.",
+        "Sin anuncios ni suscripciones obligatorias. Si te resulta útil, puedes consultar las dudas frecuentes o apoyar el proyecto.",
       "plans.p3_cta": "Ver preguntas frecuentes →",
       "faq.eyebrow": "Preguntas frecuentes",
       "faq.title": "Dudas rápidas antes de empezar",
@@ -299,13 +299,13 @@
         "En Modo Local todos tus datos viven únicamente en tu móvil (sin cuentas ni servidor). La app te recuerda guardar una copia .json periódicamente y te permite exportarla o importarla desde «Importar / Exportar» o el panel «Administrar» para pasarla a otro móvil o a tu servidor cuando quieras.",
       "faq.q4": "¿Por qué los grupos y votaciones solo están en el servidor?",
       "faq.a4":
-        "El Modo Local no usa ningún servidor externo para proteger tu privacidad y funcionar 100 % offline. Si conectas la app Android a tu propio servidor GastroMap, desbloqueas grupos privados, invitaciones, encuestas en vivo y guías públicas (/guide/…), y los anuncios se desactivan automáticamente.",
+        "El Modo Local no usa ningún servidor externo para proteger tu privacidad y funcionar 100 % offline. Si conectas la app Android a tu propio servidor GastroMap, desbloqueas grupos privados, invitaciones, encuestas en vivo y guías públicas (/guide/…).",
       "faq.q5": "¿Puedo importar mis sitios guardados de Google Maps?",
       "faq.a5":
         "Sí. En Android puedes usar el botón «Compartir» directamente desde Google Maps hacia GastroMap. Además, tanto en la app como en la web puedes importar Google Takeout (CSV/GeoJSON), KML, GPX, JSON o pegar enlaces y listas de WhatsApp evitando duplicados.",
       "faq.q6": "¿Tiene anuncios o algún coste?",
       "faq.a6":
-        "La versión web/Docker es 100 % gratuita, libre (GPL-3.0) y sin anuncios para siempre. En la app Android el Modo Servidor tampoco muestra anuncios; solo el Modo Local gratuito incluye un banner discreto que puedes quitar en Google Play (mensual, anual o pago único de por vida).",
+        "Tanto la versión web/Docker (software libre GPL-3.0) como la app Android son actualmente 100 % gratuitas, sin anuncios y sin suscripciones ni compras integradas.",
       "faq.q7": "¿Qué requisitos necesita mi servidor Docker (funciona en Raspberry Pi)?",
       "faq.a7":
         "Las imágenes Docker oficiales son multi-arquitectura (linux/amd64 y linux/arm64), por lo que funcionan sin problemas en VPS, NAS o Raspberry Pi. Usa PostgreSQL con PostGIS, sin telemetría, copias completas en JSON, papelera de 30 días y rinde con soltura desde unos 512 MB de RAM.",
@@ -337,7 +337,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.9.10 · For you or your group",
+      "hero.badge": "v0.9.11 · For you or your group",
       "hero.title": "Your personal restaurant map, with zero lock-in.",
       "hero.subtitle":
         "Save recommended spots in seconds, share them without forcing anyone to sign up, and decide with your group where to go today. Your data lives on your phone or your own server.",
@@ -360,7 +360,7 @@
       "modes.local_li1": "Works offline without creating an account",
       "modes.local_li2": "Private lists and personal notes",
       "modes.local_li3": "Share via link, Story image, or .gastromap file",
-      "modes.local_li4": "Free with discreet ads or one-time ad-free upgrade",
+      "modes.local_li4": "Free and ad-free on your phone",
       "modes.local_cta": "Get it on Google Play ↗",
       "modes.server_badge": "Community · Ad-free",
       "modes.server_title": "🐳 Group Mode (Self-Hosted / Docker)",
@@ -395,7 +395,7 @@
       "modes.r6_a": "Web link, Story PNG & .gastromap",
       "modes.r6_s": "All of the above + public guides (/guide/…)",
       "modes.r7_label": "Ads & pricing",
-      "modes.r7_a": "Free (discreet ads) or Pro ad-free",
+      "modes.r7_a": "Free and ad-free",
       "modes.r7_s": "Free and ad-free forever",
       "modes.r8_label": "Setup",
       "modes.r8_a": "Install and go",
@@ -568,20 +568,20 @@
       "docs.card_contributing_desc": "Licenses & contribution guide",
       "docs.open_btn": "Open document ↗",
       "plans.eyebrow": "Transparent & no surprises",
-      "plans.title": "Free on your server, flexible on Android",
+      "plans.title": "Free on your server and on Android",
       "plans.subtitle":
-        "The self-hosted Docker edition is always 100% free and ad-free. On Google Play you can use it free with a discreet banner or remove ads with the plan you prefer.",
+        "Both the self-hosted Docker edition and the Android app are currently 100% free and ad-free.",
       "plans.p1_title": "Self-Hosted (Web / Docker)",
       "plans.p1_desc":
         "$0 forever · GPL-3.0. Unlimited groups, live polls, standout dishes, public guides, and zero ads.",
       "plans.p1_cta": "Deploy for free →",
       "plans.p2_title": "Android App (Free)",
       "plans.p2_desc":
-        "100% offline Local Mode with no API key + native maps + connection to your GastroMap server, supported by a discreet banner.",
+        "100% offline Local Mode with no API key + native maps + connection to your GastroMap server, with no ads or in-app purchases.",
       "plans.p2_cta": "Download Android ↗",
-      "plans.p3_title": "Ad-Free Android",
+      "plans.p3_title": "Independent project",
       "plans.p3_desc":
-        "Monthly, annual subscription, or one-time lifetime unlock on Google Play to remove ads and support development.",
+        "No ads or required subscriptions. Check the FAQ or support ongoing development if you find it useful.",
       "plans.p3_cta": "View FAQ →",
       "faq.eyebrow": "FAQ",
       "faq.title": "Quick answers before you start",
@@ -596,13 +596,13 @@
         "In Local Mode all your data lives strictly on your phone (no accounts or server). The app reminds you to save a .json backup periodically and lets you export or import it from Import / Export or the Admin panel to move to another phone or your server anytime.",
       "faq.q4": "Why are groups and polls only available on a server?",
       "faq.a4":
-        "Local Mode uses no external backend to protect your privacy and work 100% offline. Connecting the Android app to your own GastroMap server unlocks private groups, invites, live polls, and public guides (/guide/…), and ads are automatically disabled.",
+        "Local Mode uses no external backend to protect your privacy and work 100% offline. Connecting the Android app to your own GastroMap server unlocks private groups, invites, live polls, and public guides (/guide/…).",
       "faq.q5": "Can I import my saved places from Google Maps?",
       "faq.a5":
         "Yes. On Android you can use the Share button straight from Google Maps to GastroMap. On both app and web you can also import Google Takeout (CSV/GeoJSON), KML, GPX, JSON, or pasted WhatsApp lists with duplicate detection.",
       "faq.q6": "Are there ads or any fees?",
       "faq.a6":
-        "The web/Docker edition is 100% free, open source (GPL-3.0), and ad-free forever. On Android, Server Mode is also ad-free; only free Local Mode shows a discreet banner that you can remove on Google Play (monthly, yearly, or one-time lifetime).",
+        "Both the web/Docker edition (GPL-3.0 open source) and the Android app are currently 100% free, with no ads, subscriptions, or in-app purchases.",
       "faq.q7": "What does my Docker server need (does it run on Raspberry Pi)?",
       "faq.a7":
         "Official Docker images are multi-architecture (linux/amd64 and linux/arm64), so they run smoothly on VPS, NAS, or Raspberry Pi. Powered by PostgreSQL + PostGIS with zero telemetry, full JSON backups, a 30-day Trash bin, and comfortable performance from ~512 MB RAM.",

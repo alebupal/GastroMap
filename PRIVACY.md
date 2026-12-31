@@ -1,6 +1,6 @@
 # Privacy & Outbound Connections — GastroMap
 
-GastroMap is designed to send **no proprietary telemetry, usage analytics, or user profiles** to any author-controlled server. However, to provide maps, geocoding, update checks, and mobile monetization, certain outbound network requests occur. This document lists every one of them transparently.
+GastroMap is designed to send **no proprietary telemetry, usage analytics, or user profiles** to any author-controlled server. However, to provide maps, geocoding, or update checks, certain outbound network requests occur. This document lists every one of them transparently. Currently, both the Web/Docker version and the Android app are free, with **no ads and no in-app purchases**.
 
 ## Outbound Connections Table
 
@@ -11,8 +11,6 @@ GastroMap is designed to send **no proprietary telemetry, usage analytics, or us
 | **Short-link resolution** | Google Maps / Apple Maps short URL | Pasting a short link to import a place | Google / Apple (with server-side anti-SSRF guard) | Yes | Paste the full link or enter details manually |
 | **Google Places API** | Place name / query / `place_id` | Only when using enriched search or photos | Google Maps Platform | **Yes** (disabled without API key) | Leave the API key empty in `/admin` |
 | **Update check** | `GET` request to public releases API | In `/admin` or when tapping “Check for updates” (no user data) | GitHub (`api.github.com`) | Yes | Safe to block via firewall/network |
-| **Ads (free Android app only)** | Advertising IDs & consent state (UMP) | Android app only (never web/Docker) when ad-free subscription is inactive | Google AdMob | Yes | Subscribe to ad-free or use Web/Docker |
-| **Subscriptions (Android app only)** | Anonymous purchase ID & entitlement state | Only when checking or purchasing ad-free removal on Android | RevenueCat / Google Play Billing | Yes | Never invoked on Web/Docker |
 
 ## Where Your Data Lives
 
