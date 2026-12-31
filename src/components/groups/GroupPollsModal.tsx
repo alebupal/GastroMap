@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/client";
 import { useToast } from "@/components/ui/Toast";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
-import { copyText } from "@/lib/clipboard";
+import { copyText, shareOrCopy } from "@/lib/clipboard";
 import { getMapsHref } from "@/lib/maps";
 import { normalizeSearchText } from "@/lib/search";
 import { randomInt } from "@/lib/random";
@@ -545,6 +545,24 @@ export function GroupPollsModal({
                           <button
                             type="button"
                             onClick={async () => {
+                              const { text, pollUrl } = buildPollShareText(poll);
+                              const result = await shareOrCopy({
+                                title: poll.title,
+                                text,
+                                url: pollUrl,
+                              });
+                              if (result === "copied") {
+                                toast(t("common.share_copied"), { kind: "success" });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
+                          >
+                            <span className="material-symbols-outlined text-xs leading-none text-orange-600">share</span>
+                            <span>{t("common.share")}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
                               const { pollUrl } = buildPollShareText(poll);
                               const ok = await copyText(pollUrl);
                               if (ok) toast(t("polls.link_copied"), { kind: "success" });
@@ -734,6 +752,24 @@ export function GroupPollsModal({
                                 <span>💬</span>
                                 <span>WhatsApp</span>
                               </a>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const { text, pollUrl } = buildPollShareText(poll);
+                                  const result = await shareOrCopy({
+                                    title: poll.title,
+                                    text,
+                                    url: pollUrl,
+                                  });
+                                  if (result === "copied") {
+                                    toast(t("common.share_copied"), { kind: "success" });
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:border-orange-300 cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-xs leading-none text-orange-600">share</span>
+                                <span>{t("common.share")}</span>
+                              </button>
                             </div>
 
                             {poll.canManage && (

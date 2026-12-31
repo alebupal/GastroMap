@@ -5,6 +5,23 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.12] - 2026-12-31
+
+### 🌐 Web / Servidor (Docker)
+- **Banner móvil de instalación según plataforma (`MobileInstallBanner.tsx`, `UserHeader.tsx`)**: en navegadores móviles (oculto en escritorio, modo standalone y dentro de la app nativa Android), muestra una alerta unificada y descartable con degradado cálido y botón `×`:
+  - **iOS (iPhone / iPad)**: indica cómo instalar la app como acceso directo (*Compartir → Añadir a pantalla de inicio*).
+  - **Android (navegador)**: muestra el enlace directo a **Google Play** para descargar la app nativa gratuita con modo offline.
+- **Carga progresiva en el registro de cambios (`DocsViewer.tsx`)**: en `/docs?tab=changelog` ahora se muestran las **8 versiones más recientes** y se cargan automáticamente las siguientes al hacer scroll (con botón de respaldo *«Cargar más versiones»*).
+- **Botón *«Enlace»* simplificado y alineación en Android (`ListExportActions.tsx`, `ListsModal.tsx`)**: en **Web / Servidor** se oculta (ya existen enlaces públicos reales de servidor); en **Android Modo Local** se renombra a ***«Enlace»*** (con tooltip, ayuda `?` y confirmación clara) y el botón ***«Compartir»*** se alinea a la izquierda en lugar de quedar suelto a la derecha.
+- **Botón genérico *Compartir* junto a WhatsApp (`clipboard.ts`, `ListsModal.tsx`, `PublicGuideView.tsx`, `PlaceCard.tsx`, `ComparePlacesModal.tsx`, `RandomPickerModal.tsx`, `GroupPollsModal.tsx`)**: nuevo helper `shareOrCopy()` que abre el menú nativo del sistema (Telegram, Instagram, correo, etc.) y copia al portapapeles como fallback en navegadores de escritorio.
+
+### 📱 App Android
+- **Anuncios desactivados también al generar el AAB/APK (`generate-runtime-config.mjs`)**: el generador de `runtime-config.js` ahora incluye `adsEnabled: false` por defecto (reactivable con `ADS_ENABLED=true`), evitando que `npm run prepare:config` volviera a activar AdMob/RevenueCat al compilar.
+- **Carga progresiva en el registro de cambios offline (`LocalDocsRoute.tsx`, `DocsViewer.tsx`)**: al compartir el mismo componente `DocsViewer`, la pestaña *Cambios* en Modo Local también carga las versiones progresivamente al bajar.
+- **Aviso intuitivo para listas grandes en Modo Local (`ListsModal.tsx`)**: al abrir *Compartir*, comprueba automáticamente el límite de URL (`MAX_HASH_PAYLOAD_CHARS`); si lo supera, desactiva *WhatsApp*, *Compartir* y *Enlace* y destaca el aviso con botón clicable para exportar el `.gastromap` y enlace directo al visor web.
+- **Etiquetas de imagen simplificadas y mejora al cancelar *Story* (`es.json`, `en.json`, `share-card-image.ts`)**: *«Story PNG»* → *«Story»*, *«Descargar imagen (PNG)»* → *«Descargar imagen»* y evitada la descarga no deseada si el usuario cancela el menú nativo de compartir (`AbortError`).
+- **Ocultado el checkbox *«Activar enlace público de solo lectura»* en Modo Local (`ListsModal.tsx`)**: solo aplica en Web / Servidor.
+
 ## [0.9.11] - 2026-12-31
 
 ### 🌐 Web / Servidor (Docker)

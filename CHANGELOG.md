@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.12] - 2026-12-31
+
+### 🌐 Web / Server (Docker)
+- **Platform-aware mobile install banner (`MobileInstallBanner.tsx`, `UserHeader.tsx`)**: on mobile browsers (hidden on desktop, standalone mode, and inside the native Android app), displays a unified dismissible warm-gradient banner with a `×` button:
+  - **iOS (iPhone / iPad)**: guides users to install GastroMap to the Home Screen (*Share → Add to Home Screen*).
+  - **Android (browser)**: shows a direct **Google Play** link to download the free native app with offline mode.
+- **Progressive infinite scroll in Changelog (`DocsViewer.tsx`)**: `/docs?tab=changelog` now displays the **8 most recent versions** first and automatically loads more as you scroll down (plus a manual *“Load more versions”* fallback button).
+- **Simplified *“Link”* button & Android alignment (`ListExportActions.tsx`, `ListsModal.tsx`)**: hidden on **Web / Server** (which already has real server-hosted public links); kept in **Android Local Mode** renamed to ***“Link”*** (with tooltip, `?` help note, and clearer toast) and aligned the ***“Share”*** button cleanly to the left.
+- **Generic *Share* button alongside WhatsApp (`clipboard.ts`, `ListsModal.tsx`, `PublicGuideView.tsx`, `PlaceCard.tsx`, `ComparePlacesModal.tsx`, `RandomPickerModal.tsx`, `GroupPollsModal.tsx`)**: new `shareOrCopy()` helper that opens the native share sheet (Telegram, Instagram, email, etc.) with clipboard fallback on desktop browsers.
+
+### 📱 Android App
+- **Ads stay disabled when building the AAB/APK (`generate-runtime-config.mjs`)**: the `runtime-config.js` generator now emits `adsEnabled: false` by default (re-enable with `ADS_ENABLED=true`), so `npm run prepare:config` no longer turns AdMob/RevenueCat back on at build time.
+- **Progressive loading in offline Changelog (`LocalDocsRoute.tsx`, `DocsViewer.tsx`)**: since Local Mode shares `DocsViewer`, the offline *Changelog* tab also loads older versions progressively on scroll.
+- **Large-list guard & tip in Local Mode (`ListsModal.tsx`)**: opening *Share* checks the URL limit (`MAX_HASH_PAYLOAD_CHARS`) automatically; when exceeded, it disables *WhatsApp*, *Share*, and *Link* and highlights a warning with a clickable `.gastromap` export button and direct web viewer link.
+- **Simplified image labels & *Story* cancel fix (`es.json`, `en.json`, `share-card-image.ts`)**: *“Story PNG”* → *“Story”*, *“Download image (PNG)”* → *“Download image”*, and prevented unwanted fallback download when the user cancels the native share sheet (`AbortError`).
+- **Hidden *“Enable read-only public link”* checkbox in Local Mode (`ListsModal.tsx`)**: only applies to Web / Server mode.
+
 ## [0.9.11] - 2026-12-31
 
 ### 🌐 Web / Server (Docker)

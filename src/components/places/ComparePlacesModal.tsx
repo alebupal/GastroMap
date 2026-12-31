@@ -9,7 +9,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { GastroMapIcon } from "@/components/ui/GastroMapLogo";
 import { getMapsHref } from "@/lib/maps";
-import { copyText } from "@/lib/clipboard";
+import { copyText, shareOrCopy } from "@/lib/clipboard";
 import { useToast } from "@/components/ui/Toast";
 
 interface ComparePlacesModalProps {
@@ -636,6 +636,24 @@ export function ComparePlacesModal({
                   <span>💬</span>
                   <span>{t("compare.share_whatsapp")}</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const msg = buildCompareShareMessage(places, t("compare.share_heading"));
+                    const result = await shareOrCopy({
+                      title: t("compare.share_heading"),
+                      text: msg,
+                    });
+                    if (result === "copied") {
+                      toast(t("common.share_copied"), { kind: "success" });
+                    }
+                  }}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer shrink-0"
+                  title={t("common.share")}
+                >
+                  <span className="material-symbols-outlined text-[15px] leading-none text-orange-600">share</span>
+                  <span className="hidden sm:inline">{t("common.share")}</span>
+                </button>
               </>
             )}
             {canCreatePoll && onCreatePoll && places.length >= 2 && (

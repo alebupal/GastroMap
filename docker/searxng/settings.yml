@@ -1,6 +1,6 @@
 # Configuración mínima de SearXNG para uso interno opcional con GastroMap.
 # Habilita salida JSON para que GastroMap pueda auditar fichas de sitios
-# con cualquier proveedor de IA (Ollama, Groq, OpenRouter, Claude, OpenAI o Gemini).
+# con cualquier proveedor de IA (Ollama, Groq, OpenRouter, OpenAI o Gemini).
 use_default_settings: true
 
 server:

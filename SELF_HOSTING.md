@@ -22,7 +22,7 @@ Public registration is **disabled by default** (invite-only). You can enable it 
 ### Optional AI (`.env` or `/admin`)
 AI is **disabled by default** (`AI_PROVIDER=disabled`). Configure it from `/admin → System & Audit → Artificial Intelligence` (encrypted in DB) or via `.env` (see `.env.example`):
 
-- `AI_PROVIDER`: `disabled` | `gemini` | `claude` | `openai` | `groq` | `openrouter` | `ollama`
+- `AI_PROVIDER`: `disabled` | `gemini` | `openai` | `groq` | `openrouter` | `ollama`
 - `AI_MODEL`: optional (defaults to each provider's recommended model, e.g. `gemini-3.5-flash-lite`)
 - `AI_API_KEY`: required except for `ollama`
 - `AI_BASE_URL`: base URL for `ollama` or OpenAI-compatible endpoints (anti-SSRF validated)
@@ -34,7 +34,7 @@ From `/admin → System & Audit → Artificial Intelligence` you can choose how 
 |---|---|---|---|---|
 | **Off** (default) | All | No | No | — |
 | **Gemini (native)** | `gemini` only (`google_search` grounding) | **No** | **No** (uses same Gemini key) | **Yes** (with internet) |
-| **SearXNG (optional)** | **All** (Ollama, Groq, OpenRouter, Claude, OpenAI, Gemini) | **Yes** (`websearch` profile) | **No** | Only via external URL |
+| **SearXNG (optional)** | **All** (Ollama, Groq, OpenRouter, OpenAI, Gemini) | **Yes** (`websearch` profile) | **No** | Only via external URL |
 
 #### Enable optional SearXNG in Docker
 `docker-compose.yml` defines the `searxng` service under `profiles: ["websearch"]`: **running plain `docker compose up -d` does not download or start it** (zero overhead).

@@ -46,7 +46,7 @@ import {
 } from "@/lib/offline-lists";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getAiStatusAction, planItineraryDaysWithAiAction } from "@/lib/actions/ai";
-import { copyText } from "@/lib/clipboard";
+import { copyText, shareOrCopy } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
 import { downloadBlob } from "@/lib/download-file";
 import { useAppMode } from "@/lib/app-mode";
@@ -182,6 +182,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   const [savingFilterId, setSavingFilterId] = useState<string | null>(null);
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [busyExportListId, setBusyExportListId] = useState<string | null>(null);
+  const [tooLongListIds, setTooLongListIds] = useState<Record<string, boolean>>({});
   const [storyPickerListId, setStoryPickerListId] = useState<string | null>(null);
   const [tripCalendarTarget, setTripCalendarTarget] = useState<{
     name: string;
@@ -528,9 +529,21 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
   function handleShareWhatsApp(list: UserPlaceListSummary) {
     if (!list.shareSlug) return;
     const url = getGuideUrl(list.shareSlug);
-    const footer = t("cards.shared_via_gastromap", { url: SITE_URL });
-    const text = `${list.name}\n${url}\n${footer}`;
+    const text = `${list.name}\n${url}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleShareGeneric(list: UserPlaceListSummary) {
+    if (!list.shareSlug) return;
+    const url = getGuideUrl(list.shareSlug);
+    const result = await shareOrCopy({
+      title: list.name,
+      text: list.name,
+      url,
+    });
+    if (result === "copied") {
+      toast(t("common.share_copied"), { kind: "success" });
+    }
   }
 
   async function handleOpenTable(list: UserPlaceListSummary) {
@@ -749,7 +762,10 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     }
   }
 
-  async function handleCopyHashLink(list: UserPlaceListSummary) {
+  async function handleCopyHashLink(
+    list: UserPlaceListSummary,
+    mode: "copy" | "whatsapp" | "share" = "copy"
+  ) {
     if (typeof window === "undefined") return;
     setBusyExportListId(list.id);
     try {
@@ -780,6 +796,22 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
       );
       if (tooLong) {
         toast(t("lists.hash_link_too_long_toast"), { kind: "info" });
+        return;
+      }
+      if (mode === "whatsapp") {
+        const text = `${list.name}\n${url}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (mode === "share") {
+        const result = await shareOrCopy({
+          title: list.name,
+          text: list.name,
+          url,
+        });
+        if (result === "copied") {
+          toast(t("common.share_copied"), { kind: "success" });
+        }
         return;
       }
       await copyText(url);
@@ -914,16 +946,22 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                 className="w-full px-3.5 py-2 rounded-xl text-base sm:text-xs bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
               />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={newPublic}
-                  onChange={(e) => setNewPublic(e.target.checked)}
-                  className="rounded accent-orange-600 w-4 h-4"
-                />
-                <span>{t("lists.public_toggle_label")}</span>
-              </label>
+            <div
+              className={`flex flex-wrap items-center gap-2 pt-0.5 ${
+                canSharePublicLinks ? "justify-between" : "justify-start"
+              }`}
+            >
+              {canSharePublicLinks && (
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={newPublic}
+                    onChange={(e) => setNewPublic(e.target.checked)}
+                    className="rounded accent-orange-600 w-4 h-4"
+                  />
+                  <span>{t("lists.public_toggle_label")}</span>
+                </label>
+              )}
 
               <button
                 type="submit"
@@ -1303,9 +1341,13 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
 
                     {/* Barra de acciones públicas / enlace + Compartir */}
                     {(canSharePublicLinks || l.placesCount > 0) && (
-                    <div className="space-y-2 pt-1 border-t border-slate-200/60 dark:border-slate-700/50">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        {canSharePublicLinks ? (
+                    <div className="space-y-2 pt-2 border-t border-slate-200/60 dark:border-slate-700/50">
+                      <div
+                        className={`flex flex-wrap items-center gap-2 ${
+                          canSharePublicLinks ? "justify-between" : "justify-start"
+                        }`}
+                      >
+                        {canSharePublicLinks && (
                           <button
                             type="button"
                             onClick={() => handleTogglePublic(l)}
@@ -1318,15 +1360,40 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                               {l.isPublic ? t("lists.disable_public_link") : t("lists.enable_public_link")}
                             </span>
                           </button>
-                        ) : (
-                          <span />
                         )}
 
                         <button
                           type="button"
-                          onClick={() =>
-                            setOpenExportListId((prev) => (prev === l.id ? null : l.id))
-                          }
+                          onClick={() => {
+                            const willOpen = openExportListId !== l.id;
+                            setOpenExportListId(willOpen ? l.id : null);
+                            if (willOpen && !canSharePublicLinks && l.placesCount > 0) {
+                              void ensureItemsLoaded(l.id).then((listItems) => {
+                                if (listItems.length === 0) return;
+                                const { tooLong } = buildGastromapViewUrl({
+                                  title: l.name,
+                                  description: l.description || null,
+                                  updatedAt: l.updatedAt,
+                                  places: listItems.map((item) => ({
+                                    name: item.name,
+                                    city: item.city,
+                                    address: item.address,
+                                    priceRange: item.priceRange,
+                                    note: item.note || item.notes || null,
+                                    dayLabel: item.dayLabel || null,
+                                    latitude: item.latitude,
+                                    longitude: item.longitude,
+                                    googleMapsUrl: item.googleMapsUrl,
+                                    occasions: item.occasions,
+                                    tags: item.tags,
+                                  })),
+                                });
+                                setTooLongListIds((prev) =>
+                                  prev[l.id] === tooLong ? prev : { ...prev, [l.id]: tooLong }
+                                );
+                              });
+                            }
+                          }}
                           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold transition cursor-pointer ${
                             openExportListId === l.id
                               ? "bg-orange-600 text-white"
@@ -1382,6 +1449,16 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                 </span>
                                 <span>WhatsApp</span>
                               </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleShareGeneric(l)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-400 text-[11px] font-bold transition cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-sm leading-none">
+                                  share
+                                </span>
+                                <span>{t("common.share")}</span>
+                              </button>
                             </>
                           )}
                           {l.placesCount > 0 && (
@@ -1399,18 +1476,82 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
                                 </span>
                                 <span>{t("lists.story_btn")}</span>
                               </button>
+                              {!canSharePublicLinks && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busyExportListId === l.id || Boolean(tooLongListIds[l.id])}
+                                    onClick={() => void handleCopyHashLink(l, "whatsapp")}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-100 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                  >
+                                    <span className="material-symbols-outlined text-sm leading-none">
+                                      chat
+                                    </span>
+                                    <span>WhatsApp</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busyExportListId === l.id || Boolean(tooLongListIds[l.id])}
+                                    onClick={() => void handleCopyHashLink(l, "share")}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-orange-400 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                  >
+                                    <span className="material-symbols-outlined text-sm leading-none">
+                                      share
+                                    </span>
+                                    <span>{t("common.share")}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busyExportListId === l.id || Boolean(tooLongListIds[l.id])}
+                                    onClick={() => void handleCopyHashLink(l, "copy")}
+                                    title={t("lists.copy_hash_link_help")}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 text-[11px] font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                  >
+                                    <span className="material-symbols-outlined text-sm leading-none">
+                                      link
+                                    </span>
+                                    <span>{t("lists.copy_hash_link_btn")}</span>
+                                  </button>
+                                </>
+                              )}
+                            </>
+                          )}
+                          {!canSharePublicLinks && l.placesCount > 0 && (
+                            <p
+                              className={`w-full pt-2 mt-1 text-[11px] leading-snug rounded-xl px-2.5 py-2 border ${
+                                tooLongListIds[l.id]
+                                  ? "bg-amber-50 dark:bg-amber-950/40 border-amber-200/90 dark:border-amber-800/70 text-amber-900 dark:text-amber-200"
+                                  : "bg-transparent border-transparent border-t-slate-100 dark:border-t-slate-800 rounded-none px-0 pb-0 text-slate-500 dark:text-slate-400"
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-[13px] align-middle mr-1 text-orange-600 dark:text-orange-400 leading-none">
+                                {tooLongListIds[l.id] ? "warning" : "info"}
+                              </span>
+                              <span>
+                                {t(
+                                  tooLongListIds[l.id]
+                                    ? "lists.local_share_too_long_prefix"
+                                    : "lists.local_share_large_prefix"
+                                )}
+                              </span>{" "}
                               <button
                                 type="button"
                                 disabled={busyExportListId === l.id}
-                                onClick={() => void handleCopyHashLink(l)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f2f3ff] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 text-[11px] font-bold transition cursor-pointer disabled:opacity-40"
+                                onClick={() => void handleDownloadGastromap(l)}
+                                className="font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer disabled:opacity-40"
                               >
-                                <span className="material-symbols-outlined text-sm leading-none">
-                                  link
-                                </span>
-                                <span>{t("lists.copy_hash_link_btn")}</span>
+                                {t("lists.local_share_export_cta")}
                               </button>
-                            </>
+                              <span>{t("lists.local_share_large_suffix")}</span>{" "}
+                              <a
+                                href={`${SITE_URL}/view.html`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-bold text-orange-600 dark:text-orange-400 hover:underline whitespace-nowrap"
+                              >
+                                {t("lists.local_share_viewer_link")} →
+                              </a>
+                            </p>
                           )}
                           {storyPickerListId === l.id && (
                             <div className="w-full flex flex-wrap gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">

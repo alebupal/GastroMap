@@ -13,6 +13,7 @@ import {
   getTravelTimeEstimates,
 } from "@/lib/route-order";
 import { randomInt } from "@/lib/random";
+import { shareOrCopy } from "@/lib/clipboard";
 import {
   downloadPlaceShareCardPng,
   downloadPlanShareCardPng,
@@ -590,6 +591,34 @@ export function RandomPickerModal({
                     <span>💬</span>
                     <span>{t("random.chain_share_whatsapp")}</span>
                   </a>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const msg = [
+                        `🌙 ${t("random.chain_whatsapp_header")}`,
+                        "",
+                        ...chainResult.stops.map((st, idx) => {
+                          const occLabel = occasionMap.get(st.occasionId)?.name || st.occasionId;
+                          return `${idx + 1}. ${occLabel}: ${st.place.name}${
+                            st.place.city ? ` (${st.place.city})` : ""
+                          }`;
+                        }),
+                        chainRouteUrl ? `\n🗺️ ${chainRouteUrl}` : "",
+                      ]
+                        .filter(Boolean)
+                        .join("\n");
+                      await shareOrCopy({
+                        title: t("random.chain_whatsapp_header"),
+                        text: msg,
+                      });
+                    }}
+                    className="py-2.5 px-3 rounded-2xl bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-sm text-orange-600 leading-none">
+                      share
+                    </span>
+                    <span>{t("common.share")}</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>

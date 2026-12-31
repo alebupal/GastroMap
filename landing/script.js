@@ -18,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.9.11 · Para ti o para tu grupo",
+      "hero.badge": "v0.9.12 · Para ti o para tu grupo",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie.",
       "hero.subtitle":
         "Guarda en segundos los sitios que te recomiendan, compártelos sin obligar a nadie a registrarse y decide con tu grupo dónde ir hoy. Tus datos viven en tu móvil o en tu propio servidor.",
@@ -290,7 +290,7 @@
       "faq.title": "Dudas rápidas antes de empezar",
       "faq.q1": "¿Necesito una API key de pago de Google Maps?",
       "faq.a1":
-        "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y modo oscuro sin clave), autocompletado combinado Photon + Nominatim y resolución gratuita de enlaces cortos (maps.app.goo.gl). Opcionalmente puedes añadir Google Places API (New) o tu propia clave de IA (Gemini, Claude, OpenAI, Groq, OpenRouter u Ollama) tanto en servidor como en Android Modo Local.",
+        "No. El mapa interactivo usa teselas gratuitas (OpenStreetMap, Satélite Esri y modo oscuro sin clave), autocompletado combinado Photon + Nominatim y resolución gratuita de enlaces cortos (maps.app.goo.gl). Opcionalmente puedes añadir Google Places API (New) o tu propia clave de IA (Gemini, OpenAI, Groq, OpenRouter u Ollama) tanto en servidor como en Android Modo Local.",
       "faq.q2": "¿Cómo comparto una lista sin que mis amigos instalen la app?",
       "faq.a2":
         "Puedes generar un enlace directo al visor web (view.html) que abre la lista con mapa, categorías y etiquetas en cualquier navegador (e incluye botón para importarla en la app), una imagen vertical formato Story (1080×1920) con QR opcional para Instagram o WhatsApp, un PDF editorial o un archivo .gastromap.",
@@ -337,7 +337,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.9.11 · For you or your group",
+      "hero.badge": "v0.9.12 · For you or your group",
       "hero.title": "Your personal restaurant map, with zero lock-in.",
       "hero.subtitle":
         "Save recommended spots in seconds, share them without forcing anyone to sign up, and decide with your group where to go today. Your data lives on your phone or your own server.",
@@ -587,7 +587,7 @@
       "faq.title": "Quick answers before you start",
       "faq.q1": "Do I need a paid Google Maps API key?",
       "faq.a1":
-        "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode), merged Photon + Nominatim autocomplete, and free shortlink resolution (maps.app.goo.gl). You can optionally add Google Places API (New) or your own AI key (Gemini, Claude, OpenAI, Groq, OpenRouter, or Ollama) on both server and Android Local Mode.",
+        "No. The interactive map uses free tiles (OpenStreetMap, Esri Satellite, and key-free Dark mode), merged Photon + Nominatim autocomplete, and free shortlink resolution (maps.app.goo.gl). You can optionally add Google Places API (New) or your own AI key (Gemini, OpenAI, Groq, OpenRouter, or Ollama) on both server and Android Local Mode.",
       "faq.q2": "How do I share a list without friends installing the app?",
       "faq.a2":
         "Generate a direct link to the web viewer (view.html) that opens the list with an interactive map, categories, and tags in any browser (plus an Import in app button), a vertical Story PNG (1080×1920) with optional QR for Instagram/WhatsApp, an editorial PDF, or a .gastromap file.",
