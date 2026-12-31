@@ -1,12 +1,19 @@
 import type { ImportPlacePayload } from "../../../../src/lib/actions/export-import";
 import type { PlaceWithDetails } from "../../../../src/lib/actions/places";
 import {
+  isAppleMapsUrl,
+  isValidGoogleMapsUrl,
+  parseRawCoordinates,
+} from "../../../../src/lib/maps";
+import { formatCityCountry } from "../../../../src/lib/location";
+import {
   getLocalDishesMap,
   getLocalPlaces,
   newLocalId,
   saveLocalDishesMap,
   saveLocalPlaces,
 } from "../../local/localStore";
+import { parseUrlAction } from "./places";
 
 export type { ImportPlacePayload };
 
@@ -73,7 +80,7 @@ export async function importPlacesAction(items: ExtendedImportPayload[]) {
         googlePlaceId: null,
         mapsUrlKey: null,
         deletedAt: null,
-        priceRange: (item.priceRange as PlaceWithDetails["priceRange"]) || "< 20 €",
+        priceRange: (item.priceRange as PlaceWithDetails["priceRange"]) || "???",
         googleMapsUrl: item.googleMapsUrl ?? null,
         isClosed: false,
         createdById: "local-user",
@@ -112,15 +119,76 @@ export async function importPlacesAction(items: ExtendedImportPayload[]) {
   return { success: true, importedCount: created.length, skippedCount: 0, truncatedCount: 0 };
 }
 
-export async function resolveBulkMapLinksAction(urls: string[]) {
+export async function resolveBulkMapLinksAction(
+  rawText: string,
+  _targetSpace?: string | null
+): Promise<{
+  items: ImportPlacePayload[];
+  failedCount: number;
+  totalLinks: number;
+  error?: string;
+}> {
+  void _targetSpace;
+  const rawMatches = String(rawText || "").match(/https?:\/\/[^\s<>"]+/gi) || [];
+  const validUrls = rawMatches
+    .map((u) => u.replace(/[),.;]+$/, "").trim())
+    .filter((u) => isValidGoogleMapsUrl(u) || isAppleMapsUrl(u));
+
+  const rawCoordEntries = String(rawText || "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !/https?:\/\//i.test(line))
+    .map((line) => {
+      const coords = parseRawCoordinates(line);
+      return coords ? `${coords.latitude},${coords.longitude}` : null;
+    })
+    .filter((entry): entry is string => Boolean(entry));
+
+  const cleanedUrls = Array.from(new Set([...validUrls, ...rawCoordEntries])).slice(0, 20);
+  if (cleanedUrls.length === 0) {
+    return { items: [], failedCount: 0, totalLinks: 0 };
+  }
+
+  const items: ImportPlacePayload[] = [];
+  let failedCount = 0;
+
+  for (let i = 0; i < cleanedUrls.length; i += 3) {
+    const chunk = cleanedUrls.slice(i, i + 3);
+    const resolvedChunk = await Promise.all(
+      chunk.map(async (url) => {
+        try {
+          return { url, parsed: await parseUrlAction(url) };
+        } catch {
+          return { url, parsed: null };
+        }
+      })
+    );
+
+    for (const { url, parsed } of resolvedChunk) {
+      if (!parsed || !parsed.name || parsed.name.trim().length < 2) {
+        failedCount++;
+        continue;
+      }
+      const city = parsed.locationDetails?.city
+        ? formatCityCountry(parsed.locationDetails.city, parsed.locationDetails.country ?? undefined)
+        : null;
+      items.push({
+        name: parsed.name.trim(),
+        city,
+        address: parsed.address || null,
+        latitude: parsed.latitude ?? null,
+        longitude: parsed.longitude ?? null,
+        priceRange: parsed.priceRange || "???",
+        googleMapsUrl: parsed.canonicalMapsUrl || parsed.resolvedUrl || url,
+        notes: parsed.description || null,
+        occasions: parsed.suggestedOccasions || [],
+      });
+    }
+  }
+
   return {
-    resolved: urls.map((url) => ({
-      url,
-      latitude: null,
-      longitude: null,
-      name: null,
-      city: null,
-      address: null,
-    })),
+    items,
+    failedCount,
+    totalLinks: cleanedUrls.length,
   };
 }

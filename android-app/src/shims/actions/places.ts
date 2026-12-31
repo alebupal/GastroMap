@@ -10,6 +10,8 @@ import type {
   TrashPlaceItem,
 } from "../../../../src/lib/actions/places";
 import { extractFirstUrl, looksLikeStreetAddress } from "../../../../src/lib/maps";
+import { parseCityCountry } from "../../../../src/lib/location";
+import { navigateAndroidRoute } from "../next/link";
 import {
   getLocalOccasions,
   getLocalPlaces,
@@ -428,7 +430,7 @@ export async function parseUrlAction(rawUrl: string) {
   const googleKey = getLocalGooglePlacesKey();
   if (googleKey && (finalName || rawName || address)) {
     const queryForGoogle = [finalName || rawName, address].filter(Boolean).join(", ");
-    const gRes = await searchLocalGooglePlaceNew(queryForGoogle, coords, googleKey);
+    const gRes = await searchLocalGooglePlaceNew(queryForGoogle, coords);
     if (gRes.quotaExceeded) {
       quotaExceeded = true;
     } else if (gRes.place) {
@@ -551,19 +553,30 @@ export async function createPlaceAction(formData: FormData) {
 
   const lat = parseFloat(String(formData.get("latitude") || "0")) || 0;
   const lng = parseFloat(String(formData.get("longitude") || "0")) || 0;
-  const occIds = parseFormArray(formData, "occasionIds");
-  const tagValues = parseFormArray(formData, "tags");
+  const occIds = parseFormArray(formData, "occasions").length > 0
+    ? parseFormArray(formData, "occasions")
+    : parseFormArray(formData, "occasionIds");
+  const tagValues = parseFormArray(formData, "tags")
+    .flatMap((t) => t.split(","))
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
   const statusRaw = String(formData.get("personalStatus") || "pending");
   const ratingRaw = formData.get("personalRating");
   const rating = ratingRaw ? parseInt(String(ratingRaw), 10) : null;
+  const rawCity = String(formData.get("city") || "").trim() || null;
+  const rawAddress = String(formData.get("address") || "").trim() || null;
+  const rawCountry =
+    String(formData.get("country") || "").trim() ||
+    parseCityCountry(rawCity, rawAddress).country ||
+    null;
 
   const newPlace: PlaceWithDetails = {
     id: newLocalId(),
     name,
     notes: String(formData.get("notes") || formData.get("description") || "").trim() || null,
-    address: String(formData.get("address") || "").trim() || null,
-    city: String(formData.get("city") || "").trim() || null,
-    country: String(formData.get("country") || "").trim() || null,
+    address: rawAddress,
+    city: rawCity,
+    country: rawCountry,
     latitude: lat,
     longitude: lng,
     updatedAt: new Date(),
@@ -571,7 +584,7 @@ export async function createPlaceAction(formData: FormData) {
     googlePlaceId: null,
     mapsUrlKey: null,
     deletedAt: null,
-    priceRange: (String(formData.get("priceRange") || "< 20 €") as PlaceWithDetails["priceRange"]),
+    priceRange: (String(formData.get("priceRange") || "???") as PlaceWithDetails["priceRange"]),
     googleMapsUrl: String(formData.get("googleMapsUrl") || "").trim() || null,
     isClosed: false,
     createdById: "local-user",
@@ -604,6 +617,7 @@ export async function createPlaceAction(formData: FormData) {
     saveLocalQuickNotes(getLocalQuickNotes().filter((n) => n.id !== draftId));
   }
 
+  navigateAndroidRoute(`/?focus=${encodeURIComponent(newPlace.id)}`);
   return { success: true, placeId: newPlace.id };
 }
 
@@ -616,8 +630,31 @@ export async function updatePlaceAction(placeId: string, formData: FormData) {
   const name = String(formData.get("name") || current.name).trim();
   const lat = parseFloat(String(formData.get("latitude") ?? current.latitude));
   const lng = parseFloat(String(formData.get("longitude") ?? current.longitude));
-  const occIds = parseFormArray(formData, "occasionIds");
-  const tagValues = parseFormArray(formData, "tags");
+  const hasOccasions = formData.has("occasions") || formData.has("occasionIds");
+  const occIds = formData.has("occasions")
+    ? parseFormArray(formData, "occasions")
+    : parseFormArray(formData, "occasionIds");
+  const hasTags = formData.has("tags");
+  const tagValues = parseFormArray(formData, "tags")
+    .flatMap((t) => t.split(","))
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
+  const nextCity = formData.has("city")
+    ? String(formData.get("city") || "").trim() || null
+    : current.city;
+  const nextAddress = formData.has("address")
+    ? String(formData.get("address") || "").trim() || null
+    : current.address;
+  const nextCountry = formData.has("country")
+    ? String(formData.get("country") || "").trim() ||
+      parseCityCountry(nextCity, nextAddress).country ||
+      null
+    : current.country || parseCityCountry(nextCity, nextAddress).country || null;
+  const isClosedRaw = formData.get("isClosed");
+  const nextIsClosed =
+    isClosedRaw !== null
+      ? String(isClosedRaw) === "true" || String(isClosedRaw) === "1"
+      : current.isClosed;
 
   const updated: PlaceWithDetails = {
     ...current,
@@ -625,15 +662,9 @@ export async function updatePlaceAction(placeId: string, formData: FormData) {
     notes: formData.has("notes") || formData.has("description")
       ? String(formData.get("notes") || formData.get("description") || "").trim() || null
       : current.notes,
-    address: formData.has("address")
-      ? String(formData.get("address") || "").trim() || null
-      : current.address,
-    city: formData.has("city")
-      ? String(formData.get("city") || "").trim() || null
-      : current.city,
-    country: formData.has("country")
-      ? String(formData.get("country") || "").trim() || null
-      : current.country,
+    address: nextAddress,
+    city: nextCity,
+    country: nextCountry,
     latitude: Number.isFinite(lat) ? lat : current.latitude,
     longitude: Number.isFinite(lng) ? lng : current.longitude,
     priceRange: formData.has("priceRange")
@@ -642,8 +673,10 @@ export async function updatePlaceAction(placeId: string, formData: FormData) {
     googleMapsUrl: formData.has("googleMapsUrl")
       ? String(formData.get("googleMapsUrl") || "").trim() || null
       : current.googleMapsUrl,
-    occasions: occIds.length > 0 ? resolveOccasionsByIds(occIds) : current.occasions,
-    tags: tagValues.length > 0 ? resolveTagsByNamesOrIds(tagValues) : current.tags,
+    isClosed: nextIsClosed,
+    occasions: hasOccasions ? resolveOccasionsByIds(occIds) : current.occasions,
+    tags: hasTags ? resolveTagsByNamesOrIds(tagValues) : current.tags,
+    updatedAt: new Date(),
   };
 
   places[idx] = updated;

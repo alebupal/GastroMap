@@ -23,19 +23,12 @@ import {
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-
-export async function getSetting(key: string): Promise<string | null> {
-  try {
-    const [row] = await db
-      .select({ value: appSettings.value })
-      .from(appSettings)
-      .where(eq(appSettings.key, key))
-      .limit(1);
-    return row?.value ?? null;
-  } catch {
-    return null;
-  }
-}
+import {
+  ENCRYPTED_SETTING_PREFIX,
+  SECRET_SETTING_KEYS,
+  getSecretSetting,
+  getSetting,
+} from "@/lib/settings-store";
 
 /**
  * Indica si el registro público abierto (/register) está habilitado en la instancia.
@@ -71,17 +64,24 @@ export async function saveSettingAction(key: string, value: string) {
 
   const cleanValue = value.trim();
 
+  // Los secretos (p. ej. la clave global de Google Places) se guardan cifrados en reposo.
+  let storedValue: string | null = cleanValue || null;
+  if (storedValue && SECRET_SETTING_KEYS.has(cleanKey)) {
+    const { encryptApiKey } = await import("@/lib/places-api");
+    storedValue = `${ENCRYPTED_SETTING_PREFIX}${encryptApiKey(storedValue)}`;
+  }
+
   await db
     .insert(appSettings)
     .values({
-      key,
-      value: cleanValue || null,
+      key: cleanKey,
+      value: storedValue,
       updatedAt: new Date(),
     })
     .onConflictDoUpdate({
       target: appSettings.key,
       set: {
-        value: cleanValue || null,
+        value: storedValue,
         updatedAt: new Date(),
       },
     });
@@ -117,7 +117,7 @@ export async function testGooglePlacesApiKeyAction(
 
   const key =
     (apiKeyInput ?? "").trim() ||
-    (await getSetting("google_places_api_key"))?.trim() ||
+    (await getSecretSetting("google_places_api_key"))?.trim() ||
     "";
 
   if (!key) {

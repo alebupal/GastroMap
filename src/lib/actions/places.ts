@@ -62,7 +62,6 @@ import {
   extractFirstUrl,
 } from "@/lib/maps";
 import { resolvePlacesLookup } from "@/lib/places-api";
-import { getSetting } from "@/lib/actions/settings";
 import {
   searchAddressNominatim,
   searchAddressWithFallback,
