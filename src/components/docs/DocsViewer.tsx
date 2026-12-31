@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { GastroMapIcon, GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
@@ -229,6 +229,28 @@ function InlineMarkdown({
   return <>{nodes}</>;
 }
 
+const CHANGELOG_PAGE_SIZE = 8;
+
+function splitChangelogContent(markdown: string): { header: string; entries: string[] } {
+  const lines = markdown.split(/\r?\n/);
+  const headerLines: string[] = [];
+  const entries: string[] = [];
+  let current: string[] | null = null;
+
+  for (const line of lines) {
+    if (line.startsWith("## ")) {
+      if (current) entries.push(current.join("\n"));
+      current = [line];
+    } else if (current) {
+      current.push(line);
+    } else {
+      headerLines.push(line);
+    }
+  }
+  if (current) entries.push(current.join("\n"));
+  return { header: headerLines.join("\n"), entries };
+}
+
 export default function DocsViewer({
   initialTab = "docs",
   initialLang = "es",
@@ -243,6 +265,38 @@ export default function DocsViewer({
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [visibleVersions, setVisibleVersions] = useState<number>(CHANGELOG_PAGE_SIZE);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  const changelogParts = useMemo(() => {
+    if (activeTab !== "changelog" || !content) return null;
+    return splitChangelogContent(content);
+  }, [activeTab, content]);
+
+  const totalVersions = changelogParts?.entries.length ?? 0;
+  const hasMoreVersions =
+    activeTab === "changelog" && totalVersions > 0 && visibleVersions < totalVersions;
+
+  useEffect(() => {
+    setVisibleVersions(CHANGELOG_PAGE_SIZE);
+  }, [activeTab, lang]);
+
+  useEffect(() => {
+    if (!hasMoreVersions || loading) return;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleVersions((prev) => Math.min(prev + CHANGELOG_PAGE_SIZE, totalVersions));
+        }
+      },
+      { rootMargin: "320px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMoreVersions, loading, totalVersions, visibleVersions]);
 
   const handleCopyDocLink = async () => {
     try {
@@ -763,7 +817,50 @@ export default function DocsViewer({
               key={`${activeTab}-${lang}`}
               className="space-y-0.5 animate-in fade-in duration-200"
             >
-              {renderMarkdown(content)}
+              {changelogParts && totalVersions > CHANGELOG_PAGE_SIZE ? (
+                <>
+                  {renderMarkdown(
+                    [
+                      changelogParts.header,
+                      ...changelogParts.entries.slice(0, visibleVersions),
+                    ]
+                      .filter(Boolean)
+                      .join("\n\n")
+                  )}
+                  <div className="pt-6 mt-6 border-t border-slate-200/70 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                      {t("docs.changelog_showing", {
+                        shown: Math.min(visibleVersions, totalVersions),
+                        total: totalVersions,
+                      })}
+                    </span>
+                    {hasMoreVersions && (
+                      <div ref={sentinelRef} className="w-full sm:w-auto flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisibleVersions((prev) =>
+                              Math.min(prev + CHANGELOG_PAGE_SIZE, totalVersions)
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/50 dark:hover:bg-orange-900/50 text-orange-700 dark:text-orange-300 border border-orange-200/80 dark:border-orange-800/60 text-xs font-bold transition cursor-pointer"
+                        >
+                          <span className="material-symbols-outlined text-[16px] leading-none">
+                            expand_more
+                          </span>
+                          <span>
+                            {t("docs.changelog_load_more", {
+                              remaining: totalVersions - visibleVersions,
+                            })}
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                renderMarkdown(content)
+              )}
             </div>
           )}
         </article>

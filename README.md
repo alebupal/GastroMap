@@ -2,7 +2,7 @@
 
 [Versión en Español](README_ES.md)
 
-[![Version](https://img.shields.io/badge/version-0.9.11-blue.svg)](https://github.com/alebupal/GastroMap/releases)
+[![Version](https://img.shields.io/badge/version-0.9.12-blue.svg)](https://github.com/alebupal/GastroMap/releases)
 [![Docker Hub](https://img.shields.io/docker/pulls/alebupal/gastromap.svg)](https://hub.docker.com/r/alebupal/gastromap/)
 [![Google Play](https://img.shields.io/badge/Google%20Play-GastroMap-34A853.svg)](https://play.google.com/store/apps/details?id=com.alebupal.gastromap)
 [![Donate PayPal](https://img.shields.io/badge/Donate-PayPal-orange.svg)](https://www.paypal.me/alebupal)
@@ -42,7 +42,7 @@ Save the restaurants friends recommend, share lists without forcing anyone to si
 - **Decide as a group:** combine **Plan with friends**, **For you (Your taste)**, **Random picker** (*Wheel*, *1v1 Tournament*, *Full plan*), **Comparator**, **Live polls** (server), and **Stats / Passport / Wrapped**.
 - **100% isolated workspaces:** every user gets a private **Personal Map** and can create or join **Friend Groups** via invite links (expiry, usage cap, optional approval, and Open Graph previews).
 - **Portability & zero lock-in:** import and export **JSON, CSV (Google Takeout), GeoJSON, KML, GPX, and PDF**, plus full JSON backups in `/admin`.
-- **Optional AI (BYOK):** disabled by default and compatible with **Google Gemini, Claude, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**. Includes:
+- **Optional AI (BYOK):** disabled by default and compatible with **Google Gemini, OpenAI, Groq, OpenRouter** (`:free` models), and **Ollama**. Includes:
   - Inline `✦ AI` search toggle (with *“near me”* and district/neighborhood detection).
   - **`✦ Complete / Audit with AI`** when creating or editing a place: reuses your **existing tags via synonyms**, enforces strict **tag vs. standout dish** separation, and opens an **interactive checkbox preview** (tags to add/remove, dishes, occasions, price range, and summary note) before saving.
   - **Optional web search when auditing places** (off by default): choose in Superadmin between **Gemini native** (`google_search` grounding, same API key, no extra Docker, works in Android Local too) or **optional SearXNG** (`docker compose --profile websearch up -d`, works with any provider) to check for **permanent closures**, real pricing, and menu details, displaying clickable **sources checked**.

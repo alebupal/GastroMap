@@ -33,6 +33,10 @@ const androidVersion = fs.existsSync(versionFile)
 const runtimeConfig = {
   appVersion: androidVersion.versionName,
   androidVersionCode: androidVersion.versionCode,
+  // Interruptor de anuncios/compras: desactivado por defecto (app 100 % gratuita).
+  // Para reactivarlos, define ADS_ENABLED=true en .env.android o en el entorno.
+  adsEnabled:
+    String(envValues.ADS_ENABLED || process.env.ADS_ENABLED || "false").toLowerCase() === "true",
   admobAppId: envValues.ADMOB_APP_ID || process.env.ADMOB_APP_ID || "",
   admobBannerId: envValues.ADMOB_BANNER_ID || process.env.ADMOB_BANNER_ID || "",
   revenueCatAndroidKey:

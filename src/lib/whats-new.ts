@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.11",
+  version: "0.9.12",
   summary: {
-    es: "GastroMap en Android ahora es completamente gratuita y sin anuncios en ambos modos (local y servidor).",
-    en: "GastroMap on Android is now completely free and ad-free in both Local and Server modes.",
+    es: "Nuevo aviso en el navegador móvil para instalar la app en iOS o descargarla en Google Play en Android, y carga progresiva al bajar en el historial de cambios.",
+    en: "New mobile browser banner to install the app on iOS or get it on Google Play for Android, plus progressive infinite scroll in the changelog.",
   },
 };

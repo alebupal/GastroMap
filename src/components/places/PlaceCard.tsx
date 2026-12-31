@@ -26,7 +26,7 @@ import { useToast } from "@/components/ui/Toast";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getGoogleSearchHref, getMapsHref } from "@/lib/maps";
-import { copyText } from "@/lib/clipboard";
+import { copyText, shareOrCopy } from "@/lib/clipboard";
 import { getTravelTimeEstimates } from "@/lib/route-order";
 
 interface FixedPopoverPosition {
@@ -472,6 +472,18 @@ function PlaceCardComponent({
     const { text } = buildShareText();
     setShowShareMenu(false);
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleGenericShare() {
+    const { text } = buildShareText();
+    setShowShareMenu(false);
+    const result = await shareOrCopy({
+      title: place.name,
+      text,
+    });
+    if (result === "copied") {
+      toast(t("common.share_copied"), { kind: "success" });
+    }
   }
 
   async function handleInstagramShare() {
@@ -2024,6 +2036,14 @@ function PlaceCardComponent({
                   >
                     <span className="material-symbols-outlined text-[22px] sm:text-base leading-none shrink-0">chat</span>
                     <span className="whitespace-nowrap truncate">{t("cards.share_whatsapp")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleGenericShare}
+                    className="w-full flex items-center gap-3 sm:gap-2 px-3 sm:px-2.5 py-3 sm:py-1.5 rounded-xl text-sm sm:text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                  >
+                    <span className="material-symbols-outlined text-[22px] sm:text-base leading-none shrink-0 text-orange-600">share</span>
+                    <span className="whitespace-nowrap truncate">{t("common.share")}</span>
                   </button>
                   <button
                     type="button"

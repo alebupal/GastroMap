@@ -17,7 +17,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { useToast } from "@/components/ui/Toast";
 import { useT } from "@/lib/i18n/client";
-import { copyText } from "@/lib/clipboard";
+import { copyText, shareOrCopy } from "@/lib/clipboard";
 import { generatePlacesPdf } from "@/lib/pdf";
 import { downloadListStoryPng, type StoryTheme } from "@/lib/share-card-image";
 import { downloadGastromapFile } from "@/lib/gastromap-format";
@@ -591,6 +591,26 @@ export function PublicGuideView({
                     >
                       <span className="material-symbols-outlined text-base leading-none">chat</span>
                       <span>WhatsApp</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setShowShareMenu(false);
+                        const result = await shareOrCopy({
+                          title: guide.name,
+                          text: guide.name,
+                          url: window.location.href,
+                        });
+                        if (result === "copied") {
+                          toast(t("common.share_copied"), { kind: "success" });
+                        }
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-[#f2f3ff] dark:hover:bg-slate-800 transition cursor-pointer text-left"
+                    >
+                      <span className="material-symbols-outlined text-base leading-none text-orange-600">
+                        share
+                      </span>
+                      <span>{t("common.share")}</span>
                     </button>
                     {visibleItems.length > 0 && (
                       <>

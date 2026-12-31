@@ -169,8 +169,11 @@ async function exportCanvasPng(canvas: HTMLCanvasElement, filename: string, titl
         await navigator.share({ title, files: [file] });
         return;
       }
-    } catch {
-      // Si el usuario cancela o no soporta archivos, caemos a descarga directa
+    } catch (err) {
+      if ((err as { name?: string })?.name === "AbortError") {
+        return;
+      }
+      // Si no soporta archivos o falla, caemos a descarga directa
     }
   }
 
