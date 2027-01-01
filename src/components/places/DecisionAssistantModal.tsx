@@ -357,7 +357,7 @@ export function DecisionAssistantModal({
                   onClick={() => onSelectOccasions([])}
                   className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
                 >
-                  Limpiar ({selectedOccasions.length})
+                  {t("common.clear")} ({selectedOccasions.length})
                 </button>
               )}
             </div>
@@ -407,7 +407,7 @@ export function DecisionAssistantModal({
                     onClick={() => onSelectTags([])}
                     className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
                   >
-                    Limpiar ({selectedTags.length})
+                    {t("common.clear")} ({selectedTags.length})
                   </button>
                 )}
               </div>

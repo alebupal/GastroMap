@@ -53,6 +53,10 @@ interface DocsViewerProps {
   initialLang?: "es" | "en";
   hasGlobalHeader?: boolean;
   localDocs?: Partial<Record<`${DocTab}:${"es" | "en"}`, { filename: string; content: string }>>;
+  loadLocalDoc?: (
+    tab: DocTab,
+    lang: "es" | "en"
+  ) => Promise<{ filename: string; content: string } | null>;
 }
 
 /**
@@ -256,6 +260,7 @@ export default function DocsViewer({
   initialLang = "es",
   hasGlobalHeader = false,
   localDocs,
+  loadLocalDoc,
 }: DocsViewerProps) {
   const { t } = useT();
   const [activeTab, setActiveTab] = useState<DocTab>(initialTab);
@@ -320,6 +325,21 @@ export default function DocsViewer({
       setFilename(localEntry.filename);
       setLoading(false);
       return;
+    }
+    if (loadLocalDoc) {
+      try {
+        const loaded = await loadLocalDoc(tab, currentLang);
+        if (loaded) {
+          setContent(loaded.content);
+          setFilename(loaded.filename);
+          setLoading(false);
+          return;
+        }
+      } catch (err) {
+        setError((err as Error).message || "Error al cargar el documento");
+        setLoading(false);
+        return;
+      }
     }
     try {
       const res = await fetch(`/api/docs/${tab}?lang=${currentLang}`, {

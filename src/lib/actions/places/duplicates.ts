@@ -4,6 +4,8 @@ import { db } from "@/db";
 import {
   groupPollOptions,
   placeComments,
+  placeDishes,
+  placeDishVotes,
   placeListItems,
   placeLocations,
   placeOccasions,
@@ -264,219 +266,250 @@ async function mergeSinglePlaceIntoPrimary(
   keepAddressAsBranch: boolean
 ): Promise<Place | null> {
   const duplicatePlaceId = duplicate.id;
-  const [primary] = await db
-    .select()
-    .from(places)
-    .where(eq(places.id, primaryPlaceId))
-    .limit(1);
-  if (!primary) return null;
+  return db.transaction(async (tx) => {
+    const [primary] = await tx
+      .select()
+      .from(places)
+      .where(eq(places.id, primaryPlaceId))
+      .limit(1);
+    if (!primary) return null;
 
-  await db
-    .update(placeComments)
-    .set({ placeId: primaryPlaceId })
-    .where(eq(placeComments.placeId, duplicatePlaceId));
+    await tx
+      .update(placeComments)
+      .set({ placeId: primaryPlaceId })
+      .where(eq(placeComments.placeId, duplicatePlaceId));
 
-  const [primaryUserRows, dupUserRows] = await Promise.all([
-    db.select().from(userPlaces).where(eq(userPlaces.placeId, primaryPlaceId)),
-    db.select().from(userPlaces).where(eq(userPlaces.placeId, duplicatePlaceId)),
-  ]);
-
-  const primaryByUser = new Map(primaryUserRows.map((r) => [r.userId, r]));
-
-  for (const dupRow of dupUserRows) {
-    const existing = primaryByUser.get(dupRow.userId);
-    if (!existing) {
-      await db
-        .update(userPlaces)
-        .set({ placeId: primaryPlaceId, updatedAt: new Date() })
-        .where(eq(userPlaces.id, dupRow.id));
-    } else {
-      const mergedFavorite = existing.favorite || dupRow.favorite;
-      const mergedStatus =
-        existing.personalStatus === "visited" || dupRow.personalStatus === "visited"
-          ? "visited"
-          : existing.personalStatus || dupRow.personalStatus;
-      const mergedRating =
-        existing.rating !== null && dupRow.rating !== null
-          ? Math.max(existing.rating, dupRow.rating)
-          : existing.rating ?? dupRow.rating;
-      const mergedNotes =
-        existing.privateNotes &&
-        dupRow.privateNotes &&
-        existing.privateNotes !== dupRow.privateNotes &&
-        !existing.privateNotes.includes(dupRow.privateNotes)
-          ? `${existing.privateNotes}\n---\n${dupRow.privateNotes}`
-          : existing.privateNotes || dupRow.privateNotes;
-
-      await db
-        .update(userPlaces)
-        .set({
-          favorite: mergedFavorite,
-          personalStatus: mergedStatus,
-          rating: mergedRating,
-          privateNotes: mergedNotes,
-          updatedAt: new Date(),
-        })
-        .where(eq(userPlaces.id, existing.id));
-
-      await db.delete(userPlaces).where(eq(userPlaces.id, dupRow.id));
-    }
-  }
-
-  const [primaryOccs, dupOccs] = await Promise.all([
-    db.select().from(placeOccasions).where(eq(placeOccasions.placeId, primaryPlaceId)),
-    db.select().from(placeOccasions).where(eq(placeOccasions.placeId, duplicatePlaceId)),
-  ]);
-  const existingOccSet = new Set(primaryOccs.map((o) => o.occasion));
-  const missingOccs = dupOccs
-    .map((o) => o.occasion)
-    .filter((occ) => !existingOccSet.has(occ));
-  if (missingOccs.length > 0) {
-    await db.insert(placeOccasions).values(
-      Array.from(new Set(missingOccs)).map((occ) => ({
-        placeId: primaryPlaceId,
-        occasion: occ,
-      }))
-    );
-  }
-
-  const [primaryTags, dupTags] = await Promise.all([
-    db.select().from(placeTags).where(eq(placeTags.placeId, primaryPlaceId)),
-    db.select().from(placeTags).where(eq(placeTags.placeId, duplicatePlaceId)),
-  ]);
-  const existingTagSet = new Set(primaryTags.map((t) => t.tag));
-  const missingTags = dupTags
-    .map((t) => t.tag)
-    .filter((t) => !existingTagSet.has(t));
-  if (missingTags.length > 0) {
-    await db.insert(placeTags).values(
-      Array.from(new Set(missingTags)).map((t) => ({
-        placeId: primaryPlaceId,
-        tag: t,
-      }))
-    );
-  }
-
-  const [primaryListRows, dupListRows, primaryPollRows, dupPollRows] = await Promise.all([
-    db.select().from(placeListItems).where(eq(placeListItems.placeId, primaryPlaceId)),
-    db.select().from(placeListItems).where(eq(placeListItems.placeId, duplicatePlaceId)),
-    db.select().from(groupPollOptions).where(eq(groupPollOptions.placeId, primaryPlaceId)),
-    db.select().from(groupPollOptions).where(eq(groupPollOptions.placeId, duplicatePlaceId)),
-  ]);
-
-  const primaryListIds = new Set(primaryListRows.map((i) => i.listId));
-  for (const item of dupListRows) {
-    if (!primaryListIds.has(item.listId)) {
-      primaryListIds.add(item.listId);
-      await db
-        .update(placeListItems)
-        .set({ placeId: primaryPlaceId })
-        .where(eq(placeListItems.id, item.id));
-    }
-  }
-
-  const primaryPollIds = new Set(primaryPollRows.map((o) => o.pollId));
-  for (const opt of dupPollRows) {
-    if (!primaryPollIds.has(opt.pollId)) {
-      primaryPollIds.add(opt.pollId);
-      await db
-        .update(groupPollOptions)
-        .set({ placeId: primaryPlaceId })
-        .where(eq(groupPollOptions.id, opt.id));
-    }
-  }
-
-  const [primaryLocs, dupLocs] = await Promise.all([
-    db.select().from(placeLocations).where(eq(placeLocations.placeId, primaryPlaceId)),
-    db.select().from(placeLocations).where(eq(placeLocations.placeId, duplicatePlaceId)),
-  ]);
-
-  if (keepAddressAsBranch) {
-    const knownLocations = [primary, ...primaryLocs];
-    for (const loc of dupLocs) {
-      if (!isLocationAlreadyPresent(knownLocations, loc)) {
-        knownLocations.push(loc);
-        await db
-          .update(placeLocations)
+    // Migrar platos recomendados («Qué pedir») y votos sin duplicar por normalizedName
+    const [primaryDishRows, dupDishRows] = await Promise.all([
+      tx.select().from(placeDishes).where(eq(placeDishes.placeId, primaryPlaceId)),
+      tx.select().from(placeDishes).where(eq(placeDishes.placeId, duplicatePlaceId)),
+    ]);
+    const primaryDishByNorm = new Map(primaryDishRows.map((d) => [d.normalizedName, d]));
+    for (const dupDish of dupDishRows) {
+      const existingDish = primaryDishByNorm.get(dupDish.normalizedName);
+      if (!existingDish) {
+        await tx
+          .update(placeDishes)
           .set({ placeId: primaryPlaceId })
-          .where(eq(placeLocations.id, loc.id));
+          .where(eq(placeDishes.id, dupDish.id));
+        primaryDishByNorm.set(dupDish.normalizedName, dupDish);
       } else {
-        await db.delete(placeLocations).where(eq(placeLocations.id, loc.id));
+        const dupVotes = await tx
+          .select({ userId: placeDishVotes.userId })
+          .from(placeDishVotes)
+          .where(eq(placeDishVotes.dishId, dupDish.id));
+        if (dupVotes.length > 0) {
+          await tx
+            .insert(placeDishVotes)
+            .values(dupVotes.map((v) => ({ dishId: existingDish.id, userId: v.userId })))
+            .onConflictDoNothing();
+        }
+        await tx.delete(placeDishes).where(eq(placeDishes.id, dupDish.id));
       }
     }
 
-    const dupHasLocationData = Boolean(
-      duplicate.address ||
-        duplicate.city ||
-        (duplicate.latitude != null && duplicate.longitude != null)
-    );
-    if (dupHasLocationData && !isLocationAlreadyPresent(knownLocations, duplicate)) {
-      const branchLabel =
-        duplicate.name.trim() && duplicate.name.trim() !== primary.name.trim()
-          ? duplicate.name.trim().slice(0, 120)
-          : duplicate.city || null;
-      await db.insert(placeLocations).values({
-        placeId: primaryPlaceId,
-        label: branchLabel,
-        address: duplicate.address,
-        city: duplicate.city,
-        country: duplicate.country,
-        latitude: duplicate.latitude,
-        longitude: duplicate.longitude,
-        googleMapsUrl: duplicate.googleMapsUrl,
-        mapsUrlKey: duplicate.mapsUrlKey,
-        googlePlaceId: duplicate.googlePlaceId,
-      });
+    const [primaryUserRows, dupUserRows] = await Promise.all([
+      tx.select().from(userPlaces).where(eq(userPlaces.placeId, primaryPlaceId)),
+      tx.select().from(userPlaces).where(eq(userPlaces.placeId, duplicatePlaceId)),
+    ]);
+
+    const primaryByUser = new Map(primaryUserRows.map((r) => [r.userId, r]));
+
+    for (const dupRow of dupUserRows) {
+      const existing = primaryByUser.get(dupRow.userId);
+      if (!existing) {
+        await tx
+          .update(userPlaces)
+          .set({ placeId: primaryPlaceId, updatedAt: new Date() })
+          .where(eq(userPlaces.id, dupRow.id));
+      } else {
+        const mergedFavorite = existing.favorite || dupRow.favorite;
+        const mergedStatus =
+          existing.personalStatus === "visited" || dupRow.personalStatus === "visited"
+            ? "visited"
+            : existing.personalStatus || dupRow.personalStatus;
+        const mergedRating =
+          existing.rating !== null && dupRow.rating !== null
+            ? Math.max(existing.rating, dupRow.rating)
+            : existing.rating ?? dupRow.rating;
+        const mergedNotes =
+          existing.privateNotes &&
+          dupRow.privateNotes &&
+          existing.privateNotes !== dupRow.privateNotes &&
+          !existing.privateNotes.includes(dupRow.privateNotes)
+            ? `${existing.privateNotes}\n---\n${dupRow.privateNotes}`
+            : existing.privateNotes || dupRow.privateNotes;
+
+        await tx
+          .update(userPlaces)
+          .set({
+            favorite: mergedFavorite,
+            personalStatus: mergedStatus,
+            rating: mergedRating,
+            privateNotes: mergedNotes,
+            updatedAt: new Date(),
+          })
+          .where(eq(userPlaces.id, existing.id));
+
+        await tx.delete(userPlaces).where(eq(userPlaces.id, dupRow.id));
+      }
     }
-  } else {
-    const knownLocations = [primary, ...primaryLocs];
-    for (const loc of dupLocs) {
-      if (!isLocationAlreadyPresent(knownLocations, loc)) {
-        knownLocations.push(loc);
-        await db
-          .update(placeLocations)
+
+    const [primaryOccs, dupOccs] = await Promise.all([
+      tx.select().from(placeOccasions).where(eq(placeOccasions.placeId, primaryPlaceId)),
+      tx.select().from(placeOccasions).where(eq(placeOccasions.placeId, duplicatePlaceId)),
+    ]);
+    const existingOccSet = new Set(primaryOccs.map((o) => o.occasion));
+    const missingOccs = dupOccs
+      .map((o) => o.occasion)
+      .filter((occ) => !existingOccSet.has(occ));
+    if (missingOccs.length > 0) {
+      await tx.insert(placeOccasions).values(
+        Array.from(new Set(missingOccs)).map((occ) => ({
+          placeId: primaryPlaceId,
+          occasion: occ,
+        }))
+      );
+    }
+
+    const [primaryTags, dupTags] = await Promise.all([
+      tx.select().from(placeTags).where(eq(placeTags.placeId, primaryPlaceId)),
+      tx.select().from(placeTags).where(eq(placeTags.placeId, duplicatePlaceId)),
+    ]);
+    const existingTagSet = new Set(primaryTags.map((t) => t.tag));
+    const missingTags = dupTags
+      .map((t) => t.tag)
+      .filter((t) => !existingTagSet.has(t));
+    if (missingTags.length > 0) {
+      await tx.insert(placeTags).values(
+        Array.from(new Set(missingTags)).map((t) => ({
+          placeId: primaryPlaceId,
+          tag: t,
+        }))
+      );
+    }
+
+    const [primaryListRows, dupListRows, primaryPollRows, dupPollRows] = await Promise.all([
+      tx.select().from(placeListItems).where(eq(placeListItems.placeId, primaryPlaceId)),
+      tx.select().from(placeListItems).where(eq(placeListItems.placeId, duplicatePlaceId)),
+      tx.select().from(groupPollOptions).where(eq(groupPollOptions.placeId, primaryPlaceId)),
+      tx.select().from(groupPollOptions).where(eq(groupPollOptions.placeId, duplicatePlaceId)),
+    ]);
+
+    const primaryListIds = new Set(primaryListRows.map((i) => i.listId));
+    for (const item of dupListRows) {
+      if (!primaryListIds.has(item.listId)) {
+        primaryListIds.add(item.listId);
+        await tx
+          .update(placeListItems)
           .set({ placeId: primaryPlaceId })
-          .where(eq(placeLocations.id, loc.id));
+          .where(eq(placeListItems.id, item.id));
       }
     }
-  }
 
-  const combinedPublicNotes =
-    primary.notes &&
-    duplicate.notes &&
-    primary.notes !== duplicate.notes &&
-    !primary.notes.includes(duplicate.notes)
-      ? `${primary.notes}\n---\n${duplicate.notes}`
-      : primary.notes || duplicate.notes;
+    const primaryPollIds = new Set(primaryPollRows.map((o) => o.pollId));
+    for (const opt of dupPollRows) {
+      if (!primaryPollIds.has(opt.pollId)) {
+        primaryPollIds.add(opt.pollId);
+        await tx
+          .update(groupPollOptions)
+          .set({ placeId: primaryPlaceId })
+          .where(eq(groupPollOptions.id, opt.id));
+      }
+    }
 
-  const [updatedPrimary] = await db
-    .update(places)
-    .set({
-      address: primary.address || duplicate.address,
-      city: primary.city || duplicate.city,
-      country: primary.country || duplicate.country,
-      latitude: primary.latitude ?? duplicate.latitude,
-      longitude: primary.longitude ?? duplicate.longitude,
-      googleMapsUrl: primary.googleMapsUrl || duplicate.googleMapsUrl,
-      isClosed: keepAddressAsBranch ? primary.isClosed : primary.isClosed || duplicate.isClosed,
-      priceRange:
-        primary.priceRange === "???" && duplicate.priceRange !== "???"
-          ? duplicate.priceRange
-          : primary.priceRange,
-      notes: combinedPublicNotes,
-      updatedAt: new Date(),
-    })
-    .where(eq(places.id, primaryPlaceId))
-    .returning();
+    const [primaryLocs, dupLocs] = await Promise.all([
+      tx.select().from(placeLocations).where(eq(placeLocations.placeId, primaryPlaceId)),
+      tx.select().from(placeLocations).where(eq(placeLocations.placeId, duplicatePlaceId)),
+    ]);
 
-  await db.delete(placeListItems).where(eq(placeListItems.placeId, duplicatePlaceId));
-  await db.delete(groupPollOptions).where(eq(groupPollOptions.placeId, duplicatePlaceId));
-  await db.delete(placeLocations).where(eq(placeLocations.placeId, duplicatePlaceId));
-  await db.delete(placeOccasions).where(eq(placeOccasions.placeId, duplicatePlaceId));
-  await db.delete(placeTags).where(eq(placeTags.placeId, duplicatePlaceId));
-  await db.delete(places).where(eq(places.id, duplicatePlaceId));
+    if (keepAddressAsBranch) {
+      const knownLocations = [primary, ...primaryLocs];
+      for (const loc of dupLocs) {
+        if (!isLocationAlreadyPresent(knownLocations, loc)) {
+          knownLocations.push(loc);
+          await tx
+            .update(placeLocations)
+            .set({ placeId: primaryPlaceId })
+            .where(eq(placeLocations.id, loc.id));
+        } else {
+          await tx.delete(placeLocations).where(eq(placeLocations.id, loc.id));
+        }
+      }
 
-  return updatedPrimary ?? primary;
+      const dupHasLocationData = Boolean(
+        duplicate.address ||
+          duplicate.city ||
+          (duplicate.latitude != null && duplicate.longitude != null)
+      );
+      if (dupHasLocationData && !isLocationAlreadyPresent(knownLocations, duplicate)) {
+        const branchLabel =
+          duplicate.name.trim() && duplicate.name.trim() !== primary.name.trim()
+            ? duplicate.name.trim().slice(0, 120)
+            : duplicate.city || null;
+        await tx.insert(placeLocations).values({
+          placeId: primaryPlaceId,
+          label: branchLabel,
+          address: duplicate.address,
+          city: duplicate.city,
+          country: duplicate.country,
+          latitude: duplicate.latitude,
+          longitude: duplicate.longitude,
+          googleMapsUrl: duplicate.googleMapsUrl,
+          mapsUrlKey: duplicate.mapsUrlKey,
+          googlePlaceId: duplicate.googlePlaceId,
+        });
+      }
+    } else {
+      const knownLocations = [primary, ...primaryLocs];
+      for (const loc of dupLocs) {
+        if (!isLocationAlreadyPresent(knownLocations, loc)) {
+          knownLocations.push(loc);
+          await tx
+            .update(placeLocations)
+            .set({ placeId: primaryPlaceId })
+            .where(eq(placeLocations.id, loc.id));
+        }
+      }
+    }
+
+    const combinedPublicNotes =
+      primary.notes &&
+      duplicate.notes &&
+      primary.notes !== duplicate.notes &&
+      !primary.notes.includes(duplicate.notes)
+        ? `${primary.notes}\n---\n${duplicate.notes}`
+        : primary.notes || duplicate.notes;
+
+    const [updatedPrimary] = await tx
+      .update(places)
+      .set({
+        address: primary.address || duplicate.address,
+        city: primary.city || duplicate.city,
+        country: primary.country || duplicate.country,
+        latitude: primary.latitude ?? duplicate.latitude,
+        longitude: primary.longitude ?? duplicate.longitude,
+        googleMapsUrl: primary.googleMapsUrl || duplicate.googleMapsUrl,
+        isClosed: keepAddressAsBranch ? primary.isClosed : primary.isClosed || duplicate.isClosed,
+        priceRange:
+          primary.priceRange === "???" && duplicate.priceRange !== "???"
+            ? duplicate.priceRange
+            : primary.priceRange,
+        notes: combinedPublicNotes,
+        updatedAt: new Date(),
+      })
+      .where(eq(places.id, primaryPlaceId))
+      .returning();
+
+    await tx.delete(placeListItems).where(eq(placeListItems.placeId, duplicatePlaceId));
+    await tx.delete(groupPollOptions).where(eq(groupPollOptions.placeId, duplicatePlaceId));
+    await tx.delete(placeLocations).where(eq(placeLocations.placeId, duplicatePlaceId));
+    await tx.delete(placeOccasions).where(eq(placeOccasions.placeId, duplicatePlaceId));
+    await tx.delete(placeTags).where(eq(placeTags.placeId, duplicatePlaceId));
+    await tx.delete(places).where(eq(places.id, duplicatePlaceId));
+
+    return updatedPrimary ?? primary;
+  });
 }
 
 export async function mergePlacesImpl(
@@ -502,17 +535,30 @@ export async function mergePlacesImpl(
     return { error: "Uno de los establecimientos seleccionados no existe." };
   }
 
+  if (primary.deletedAt != null || duplicate.deletedAt != null) {
+    return { error: "No se pueden fusionar establecimientos que estén en la papelera." };
+  }
+
   if (primary.groupId !== duplicate.groupId) {
     return {
       error: "Solo se pueden agrupar o fusionar establecimientos que pertenezcan al mismo espacio o grupo.",
     };
   }
 
-  const primaryPerms = await getPlacePermissions(currentUser, primary);
+  if (primary.groupId === null && primary.createdById !== duplicate.createdById) {
+    return {
+      error: "Solo se pueden agrupar o fusionar establecimientos que pertenezcan al mismo mapa personal.",
+    };
+  }
+
+  const [primaryPerms, duplicatePerms] = await Promise.all([
+    getPlacePermissions(currentUser, primary),
+    getPlacePermissions(currentUser, duplicate),
+  ]);
   const canManageSpace = primary.groupId
     ? primaryPerms.isGroupAdmin || currentUser.role === "admin"
     : primary.createdById === currentUser.id || currentUser.role === "admin";
-  if (!canManageSpace) {
+  if (!canManageSpace || !duplicatePerms.canDelete) {
     return { error: "Solo los administradores del espacio pueden agrupar o fusionar establecimientos." };
   }
 

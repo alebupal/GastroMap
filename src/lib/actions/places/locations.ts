@@ -43,20 +43,41 @@ export async function addPlaceLocationImpl(
 
   if (
     payload.latitude === null ||
-    isNaN(payload.latitude) ||
+    !Number.isFinite(payload.latitude) ||
+    payload.latitude < -90 ||
+    payload.latitude > 90 ||
     payload.longitude === null ||
-    isNaN(payload.longitude)
+    !Number.isFinite(payload.longitude) ||
+    payload.longitude < -180 ||
+    payload.longitude > 180
   ) {
-    return { error: "Las coordenadas de la nueva sede son obligatorias." };
+    return { error: "Las coordenadas de la nueva sede no son válidas." };
   }
 
-  const address = payload.address?.trim() || null;
-  const city = payload.city?.trim() || null;
-  const country = payload.country?.trim() || parseCityCountry(city, address).country || null;
-  const googleMapsUrl = payload.googleMapsUrl?.trim() || null;
+  const address = payload.address?.trim()?.slice(0, 300) || null;
+  const city = payload.city?.trim()?.slice(0, 100) || null;
+  const country =
+    (payload.country?.trim() || parseCityCountry(city, address).country || null)?.slice(0, 100) ||
+    null;
+  let googleMapsUrl: string | null = null;
+  const rawMapsUrl = payload.googleMapsUrl?.trim() || "";
+  if (rawMapsUrl) {
+    if (rawMapsUrl.length > 2048) {
+      return { error: "La URL de Google Maps es demasiado larga." };
+    }
+    try {
+      const parsed = new URL(rawMapsUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return { error: "La URL de Google Maps debe empezar por http:// o https://." };
+      }
+      googleMapsUrl = rawMapsUrl;
+    } catch {
+      return { error: "La URL de Google Maps no es válida." };
+    }
+  }
   const mapsUrlKey = normalizeMapsUrlKey(googleMapsUrl);
-  const googlePlaceId = payload.googlePlaceId?.trim() || null;
-  const label = payload.label?.trim() || city || null;
+  const googlePlaceId = payload.googlePlaceId?.trim()?.slice(0, 255) || null;
+  const label = (payload.label?.trim() || city || null)?.slice(0, 120) || null;
 
   const existingLocs = await db
     .select()

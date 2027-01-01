@@ -274,6 +274,8 @@ export default function MapView({
       resizeObserver.disconnect();
       markers.forEach((marker) => marker.remove());
       markers.clear();
+      clusterMarkersRef.current.forEach((cm) => cm.remove());
+      clusterMarkersRef.current = [];
       if (userMarkerRef.current) {
         userMarkerRef.current.remove();
         userMarkerRef.current = null;
@@ -655,7 +657,7 @@ export default function MapView({
             if (typeof window !== "undefined" && window.innerWidth < 1024 && onSelectPlaceRef.current) {
               marker?.closePopup();
             }
-            if (onSelectPlace) onSelectPlace(place.id);
+            onSelectPlaceRef.current?.(place.id);
           });
         markersRef.current.set(key, marker);
       } else {
@@ -701,7 +703,7 @@ export default function MapView({
 
       clusterMarkersRef.current.push(clusterMarker);
     });
-  }, [places, selectedPlaceId, occasionMap, onSelectPlace]);
+  }, [places, selectedPlaceId, occasionMap]);
 
   // 3b. Encuadrar vista inicial y re-renderizar marcadores/clústeres al cambiar datos o zoom
   useEffect(() => {

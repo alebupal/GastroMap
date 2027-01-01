@@ -74,27 +74,114 @@ export function normalizeAiProvider(raw: string | null | undefined): AiProvider 
   return "disabled";
 }
 
+const DEFAULT_ALLOWED_INTERNAL_AI_HOSTS = [
+  "searxng",
+  "ollama",
+  "host.docker.internal",
+  "localhost",
+  "127.0.0.1",
+];
+
+function getAllowedInternalAiHosts(): Set<string> {
+  const raw = process.env.AI_ALLOWED_INTERNAL_HOSTS;
+  const list =
+    raw !== undefined
+      ? raw
+          .split(",")
+          .map((h) => h.trim().toLowerCase())
+          .filter(Boolean)
+      : DEFAULT_ALLOWED_INTERNAL_AI_HOSTS;
+  return new Set(list);
+}
+
+/**
+ * Extrae una dirección IPv4 (4 octetos) desde IPv4 estándar o IPv6-mapped IPv4
+ * tanto en notación decimal (`::ffff:169.254.169.254`) como hexadecimal (`::ffff:a9fe:a9fe`).
+ */
+export function extractIpv4Octets(rawHost: string): [number, number, number, number] | null {
+  const host = rawHost.toLowerCase().replace(/^\[|\]$/g, "");
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (ipv4Match) {
+    const nums = ipv4Match.slice(1).map(Number);
+    if (nums.every((n) => n >= 0 && n <= 255)) {
+      return [nums[0], nums[1], nums[2], nums[3]];
+    }
+    return null;
+  }
+  const mappedDec = /^::ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (mappedDec) {
+    const nums = mappedDec.slice(1).map(Number);
+    if (nums.every((n) => n >= 0 && n <= 255)) {
+      return [nums[0], nums[1], nums[2], nums[3]];
+    }
+    return null;
+  }
+  const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+  if (mappedHex) {
+    const hi = parseInt(mappedHex[1], 16);
+    const lo = parseInt(mappedHex[2], 16);
+    return [(hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff];
+  }
+  return null;
+}
+
+/** Bloquea siempre metadatos cloud (IMDS), link-local, CGNAT y dirección nula (0.0.0.0 / ::). */
+export function isAlwaysBlockedIpOrHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
+  if (
+    !host ||
+    host === "metadata.google.internal" ||
+    host === "metadata" ||
+    host === "100.100.100.200" ||
+    host === "fd00:ec2::254" ||
+    host === "::" ||
+    host === "0:0:0:0:0:0:0:0" ||
+    /^fe[89ab][0-9a-f]:/i.test(host)
+  ) {
+    return true;
+  }
+  const octets = extractIpv4Octets(host);
+  if (octets) {
+    const [a, b] = octets;
+    if (a === 0) return true; // 0.0.0.0/8
+    if (a === 169 && b === 254) return true; // Link-local / AWS/GCP/Azure IMDS
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT / Alibaba IMDS
+  }
+  return false;
+}
+
+/** Detecta IPs privadas (RFC1918 / ULA) o loopback (127.0.0.0/8, ::1). */
+export function isPrivateOrLoopbackIp(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
+  if (host === "::1" || host === "localhost" || host.startsWith("fc") || host.startsWith("fd")) {
+    return true;
+  }
+  const octets = extractIpv4Octets(host);
+  if (octets) {
+    const [a, b] = octets;
+    if (a === 127) return true; // Loopback
+    if (a === 10) return true; // 10.0.0.0/8
+    if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+    if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  }
+  return false;
+}
+
+export function isAllowedInternalAiHost(rawHost: string): boolean {
+  const host = rawHost.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
+  return getAllowedInternalAiHosts().has(host);
+}
+
 export function isValidAiBaseUrl(raw: string | null | undefined): boolean {
   if (!raw || !raw.trim()) return true;
   try {
     const url = new URL(raw.trim());
     if (url.protocol !== "http:" && url.protocol !== "https:") return false;
     const host = url.hostname.toLowerCase().replace(/\.+$/, "").replace(/^\[|\]$/g, "");
-    // Bloquear metadatos de cloud e IPs link-local / CGNAT IMDS (anti-SSRF)
-    if (
-      host === "metadata.google.internal" ||
-      host === "metadata" ||
-      host === "100.100.100.200" ||
-      host === "fd00:ec2::254" ||
-      host.startsWith("169.254.") ||
-      host.startsWith("::ffff:169.254.")
-    ) {
+    if (isAlwaysBlockedIpOrHost(host)) return false;
+    // Hosts privados/loopback solo si están autorizados explícitamente (p. ej. searxng, ollama)
+    if (isPrivateOrLoopbackIp(host) && !isAllowedInternalAiHost(host)) {
       return false;
-    }
-    const cgnat = /^100\.(\d{1,3})\./.exec(host);
-    if (cgnat) {
-      const second = Number(cgnat[1]);
-      if (second >= 64 && second <= 127) return false;
     }
     return true;
   } catch {

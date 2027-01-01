@@ -147,12 +147,32 @@ export async function deleteEmptyTagsAction() {
 export async function deleteMultipleOccasionsAction(ids: string[]) {
   const drop = new Set(ids);
   saveLocalOccasions(getLocalOccasions().filter((o) => !drop.has(o.id)));
+  saveLocalPlaces(
+    getLocalPlaces().map((p) => ({
+      ...p,
+      occasions: (p.occasions || []).filter((o) => !drop.has(o)),
+    }))
+  );
   return { success: true };
 }
 
 export async function deleteMultipleTagsAction(ids: string[]) {
   const drop = new Set(ids.map((x) => x.toLowerCase()));
-  saveLocalTags(getLocalTags().filter((t) => !drop.has(t.id.toLowerCase()) && !drop.has(t.name.toLowerCase())));
+  const removedNames = new Set<string>(drop);
+  for (const t of getLocalTags()) {
+    if (drop.has(t.id.toLowerCase()) || drop.has(t.name.toLowerCase())) {
+      removedNames.add(t.name.toLowerCase());
+    }
+  }
+  saveLocalTags(
+    getLocalTags().filter((t) => !drop.has(t.id.toLowerCase()) && !drop.has(t.name.toLowerCase()))
+  );
+  saveLocalPlaces(
+    getLocalPlaces().map((p) => ({
+      ...p,
+      tags: (p.tags || []).filter((tg) => !removedNames.has(tg.toLowerCase())),
+    }))
+  );
   return { success: true };
 }
 

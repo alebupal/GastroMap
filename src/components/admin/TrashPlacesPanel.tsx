@@ -22,6 +22,7 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
   const [items, setItems] = useState<TrashPlaceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -65,9 +66,19 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
     }
   }
 
-  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const filteredItems = searchQuery.trim()
+    ? items.filter((item) => {
+        const q = searchQuery.trim().toLowerCase();
+        return (
+          item.name.toLowerCase().includes(q) ||
+          (item.city || "").toLowerCase().includes(q)
+        );
+      })
+    : items;
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const paginatedItems = items.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const paginatedItems = filteredItems.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="w-full p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-xs space-y-3 text-left">
@@ -85,6 +96,18 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
             </p>
           </div>
         </div>
+        {items.length > 3 && (
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder={t("common.search")}
+            className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 w-full sm:w-52"
+          />
+        )}
       </div>
 
       {loading ? (
@@ -97,12 +120,8 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
         <>
           <div className="space-y-2">
             {paginatedItems.map((item) => {
-            const busy = busyId === item.id;
-            const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const paginatedItems = items.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-  return (
+              const busy = busyId === item.id;
+              return (
               <div
                 key={item.id}
                 className="p-3 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-[#f8f9ff] dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"

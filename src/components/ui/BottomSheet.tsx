@@ -87,15 +87,33 @@ export function useSwipeToClose(
   const [isDragging, setIsDragging] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
 
-  // Bloquear el scroll del body mientras la hoja inferior esté montada
+  // Bloquear el scroll del body, asignar semántica de diálogo y cerrar con Escape
   useEffect(() => {
     if (disabled) return;
-    if (!lockScrollOnDesktop && typeof window !== "undefined" && window.innerWidth >= 640) {
-      return;
+    const node = sheetRef.current;
+    if (node) {
+      if (!node.getAttribute("role")) node.setAttribute("role", "dialog");
+      if (!node.getAttribute("aria-modal")) node.setAttribute("aria-modal", "true");
     }
-    lockBackgroundScroll();
-    return () => unlockBackgroundScroll();
-  }, [disabled, lockScrollOnDesktop]);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const shouldLock =
+      lockScrollOnDesktop || (typeof window !== "undefined" && window.innerWidth < 640);
+    if (shouldLock) {
+      lockBackgroundScroll();
+    }
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (shouldLock) {
+        unlockBackgroundScroll();
+      }
+    };
+  }, [disabled, lockScrollOnDesktop, onClose]);
 
   const isMobileViewport = () =>
     typeof window !== "undefined" && window.innerWidth < 640;

@@ -20,35 +20,8 @@ import {
 import { getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { getGroupMembership } from "@/lib/workspace";
 import { logAudit } from "@/lib/audit";
-import {
-  GHOST_USER_EMAIL,
-  GHOST_USER_USERNAME,
-  isReservedGhostIdentity,
-} from "@/lib/ghost";
-
-export async function ensureGhostUser(): Promise<string> {
-  const [existing] = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, GHOST_USER_EMAIL))
-    .limit(1);
-  if (existing) return existing.id;
-
-  const passwordHash = await hashPassword(crypto.randomUUID());
-  const [created] = await db
-    .insert(users)
-    .values({
-      username: GHOST_USER_USERNAME,
-      name: "Usuario eliminado",
-      email: GHOST_USER_EMAIL,
-      passwordHash,
-      role: "user",
-      status: "disabled",
-      locale: "es",
-    })
-    .returning({ id: users.id });
-  return created.id;
-}
+import { GHOST_USER_EMAIL, isReservedGhostIdentity } from "@/lib/ghost";
+import { ensureGhostUser } from "@/lib/ghost-server";
 
 export interface AssignableAuthorOption {
   id: string;
@@ -293,6 +266,11 @@ export async function updateUserRoleAction(userId: string, newRole: "admin" | "u
     .set({ role: newRole, updatedAt: new Date() })
     .where(eq(users.id, userId));
 
+  // Si se revoca privilegio de admin, cerrar sus sesiones activas
+  if (newRole !== "admin") {
+    await db.delete(sessions).where(eq(sessions.userId, userId));
+  }
+
   await logAudit({
     actorUserId: currentUser.id,
     entityType: "user",
@@ -402,13 +380,18 @@ export async function updateUserByAdminAction(userId: string, data: UpdateUserDa
   }
 
   if (data.newPassword && data.newPassword.trim().length > 0) {
-    if (data.newPassword.length < 4) {
-      return { error: "La nueva contraseña debe tener al menos 4 caracteres." };
+    if (data.newPassword.length < 8 || data.newPassword.length > 128) {
+      return { error: "La nueva contraseña debe tener entre 8 y 128 caracteres." };
     }
     updateFields.passwordHash = await hashPassword(data.newPassword);
   }
 
   await db.update(users).set(updateFields).where(eq(users.id, userId));
+
+  // Revocar sesiones activas del usuario si se cambia contraseña, estado a deshabilitado o se retira rol admin
+  if (data.newPassword || data.status === "disabled" || data.role === "user") {
+    await db.delete(sessions).where(eq(sessions.userId, userId));
+  }
 
   await logAudit({
     actorUserId: currentUser.id,
@@ -431,8 +414,8 @@ export async function resetUserPasswordAction(userId: string, newPassword: strin
     return { error: "No autorizado." };
   }
 
-  if (!newPassword || newPassword.length < 4) {
-    return { error: "La nueva contraseña debe tener al menos 4 caracteres." };
+  if (!newPassword || newPassword.length < 8 || newPassword.length > 128) {
+    return { error: "La nueva contraseña debe tener entre 8 y 128 caracteres." };
   }
 
   const passwordHash = await hashPassword(newPassword);
@@ -441,6 +424,8 @@ export async function resetUserPasswordAction(userId: string, newPassword: strin
     .update(users)
     .set({ passwordHash, updatedAt: new Date() })
     .where(eq(users.id, userId));
+
+  await db.delete(sessions).where(eq(sessions.userId, userId));
 
   await logAudit({
     actorUserId: currentUser.id,
@@ -674,6 +659,14 @@ export async function updateMyProfileAction(formData: FormData) {
     return { error: "El nombre de usuario debe tener al menos 3 caracteres." };
   }
 
+  if (!email || !email.includes("@") || email.length > 254) {
+    return { error: "Introduce un correo electrónico válido." };
+  }
+
+  if (isReservedGhostIdentity(username, email)) {
+    return { error: "Ese nombre de usuario o correo electrónico está reservado por el sistema." };
+  }
+
   // Comprobar si el username ya está ocupado por otro usuario
   const existingUsername = await db
     .select({ id: users.id })
@@ -716,6 +709,14 @@ export async function updateMyProfileAction(formData: FormData) {
 
   // Si se desea cambiar la contraseña
   if (newPassword || currentPassword) {
+    const { rateLimit } = await import("@/lib/rate-limit");
+    const rl = await rateLimit("change-password", 8, 10 * 60 * 1000, currentUser.id);
+    if (!rl.allowed) {
+      return {
+        error: `Demasiados intentos de cambio de contraseña. Espera ${rl.retryAfterSec}s.`,
+      };
+    }
+
     if (!currentPassword) {
       return { error: "Debes introducir tu contraseña actual para cambiarla." };
     }
@@ -725,8 +726,8 @@ export async function updateMyProfileAction(formData: FormData) {
       return { error: "La contraseña actual es incorrecta." };
     }
 
-    if (!newPassword || newPassword.length < 6) {
-      return { error: "La nueva contraseña debe tener al menos 6 caracteres." };
+    if (!newPassword || newPassword.length < 8 || newPassword.length > 128) {
+      return { error: "La nueva contraseña debe tener entre 8 y 128 caracteres." };
     }
 
     if (newPassword !== confirmPassword) {
@@ -737,6 +738,17 @@ export async function updateMyProfileAction(formData: FormData) {
   }
 
   await db.update(users).set(updateData).where(eq(users.id, currentUser.id));
+
+  // Al cambiar contraseña, revocar el resto de sesiones del usuario manteniendo la actual
+  if (updateData.passwordHash) {
+    const cookieStore = await (await import("next/headers")).cookies();
+    const currentSessionId = cookieStore.get("gastromap_session")?.value;
+    if (currentSessionId) {
+      await db
+        .delete(sessions)
+        .where(and(eq(sessions.userId, currentUser.id), ne(sessions.id, currentSessionId)));
+    }
+  }
 
   revalidatePath("/");
   return { success: true };
@@ -773,8 +785,8 @@ export async function createUserDirectlyAction(formData: FormData) {
     return { error: "Ese nombre de usuario o correo está reservado por el sistema." };
   }
 
-  if (!password || password.length < 4) {
-    return { error: "La contraseña debe tener al menos 4 caracteres." };
+  if (!password || password.length < 8 || password.length > 128) {
+    return { error: "La contraseña debe tener entre 8 y 128 caracteres." };
   }
 
   // Comprobar existencia previa de email

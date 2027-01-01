@@ -15,7 +15,12 @@ function toCountItems(map: Map<string, { count: number; icon?: string }>): Count
     .sort((a, b) => b.count - a.count);
 }
 
-export async function getUserStatsAction(): Promise<UserStatsData> {
+export async function getUserStatsAction(
+  selectedYear?: number,
+  _spaceFilter?: string
+): Promise<UserStatsData> {
+  void _spaceFilter;
+  const targetYear = selectedYear || new Date().getFullYear();
   const places = getLocalPlaces();
   const dishesMap = getLocalDishesMap();
 
@@ -94,9 +99,41 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
   }
   topDishes.sort((a, b) => b.votesCount - a.votesCount);
 
-  const topOcc = toCountItems(occasions)[0];
-  const topTag = toCountItems(tags)[0];
-  const topRated = [...rated].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
+  const yearSet = new Set<number>([new Date().getFullYear()]);
+  for (const p of places) {
+    const y1 = p.createdAt ? new Date(p.createdAt).getFullYear() : NaN;
+    const y2 = p.updatedAt ? new Date(p.updatedAt).getFullYear() : NaN;
+    if (Number.isFinite(y1) && y1 >= 2020) yearSet.add(y1);
+    if (Number.isFinite(y2) && y2 >= 2020) yearSet.add(y2);
+  }
+  const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+
+  const yearPlaces = places.filter((p) => {
+    const y = p.createdAt ? new Date(p.createdAt).getFullYear() : new Date().getFullYear();
+    return y === targetYear;
+  });
+  const yearVisited = yearPlaces.filter((p) => p.personalStatus === "visited");
+  const yearFavorites = yearPlaces.filter((p) => p.isFavorite);
+  const yearRated = yearPlaces.filter((p) => typeof p.rating === "number");
+  const yearTopRated = [...yearRated].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))[0];
+  const yearCities = new Map<string, { count: number }>();
+  const yearOccs = new Map<string, { count: number; icon?: string }>();
+  const yearTags = new Map<string, { count: number }>();
+  for (const p of yearPlaces) {
+    if (p.city) yearCities.set(p.city, { count: (yearCities.get(p.city)?.count ?? 0) + 1 });
+    for (const occId of p.occasions) {
+      const occ = occasionById.get(occId);
+      const occName = occ?.name ?? occId;
+      const prev = yearOccs.get(occName) ?? { count: 0, icon: occ?.icon };
+      prev.count += 1;
+      yearOccs.set(occName, prev);
+    }
+    for (const tg of p.tags) {
+      yearTags.set(tg, { count: (yearTags.get(tg)?.count ?? 0) + 1 });
+    }
+  }
+  const yearTopOcc = toCountItems(yearOccs)[0];
+  const yearTopTag = toCountItems(yearTags)[0];
 
   return {
     visitedCount: visited.length,
@@ -133,19 +170,21 @@ export async function getUserStatsAction(): Promise<UserStatsData> {
     },
     groupLeaderboard: null,
     wrapped: {
-      year: new Date().getFullYear(),
-      availableYears: [new Date().getFullYear()],
-      uniquePlacesVisited: visited.length,
-      favoritesCount: favorites.length,
-      placesAdded: places.length,
+      year: targetYear,
+      availableYears,
+      uniquePlacesVisited: yearVisited.length,
+      favoritesCount: yearFavorites.length,
+      placesAdded: yearPlaces.length,
       commentsPosted: 0,
-      ratingsCount: rated.length,
-      topRatedPlace: topRated
-        ? { name: topRated.name, city: topRated.city, rating: topRated.rating ?? 0 }
+      ratingsCount: yearRated.length,
+      topRatedPlace: yearTopRated
+        ? { name: yearTopRated.name, city: yearTopRated.city, rating: yearTopRated.rating ?? 0 }
         : null,
-      topCity: toCountItems(cities)[0]?.label ?? null,
-      topOccasion: topOcc ? { name: topOcc.label, icon: topOcc.icon || "🍽️", count: topOcc.count } : null,
-      topTag: topTag ? { name: topTag.label, count: topTag.count } : null,
+      topCity: toCountItems(yearCities)[0]?.label ?? null,
+      topOccasion: yearTopOcc
+        ? { name: yearTopOcc.label, icon: yearTopOcc.icon || "🍽️", count: yearTopOcc.count }
+        : null,
+      topTag: yearTopTag ? { name: yearTopTag.label, count: yearTopTag.count } : null,
     },
   };
 }

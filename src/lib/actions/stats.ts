@@ -215,12 +215,11 @@ export async function getUserStatsAction(
 
   const targetYear = selectedYear || new Date().getFullYear();
 
-  const [allMyInteractions, allMyContributed, allMyComments, allOccasions, myMemberGroups] =
+  const [allMyInteractions, allMyContributed, allMyComments, myMemberGroups] =
     await Promise.all([
       db.select().from(userPlaces).where(eq(userPlaces.userId, user.id)),
       db.select().from(places).where(and(eq(places.createdById, user.id), isNull(places.deletedAt))),
       db.select().from(placeComments).where(eq(placeComments.userId, user.id)),
-      db.select().from(occasions),
       db
         .select({
           groupId: sharingGroups.id,
@@ -233,6 +232,15 @@ export async function getUserStatsAction(
         .innerJoin(sharingGroups, eq(sharingGroupMembers.groupId, sharingGroups.id))
         .where(eq(sharingGroupMembers.userId, user.id)),
     ]);
+
+  const userScopeKeys = [
+    buildScopeKey(null, user.id),
+    ...myMemberGroups.map((g) => buildScopeKey(g.groupId, user.id)),
+  ];
+  const allOccasions = await db
+    .select()
+    .from(occasions)
+    .where(inArray(occasions.scopeKey, userScopeKeys));
 
   const occMap = new Map(allOccasions.map((o) => [o.id, { name: o.name, icon: o.icon }]));
   if (spaceFilter && spaceFilter !== "all") {
@@ -330,12 +338,9 @@ export async function getUserStatsAction(
     .map((g) => ({ id: g.groupId, name: g.name, icon: g.icon || "🍻" }))
     .sort((a, b) => a.name.localeCompare(b.name, "es"));
 
-  // Filtrar según spaceFilter ('all' | 'personal' | '<groupId>')
-  const relevantPlaces = allRelevantPlaces.filter((p) => {
-    if (spaceFilter === "personal") return p.groupId === null;
-    if (spaceFilter !== "all") return p.groupId === spaceFilter;
-    return true;
-  });
+  // Filtrar según spaceFilter ('all' | 'personal' | '<groupId>'), excluyendo grupos abandonados
+  const scopePlaceIdSet = new Set(scopePlacesRows.map((p) => p.id));
+  const relevantPlaces = allRelevantPlaces.filter((p) => scopePlaceIdSet.has(p.id));
   const allowedPlaceIds = new Set(relevantPlaces.map((p) => p.id));
 
   const myInteractions = allMyInteractions.filter((i) => allowedPlaceIds.has(i.placeId));
@@ -833,14 +838,18 @@ export async function getAdminStatsAction(): Promise<AdminStatsData | null> {
         rating: userPlaces.rating,
         updatedAt: userPlaces.updatedAt,
       })
-      .from(userPlaces),
+      .from(userPlaces)
+      .innerJoin(places, eq(userPlaces.placeId, places.id))
+      .where(isNull(places.deletedAt)),
     db
       .select({
         placeId: placeComments.placeId,
         userId: placeComments.userId,
         createdAt: placeComments.createdAt,
       })
-      .from(placeComments),
+      .from(placeComments)
+      .innerJoin(places, eq(placeComments.placeId, places.id))
+      .where(isNull(places.deletedAt)),
     db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
     db.select({ count: sql<number>`cast(count(*) as integer)` }).from(tags),
     db.select({ placeId: placeOccasions.placeId, occasion: placeOccasions.occasion }).from(placeOccasions),

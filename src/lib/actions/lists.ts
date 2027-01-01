@@ -202,7 +202,8 @@ export async function getMyListsAction(): Promise<UserPlaceListSummary[]> {
       placeId: placeListItems.placeId,
     })
     .from(placeListItems)
-    .where(inArray(placeListItems.listId, listIds))
+    .innerJoin(places, eq(placeListItems.placeId, places.id))
+    .where(and(inArray(placeListItems.listId, listIds), isNull(places.deletedAt)))
     .orderBy(asc(placeListItems.position), asc(placeListItems.createdAt));
 
   const map = new Map<string, string[]>();
@@ -716,8 +717,8 @@ export async function togglePlaceInListAction(listId: string, placeId: string) {
     .where(eq(placeLists.id, listId))
     .limit(1);
 
-  if (!list || !(await canReadList(currentUser.id, currentUser.role, list))) {
-    return { error: "Lista no encontrada." };
+  if (!list || !(await canManageList(currentUser.id, currentUser.role, list))) {
+    return { error: "No tienes permisos para modificar esta lista." };
   }
 
   const [existing] = await db
@@ -792,8 +793,8 @@ export async function addPlacesToListAction(
     .where(eq(placeLists.id, listId))
     .limit(1);
 
-  if (!list || !(await canReadList(currentUser.id, currentUser.role, list))) {
-    return { error: "Lista no encontrada." };
+  if (!list || !(await canManageList(currentUser.id, currentUser.role, list))) {
+    return { error: "No tienes permisos para modificar esta lista." };
   }
 
   const allowedIds = await filterPlaceIdsInListSpace(list, uniqueIds);
@@ -917,8 +918,8 @@ export async function syncListPlacesAction(
     .where(eq(placeLists.id, listId))
     .limit(1);
 
-  if (!list || !(await canReadList(currentUser.id, currentUser.role, list))) {
-    return { error: "Lista no encontrada." };
+  if (!list || !(await canManageList(currentUser.id, currentUser.role, list))) {
+    return { error: "No tienes permisos para modificar esta lista." };
   }
 
   const desiredSet = new Set(
@@ -1043,8 +1044,8 @@ export async function reorderListItemsAction(listId: string, orderedPlaceIds: st
     .where(eq(placeLists.id, listId))
     .limit(1);
 
-  if (!list || !(await canReadList(currentUser.id, currentUser.role, list))) {
-    return { error: "Lista no encontrada." };
+  if (!list || !(await canManageList(currentUser.id, currentUser.role, list))) {
+    return { error: "No tienes permisos para modificar esta lista." };
   }
 
   await Promise.all(

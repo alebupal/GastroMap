@@ -769,6 +769,9 @@ export function PublicGuideView({
                   selectedPlaceId={selectedPlaceId}
                   onSelectPlace={(id) => setSelectedPlaceId(id)}
                   occasionMap={guide.occasionMap}
+                  routePoints={mappableItems.map(
+                    (it) => [it.latitude, it.longitude] as [number, number]
+                  )}
                   isFiltered={true}
                 />
               </div>

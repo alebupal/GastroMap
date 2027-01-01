@@ -15,9 +15,9 @@ export interface ReleaseHighlight {
  * - Si una versión solo incluye correcciones internas, mantenimiento o ajustes técnicos, NO modificar este objeto.
  */
 export const LATEST_RELEASE_HIGHLIGHT: ReleaseHighlight = {
-  version: "0.9.12",
+  version: "0.9.13",
   summary: {
-    es: "Nuevo aviso en el navegador móvil para instalar la app en iOS o descargarla en Google Play en Android, y carga progresiva al bajar en el historial de cambios.",
-    en: "New mobile browser banner to install the app on iOS or get it on Google Play for Android, plus progressive infinite scroll in the changelog.",
+    es: "Mapa más fluido con rutas de listas, buscador en la Papelera y, en Android, copia de seguridad completa (listas, filtros y apuntes), multisede offline y apertura directa de archivos .gastromap.",
+    en: "Smoother map with list routes, quick search in Trash, and on Android: full backup/restore (lists, filters & notes), offline multi-location support, and direct .gastromap file opening.",
   },
 };

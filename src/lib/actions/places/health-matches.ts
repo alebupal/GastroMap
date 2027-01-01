@@ -1,7 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { runMigrations } from "@/db/migrate";
 import { places, placeMatchDismissals } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
@@ -21,8 +20,10 @@ export interface DismissedPlaceMatch {
 export async function getDismissedPlaceMatchesForPlacesImpl(
   placeIds: string[]
 ): Promise<DismissedPlaceMatch[]> {
-  await runMigrations();
-  if (placeIds.length === 0) return [];
+  const currentUser = await getCurrentUser();
+  if (!currentUser) return [];
+  const safeIds = Array.from(new Set(placeIds.map((id) => String(id || "").trim()).filter(Boolean))).slice(0, 2000);
+  if (safeIds.length === 0) return [];
   try {
     const rows = await db
       .select({
@@ -33,8 +34,8 @@ export async function getDismissedPlaceMatchesForPlacesImpl(
       .from(placeMatchDismissals)
       .where(
         and(
-          inArray(placeMatchDismissals.placeAId, placeIds),
-          inArray(placeMatchDismissals.placeBId, placeIds)
+          inArray(placeMatchDismissals.placeAId, safeIds),
+          inArray(placeMatchDismissals.placeBId, safeIds)
         )
       );
 

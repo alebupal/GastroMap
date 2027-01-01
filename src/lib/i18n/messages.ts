@@ -1,27 +1,14 @@
 import es from "@/locales/es.json";
 import en from "@/locales/en.json";
 import { DEFAULT_LOCALE, FALLBACK_LOCALE, type Locale } from "./config";
+import { flattenMessages, translateWithFallback, type Messages } from "./flatten";
 
-export type Messages = Record<string, string>;
+export type { Messages };
 
-function flatten(obj: unknown, prefix = ""): Record<string, string> {
-  const result: Record<string, string> = {};
-  if (!obj || typeof obj !== "object") return result;
-  for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
-    const fullKey = prefix ? `${prefix}.${key}` : key;
-    if (value && typeof value === "object" && !Array.isArray(value)) {
-      Object.assign(result, flatten(value, fullKey));
-    } else if (typeof value === "string") {
-      result[fullKey] = value;
-    }
-  }
-  return result;
-}
-
-// Registro estático: al añadir un idioma, importa su JSON aquí.
+// Registro estático (servidor): al añadir un idioma, importa su JSON aquí.
 const ALL: Record<Locale, Messages> = {
-  es: flatten(es),
-  en: flatten(en),
+  es: flattenMessages(es),
+  en: flattenMessages(en),
 };
 
 export function getMessages(locale: Locale): Messages {
@@ -41,11 +28,5 @@ export function translate(
   key: string,
   params?: Record<string, string | number>
 ): string {
-  let text = messages[key] ?? ALL[FALLBACK_LOCALE]?.[key] ?? key;
-  if (params) {
-    for (const [k, v] of Object.entries(params)) {
-      text = text.replaceAll(`{${k}}`, String(v));
-    }
-  }
-  return text;
+  return translateWithFallback(messages, ALL[FALLBACK_LOCALE], key, params);
 }

@@ -17,9 +17,20 @@ import { ensureDemoAutoResetIfDue } from "@/lib/demo-auto-reset";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+let cachedHasUsers = false;
+
+async function hasAnyRegisteredUsers(): Promise<boolean> {
+  if (cachedHasUsers) return true;
   const userCount = await countUsers();
-  if (userCount === 0) {
+  if (userCount > 0) {
+    cachedHasUsers = true;
+    return true;
+  }
+  return false;
+}
+
+export default async function Home() {
+  if (!(await hasAnyRegisteredUsers())) {
     redirect("/setup");
   }
 

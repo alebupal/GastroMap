@@ -130,6 +130,23 @@ for (const filePath of files) {
       }
     }
   }
+
+  // Regla específica para Server Actions: impedir re-exportar helpers internos sensibles
+  if (relPath.startsWith("src/lib/actions/") && lines[0]?.trim().replace(/['"]/g, "") === "use server;") {
+    for (let i = 0; i < lines.length; i++) {
+      const m = /^\s*export\s+async\s+function\s+(getSetting|ensureGhostUser)\b/.exec(lines[i]);
+      if (m) {
+        findings.push({
+          file: relPath,
+          line: i + 1,
+          rule: "CWE-306 (missing-auth-server-action)",
+          message: `Helper interno '${m[1]}' exportado en archivo "use server".`,
+          hint: "Muévelo a un módulo solo-servidor sin directiva \"use server\".",
+          snippet: lines[i].trim(),
+        });
+      }
+    }
+  }
 }
 
 if (findings.length > 0) {

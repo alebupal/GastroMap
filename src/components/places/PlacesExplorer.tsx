@@ -34,7 +34,6 @@ import { ExplorerPagination } from "./explorer/ExplorerPagination";
 import { ExplorerCompareBar } from "./explorer/ExplorerCompareBar";
 import { ExplorerMoreMenu } from "./explorer/ExplorerMoreMenu";
 import { WhereToGoMenu } from "./explorer/WhereToGoMenu";
-import { AiNaturalFilterModal } from "./AiNaturalFilterModal";
 import {
   getAiStatusAction,
   parseNaturalFilterWithAiAction,
@@ -61,6 +60,11 @@ import { getQuickNotesAction, type QuickPlaceNoteItem } from "@/lib/actions/quic
 import { parseQuickNoteForForm } from "@/lib/quick-notes-utils";
 import { APP_VERSION } from "@/lib/version";
 import { LATEST_RELEASE_HIGHLIGHT } from "@/lib/whats-new";
+
+const AiNaturalFilterModal = dynamic(
+  () => import("./AiNaturalFilterModal").then((m) => ({ default: m.AiNaturalFilterModal })),
+  { ssr: false }
+);
 
 const DecisionAssistantModal = dynamic(() =>
   import("./DecisionAssistantModal").then((m) => m.DecisionAssistantModal)
@@ -417,7 +421,8 @@ export function PlacesExplorer({
     const effectiveQuery = res.query || res.neighborhood || "";
     setTextSearch(effectiveQuery);
     if (res.city) {
-      setSelectedCities([res.city]);
+      const normalizedCity = resolveFilterCity(res.city) || res.city;
+      setSelectedCities([normalizedCity]);
     }
     if (res.nearMe) {
       if (userLocation) {
@@ -447,9 +452,6 @@ export function PlacesExplorer({
     if (!clean || aiSearchLoading || !aiEnabled) return;
     setAiSearchLoading(true);
     try {
-      const availableCities = Array.from(
-        new Set(initialPlaces.map((p) => p.city).filter((c): c is string => Boolean(c)))
-      );
       const availableTags = Array.from(
         new Set(initialPlaces.flatMap((p) => p.tags))
       );
@@ -1400,6 +1402,14 @@ export function PlacesExplorer({
     selectedFriendIds,
     onlyAddedByMe,
     onlyGroupUntried,
+    onlyFavorites,
+    onlyPending,
+    selectedDishes,
+    onlyGroupGems,
+    onlyWithDishes,
+    activeListFilter,
+    mapBoundsFilter,
+    customMapPoint,
     showClosedPlaces,
     friendsFilterMode,
     includeMeWithFriends,
@@ -1432,7 +1442,8 @@ export function PlacesExplorer({
 
   // Cálculo de locales paginados
   const totalPages = Math.max(1, Math.ceil(filteredPlaces.length / pageSize));
-  const startIndex = (currentPage - 1) * pageSize;
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
   const paginatedPlaces = useMemo(() => {
     return filteredPlaces.slice(startIndex, startIndex + pageSize);
   }, [filteredPlaces, startIndex, pageSize]);
@@ -1526,34 +1537,35 @@ export function PlacesExplorer({
   }
 
   // Manejar selección de un lugar desde una chincheta del mapa
-  function handleSelectPlaceFromMap(placeId: string | null) {
-    setSelectedPlaceId(placeId);
-    if (!placeId) {
-      setFocusedMapTarget(null);
-      return;
-    }
-
-    // 1. Encontrar la página donde está este lugar dentro de los resultados filtrados
-    const placeIndex = filteredPlaces.findIndex((p) => p.id === placeId);
-    if (placeIndex !== -1) {
-      const targetPage = Math.floor(placeIndex / pageSize) + 1;
-      if (targetPage !== currentPage) {
-        setCurrentPage(targetPage);
+  const handleSelectPlaceFromMap = useCallback(
+    (placeId: string | null) => {
+      setSelectedPlaceId(placeId);
+      if (!placeId) {
+        setFocusedMapTarget(null);
+        return;
       }
-    }
 
-    // 2. En pantallas de escritorio (donde la lista siempre está visible), desplazar suavemente hasta la tarjeta
-    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
-      const scrollToCard = () => {
-        const el = document.getElementById(`place-card-${placeId}`);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      };
-      setTimeout(scrollToCard, 50);
-      setTimeout(scrollToCard, 150);
-    }
-  }
+      // 1. Encontrar la página donde está este lugar dentro de los resultados filtrados
+      const placeIndex = filteredPlaces.findIndex((p) => p.id === placeId);
+      if (placeIndex !== -1) {
+        const targetPage = Math.floor(placeIndex / pageSize) + 1;
+        setCurrentPage((prev) => (prev !== targetPage ? targetPage : prev));
+      }
+
+      // 2. En pantallas de escritorio (donde la lista siempre está visible), desplazar suavemente hasta la tarjeta
+      if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+        const scrollToCard = () => {
+          const el = document.getElementById(`place-card-${placeId}`);
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        };
+        setTimeout(scrollToCard, 50);
+        setTimeout(scrollToCard, 150);
+      }
+    },
+    [filteredPlaces, pageSize]
+  );
 
   // Categorías ordenadas por frecuencia de locales asociados (las más usadas primero)
   const sortedOccasions = useMemo(() => {
@@ -1949,13 +1961,13 @@ export function PlacesExplorer({
             />
 
             {/* Botón Añadir */}
-            <a
+            <Link
               href="/new"
               className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white text-xs font-bold shadow-sm hover:shadow transition shrink-0 ml-0.5"
             >
               <span className="material-symbols-outlined text-base leading-none">add</span>
               <span>{t("places.add_new")}</span>
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -2489,6 +2501,7 @@ export function PlacesExplorer({
                 userLocation={userLocation}
                 radiusKm={radiusKm}
                 occasionMap={occasionMap}
+                routePoints={activeListRoutePoints}
                 isFiltered={isFiltered}
                 onSearchInBounds={(b) => {
                   setMapBoundsFilter(b);
@@ -3544,7 +3557,7 @@ export function PlacesExplorer({
 
       {isAiFilterOpen && (
         <AiNaturalFilterModal
-          availableCities={Array.from(new Set(initialPlaces.map((p) => p.city).filter((c): c is string => Boolean(c))))}
+          availableCities={availableCities}
           availableTags={Array.from(new Set(initialPlaces.flatMap((p) => p.tags)))}
           onClose={() => setIsAiFilterOpen(false)}
           onApplyFilter={handleApplyAiNaturalFilter}

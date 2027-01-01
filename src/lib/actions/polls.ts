@@ -323,24 +323,28 @@ export async function createGroupPollAction(input: {
     };
   }
 
-  const [created] = await db
-    .insert(groupPolls)
-    .values({
-      groupId: targetGroupId,
-      createdById: currentUser.id,
-      title: cleanTitle,
-      allowMultiple: input.allowMultiple ?? true,
-      status: "open",
-    })
-    .returning();
+  const created = await db.transaction(async (tx) => {
+    const [pollRow] = await tx
+      .insert(groupPolls)
+      .values({
+        groupId: targetGroupId,
+        createdById: currentUser.id,
+        title: cleanTitle,
+        allowMultiple: input.allowMultiple ?? true,
+        status: "open",
+      })
+      .returning();
 
-  await db.insert(groupPollOptions).values(
-    orderedValidIds.map((placeId, idx) => ({
-      pollId: created.id,
-      placeId,
-      position: idx,
-    }))
-  );
+    await tx.insert(groupPollOptions).values(
+      orderedValidIds.map((placeId, idx) => ({
+        pollId: pollRow.id,
+        placeId,
+        position: idx,
+      }))
+    );
+
+    return pollRow;
+  });
 
   await logAudit({
     actorUserId: currentUser.id,
@@ -395,31 +399,33 @@ export async function togglePollVoteAction(
     return { error: "Opción de votación no válida." };
   }
 
-  const [existingVote] = await db
-    .select()
-    .from(groupPollVotes)
-    .where(
-      and(eq(groupPollVotes.optionId, optionId), eq(groupPollVotes.userId, currentUser.id))
-    )
-    .limit(1);
+  await db.transaction(async (tx) => {
+    const [existingVote] = await tx
+      .select()
+      .from(groupPollVotes)
+      .where(
+        and(eq(groupPollVotes.optionId, optionId), eq(groupPollVotes.userId, currentUser.id))
+      )
+      .limit(1);
 
-  if (existingVote) {
-    await db.delete(groupPollVotes).where(eq(groupPollVotes.id, existingVote.id));
-  } else {
-    if (!poll.allowMultiple) {
-      await db
-        .delete(groupPollVotes)
-        .where(and(eq(groupPollVotes.pollId, pollId), eq(groupPollVotes.userId, currentUser.id)));
+    if (existingVote) {
+      await tx.delete(groupPollVotes).where(eq(groupPollVotes.id, existingVote.id));
+    } else {
+      if (!poll.allowMultiple) {
+        await tx
+          .delete(groupPollVotes)
+          .where(and(eq(groupPollVotes.pollId, pollId), eq(groupPollVotes.userId, currentUser.id)));
+      }
+      await tx
+        .insert(groupPollVotes)
+        .values({
+          pollId,
+          optionId,
+          userId: currentUser.id,
+        })
+        .onConflictDoNothing();
     }
-    await db
-      .insert(groupPollVotes)
-      .values({
-        pollId,
-        optionId,
-        userId: currentUser.id,
-      })
-      .onConflictDoNothing();
-  }
+  });
 
   revalidatePath("/");
   return { success: true };
@@ -447,8 +453,8 @@ export async function closeGroupPollAction(
   const membership = await getGroupMembership(currentUser.id, poll.groupId);
   const canManage =
     currentUser.role === "admin" ||
-    poll.createdById === currentUser.id ||
-    membership.isGroupAdmin;
+    membership.isGroupAdmin ||
+    (membership.isMember && poll.createdById === currentUser.id);
 
   if (!canManage) {
     return { error: "No tienes permisos para modificar esta votación." };
@@ -496,8 +502,8 @@ export async function deleteGroupPollAction(
   const membership = await getGroupMembership(currentUser.id, poll.groupId);
   const canManage =
     currentUser.role === "admin" ||
-    poll.createdById === currentUser.id ||
-    membership.isGroupAdmin;
+    membership.isGroupAdmin ||
+    (membership.isMember && poll.createdById === currentUser.id);
 
   if (!canManage) {
     return { error: "No tienes permisos para eliminar esta votación." };

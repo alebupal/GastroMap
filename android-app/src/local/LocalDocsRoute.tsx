@@ -1,41 +1,49 @@
-import React from "react";
-import DocsViewer from "../../../src/components/docs/DocsViewer";
-import documentacionEs from "../../../DOCUMENTACION.md?raw";
-import documentationEn from "../../../DOCUMENTATION.md?raw";
-import changelogEs from "../../../CHANGELOG_ES.md?raw";
-import changelogEn from "../../../CHANGELOG.md?raw";
-import readmeEs from "../../../README_ES.md?raw";
-import readmeEn from "../../../README.md?raw";
-import sponsorsEn from "../../../SPONSORS.md?raw";
-import sponsorsEs from "../../../SPONSORS_ES.md?raw";
-import selfHostingEs from "../../../SELF_HOSTING_ES.md?raw";
-import selfHostingEn from "../../../SELF_HOSTING.md?raw";
-import privacyEs from "../../../PRIVACY_ES.md?raw";
-import privacyEn from "../../../PRIVACY.md?raw";
-import securityEs from "../../../SECURITY_ES.md?raw";
-import securityEn from "../../../SECURITY.md?raw";
-import contributingEs from "../../../CONTRIBUTING_ES.md?raw";
-import contributingEn from "../../../CONTRIBUTING.md?raw";
+import React, { useCallback } from "react";
+import DocsViewer, { type DocTab } from "../../../src/components/docs/DocsViewer";
 
-const LOCAL_DOCS = {
-  "docs:es": { filename: "DOCUMENTACION.md", content: documentacionEs },
-  "docs:en": { filename: "DOCUMENTATION.md", content: documentationEn },
-  "changelog:es": { filename: "CHANGELOG_ES.md", content: changelogEs },
-  "changelog:en": { filename: "CHANGELOG.md", content: changelogEn },
-  "readme:es": { filename: "README_ES.md", content: readmeEs },
-  "readme:en": { filename: "README.md", content: readmeEn },
-  "sponsors:es": { filename: "SPONSORS_ES.md", content: sponsorsEs },
-  "sponsors:en": { filename: "SPONSORS.md", content: sponsorsEn },
-  "self-hosting:es": { filename: "SELF_HOSTING_ES.md", content: selfHostingEs },
-  "self-hosting:en": { filename: "SELF_HOSTING.md", content: selfHostingEn },
-  "privacy:es": { filename: "PRIVACY_ES.md", content: privacyEs },
-  "privacy:en": { filename: "PRIVACY.md", content: privacyEn },
-  "security:es": { filename: "SECURITY_ES.md", content: securityEs },
-  "security:en": { filename: "SECURITY.md", content: securityEn },
-  "contributing:es": { filename: "CONTRIBUTING_ES.md", content: contributingEs },
-  "contributing:en": { filename: "CONTRIBUTING.md", content: contributingEn },
-} as const;
+type DocKey = `${DocTab}:${"es" | "en"}`;
+
+const LOCAL_DOC_LOADERS: Record<
+  DocKey,
+  { filename: string; load: () => Promise<{ default: string }> }
+> = {
+  "docs:es": { filename: "DOCUMENTACION.md", load: () => import("../../../DOCUMENTACION.md?raw") },
+  "docs:en": { filename: "DOCUMENTATION.md", load: () => import("../../../DOCUMENTATION.md?raw") },
+  "changelog:es": { filename: "CHANGELOG_ES.md", load: () => import("../../../CHANGELOG_ES.md?raw") },
+  "changelog:en": { filename: "CHANGELOG.md", load: () => import("../../../CHANGELOG.md?raw") },
+  "readme:es": { filename: "README_ES.md", load: () => import("../../../README_ES.md?raw") },
+  "readme:en": { filename: "README.md", load: () => import("../../../README.md?raw") },
+  "sponsors:es": { filename: "SPONSORS_ES.md", load: () => import("../../../SPONSORS_ES.md?raw") },
+  "sponsors:en": { filename: "SPONSORS.md", load: () => import("../../../SPONSORS.md?raw") },
+  "self-hosting:es": {
+    filename: "SELF_HOSTING_ES.md",
+    load: () => import("../../../SELF_HOSTING_ES.md?raw"),
+  },
+  "self-hosting:en": {
+    filename: "SELF_HOSTING.md",
+    load: () => import("../../../SELF_HOSTING.md?raw"),
+  },
+  "privacy:es": { filename: "PRIVACY_ES.md", load: () => import("../../../PRIVACY_ES.md?raw") },
+  "privacy:en": { filename: "PRIVACY.md", load: () => import("../../../PRIVACY.md?raw") },
+  "security:es": { filename: "SECURITY_ES.md", load: () => import("../../../SECURITY_ES.md?raw") },
+  "security:en": { filename: "SECURITY.md", load: () => import("../../../SECURITY.md?raw") },
+  "contributing:es": {
+    filename: "CONTRIBUTING_ES.md",
+    load: () => import("../../../CONTRIBUTING_ES.md?raw"),
+  },
+  "contributing:en": {
+    filename: "CONTRIBUTING.md",
+    load: () => import("../../../CONTRIBUTING.md?raw"),
+  },
+};
 
 export default function LocalDocsRoute() {
-  return <DocsViewer hasGlobalHeader localDocs={LOCAL_DOCS} />;
+  const loadLocalDoc = useCallback(async (tab: DocTab, lang: "es" | "en") => {
+    const entry = LOCAL_DOC_LOADERS[`${tab}:${lang}`];
+    if (!entry) return null;
+    const mod = await entry.load();
+    return { filename: entry.filename, content: mod.default };
+  }, []);
+
+  return <DocsViewer hasGlobalHeader loadLocalDoc={loadLocalDoc} />;
 }

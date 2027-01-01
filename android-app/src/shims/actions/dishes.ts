@@ -42,11 +42,13 @@ export async function addPlaceDishAction(placeId: string, rawName: string) {
   const normalizedName = normalizeDishName(name);
   const existing = list.find((d) => normalizeDishName(d.name) === normalizedName);
   if (existing) {
-    existing.votesCount += 1;
-    existing.votedByMe = true;
-    saveLocalDishesMap({ ...map, [placeId]: list });
-    syncPlaceDishSummary(placeId, list);
-    return { success: true, alreadyExisted: true, dish: existing };
+    if (!existing.votedByMe) {
+      existing.votesCount += 1;
+      existing.votedByMe = true;
+      saveLocalDishesMap({ ...map, [placeId]: list });
+      syncPlaceDishSummary(placeId, list);
+    }
+    return { success: true, alreadyExisted: true, dish: existing, dishes: list };
   }
 
   const created: PlaceDishItem = {
@@ -62,7 +64,7 @@ export async function addPlaceDishAction(placeId: string, rawName: string) {
   list.push(created);
   saveLocalDishesMap({ ...map, [placeId]: list });
   syncPlaceDishSummary(placeId, list);
-  return { success: true, alreadyExisted: false, dish: created };
+  return { success: true, alreadyExisted: false, dish: created, dishes: list };
 }
 
 export async function togglePlaceDishVoteAction(dishId: string) {

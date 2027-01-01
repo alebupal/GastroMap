@@ -8,6 +8,7 @@ import { logAudit } from "@/lib/audit";
 import { normalizeMapsUrlKey } from "@/lib/place-identity";
 import { versionService } from "@/services/versionService";
 import { getDemoAutoResetConfig } from "@/lib/demo-auto-reset";
+import { isValidAiBaseUrl } from "@/lib/ai/config";
 import { importPlacesAction, type ImportPlacePayload } from "@/lib/actions/export-import";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +40,14 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") {
     return NextResponse.json({ error: "No autorizado" }, { status: 403 });
+  }
+
+  const demoConfig = await getDemoAutoResetConfig();
+  if (demoConfig.locked || demoConfig.enabled) {
+    return NextResponse.json(
+      { error: "La descarga de backups está deshabilitada en instancias en modo demo." },
+      { status: 403 }
+    );
   }
 
   const tables: Record<string, unknown[]> = {};
@@ -135,7 +144,35 @@ export async function POST(request: NextRequest) {
       );
     }
     try {
-      rawPayload = await request.json();
+      if (!request.body) {
+        return NextResponse.json({ error: "Cuerpo de solicitud JSON no válido." }, { status: 400 });
+      }
+      const reader = request.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_BACKUP_BYTES) {
+            await reader.cancel().catch(() => {});
+            return NextResponse.json(
+              { error: "La solicitud supera el límite máximo permitido (25 MB)." },
+              { status: 413 }
+            );
+          }
+          chunks.push(value);
+        }
+      }
+      const merged = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      const text = new TextDecoder().decode(merged);
+      rawPayload = JSON.parse(text);
     } catch {
       return NextResponse.json(
         { error: "Cuerpo de solicitud JSON no válido." },
@@ -267,6 +304,22 @@ export async function POST(request: NextRequest) {
             }
             return clean;
           });
+
+          if (tableName === "app_settings") {
+            rowsToInsert = rowsToInsert.filter((r) => {
+              const key = typeof r.key === "string" ? r.key.trim() : "";
+              if (!key || key.startsWith("demo_auto_reset_")) return false;
+              if (
+                (key === "ai_base_url" || key === "ai_searxng_url") &&
+                typeof r.value === "string" &&
+                r.value.trim() &&
+                !isValidAiBaseUrl(r.value)
+              ) {
+                return false;
+              }
+              return true;
+            });
+          }
 
           if (tableName === "users") {
             const currentAdminById = rowsToInsert.find((r) => r.id === user.id);
@@ -436,9 +489,8 @@ export async function POST(request: NextRequest) {
     });
   } catch (err: unknown) {
     console.error("Error al restaurar backup:", err);
-    const msg = err instanceof Error ? err.message : String(err);
     return NextResponse.json(
-      { error: `Error al restaurar la base de datos: ${msg}` },
+      { error: "No se pudo restaurar la base de datos. Revisa el formato del archivo." },
       { status: 500 }
     );
   }

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import crypto from "crypto";
-import { eq, or, desc } from "drizzle-orm";
+import { eq, or, desc, and, isNull, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
@@ -15,7 +15,12 @@ import {
 } from "@/db/schema";
 import { logAudit } from "@/lib/audit";
 import { validateRegistrationFields } from "@/lib/registration-validation";
-import { rateLimit, resetRateLimit } from "@/lib/rate-limit";
+import {
+  rateLimit,
+  resetRateLimit,
+  rateLimitByKey,
+  resetRateLimitByKey,
+} from "@/lib/rate-limit";
 import {
   hashPassword,
   verifyPassword,
@@ -186,11 +191,20 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
     return { error: "Introduce tu usuario o correo y contraseña." };
   }
 
-  // Anti fuerza bruta: 8 intentos / 10 min por IP+usuario
+  if (password.length > 256) {
+    return { error: "Credenciales incorrectas." };
+  }
+
+  // Anti fuerza bruta: 8 intentos / 10 min por IP+usuario y tope global por cuenta
   const limit = await rateLimit("login", 8, 10 * 60 * 1000, identifier);
   if (!limit.allowed) {
     const mins = Math.ceil(limit.retryAfterSec / 60);
     return { error: `Demasiados intentos. Vuelve a probar en ${mins} min.` };
+  }
+  const acctLimit = rateLimitByKey("login_acct", identifier, 16, 15 * 60 * 1000);
+  if (!acctLimit.allowed) {
+    const mins = Math.ceil(acctLimit.retryAfterSec / 60);
+    return { error: `Demasiados intentos sobre esta cuenta. Vuelve a probar en ${mins} min.` };
   }
 
   const [user] = await db
@@ -213,6 +227,7 @@ export async function loginAction(formData: FormData): Promise<ActionResult> {
   }
 
   await resetRateLimit("login", identifier);
+  resetRateLimitByKey("login_acct", identifier);
   const session = await createSession(user.id);
   await setSessionCookie(session.id, session.expiresAt);
 
@@ -288,6 +303,14 @@ export async function impersonateUserAction(
 
   if (targetUser.status === "disabled") {
     return { error: "No puedes entrar como un usuario desactivado." };
+  }
+
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if (
+    (await getDemoAutoResetConfig()).locked &&
+    !targetUser.email.toLowerCase().endsWith("@gastromap.local")
+  ) {
+    return { error: "En modo demo bloqueado solo se pueden suplantar cuentas de demostración." };
   }
 
   const cookieStore = await (await import("next/headers")).cookies();
@@ -469,18 +492,40 @@ export async function registerWithInvitationAction(
 
   let newUser: typeof users.$inferSelect;
   try {
-    const [inserted] = await db
-      .insert(users)
-      .values({
-        name,
-        username,
-        email,
-        passwordHash,
-        role: invitation.role,
-      })
-      .returning();
-    newUser = inserted;
+    newUser = await db.transaction(async (tx) => {
+      // Consumo atómico de la invitación (evita TOCTOU en peticiones paralelas)
+      const [claimed] = await tx
+        .update(invitations)
+        .set({ usedAt: new Date() })
+        .where(
+          and(
+            eq(invitations.id, invitation.id),
+            isNull(invitations.usedAt),
+            gt(invitations.expiresAt, new Date())
+          )
+        )
+        .returning({ id: invitations.id });
+
+      if (!claimed) {
+        throw new Error("INVITE_ALREADY_USED");
+      }
+
+      const [inserted] = await tx
+        .insert(users)
+        .values({
+          name,
+          username,
+          email,
+          passwordHash,
+          role: invitation.role,
+        })
+        .returning();
+      return inserted;
+    });
   } catch (err) {
+    if (err instanceof Error && err.message === "INVITE_ALREADY_USED") {
+      return { error: "La invitación no es válida o ya ha sido utilizada o expirada." };
+    }
     const pgCode = (err as { code?: string })?.code;
     if (pgCode === "23505") {
       return { error: "Ya existe una cuenta con este correo o nombre de usuario." };
@@ -490,12 +535,6 @@ export async function registerWithInvitationAction(
 
   // Inicializar los 8 planes base de su Mapa Personal
   await ensureDefaultOccasionsForScope(buildScopeKey(null, newUser.id));
-
-  // Consumir siempre la invitación tras el primer uso para invalidar el enlace
-  await db
-    .update(invitations)
-    .set({ usedAt: new Date() })
-    .where(eq(invitations.id, invitation.id));
 
   await logAudit({
     actorUserId: newUser.id,
@@ -595,18 +634,63 @@ export async function registerWithGroupInviteAction(
 
   let newUser: typeof users.$inferSelect;
   try {
-    const [inserted] = await db
-      .insert(users)
-      .values({
-        name,
-        username,
-        email,
-        passwordHash,
-        role: "user",
-      })
-      .returning();
-    newUser = inserted;
+    newUser = await db.transaction(async (tx) => {
+      // Consumo atómico del cupo de invitación de grupo (evita TOCTOU)
+      const [claimed] = await tx
+        .update(groupInvitations)
+        .set({ usedCount: sql`coalesce(${groupInvitations.usedCount}, 0) + 1` })
+        .where(
+          and(
+            eq(groupInvitations.id, invite.id),
+            isNull(groupInvitations.revokedAt),
+            gt(groupInvitations.expiresAt, new Date()),
+            sql`coalesce(${groupInvitations.usedCount}, 0) < coalesce(${groupInvitations.maxUses}, 1)`
+          )
+        )
+        .returning({ id: groupInvitations.id });
+
+      if (!claimed) {
+        throw new Error("GROUP_INVITE_EXHAUSTED");
+      }
+
+      const [inserted] = await tx
+        .insert(users)
+        .values({
+          name,
+          username,
+          email,
+          passwordHash,
+          role: "user",
+        })
+        .returning();
+
+      if (invite.requireJoinApproval) {
+        await tx
+          .insert(groupJoinRequests)
+          .values({
+            groupId: invite.groupId,
+            userId: inserted.id,
+            invitationId: invite.id,
+            status: "pending",
+          })
+          .onConflictDoNothing();
+      } else {
+        await tx
+          .insert(sharingGroupMembers)
+          .values({
+            groupId: invite.groupId,
+            userId: inserted.id,
+            role: "member",
+          })
+          .onConflictDoNothing();
+      }
+
+      return inserted;
+    });
   } catch (err) {
+    if (err instanceof Error && err.message === "GROUP_INVITE_EXHAUSTED") {
+      return { error: "El enlace de invitación del grupo no es válido, ha caducado o ya ha sido utilizado." };
+    }
     const pgCode = (err as { code?: string })?.code;
     if (pgCode === "23505") {
       return { error: "Ya existe una cuenta con este correo o nombre de usuario." };
@@ -627,21 +711,6 @@ export async function registerWithGroupInviteAction(
   await setSessionCookie(session.id, session.expiresAt);
 
   if (invite.requireJoinApproval) {
-    await db
-      .insert(groupJoinRequests)
-      .values({
-        groupId: invite.groupId,
-        userId: newUser.id,
-        invitationId: invite.id,
-        status: "pending",
-      })
-      .onConflictDoNothing();
-
-    await db
-      .update(groupInvitations)
-      .set({ usedCount: (invite.usedCount || 0) + 1 })
-      .where(eq(groupInvitations.id, invite.id));
-
     cookieStore.set(ACTIVE_SPACE_COOKIE, "personal", {
       path: "/",
       maxAge: 31536000,
@@ -663,20 +732,6 @@ export async function registerWithGroupInviteAction(
       redirectTo: `/groups/join/${cleanToken}`,
     };
   }
-
-  await db
-    .insert(sharingGroupMembers)
-    .values({
-      groupId: invite.groupId,
-      userId: newUser.id,
-      role: "member",
-    })
-    .onConflictDoNothing();
-
-  await db
-    .update(groupInvitations)
-    .set({ usedCount: (invite.usedCount || 0) + 1 })
-    .where(eq(groupInvitations.id, invite.id));
 
   cookieStore.set(ACTIVE_SPACE_COOKIE, `group:${invite.groupId}`, {
     path: "/",

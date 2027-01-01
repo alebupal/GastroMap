@@ -71,6 +71,12 @@ if (fs.existsSync(manifestPath)) {
       );
     }
   }
+  if (!xml.includes("android.permission.WRITE_EXTERNAL_STORAGE")) {
+    xml = xml.replace(
+      "<application",
+      '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n    <application'
+    );
+  }
   if (!xml.includes("android:windowSoftInputMode=")) {
     xml = xml.replace(
       /android:name="\.MainActivity"/,
@@ -99,6 +105,12 @@ if (fs.existsSync(manifestPath)) {
         '                <category android:name="android.intent.category.DEFAULT" />',
         '                <category android:name="android.intent.category.BROWSABLE" />',
         '                <data android:scheme="gastromap" android:host="import" />',
+        "            </intent-filter>",
+        "            <intent-filter>",
+        '                <action android:name="android.intent.action.VIEW" />',
+        '                <category android:name="android.intent.category.DEFAULT" />',
+        '                <data android:scheme="content" android:mimeType="*/*" android:pathPattern=".*\\.gastromap" />',
+        '                <data android:scheme="file" android:mimeType="*/*" android:pathPattern=".*\\.gastromap" />',
         "            </intent-filter>",
         "        </activity>",
       ].join("\n")
@@ -207,6 +219,46 @@ fs.writeFileSync(
   "utf8"
 );
 
+// 3c. Android 15+ (API 35+): evitar statusBarColor/navigationBarColor deprecados en Play Console
+const valuesV35Dir = path.join(resDest, "values-v35");
+fs.mkdirSync(valuesV35Dir, { recursive: true });
+fs.writeFileSync(
+  path.join(valuesV35Dir, "styles.xml"),
+  [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<resources>",
+    '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
+    '        <item name="windowActionBar">false</item>',
+    '        <item name="windowNoTitle">true</item>',
+    '        <item name="android:windowLightStatusBar">true</item>',
+    '        <item name="android:windowLightNavigationBar">true</item>',
+    '        <item name="android:windowBackground">#faf8ff</item>',
+    "    </style>",
+    "</resources>",
+    "",
+  ].join("\n"),
+  "utf8"
+);
+const nightV35Dir = path.join(resDest, "values-night-v35");
+fs.mkdirSync(nightV35Dir, { recursive: true });
+fs.writeFileSync(
+  path.join(nightV35Dir, "styles.xml"),
+  [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    "<resources>",
+    '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
+    '        <item name="windowActionBar">false</item>',
+    '        <item name="windowNoTitle">true</item>',
+    '        <item name="android:windowLightStatusBar">false</item>',
+    '        <item name="android:windowLightNavigationBar">false</item>',
+    '        <item name="android:windowBackground">#0b1120</item>',
+    "    </style>",
+    "</resources>",
+    "",
+  ].join("\n"),
+  "utf8"
+);
+
 // 4. MainActivity.java
 function findMainActivity(dir) {
   if (!fs.existsSync(dir)) return null;
@@ -273,8 +325,10 @@ if (mainJavaPath) {
                                 cv.setBackgroundColor(color);
                             }
                             getWindow().getDecorView().setBackgroundColor(color);
-                            getWindow().setStatusBarColor(color);
-                            getWindow().setNavigationBarColor(color);
+                            if (android.os.Build.VERSION.SDK_INT < 35) {
+                                getWindow().setStatusBarColor(color);
+                                getWindow().setNavigationBarColor(color);
+                            }
                             androidx.core.view.WindowInsetsControllerCompat ctrl =
                                 androidx.core.view.WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
                             if (ctrl != null) {
@@ -288,6 +342,7 @@ if (mainJavaPath) {
             getBridge().getWebView().addJavascriptInterface(new Object() {
                 @android.webkit.JavascriptInterface
                 public boolean saveFile(final String base64Data, final String filename, final String mimeType) {
+                    if (!isTrustedWebOrigin(true)) return false;
                     try {
                         byte[] bytes = android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT);
                         final String safeName = (filename == null || filename.trim().isEmpty())
@@ -323,9 +378,17 @@ if (mainJavaPath) {
                             });
                             return true;
                         } else {
-                            java.io.File dir = android.os.Environment.getExternalStoragePublicDirectory(
-                                android.os.Environment.DIRECTORY_DOWNLOADS
-                            );
+                            boolean hasLegacyWritePerm =
+                                androidx.core.content.ContextCompat.checkSelfPermission(
+                                    MainActivity.this,
+                                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                ) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                            java.io.File dir = hasLegacyWritePerm
+                                ? android.os.Environment.getExternalStoragePublicDirectory(
+                                    android.os.Environment.DIRECTORY_DOWNLOADS
+                                )
+                                : getExternalFilesDir(android.os.Environment.DIRECTORY_DOWNLOADS);
+                            if (dir == null) dir = getCacheDir();
                             if (!dir.exists()) dir.mkdirs();
                             java.io.File outFile = new java.io.File(dir, safeName);
                             try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
@@ -335,7 +398,7 @@ if (mainJavaPath) {
                             runOnUiThread(() ->
                                 android.widget.Toast.makeText(
                                     MainActivity.this,
-                                    "Guardado en Descargas/" + safeName,
+                                    "Guardado: " + safeName,
                                     android.widget.Toast.LENGTH_LONG
                                 ).show()
                             );
@@ -355,6 +418,7 @@ if (mainJavaPath) {
 
                 @android.webkit.JavascriptInterface
                 public void setAllowedServerHost(String url) {
+                    if (!isTrustedWebOrigin(false)) return;
                     try {
                         String clean = url != null ? url.trim() : "";
                         String host = "";
@@ -371,6 +435,7 @@ if (mainJavaPath) {
 
                 @android.webkit.JavascriptInterface
                 public String consumePendingShare() {
+                    if (!isTrustedWebOrigin(false)) return "";
                     String text = pendingShareText;
                     pendingShareText = null;
                     return text != null ? text : "";
@@ -378,6 +443,7 @@ if (mainJavaPath) {
 
                 @android.webkit.JavascriptInterface
                 public String consumePendingDeepLink() {
+                    if (!isTrustedWebOrigin(false)) return "";
                     String url = pendingDeepLinkUrl;
                     pendingDeepLinkUrl = null;
                     return url != null ? url : "";
@@ -385,8 +451,15 @@ if (mainJavaPath) {
             }, "GastroMapFiles");
             getBridge().getWebView().setWebViewClient(new com.getcapacitor.BridgeWebViewClient(getBridge()) {
                 @Override
+                public void onPageStarted(android.webkit.WebView view, String url, android.graphics.Bitmap favicon) {
+                    super.onPageStarted(view, url, favicon);
+                    if (url != null) currentWebUrl = url;
+                }
+
+                @Override
                 public void onPageFinished(android.webkit.WebView view, String url) {
                     super.onPageFinished(view, url);
+                    if (url != null) currentWebUrl = url;
                     flushPendingIntentsToWebView();
                 }
 
@@ -402,6 +475,20 @@ if (mainJavaPath) {
                 }
             });
         }
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                String url = currentWebUrl != null ? currentWebUrl.toLowerCase() : "";
+                boolean isLocalOrigin = url.isEmpty() || url.startsWith("https://localhost") || url.startsWith("http://localhost");
+                if (!isLocalOrigin && getBridge() != null && getBridge().getWebView() != null && getBridge().getWebView().canGoBack()) {
+                    getBridge().getWebView().goBack();
+                    return;
+                }
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
+            }
+        });
         handleIncomingIntent(getIntent(), true);
     }
 
@@ -494,21 +581,34 @@ if (mainJavaPath) {
         }
     }
 
+    private volatile String currentWebUrl = "";
+
+    private boolean isTrustedWebOrigin(boolean allowServerHost) {
+        try {
+            String url = currentWebUrl;
+            if (url == null || url.isEmpty()) return false;
+            android.net.Uri u = android.net.Uri.parse(url);
+            String scheme = u.getScheme() != null ? u.getScheme().toLowerCase() : "";
+            String host = u.getHost() != null ? u.getHost().toLowerCase() : "";
+            boolean isLocal =
+                ("https".equals(scheme) || "http".equals(scheme) || "capacitor".equals(scheme))
+                && "localhost".equals(host);
+            if (isLocal) return true;
+            if (allowServerHost && ("https".equals(scheme) || "http".equals(scheme))) {
+                String allowed = getSharedPreferences("gastromap_prefs", MODE_PRIVATE)
+                    .getString("allowed_server_host", "");
+                return !allowed.isEmpty() && allowed.equalsIgnoreCase(host);
+            }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
     private void openExternalUri(android.net.Uri uri) {
         try {
             Intent ext = new Intent(Intent.ACTION_VIEW, uri);
             ext.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(ext);
         } catch (Exception ignored) {}
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (getBridge() != null && getBridge().getWebView() != null && getBridge().getWebView().canGoBack()) {
-            getBridge().getWebView().goBack();
-            return;
-        }
-        super.onBackPressed();
     }
 
     @Override
@@ -544,6 +644,40 @@ if (mainJavaPath) {
                 } else {
                     runOnUiThread(dispatch);
                 }
+            } else if ("content".equals(scheme) || "file".equals(scheme)) {
+                try (java.io.InputStream is = getContentResolver().openInputStream(data)) {
+                    if (is != null) {
+                        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                        byte[] buf = new byte[8192];
+                        int n;
+                        int total = 0;
+                        final int MAX_BYTES = 5 * 1024 * 1024;
+                        while ((n = is.read(buf)) > 0) {
+                            total += n;
+                            if (total > MAX_BYTES) {
+                                baos.reset();
+                                break;
+                            }
+                            baos.write(buf, 0, n);
+                        }
+                        if (baos.size() > 0) {
+                            String jsonText = baos.toString("UTF-8").trim();
+                            if (jsonText.startsWith("{")) {
+                                String b64 = android.util.Base64.encodeToString(
+                                    jsonText.getBytes("UTF-8"),
+                                    android.util.Base64.URL_SAFE | android.util.Base64.NO_WRAP | android.util.Base64.NO_PADDING
+                                );
+                                pendingDeepLinkUrl = "gastromap://import-json#b64=" + b64;
+                                Runnable dispatch = () -> flushPendingIntentsToWebView();
+                                if (delayed) {
+                                    new Handler(Looper.getMainLooper()).postDelayed(dispatch, 900);
+                                } else {
+                                    runOnUiThread(dispatch);
+                                }
+                            }
+                        }
+                    }
+                } catch (Exception ignored) {}
             }
         }
     }

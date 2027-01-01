@@ -501,8 +501,8 @@ export async function enrichPlaceDraftWithAiAction(input: {
         const list = Array.isArray(row.synonyms)
           ? row.synonyms.map((s) => String(s || "").trim()).filter(Boolean)
           : [];
-        if (list.length > 0) {
-          synMap.set(row.id.toLowerCase(), Array.from(new Set(list)).slice(0, 6));
+        if (list.length > 0 && row.name) {
+          synMap.set(row.name.trim().toLowerCase(), Array.from(new Set(list)).slice(0, 6));
         }
       }
     } catch {

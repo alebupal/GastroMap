@@ -12,6 +12,7 @@ import {
 } from "@/lib/actions/ai";
 import {
   createQuickNoteAction,
+  createQuickNotesBatchAction,
   deleteQuickNoteAction,
   updateQuickNoteAction,
   type QuickPlaceNoteItem,
@@ -119,25 +120,15 @@ export function QuickNotesModal({
       const lines = parseBulkQuickNoteLines(newText);
       if (lines.length === 0) return;
       setSavingNew(true);
-      const created: QuickPlaceNoteItem[] = [];
-      let failed = 0;
-      for (const line of lines) {
-        const res = await createQuickNoteAction(line, groupId);
-        if (res.note) {
-          created.push(res.note);
-        } else {
-          failed += 1;
-        }
-      }
+      const res = await createQuickNotesBatchAction(lines, groupId);
       setSavingNew(false);
-      if (created.length > 0) {
-        onNotesChange([...created.reverse(), ...notes]);
+      if (res.notes && res.notes.length > 0) {
+        onNotesChange([...res.notes.slice().reverse(), ...notes]);
         setNewText("");
         setBulkMode(false);
-        toast(t("quick_notes.bulk_saved_toast", { count: created.length }), { kind: "success" });
-      }
-      if (failed > 0) {
-        toast(t("quick_notes.error_save"), { kind: "error" });
+        toast(t("quick_notes.bulk_saved_toast", { count: res.notes.length }), { kind: "success" });
+      } else {
+        toast(res.error || t("quick_notes.error_save"), { kind: "error" });
       }
       return;
     }
