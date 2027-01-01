@@ -5,6 +5,39 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.13] - 2027-01-01
+
+### 🌐 Web / Servidor (Docker)
+- **Endurecimiento integral de seguridad (Auditoría Rondas 1 y 2)**:
+  - Cerrado IDOR en `mergePlacesAction` (comprobación de papelera, dueño en mapas personales y `canDelete` sobre el duplicado).
+  - Protección SSRF reforzada (`ssrf.ts`, `config.ts`): bloqueo de IPv6-mapped hex (`::ffff:a9fe:*`), `0.0.0.0`, rango link-local `fe80::/10`, resolución DNS previa *fail-closed* y lista explícita `AI_ALLOWED_INTERNAL_HOSTS`.
+  - Rate limiting blindado (`rate-limit.ts`, `ai.ts`, `users.ts`): `X-Real-IP` / `X-Forwarded-For` solo si `TRUST_PROXY=true`, buckets separados IP vs. cuenta, límite por usuario en todas las acciones de IA y en cambio de contraseña.
+  - Permisos de grupo y demo bloqueada: comprobación de `canEdit` en `groupIntoPlaceId`, membresía activa para creadores en encuestas/apuntes/platos, `canManageList` en mutaciones de listas, lista blanca de claves en `saveSettingAction`, tope real por stream en `POST /api/admin/backup`, protección completa con `demoConfig.locked`, reclamación atómica SQL de invitaciones, revocación de sesiones al cambiar contraseña/rol y API key de Gemini por cabecera `x-goog-api-key`.
+  - `docker-compose.yml`: añadido `no-new-privileges:true` en todos los servicios y exigido `SEARXNG_SECRET` en el perfil `websearch`.
+- **Integridad de datos y rendimiento**:
+  - Fusión de duplicados y encuestas envueltas en `db.transaction`, migrando platos estrella («Qué pedir») y sus votos sin perderlos.
+  - Mapa Leaflet optimizado (`MapView.tsx`, `PlacesExplorer.tsx`): elimina recálculos innecesarios al pasar el ratón, conecta la polilínea de ruta en listas/guías públicas y edita fichas sin recarga dura (`router.refresh()`).
+  - Carga más rápida: `Plus Jakarta Sans` con `next/font/google`, `hasUsers` cacheado en memoria, comentarios acotados en SSR, exclusión de sitios en papelera en listas/taxonomía/estadísticas, polling de encuestas pausado con pestaña oculta y carga bajo demanda de PDF/Story/filtro IA.
+- **Funcionalidad, UX y accesibilidad**:
+  - Corregida búsqueda natural IA por ciudad, hidratación de ciudad/precio/etiquetas desde «Completar con IA» en Notas Rápidas, guardado en lote real (`createQuickNotesBatchAction`), buscador rápido en la Papelera (`TrashPlacesPanel.tsx`), etiquetas en planificador IA de listas y correcciones en Modo Indecisión (`RandomPickerModal.tsx`).
+  - Accesibilidad centralizada (`BottomSheet.tsx`): `role="dialog"`, `aria-modal="true"` y cierre con tecla `Escape` en todos los modales.
+
+### 📱 App Android
+- **Compatibilidad Google Play SDK 35/36 y 100 % offline**:
+  - Eliminados avisos Edge-to-Edge de Google Play Console (`values-v35/styles.xml`, protección `SDK_INT < 35`, `SystemBars.insetsHandling: "disable"`).
+  - Migración a `OnBackPressedDispatcher` moderno (sin interferir en el cierre de modales de Modo Local) y fuentes/iconos (`Plus Jakarta Sans` y `Material Symbols`) empaquetados localmente sin depender de Google Fonts CDN.
+  - Validación de origen confiable (`isTrustedWebOrigin`) en el puente `GastroMapFiles` y fallback seguro de descarga para Android 7–9 (API < 29).
+- **Backup v3 completo, SQLite seguro y apertura nativa de `.gastromap`**:
+  - Exportación y restauración JSON v3 completa en Modo Local: incluye sitios (con `id`, `notes`, `privateNotes`, `isClosed`, `extraLocations` y platos), listas (remapeando IDs), filtros guardados, apuntes rápidos, ocasiones y etiquetas con sinónimos.
+  - Cola serializada de escrituras en `localSqlite.ts` con aviso de error y migración completa de todas las claves persistentes.
+  - Lectura real de archivos `.gastromap` (`content://` y `file://`) al abrirlos desde WhatsApp, Telegram o el gestor de archivos de Android.
+- **Paridad dual y arranque mucho más rápido**:
+  - Implementados CRUD real de multisede (`extraLocations`), `getTrashPlacesAction`, `bulkDeletePlacesAction`, `googlePlaceId` + detección local de duplicados, `getUserStatsAction(year)`, `createQuickNotesBatchAction`, `useSearchParams()` reactivo e idioma dinámico en Modo Local.
+  - Bundle inicial dividido: `LocalGastroMapShell` y `en.json` con carga perezosa, `spanishProvincesMunicipalities.json` en chunk propio y documentación `.md` cargada bajo demanda (`LocalDocsRoute` pasa de ~395 kB a ~24 kB).
+
+### 🧭 Visor Web (`landing/view.js`)
+- Sincronización del buscador con los marcadores del mapa, soporte de `dayLabel`, navegación con botón Atrás (`popstate`), idioma sincronizado con la landing, límite de 2 MB en descompresión LZ / 5 MB en archivos locales (sin saturar `#hash` en listas grandes) y safe-area móvil en la barra inferior.
+
 ## [0.9.12] - 2026-12-31
 
 ### 🌐 Web / Servidor (Docker)

@@ -75,23 +75,8 @@ docker run --rm \
     npx cap add android
     npx cap sync android
 
-    # 1. Parchear AndroidManifest.xml (AdMob, AD_ID, Location, Share Target, adjustResize)
-    node -e '\''
-      const fs = require("fs");
-      const p = "android/app/src/main/AndroidManifest.xml";
-      let xml = fs.readFileSync(p, "utf8");
-      const admobId = process.env.ADMOB_APP_ID;
-      if (!xml.includes("com.google.android.gms.ads.APPLICATION_ID")) {
-        xml = xml.replace(
-          "</application>",
-          `    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${admobId}" />\n    </application>`
-        );
-      }
-      fs.writeFileSync(p, xml, "utf8");
-    '\''
-
-    # 1-5. Aplicar iconos, AndroidManifest (incluye deep link gastromap://import), styles, MainActivity, SDK 36, R8 y versión
-    VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" node /app/scripts/patch-android.mjs
+    # 1-5. Aplicar iconos, AndroidManifest (AdMob, deep link gastromap://import, .gastromap), styles, MainActivity, SDK 36, R8 y versión
+    ADMOB_APP_ID="$ADMOB_APP_ID" VERSION_NAME="$VERSION_NAME" VERSION_CODE="$VERSION_CODE" node /app/scripts/patch-android.mjs
 
     # 6. Configurar signingConfig release con /keystore/release.jks
     node -e '\''

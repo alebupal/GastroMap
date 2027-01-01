@@ -23,7 +23,7 @@ export async function toggleFavoriteAction(placeId: string) {
     nextVal = !p.isFavorite;
     return { ...p, isFavorite: nextVal };
   });
-  return { success: true, isFavorite: nextVal };
+  return { success: true, isFavorite: nextVal, favorite: nextVal };
 }
 
 export async function setPersonalStatusAction(

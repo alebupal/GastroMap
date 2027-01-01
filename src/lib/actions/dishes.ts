@@ -201,7 +201,10 @@ export async function deletePlaceDishAction(dishId: string) {
 
   const perms = await getPlacePermissions(user, place);
   const canRemove =
-    user.role === "admin" || perms.canDelete || dish.createdById === user.id;
+    user.role === "admin" ||
+    perms.canDelete ||
+    (dish.createdById === user.id &&
+      (!place.groupId || perms.canRead));
 
   if (!canRemove) {
     return { error: "No tienes permisos para eliminar este plato." };

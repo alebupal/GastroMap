@@ -120,6 +120,58 @@ export async function createQuickNoteAction(
   }
 }
 
+export async function createQuickNotesBatchAction(
+  texts: string[],
+  groupId?: string | null
+): Promise<{ success?: boolean; notes?: QuickPlaceNoteItem[]; error?: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { error: "No autenticado." };
+
+  const cleanLines = texts
+    .map((t) => String(t || "").trim().slice(0, MAX_NOTE_LENGTH))
+    .filter(Boolean)
+    .slice(0, 50);
+  if (cleanLines.length === 0) return { error: "Escribe algo para guardar el apunte." };
+
+  const ws = groupId === undefined ? await getActiveWorkspace() : null;
+  const targetGroupId =
+    groupId !== undefined
+      ? groupId || null
+      : ws?.mode === "group"
+        ? ws.groupId || null
+        : null;
+  if (targetGroupId) {
+    const allowed = user.role === "admin" || (await isMemberOfGroup(user.id, targetGroupId));
+    if (!allowed) return { error: "Sin acceso a este grupo." };
+  }
+
+  try {
+    const inserted = await db
+      .insert(quickPlaceNotes)
+      .values(
+        cleanLines.map((clean) => ({
+          userId: user.id,
+          groupId: targetGroupId,
+          text: clean,
+        }))
+      )
+      .returning();
+
+    return {
+      success: true,
+      notes: inserted.map((row) => ({
+        id: row.id,
+        text: row.text,
+        groupId: row.groupId,
+        createdAt: row.createdAt.toISOString(),
+        updatedAt: row.updatedAt.toISOString(),
+      })),
+    };
+  } catch {
+    return { error: "No se pudieron guardar los apuntes." };
+  }
+}
+
 export async function updateQuickNoteAction(
   id: string,
   text: string
@@ -138,10 +190,12 @@ export async function updateQuickNoteAction(
       .limit(1);
     if (!existing) return { error: "Apunte no encontrado." };
 
+    const isMember = existing.groupId
+      ? await isMemberOfGroup(user.id, existing.groupId)
+      : false;
     const allowed =
-      existing.userId === user.id ||
       user.role === "admin" ||
-      (existing.groupId ? await isMemberOfGroup(user.id, existing.groupId) : false);
+      (existing.groupId ? isMember : existing.userId === user.id);
     if (!allowed) return { error: "Sin permisos para editar este apunte." };
 
     const [updated] = await db
@@ -179,10 +233,12 @@ export async function deleteQuickNoteAction(
       .limit(1);
     if (!existing) return { success: true };
 
+    const isMember = existing.groupId
+      ? await isMemberOfGroup(user.id, existing.groupId)
+      : false;
     const allowed =
-      existing.userId === user.id ||
       user.role === "admin" ||
-      (existing.groupId ? await isMemberOfGroup(user.id, existing.groupId) : false);
+      (existing.groupId ? isMember : existing.userId === user.id);
     if (!allowed) return { error: "Sin permisos para eliminar este apunte." };
 
     await db.delete(quickPlaceNotes).where(eq(quickPlaceNotes.id, id));

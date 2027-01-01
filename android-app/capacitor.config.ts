@@ -7,6 +7,9 @@ const config = {
     allowNavigation: ["*"],
   },
   plugins: {
+    SystemBars: {
+      insetsHandling: "disable",
+    },
     AdMob: {
       initializeForTesting: false,
     },

@@ -115,7 +115,11 @@ export function GroupPollsModal({
       setActiveTab("list");
     }
     loadPolls(false);
-    const interval = setInterval(() => loadPolls(true), 10000);
+    const interval = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        void loadPolls(true);
+      }
+    }, 10000);
     return () => clearInterval(interval);
   }, [isOpen, preselectedPlaceIds, loadPolls]);
 

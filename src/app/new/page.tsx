@@ -23,6 +23,9 @@ interface NewPageProps {
     draftId?: string;
     lat?: string;
     lng?: string;
+    city?: string;
+    price?: string;
+    tags?: string;
   }>;
 }
 
@@ -121,6 +124,9 @@ export default async function NewPlacePage({ searchParams }: NewPageProps) {
             initialTitle={initialTitle}
             initialNotes={params.notes || ""}
             initialDraftId={params.draftId || ""}
+            initialCity={params.city || ""}
+            initialPrice={params.price || ""}
+            initialTags={params.tags || ""}
             initialLat={hasValidCoords ? parsedLat.toFixed(6) : ""}
             initialLng={hasValidCoords ? parsedLng.toFixed(6) : ""}
             availableOccasions={occasions}

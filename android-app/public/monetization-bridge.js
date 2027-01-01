@@ -124,7 +124,7 @@
       await plugins.AdMob.showBanner({
         adId: cfg.admobBannerId,
         position: "BOTTOM_CENTER",
-        margin: 0,
+        margin: 64,
       });
       state.bannerVisible = true;
     } catch (_) {

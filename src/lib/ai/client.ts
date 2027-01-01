@@ -1,8 +1,8 @@
 import {
   AI_OPENAI_COMPAT_BASE_URLS,
-  isValidAiBaseUrl,
   type AiResolvedConfig,
 } from "@/lib/ai/config";
+import { assertSafeAiUrl } from "@/lib/ai/ssrf";
 
 export interface AiWebSource {
   title: string;
@@ -79,7 +79,7 @@ export async function generateAiText(
   if (config.provider === "disabled") {
     return { text: null, error: "AI is disabled" };
   }
-  if (config.baseUrl && !isValidAiBaseUrl(config.baseUrl)) {
+  if (config.baseUrl && !(await assertSafeAiUrl(config.baseUrl))) {
     return { text: null, error: "Invalid AI base URL" };
   }
 
@@ -91,7 +91,7 @@ export async function generateAiText(
   try {
     if (config.provider === "gemini") {
       if (!config.apiKey) return { text: null, error: "Missing Gemini API key" };
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent?key=${encodeURIComponent(config.apiKey)}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.model)}:generateContent`;
       const useWebSearch = Boolean(options.webSearch);
       const body: Record<string, unknown> = {
         contents: [{ role: "user", parts: [{ text: options.prompt }] }],
@@ -110,7 +110,10 @@ export async function generateAiText(
       }
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": config.apiKey,
+        },
         body: JSON.stringify(body),
         redirect: "error",
         signal,
@@ -254,7 +257,7 @@ export async function listAiModels(config: AiResolvedConfig): Promise<AiListMode
   if (config.provider === "disabled") {
     return { models: [], error: "AI is disabled" };
   }
-  if (config.baseUrl && !isValidAiBaseUrl(config.baseUrl)) {
+  if (config.baseUrl && !(await assertSafeAiUrl(config.baseUrl))) {
     return { models: [], error: "Invalid AI base URL" };
   }
 
@@ -262,10 +265,11 @@ export async function listAiModels(config: AiResolvedConfig): Promise<AiListMode
   try {
     if (config.provider === "gemini") {
       if (!config.apiKey) return { models: [], error: "Missing Gemini API key" };
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(config.apiKey)}`,
-        { redirect: "error", signal }
-      );
+      const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models", {
+        headers: { "x-goog-api-key": config.apiKey },
+        redirect: "error",
+        signal,
+      });
       if (!res.ok) {
         const errBody = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
         const detail = errBody?.error?.message?.slice(0, 120);

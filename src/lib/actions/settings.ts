@@ -48,10 +48,23 @@ export async function isExploreListsEnabled(): Promise<boolean> {
   return val === "true";
 }
 
+const ALLOWED_PUBLIC_SETTING_KEYS = new Set([
+  "allow_public_registration",
+  "explore_lists_enabled",
+  "google_places_api_key",
+  "places_api_project_monthly_limit",
+  "places_api_group_default_quota",
+]);
+
 export async function saveSettingAction(key: string, value: string) {
   const currentUser = await getCurrentUser();
   if (!currentUser || currentUser.role !== "admin") {
     return { error: "Solo los administradores pueden modificar la configuración." };
+  }
+
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if ((await getDemoAutoResetConfig()).locked) {
+    return { error: "La configuración global está bloqueada en esta instancia demo." };
   }
 
   const cleanKey = key.trim();
@@ -60,6 +73,9 @@ export async function saveSettingAction(key: string, value: string) {
       error:
         "Los ajustes de autodestrucción demo solo pueden modificarse desde Administración > Datos Demo.",
     };
+  }
+  if (!ALLOWED_PUBLIC_SETTING_KEYS.has(cleanKey)) {
+    return { error: "Clave de configuración no permitida." };
   }
 
   const cleanValue = value.trim();
@@ -113,6 +129,11 @@ export async function testGooglePlacesApiKeyAction(
   const currentUser = await getCurrentUser();
   if (!currentUser || currentUser.role !== "admin") {
     return { ok: false, code: "unauthorized" };
+  }
+
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if ((await getDemoAutoResetConfig()).locked) {
+    return { ok: false, code: "unauthorized", message: "Demo bloqueada." };
   }
 
   const key =

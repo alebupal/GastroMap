@@ -105,7 +105,7 @@ function MiniBarList({
 }
 
 export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const { canUseGroups } = useAppMode();
   const sheet = useSwipeToClose(onClose, { disabled: !isOpen });
   const [activeTab, setActiveTab] = useState<"overview" | "passport" | "wrapped">("overview");
@@ -125,6 +125,15 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
     }
   }, [isOpen, selectedYear, spaceFilter]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const predominantPrice =
@@ -135,12 +144,21 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
   function buildShareText() {
     if (!stats) return "";
     const w = stats.wrapped;
+    const isEn = locale === "en";
     const lines = [
-      `🍽️ Mi GastroMap Wrapped ${w.year} (@${username})`,
-      `✅ ${w.uniquePlacesVisited} sitios probados • ⭐ ${w.favoritesCount} favoritos • 📍 ${w.placesAdded} añadidos • 💬 ${w.commentsPosted} comentarios`,
-      w.topCity ? `🏙️ Ciudad estrella: ${w.topCity}` : "",
-      w.topOccasion ? `🎯 Plan predilecto: ${w.topOccasion.name} (${w.topOccasion.count} locales)` : "",
-      w.topTag ? `🏷️ Especialidad: #${w.topTag.name}` : "",
+      isEn
+        ? `🍽️ My GastroMap Wrapped ${w.year} (@${username})`
+        : `🍽️ Mi GastroMap Wrapped ${w.year} (@${username})`,
+      isEn
+        ? `✅ ${w.uniquePlacesVisited} visited • ⭐ ${w.favoritesCount} favorites • 📍 ${w.placesAdded} added • 💬 ${w.commentsPosted} comments`
+        : `✅ ${w.uniquePlacesVisited} sitios probados • ⭐ ${w.favoritesCount} favoritos • 📍 ${w.placesAdded} añadidos • 💬 ${w.commentsPosted} comentarios`,
+      w.topCity ? (isEn ? `🏙️ Top city: ${w.topCity}` : `🏙️ Ciudad estrella: ${w.topCity}`) : "",
+      w.topOccasion
+        ? isEn
+          ? `🎯 Top plan: ${w.topOccasion.name} (${w.topOccasion.count} spots)`
+          : `🎯 Plan predilecto: ${w.topOccasion.name} (${w.topOccasion.count} locales)`
+        : "",
+      w.topTag ? (isEn ? `🏷️ Specialty: #${w.topTag.name}` : `🏷️ Especialidad: #${w.topTag.name}`) : "",
       `🌐 ${SITE_URL}`,
     ].filter(Boolean);
     return lines.join("\n");
@@ -269,6 +287,9 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
   return (
     <div
       style={sheet.backdropStyle}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("stats.title")}
       className="fixed inset-0 z-[1100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70 backdrop-blur-sm gm-backdrop-in text-left"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -308,7 +329,7 @@ export function StatsModal({ isOpen, onClose, username }: StatsModalProps) {
             type="button"
             onClick={onClose}
             className="w-9 h-9 rounded-full bg-[#f2f3ff] dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center transition cursor-pointer"
-            aria-label="Cerrar estadísticas"
+            aria-label={t("common.close")}
           >
             <span className="material-symbols-outlined text-lg leading-none">close</span>
           </button>

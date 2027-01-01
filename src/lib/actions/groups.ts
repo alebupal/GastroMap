@@ -19,7 +19,7 @@ import {
   users,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { ensureGhostUser } from "@/lib/actions/users";
+import { ensureGhostUser } from "@/lib/ghost-server";
 import { logAudit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { encryptApiKey, getGroupApiUsageSummary } from "@/lib/places-api";
@@ -1171,29 +1171,45 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
     .limit(1);
 
   if (!alreadyMember && invite.requireJoinApproval) {
-    await db
-      .insert(groupJoinRequests)
-      .values({
-        groupId: invite.groupId,
-        userId: currentUser.id,
-        invitationId: invite.id,
-        status: "pending",
-      })
-      .onConflictDoUpdate({
-        target: [groupJoinRequests.groupId, groupJoinRequests.userId],
-        set: {
-          status: "pending",
-          invitationId: invite.id,
-          decidedById: null,
-          decidedAt: null,
-          createdAt: new Date(),
-        },
-      });
+    const claimed = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(groupInvitations)
+        .set({ usedCount: sql`coalesce(${groupInvitations.usedCount}, 0) + 1` })
+        .where(
+          and(
+            eq(groupInvitations.id, invite.id),
+            isNull(groupInvitations.revokedAt),
+            sql`${groupInvitations.expiresAt} > now()`,
+            sql`coalesce(${groupInvitations.usedCount}, 0) < coalesce(${groupInvitations.maxUses}, 1)`
+          )
+        )
+        .returning({ id: groupInvitations.id });
+      if (!row) return false;
 
-    await db
-      .update(groupInvitations)
-      .set({ usedCount: (invite.usedCount || 0) + 1 })
-      .where(eq(groupInvitations.id, invite.id));
+      await tx
+        .insert(groupJoinRequests)
+        .values({
+          groupId: invite.groupId,
+          userId: currentUser.id,
+          invitationId: invite.id,
+          status: "pending",
+        })
+        .onConflictDoUpdate({
+          target: [groupJoinRequests.groupId, groupJoinRequests.userId],
+          set: {
+            status: "pending",
+            invitationId: invite.id,
+            decidedById: null,
+            decidedAt: null,
+            createdAt: new Date(),
+          },
+        });
+      return true;
+    });
+
+    if (!claimed) {
+      return { error: "Este enlace ya ha alcanzado su número máximo de usos o ha caducado." };
+    }
 
     await logAudit({
       actorUserId: currentUser.id,
@@ -1211,19 +1227,37 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
     };
   }
 
-  await db
-    .insert(sharingGroupMembers)
-    .values({
-      groupId: invite.groupId,
-      userId: currentUser.id,
-      role: "member",
-    })
-    .onConflictDoNothing();
+  if (!alreadyMember) {
+    const claimed = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(groupInvitations)
+        .set({ usedCount: sql`coalesce(${groupInvitations.usedCount}, 0) + 1` })
+        .where(
+          and(
+            eq(groupInvitations.id, invite.id),
+            isNull(groupInvitations.revokedAt),
+            sql`${groupInvitations.expiresAt} > now()`,
+            sql`coalesce(${groupInvitations.usedCount}, 0) < coalesce(${groupInvitations.maxUses}, 1)`
+          )
+        )
+        .returning({ id: groupInvitations.id });
+      if (!row) return false;
 
-  await db
-    .update(groupInvitations)
-    .set({ usedCount: (invite.usedCount || 0) + 1 })
-    .where(eq(groupInvitations.id, invite.id));
+      await tx
+        .insert(sharingGroupMembers)
+        .values({
+          groupId: invite.groupId,
+          userId: currentUser.id,
+          role: "member",
+        })
+        .onConflictDoNothing();
+      return true;
+    });
+
+    if (!claimed) {
+      return { error: "Este enlace ya ha alcanzado su número máximo de usos o ha caducado." };
+    }
+  }
 
   // Activar automáticamente el grupo al que acaba de unirse
   const cookieStore = await cookies();

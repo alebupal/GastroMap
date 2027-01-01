@@ -182,6 +182,11 @@ export async function saveAdminAiSettingsAction(input: {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return { error: "Unauthorized" };
 
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if ((await getDemoAutoResetConfig()).locked) {
+    return { error: "La configuración de IA está bloqueada en esta instancia demo." };
+  }
+
   const provider = normalizeAiProvider(input.provider);
   const baseUrl = (input.baseUrl ?? "").trim();
   if (baseUrl && !isValidAiBaseUrl(baseUrl)) {
@@ -231,6 +236,10 @@ export async function testAdminSearxngAction(rawUrl: string): Promise<{
 }> {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return { ok: false, error: "Unauthorized" };
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if ((await getDemoAutoResetConfig()).locked) {
+    return { ok: false, error: "Deshabilitado en instancia demo bloqueada." };
+  }
   const url = rawUrl.trim() || "http://searxng:8080";
   const res = await searchWithSearxng(url, "restaurante Madrid", { limit: 3, timeoutMs: 6000 });
   if (res.error) return { ok: false, error: res.error };
@@ -289,9 +298,21 @@ export async function resetAdminAiUsageAction(): Promise<{
   return { usage: empty };
 }
 
-async function requireConfiguredAi() {
+async function requireConfiguredAi(options?: { webSearch?: boolean }) {
   const user = await getCurrentUser();
   if (!user) return { error: "Unauthorized" as const };
+  const { rateLimitByKey } = await import("@/lib/rate-limit");
+  const rl = rateLimitByKey(
+    options?.webSearch ? "ai_web_search" : "ai_user",
+    user.id,
+    options?.webSearch ? 15 : 40,
+    10 * 60 * 1000
+  );
+  if (!rl.allowed) {
+    return {
+      error: `Has alcanzado el límite temporal de peticiones de IA. Espera ${rl.retryAfterSec}s.` as const,
+    };
+  }
   const cfg = await resolveAiConfig();
   if (!cfg) return { error: "AI is not configured" as const };
   return { cfg, user };
@@ -840,6 +861,11 @@ export async function testAdminAiConnectionAction(input?: {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return { error: "Unauthorized" };
 
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if ((await getDemoAutoResetConfig()).locked) {
+    return { error: "Deshabilitado en instancia demo bloqueada." };
+  }
+
   const stored = await resolveAiConfig();
   const provider = input?.provider ? normalizeAiProvider(input.provider) : stored?.provider ?? "disabled";
   if (provider === "disabled") return { error: "AI is disabled" };
@@ -873,6 +899,11 @@ export async function listAdminAiModelsAction(input?: {
 }): Promise<{ models?: string[]; error?: string }> {
   const user = await getCurrentUser();
   if (!user || user.role !== "admin") return { error: "Unauthorized" };
+
+  const { getDemoAutoResetConfig } = await import("@/lib/demo-auto-reset");
+  if ((await getDemoAutoResetConfig()).locked) {
+    return { error: "Deshabilitado en instancia demo bloqueada." };
+  }
 
   const stored = await resolveAiConfig();
   const provider = input?.provider ? normalizeAiProvider(input.provider) : stored?.provider ?? "disabled";

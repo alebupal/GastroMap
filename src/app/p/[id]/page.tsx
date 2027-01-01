@@ -4,6 +4,7 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { occasions, placeLocations, placeOccasions, places, placeTags } from "@/db/schema";
 import { verifyPlaceShareToken } from "@/lib/share-token";
+import { buildScopeKey } from "@/lib/workspace";
 import { getMapsHref } from "@/lib/maps";
 import { GastroMapLogo } from "@/components/ui/GastroMapLogo";
 import { OccasionIcon } from "@/components/ui/OccasionIcon";
@@ -31,6 +32,8 @@ async function getSharedPlacePublicData(placeId: string, token?: string) {
       priceRange: places.priceRange,
       googleMapsUrl: places.googleMapsUrl,
       notes: places.notes,
+      groupId: places.groupId,
+      createdById: places.createdById,
     })
     .from(places)
     .where(and(eq(places.id, placeId), isNull(places.deletedAt)))
@@ -38,10 +41,14 @@ async function getSharedPlacePublicData(placeId: string, token?: string) {
 
   if (!place) return null;
 
+  const scopeKey = buildScopeKey(place.groupId ?? null, place.createdById);
   const [occRows, tagRows, allOccs, extraLocRows] = await Promise.all([
     db.select({ occasion: placeOccasions.occasion }).from(placeOccasions).where(eq(placeOccasions.placeId, place.id)),
     db.select({ tag: placeTags.tag }).from(placeTags).where(eq(placeTags.placeId, place.id)),
-    db.select({ id: occasions.id, name: occasions.name, icon: occasions.icon }).from(occasions),
+    db
+      .select({ id: occasions.id, name: occasions.name, icon: occasions.icon })
+      .from(occasions)
+      .where(eq(occasions.scopeKey, scopeKey)),
     db
       .select({
         id: placeLocations.id,

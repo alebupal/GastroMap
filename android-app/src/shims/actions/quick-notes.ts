@@ -34,6 +34,27 @@ export async function createQuickNoteAction(
   return { success: true, note };
 }
 
+export async function createQuickNotesBatchAction(
+  texts: string[]
+): Promise<{ success?: boolean; notes?: QuickPlaceNoteItem[]; error?: string }> {
+  const cleanLines = texts
+    .map((t) => String(t || "").trim().slice(0, MAX_NOTE_LENGTH))
+    .filter(Boolean)
+    .slice(0, 50);
+  if (cleanLines.length === 0) return { error: "Escribe algo para guardar el apunte." };
+
+  const now = new Date().toISOString();
+  const created: QuickPlaceNoteItem[] = cleanLines.map((clean) => ({
+    id: newLocalId(),
+    text: clean,
+    groupId: null,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  saveLocalQuickNotes([...created.slice().reverse(), ...getLocalQuickNotes()]);
+  return { success: true, notes: created };
+}
+
 export async function updateQuickNoteAction(
   id: string,
   text: string

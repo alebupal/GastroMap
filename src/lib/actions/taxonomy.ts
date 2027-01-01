@@ -82,26 +82,29 @@ async function getPlaceIdsInScope(
     const rows = await db
       .select({ id: places.id })
       .from(places)
-      .where(eq(places.groupId, scope.groupId));
+      .where(and(eq(places.groupId, scope.groupId), isNull(places.deletedAt)));
     return rows.map((r) => r.id);
   }
   if (scope.mode === "personal") {
     const rows = await db
       .select({ id: places.id })
       .from(places)
-      .where(and(isNull(places.groupId), eq(places.createdById, userId)));
+      .where(and(isNull(places.groupId), eq(places.createdById, userId), isNull(places.deletedAt)));
     return rows.map((r) => r.id);
   }
   const rows = await db
     .select({ id: places.id })
     .from(places)
     .where(
-      scope.myGroupIds.length > 0
-        ? or(
-            and(isNull(places.groupId), eq(places.createdById, userId)),
-            inArray(places.groupId, scope.myGroupIds)
-          )
-        : and(isNull(places.groupId), eq(places.createdById, userId))
+      and(
+        isNull(places.deletedAt),
+        scope.myGroupIds.length > 0
+          ? or(
+              and(isNull(places.groupId), eq(places.createdById, userId)),
+              inArray(places.groupId, scope.myGroupIds)
+            )
+          : and(isNull(places.groupId), eq(places.createdById, userId))
+      )
     );
   return rows.map((r) => r.id);
 }
@@ -157,8 +160,8 @@ export async function getOccasions(
 
   const placeWhere =
     scope.mode === "group" && scope.groupId
-      ? eq(places.groupId, scope.groupId)
-      : and(isNull(places.groupId), eq(places.createdById, user.id));
+      ? and(eq(places.groupId, scope.groupId), isNull(places.deletedAt))
+      : and(isNull(places.groupId), eq(places.createdById, user.id), isNull(places.deletedAt));
 
   const [initialList, counts] = await Promise.all([
     db
@@ -226,6 +229,10 @@ export async function getTagsWithCount(
   if (scope.mode === "all") {
     const placeIds = await getPlaceIdsInScope(scope, user.id);
     if (placeIds.length === 0) return [];
+    const allowedScopeKeys = [
+      buildScopeKey(null, user.id),
+      ...scope.myGroupIds.map((gid) => buildScopeKey(gid, user.id)),
+    ];
     const [counts, scopeTags] = await Promise.all([
       db
         .select({
@@ -237,7 +244,8 @@ export async function getTagsWithCount(
         .groupBy(placeTags.tag),
       db
         .select({ id: tags.id, synonyms: tags.synonyms })
-        .from(tags),
+        .from(tags)
+        .where(inArray(tags.scopeKey, allowedScopeKeys)),
     ]);
     const synMap = new Map<string, Set<string>>();
     for (const st of scopeTags) {
@@ -266,8 +274,8 @@ export async function getTagsWithCount(
 
   const placeWhere =
     scope.mode === "group" && scope.groupId
-      ? eq(places.groupId, scope.groupId)
-      : and(isNull(places.groupId), eq(places.createdById, user.id));
+      ? and(eq(places.groupId, scope.groupId), isNull(places.deletedAt))
+      : and(isNull(places.groupId), eq(places.createdById, user.id), isNull(places.deletedAt));
 
   const [allTags, counts] = await Promise.all([
     db

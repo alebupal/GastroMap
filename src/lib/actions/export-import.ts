@@ -119,15 +119,37 @@ export async function importPlacesAction(
     if (normName) existingNames.add(normName);
 
     const lat =
-      typeof raw.latitude === "number" && !isNaN(raw.latitude) ? raw.latitude : null;
+      typeof raw.latitude === "number" &&
+      Number.isFinite(raw.latitude) &&
+      raw.latitude >= -90 &&
+      raw.latitude <= 90
+        ? raw.latitude
+        : null;
     const lng =
-      typeof raw.longitude === "number" && !isNaN(raw.longitude) ? raw.longitude : null;
+      typeof raw.longitude === "number" &&
+      Number.isFinite(raw.longitude) &&
+      raw.longitude >= -180 &&
+      raw.longitude <= 180
+        ? raw.longitude
+        : null;
     const priceRange =
       raw.priceRange && validPrices.has(raw.priceRange) ? raw.priceRange : "???";
 
     const cleanCity = raw.city?.trim()?.slice(0, 100) || null;
-    const cleanAddress = raw.address?.trim() || null;
+    const cleanAddress = raw.address?.trim()?.slice(0, 300) || null;
     const inferredCountry = parseCityCountry(cleanCity, cleanAddress).country || null;
+    let safeMapsUrl: string | null = null;
+    const rawMapsTrimmed = raw.googleMapsUrl?.trim() || "";
+    if (rawMapsTrimmed && rawMapsTrimmed.length <= 2048) {
+      try {
+        const parsed = new URL(rawMapsTrimmed);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+          safeMapsUrl = rawMapsTrimmed;
+        }
+      } catch {
+        safeMapsUrl = null;
+      }
+    }
 
     await db.transaction(async (tx) => {
       const [created] = await tx
@@ -141,9 +163,9 @@ export async function importPlacesAction(
           latitude: lat,
           longitude: lng,
           priceRange,
-          googleMapsUrl: raw.googleMapsUrl?.trim() || null,
+          googleMapsUrl: safeMapsUrl,
           mapsUrlKey: urlKey,
-          notes: raw.notes?.trim() || null,
+          notes: raw.notes?.trim()?.slice(0, 4000) || null,
           communityPublished: targetGroupId !== null,
           createdById: currentUser.id,
         })
@@ -212,12 +234,13 @@ export async function importPlacesAction(
 
       const rawComments: string[] = [];
       if (typeof raw.comment === "string" && raw.comment.trim()) {
-        rawComments.push(raw.comment.trim());
+        rawComments.push(raw.comment.trim().slice(0, 2000));
       }
       if (Array.isArray(raw.comments)) {
         for (const c of raw.comments) {
+          if (rawComments.length >= 20) break;
           if (typeof c === "string" && c.trim()) {
-            rawComments.push(c.trim());
+            rawComments.push(c.trim().slice(0, 2000));
           }
         }
       }

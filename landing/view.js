@@ -209,6 +209,8 @@
     }
 
     function _decompress(length, resetValue, getNextValue) {
+      var MAX_DECOMPRESSED_CHARS = 2 * 1024 * 1024;
+      var totalChars = 0;
       var dictionary = [],
         next,
         enlargeIn = 4,
@@ -350,6 +352,10 @@
         } else if (c === dictSize) {
           entry = w + w.charAt(0);
         } else {
+          return null;
+        }
+        totalChars += entry.length;
+        if (totalChars > MAX_DECOMPRESSED_CHARS) {
           return null;
         }
         result.push(entry);
@@ -528,8 +534,19 @@
     ],
   };
 
+  var langParam = new URLSearchParams(window.location.search).get("lang");
+  var savedLandingLang = null;
+  try {
+    savedLandingLang = localStorage.getItem("gastromap_landing_lang");
+  } catch (e) {
+    /* Silencioso */
+  }
   var lang =
-    new URLSearchParams(window.location.search).get("lang") === "en" ? "en" : "es";
+    langParam === "en" || langParam === "es"
+      ? langParam
+      : savedLandingLang === "en"
+        ? "en"
+        : "es";
   var currentData = null;
   var currentMode = "demo";
   var map = null;
@@ -613,6 +630,7 @@
           city: p.city ? String(p.city).trim() : "",
           address: p.address ? String(p.address).trim() : "",
           priceRange: p.priceRange ? String(p.priceRange).trim() : "",
+          dayLabel: p.dayLabel ? String(p.dayLabel).trim() : "",
           note: p.note
             ? String(p.note).trim()
             : p.notes
@@ -986,7 +1004,9 @@
   }
 
   async function loadFromSource() {
-    var hash = window.location.hash ? window.location.hash.slice(1).trim() : "";
+    var hash = window.location.hash
+      ? window.location.hash.slice(1).trim().replace(/^list=/i, "")
+      : "";
     var src = new URLSearchParams(window.location.search).get("src");
 
     if (hash) {
@@ -1083,7 +1103,15 @@
     if (langBtn) {
       langBtn.addEventListener("click", function () {
         lang = lang === "es" ? "en" : "es";
-        if (currentMode === "demo") {
+        try {
+          localStorage.setItem("gastromap_landing_lang", lang);
+        } catch (e) {
+          /* Silencioso */
+        }
+        if (window.GastroMapLayout && typeof window.GastroMapLayout.apply === "function") {
+          window.GastroMapLayout.apply();
+        }
+        if (currentMode === "demo" && currentData) {
           showNotice(t("demo_notice"), false, true);
         }
         renderAll();
@@ -1093,7 +1121,38 @@
     var searchEl = document.getElementById("viewer-search");
     if (searchEl) {
       searchEl.addEventListener("input", function () {
-        if (currentData) renderCards(currentData.places, searchEl.value);
+        if (!currentData) return;
+        renderCards(currentData.places, searchEl.value);
+        if (map) {
+          var q = (searchEl.value || "")
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim();
+          var visibleBounds = [];
+          currentData.places.forEach(function (p, idx) {
+            var m = markersByIdx[idx];
+            if (!m) return;
+            var haystack = [p.name, p.city, p.address, p.note]
+              .concat(p.occasions || [], p.tags, p.dishes)
+              .join(" ")
+              .toLowerCase()
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "");
+            var match = !q || haystack.indexOf(q) !== -1;
+            if (match) {
+              if (!map.hasLayer(m)) m.addTo(map);
+              visibleBounds.push([p.latitude, p.longitude]);
+            } else if (map.hasLayer(m)) {
+              map.removeLayer(m);
+            }
+          });
+          if (visibleBounds.length === 1) {
+            map.setView(visibleBounds[0], 15);
+          } else if (visibleBounds.length > 1) {
+            map.fitBounds(visibleBounds, { padding: [44, 44], maxZoom: 16 });
+          }
+        }
       });
     }
 
@@ -1164,6 +1223,13 @@
 
     function handleLocalFile(file) {
       if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        if (srcErrorEl) {
+          srcErrorEl.textContent = t("err_file_invalid");
+          srcErrorEl.hidden = false;
+        }
+        return;
+      }
       var reader = new FileReader();
       reader.onload = function () {
         try {
@@ -1177,8 +1243,15 @@
             srcErrorEl.textContent = "";
           }
           var compressed = LZ.compressToEncodedURIComponent(JSON.stringify(normalized));
-          window.history.replaceState({}, "", window.location.pathname + "#" + compressed);
-          void loadFromSource();
+          if (compressed.length <= 12000) {
+            window.history.replaceState({}, "", window.location.pathname + "#" + compressed);
+            void loadFromSource();
+          } else {
+            currentData = normalized;
+            currentMode = "hash";
+            showNotice("", false, false);
+            renderAll();
+          }
         } catch (err) {
           if (srcErrorEl) {
             srcErrorEl.textContent = t("err_file_invalid");
@@ -1218,6 +1291,9 @@
     }
 
     window.addEventListener("hashchange", function () {
+      void loadFromSource();
+    });
+    window.addEventListener("popstate", function () {
       void loadFromSource();
     });
 

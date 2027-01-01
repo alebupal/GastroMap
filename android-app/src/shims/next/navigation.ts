@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { navigateAndroidRoute } from "./link";
 
 function getCurrentPath(): string {
@@ -43,7 +43,19 @@ export function redirect(url: string): never {
 }
 
 export function useSearchParams() {
-  const route = getCurrentPath();
-  const query = route.includes("?") ? route.slice(route.indexOf("?") + 1) : "";
-  return new URLSearchParams(query);
+  const [query, setQuery] = useState<string>(() => {
+    const route = getCurrentPath();
+    return route.includes("?") ? route.slice(route.indexOf("?") + 1) : "";
+  });
+
+  useEffect(() => {
+    const onNav = (e: Event) => {
+      const href = (e as CustomEvent<{ href?: string }>).detail?.href || "/";
+      setQuery(href.includes("?") ? href.slice(href.indexOf("?") + 1) : "");
+    };
+    window.addEventListener("gastromap:android-navigate", onNav);
+    return () => window.removeEventListener("gastromap:android-navigate", onNav);
+  }, []);
+
+  return useMemo(() => new URLSearchParams(query), [query]);
 }

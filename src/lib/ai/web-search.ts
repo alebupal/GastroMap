@@ -1,4 +1,5 @@
 import { isValidAiBaseUrl } from "@/lib/ai/config";
+import { assertSafeAiUrl } from "@/lib/ai/ssrf";
 import type { AiWebSource } from "@/lib/ai/client";
 
 export interface WebSearchSnippet {
@@ -30,7 +31,7 @@ export async function searchWithSearxng(
   opts?: { language?: "es" | "en"; limit?: number; timeoutMs?: number }
 ): Promise<WebSearchResponse> {
   const baseUrl = normalizeSearxngUrl(rawBaseUrl);
-  if (!baseUrl) {
+  if (!baseUrl || !(await assertSafeAiUrl(baseUrl))) {
     return { results: [], sources: [], error: "Invalid SearXNG URL" };
   }
   const cleanQuery = query.trim().slice(0, 220);

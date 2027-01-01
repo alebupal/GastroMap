@@ -3,6 +3,8 @@ services:
     image: postgis/postgis:16-3.4-alpine
     container_name: gastromap_db
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-gastromap}
       POSTGRES_USER: ${POSTGRES_USER:-gastromap}
@@ -21,6 +23,8 @@ services:
     image: ${GASTROMAP_IMAGE:-alebupal/gastromap:latest}
     container_name: gastromap_app
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "${PORT:-3000}:3000"
     environment:
@@ -45,13 +49,15 @@ services:
     image: searxng/searxng:latest
     container_name: gastromap_searxng
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     profiles:
       - websearch
     volumes:
       - ./docker/searxng/settings.yml:/etc/searxng/settings.yml:ro
     environment:
       SEARXNG_BASE_URL: http://searxng:8080/
-      SEARXNG_SECRET: ${SEARXNG_SECRET:-gastromap-internal-searxng-secret}
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?Define SEARXNG_SECRET en .env antes de activar el perfil websearch}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- 'http://127.0.0.1:8080/healthz' >/dev/null 2>&1 || exit 1"]
       interval: 30s

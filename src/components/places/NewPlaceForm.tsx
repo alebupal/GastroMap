@@ -47,12 +47,36 @@ const PRICE_OPTIONS = [
   { id: "€€€€", hint: "> 40 €" },
 ];
 
+function normalizeInitialPriceRange(raw?: string): string {
+  const clean = (raw || "").trim();
+  if (clean === "1" || clean === "€") return "€";
+  if (clean === "2" || clean === "€€") return "€€";
+  if (clean === "3" || clean === "€€€") return "€€€";
+  if (clean === "4" || clean === "€€€€") return "€€€€";
+  return "???";
+}
+
+function parseInitialTags(raw?: string): string[] {
+  if (!raw) return [];
+  return Array.from(
+    new Set(
+      raw
+        .split(",")
+        .map((t) => t.trim().replace(/^#/, "").toLowerCase())
+        .filter(Boolean)
+    )
+  ).slice(0, 12);
+}
+
 interface NewPlaceFormProps {
   currentUserId: string;
   initialUrl?: string;
   initialTitle?: string;
   initialNotes?: string;
   initialDraftId?: string;
+  initialCity?: string;
+  initialPrice?: string;
+  initialTags?: string;
   initialQuickMode?: boolean;
   initialQuickNoteText?: string;
   initialLat?: string;
@@ -69,6 +93,9 @@ export function NewPlaceForm({
   initialTitle = "",
   initialNotes = "",
   initialDraftId = "",
+  initialCity = "",
+  initialPrice = "",
+  initialTags = "",
   initialQuickMode = false,
   initialQuickNoteText = "",
   initialLat = "",
@@ -89,15 +116,15 @@ export function NewPlaceForm({
   const [url, setUrl] = useState(initialUrl);
   const [name, setName] = useState(initialTitle);
   const [address, setAddress] = useState("");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(initialCity);
   const [lat, setLat] = useState<string>(initialLat);
   const [lng, setLng] = useState<string>(initialLng);
-  const [priceRange, setPriceRange] = useState("???");
+  const [priceRange, setPriceRange] = useState(() => normalizeInitialPriceRange(initialPrice));
   const [notes, setNotes] = useState(initialNotes);
   const [selectedOccasions, setSelectedOccasions] = useState<string[]>(
     availableOccasions.length > 0 ? [availableOccasions[0].id] : []
   );
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>(() => parseInitialTags(initialTags));
   const [aiEnabled, setAiEnabled] = useState(false);
   const [aiWebSearchEnabled, setAiWebSearchEnabled] = useState(false);
   const [enrichingAi, setEnrichingAi] = useState(false);
@@ -537,7 +564,7 @@ export function NewPlaceForm({
         resolvedCity = formattedCity;
       }
     } catch {
-      // Ignorar fallo de parseo
+      toast(t("form.maps_parse_error"), { kind: "error" });
     } finally {
       setResolving(false);
     }
@@ -601,20 +628,29 @@ export function NewPlaceForm({
       formData.set("confirmDuplicate", "1");
     }
 
-    const result = await createPlaceAction(formData);
+    try {
+      const result = await createPlaceAction(formData);
 
-    if (result?.duplicateBlocked) {
-      setBlockedDuplicates(result.duplicates || []);
-      setError(null);
-      setSubmitting(false);
-      setTimeout(() => {
-        duplicateBlockRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 40);
-      return;
-    }
+      if (result?.duplicateBlocked) {
+        setBlockedDuplicates(result.duplicates || []);
+        setError(null);
+        setSubmitting(false);
+        setTimeout(() => {
+          duplicateBlockRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 40);
+        return;
+      }
 
-    if (result?.error) {
-      setError(result.error);
+      if (result?.error) {
+        setError(result.error);
+        setSubmitting(false);
+      }
+    } catch (err) {
+      const digest = (err as { digest?: string })?.digest;
+      if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+        throw err;
+      }
+      setError(t("common.error"));
       setSubmitting(false);
     }
   }

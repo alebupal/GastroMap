@@ -150,7 +150,14 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request, { cache: "no-cache" })
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          const cc = (networkResponse?.headers?.get("cache-control") || "").toLowerCase();
+          const isPrivateHtml = cc.includes("no-store") || cc.includes("private");
+          const isAuthRoute =
+            url.pathname === "/" ||
+            url.pathname.startsWith("/admin") ||
+            url.pathname.startsWith("/group-admin") ||
+            url.pathname.startsWith("/new");
+          if (networkResponse && networkResponse.status === 200 && !isPrivateHtml && !isAuthRoute) {
             const clone = networkResponse.clone();
             caches.open(CACHE_VERSION).then((cache) => cache.put(request, clone));
           }

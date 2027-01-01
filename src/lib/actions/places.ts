@@ -497,6 +497,11 @@ export async function createPlaceAction(formData: FormData): Promise<CreatePlace
       return { error: "El establecimiento destino seleccionado no es válido en este espacio." };
     }
 
+    const targetPerms = await getPlacePermissions(currentUser, targetPlace);
+    if (!targetPerms.canEdit) {
+      return { error: "No tienes permisos para modificar el establecimiento destino." };
+    }
+
     const existingExtraLocs = await db
       .select()
       .from(placeLocations)

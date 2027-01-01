@@ -19,8 +19,7 @@ import {
   type ListPlaceItemDetail,
   type ListEditorData,
 } from "@/lib/actions/lists";
-import { generatePlacesPdf } from "@/lib/pdf";
-import { downloadListStoryPng, type StoryTheme } from "@/lib/share-card-image";
+import type { StoryTheme } from "@/lib/share-card-image";
 import {
   downloadGastromapFile,
   buildGastromapViewUrl,
@@ -125,7 +124,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           id: it.placeId,
           name: it.name,
           city: [it.city, it.address].filter(Boolean).join(", "),
-          tags: [],
+          tags: it.tags || [],
         })),
       });
       if (res.error || !res.plan || res.plan.length === 0) {
@@ -707,6 +706,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
         list.isPublic && list.shareSlug
           ? `${window.location.origin}/guide/${list.shareSlug}`
           : null;
+      const { downloadListStoryPng } = await import("@/lib/share-card-image");
       await downloadListStoryPng({
         title: list.name,
         subtitle: list.description || null,
@@ -830,6 +830,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
         toast(t("lists.no_places_in_list"), { kind: "info" });
         return;
       }
+      const { generatePlacesPdf } = await import("@/lib/pdf");
       const pdfBytes = generatePlacesPdf(
         listItems.map((item) => ({
           name: item.name,

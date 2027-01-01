@@ -48,6 +48,9 @@ export default defineConfig({
           if (id.includes("node_modules/leaflet/")) {
             return "vendor-leaflet";
           }
+          if (id.includes("spanishProvincesMunicipalities.json")) {
+            return "data-spanish-locations";
+          }
           return undefined;
         },
       },

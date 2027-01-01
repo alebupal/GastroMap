@@ -574,11 +574,10 @@ export function EditPlaceModal({
         const nextUrl = new URL(window.location.href);
         if (nextUrl.pathname === "/") {
           nextUrl.searchParams.set("focus", place.id);
-          window.location.href = nextUrl.toString();
-        } else {
-          window.location.reload();
+          window.history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
         }
       }
+      router.refresh();
     }
   }
 

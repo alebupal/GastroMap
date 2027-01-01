@@ -268,7 +268,7 @@ export async function getAllPlacesImpl(
     db
       .select({
         placeId: placeComments.placeId,
-        content: placeComments.content,
+        content: sql<string>`left(${placeComments.content}, 240)`,
         authorName: users.name,
         authorUsername: users.username,
       })

@@ -17,6 +17,11 @@ const memoryCache = new Map<string, string>();
 let dbConn: SQLiteDBConnection | null = null;
 let initPromise: Promise<boolean> | null = null;
 let sqliteActive = false;
+let writeQueue: Promise<void> = Promise.resolve();
+
+export function flushLocalSqlite(): Promise<void> {
+  return writeQueue;
+}
 
 function isNativeAndroid(): boolean {
   if (typeof window === "undefined") return false;
@@ -47,20 +52,33 @@ export function writeLocalKv(key: string, serializedValue: string): boolean {
 
   if (sqliteActive && dbConn) {
     const conn = dbConn;
-    void conn
-      .run(
-        "INSERT OR REPLACE INTO local_kv (key, value, updated_at) VALUES (?, ?, ?)",
-        [key, serializedValue, Date.now()]
-      )
+    writeQueue = writeQueue
+      .then(async () => {
+        await conn.run(
+          "INSERT OR REPLACE INTO local_kv (key, value, updated_at) VALUES (?, ?, ?)",
+          [key, serializedValue, Date.now()]
+        );
+      })
       .catch((err: unknown) => {
         console.warn("[SQLite] Error persistiendo clave", key, err);
+        try {
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(
+              new CustomEvent("gastromap:local-storage-error", {
+                detail: { key, error: err instanceof Error ? err.message : "sqlite_write_failed" },
+              })
+            );
+          }
+        } catch {
+          /* Silencioso */
+        }
       });
     return true;
   }
 
   if (typeof window === "undefined") return false;
   try {
-    // En fallback sin SQLite nativo permitimos únicamente claves explícitas de catálogo (nunca perfil ni credenciales)
+    // En fallback sin SQLite nativo permitimos claves de catálogo y perfil local (nunca credenciales)
     const ALLOWED_FALLBACK_KEYS = new Set<string>([
       "gastromap_local_v2_places",
       "gastromap_local_v2_lists",
@@ -69,6 +87,8 @@ export function writeLocalKv(key: string, serializedValue: string): boolean {
       "gastromap_local_v2_tags",
       "gastromap_local_v2_dishes",
       "gastromap_local_v2_trash",
+      "gastromap_local_v2_quick_notes",
+      "gastromap_local_profile",
     ]);
     if (ALLOWED_FALLBACK_KEYS.has(key)) {
       window.localStorage.setItem(key, String(serializedValue));
@@ -92,9 +112,13 @@ export function removeLocalKv(key: string): void {
   memoryCache.delete(key);
   if (sqliteActive && dbConn) {
     const conn = dbConn;
-    void conn.run("DELETE FROM local_kv WHERE key = ?", [key]).catch(() => {
-      /* Silencioso */
-    });
+    writeQueue = writeQueue
+      .then(async () => {
+        await conn.run("DELETE FROM local_kv WHERE key = ?", [key]);
+      })
+      .catch(() => {
+        /* Silencioso */
+      });
   }
   if (typeof window !== "undefined") {
     try {

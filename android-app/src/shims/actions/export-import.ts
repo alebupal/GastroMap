@@ -9,9 +9,11 @@ import { formatCityCountry } from "../../../../src/lib/location";
 import {
   getLocalDishesMap,
   getLocalPlaces,
+  getLocalTags,
   newLocalId,
   saveLocalDishesMap,
   saveLocalPlaces,
+  saveLocalTags,
 } from "../../local/localStore";
 import { parseUrlAction } from "./places";
 
@@ -31,92 +33,122 @@ export async function importPlacesAction(items: ExtendedImportPayload[]) {
   }
   const current = getLocalPlaces();
   const dishesMap = { ...getLocalDishesMap() };
-  const created: PlaceWithDetails[] = items
-    .filter((i) => Boolean(i?.name?.trim()))
-    .map((item) => {
-      const placeId = newLocalId();
-      const rawDishes = Array.isArray(item.dishes) ? item.dishes : [];
-      const dishRecords = rawDishes
-        .map((d) => {
-          const name = (typeof d === "string" ? d : d?.name || "").trim();
-          const votesCount =
-            typeof d === "string" ? 1 : Math.max(1, Number(d?.votesCount || 1));
-          if (!name) return null;
-          return {
-            id: newLocalId(),
-            placeId,
-            name,
-            createdById: "local-user",
-            authorName: "Yo (Local)",
-            createdAt: new Date().toISOString(),
-            votesCount,
-            votedByMe: true,
-          };
-        })
-        .filter((d): d is NonNullable<typeof d> => Boolean(d));
+  const currentTags = getLocalTags();
+  const knownTagNames = new Set(currentTags.map((t) => t.name.toLowerCase()));
+  const nextTags = [...currentTags];
+  const existingUrls = new Set(
+    current.map((p) => (p.googleMapsUrl || "").trim().toLowerCase()).filter(Boolean)
+  );
+  const existingNameCity = new Set(
+    current.map((p) => `${p.name.trim().toLowerCase()}::${(p.city || "").trim().toLowerCase()}`)
+  );
+  let skippedCount = 0;
 
-      if (dishRecords.length > 0) {
-        dishesMap[placeId] = dishRecords;
+  const created: PlaceWithDetails[] = [];
+  for (const item of items) {
+    if (!item?.name?.trim()) continue;
+    const cleanName = item.name.trim();
+    const cleanCity = item.city?.trim() || "";
+    const urlKey = (item.googleMapsUrl || "").trim().toLowerCase();
+    const nameCityKey = `${cleanName.toLowerCase()}::${cleanCity.toLowerCase()}`;
+    if ((urlKey && existingUrls.has(urlKey)) || existingNameCity.has(nameCityKey)) {
+      skippedCount++;
+      continue;
+    }
+    if (urlKey) existingUrls.add(urlKey);
+    existingNameCity.add(nameCityKey);
+
+    const placeId = newLocalId();
+    const rawDishes = Array.isArray(item.dishes) ? item.dishes : [];
+    const dishRecords = rawDishes
+      .map((d) => {
+        const name = (typeof d === "string" ? d : d?.name || "").trim();
+        const votesCount =
+          typeof d === "string" ? 1 : Math.max(1, Number(d?.votesCount || 1));
+        if (!name) return null;
+        return {
+          id: newLocalId(),
+          placeId,
+          name,
+          createdById: "local-user",
+          authorName: "Yo (Local)",
+          createdAt: new Date().toISOString(),
+          votesCount,
+          votedByMe: true,
+        };
+      })
+      .filter((d): d is NonNullable<typeof d> => Boolean(d));
+
+    if (dishRecords.length > 0) {
+      dishesMap[placeId] = dishRecords;
+    }
+
+    const personalStatus: "pending" | "visited" =
+      item.personalStatus === "visited" ? "visited" : "pending";
+    const ratingVal =
+      typeof item.rating === "number" && item.rating >= 1 && item.rating <= 10
+        ? item.rating
+        : null;
+    const cleanTags = (item.tags ?? []).map((name) => String(name).trim()).filter(Boolean);
+    for (const tg of cleanTags) {
+      if (!knownTagNames.has(tg.toLowerCase())) {
+        knownTagNames.add(tg.toLowerCase());
+        nextTags.push({ id: newLocalId(), name: tg });
       }
+    }
 
-      const personalStatus: "pending" | "visited" =
-        item.personalStatus === "visited" ? "visited" : "pending";
-      const ratingVal =
-        typeof item.rating === "number" && item.rating >= 1 && item.rating <= 10
-          ? item.rating
-          : null;
-
-      return {
-        id: placeId,
-        name: item.name.trim(),
-        notes: item.notes ?? null,
-        address: item.address ?? null,
-        city: item.city ?? null,
-        country: item.country ?? null,
-        latitude: Number(item.latitude ?? 0) || 0,
-        longitude: Number(item.longitude ?? 0) || 0,
-        updatedAt: new Date(),
-        communityPublished: false,
-        googlePlaceId: null,
-        mapsUrlKey: null,
-        deletedAt: null,
-        priceRange: (item.priceRange as PlaceWithDetails["priceRange"]) || "???",
-        googleMapsUrl: item.googleMapsUrl ?? null,
-        isClosed: false,
-        createdById: "local-user",
-        createdByName: "Yo (Local)",
-        createdByUsername: "local",
-        groupId: null,
-        groupName: null,
-        groupIcon: null,
-        createdAt: new Date(),
-        occasions: Array.isArray(item.occasions)
-          ? item.occasions.map((o) => String(o).trim()).filter(Boolean)
-          : [],
-        tags: (item.tags ?? []).map((name) => String(name).trim()).filter(Boolean),
-        extraLocations: [],
-        personalStatus,
-        rating: ratingVal,
-        privateNotes: item.notes ?? null,
-        experienceStatus: personalStatus === "visited" ? "visited_by_me" : "untried",
-        isFavorite: Boolean(item.isFavorite),
-        groupRatingAvg: null,
-        groupRatingsCount: 0,
-        commentsCount: 0,
-        dishes: dishRecords.map((d) => ({
-          id: d.id,
-          name: d.name,
-          normalizedName: d.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(),
-          votesCount: d.votesCount,
-        })),
-        canEdit: true,
-        canDelete: true,
-      };
+    created.push({
+      id: placeId,
+      name: cleanName,
+      notes: item.notes ?? null,
+      address: item.address ?? null,
+      city: cleanCity || null,
+      country: item.country ?? null,
+      latitude: Number(item.latitude ?? 0) || 0,
+      longitude: Number(item.longitude ?? 0) || 0,
+      updatedAt: new Date(),
+      communityPublished: false,
+      googlePlaceId: null,
+      mapsUrlKey: null,
+      deletedAt: null,
+      priceRange: (item.priceRange as PlaceWithDetails["priceRange"]) || "???",
+      googleMapsUrl: item.googleMapsUrl ?? null,
+      isClosed: false,
+      createdById: "local-user",
+      createdByName: "Yo (Local)",
+      createdByUsername: "local",
+      groupId: null,
+      groupName: null,
+      groupIcon: null,
+      createdAt: new Date(),
+      occasions: Array.isArray(item.occasions)
+        ? item.occasions.map((o) => String(o).trim()).filter(Boolean)
+        : [],
+      tags: cleanTags,
+      extraLocations: [],
+      personalStatus,
+      rating: ratingVal,
+      privateNotes: null,
+      experienceStatus: personalStatus === "visited" ? "visited_by_me" : "untried",
+      isFavorite: Boolean(item.isFavorite),
+      groupRatingAvg: null,
+      groupRatingsCount: 0,
+      commentsCount: 0,
+      dishes: dishRecords.map((d) => ({
+        id: d.id,
+        name: d.name,
+        normalizedName: d.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(),
+        votesCount: d.votesCount,
+      })),
+      canEdit: true,
+      canDelete: true,
     });
+  }
 
   saveLocalDishesMap(dishesMap);
+  if (nextTags.length !== currentTags.length) saveLocalTags(nextTags);
   saveLocalPlaces([...created, ...current]);
-  return { success: true, importedCount: created.length, skippedCount: 0, truncatedCount: 0 };
+  return { success: true, importedCount: created.length, skippedCount, truncatedCount: 0 };
 }
 
 export async function resolveBulkMapLinksAction(

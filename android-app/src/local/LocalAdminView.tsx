@@ -1,14 +1,20 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "../../../src/lib/i18n/client";
 import {
+  getLocalDishesMap,
   getLocalLists,
   getLocalOccasions,
   getLocalPlaces,
+  getLocalQuickNotes,
+  getLocalSavedFilters,
   getLocalTags,
   getLocalTrash,
   newLocalId,
+  saveLocalDishesMap,
   saveLocalLists,
   saveLocalOccasions,
   saveLocalPlaces,
+  saveLocalQuickNotes,
   saveLocalSavedFilters,
   saveLocalTags,
   saveLocalTrash,
@@ -93,6 +99,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
   const [editingSynTagId, setEditingSynTagId] = useState<string | null>(null);
   const [synDraft, setSynDraft] = useState("");
   const [suggestingSynAi, setSuggestingSynAi] = useState(false);
+  const { locale } = useT();
 
   async function handleSuggestLocalSynonymsAi(tagName: string) {
     if (!aiEnabled || suggestingSynAi) return;
@@ -105,7 +112,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
       const res = await suggestTagSynonymsWithAiAction({
         tagName,
         existing,
-        locale: "es",
+        locale: locale === "en" ? "en" : "es",
       });
       if (res.error) {
         refresh(res.error);
@@ -329,7 +336,9 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
           typeof a.latitude === "number" &&
           typeof a.longitude === "number" &&
           typeof b.latitude === "number" &&
-          typeof b.longitude === "number"
+          typeof b.longitude === "number" &&
+          !(a.latitude === 0 && a.longitude === 0) &&
+          !(b.latitude === 0 && b.longitude === 0)
         ) {
           const dLat = (b.latitude - a.latitude) * 111_320;
           const dLng =
@@ -509,6 +518,8 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
         places.map((p) => `${(p.name || "").trim().toLowerCase()}|${(p.city || "").trim().toLowerCase()}`)
       );
       const nextPlaces = [...places];
+      const dishesMap = { ...getLocalDishesMap() };
+      const importedIds: string[] = [];
       let added = 0;
       const nowIso = new Date().toISOString();
       for (const entry of list) {
@@ -520,10 +531,51 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
         const key = `${name.toLowerCase()}|${city.toLowerCase()}`;
         if (existingKeys.has(key)) continue;
         existingKeys.add(key);
-        const lat = typeof obj.latitude === "number" ? obj.latitude : Number(obj.latitude);
-        const lng = typeof obj.longitude === "number" ? obj.longitude : Number(obj.longitude);
+        const rawLat = obj.latitude;
+        const rawLng = obj.longitude;
+        const lat =
+          rawLat !== null && rawLat !== undefined && rawLat !== ""
+            ? Number(rawLat)
+            : NaN;
+        const lng =
+          rawLng !== null && rawLng !== undefined && rawLng !== ""
+            ? Number(rawLng)
+            : NaN;
+        const placeId = newLocalId();
+        const rawDishes = Array.isArray(obj.dishes) ? obj.dishes : [];
+        const dishRecords = rawDishes
+          .map((d) => {
+            const dName = (typeof d === "string" ? d : (d as { name?: string })?.name || "").trim();
+            const votesCount =
+              typeof d === "string" ? 1 : Math.max(1, Number((d as { votesCount?: number })?.votesCount || 1));
+            if (!dName) return null;
+            return {
+              id: newLocalId(),
+              placeId,
+              name: dName,
+              createdById: "local-user",
+              authorName: "Yo (Local)",
+              createdAt: nowIso,
+              votesCount,
+              votedByMe: true,
+            };
+          })
+          .filter((d): d is NonNullable<typeof d> => Boolean(d));
+        if (dishRecords.length > 0) {
+          dishesMap[placeId] = dishRecords;
+        }
+
+        const generalNote =
+          typeof obj.notes === "string"
+            ? obj.notes
+            : typeof obj.note === "string"
+              ? obj.note
+              : null;
+        const privateNote =
+          typeof obj.privateNotes === "string" ? obj.privateNotes : null;
+
         nextPlaces.unshift({
-          id: newLocalId(),
+          id: placeId,
           name,
           city,
           country: typeof obj.country === "string" ? obj.country : "",
@@ -535,9 +587,12 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
           googlePlaceId: null,
           occasions: Array.isArray(obj.occasions) ? obj.occasions.map(String) : [],
           tags: Array.isArray(obj.tags) ? obj.tags.map(String) : [],
-          notes: typeof obj.notes === "string" ? obj.notes : null,
-          isClosed: false,
-          createdById: "local",
+          notes: generalNote,
+          isClosed: Boolean(obj.isClosed),
+          extraLocations: Array.isArray(obj.extraLocations) ? obj.extraLocations : [],
+          createdById: "local-user",
+          createdByName: "Yo (Local)",
+          createdByUsername: "local",
           groupId: null,
           createdAt: nowIso,
           updatedAt: nowIso,
@@ -548,16 +603,265 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
               : "pending",
           rating: typeof obj.rating === "number" ? obj.rating : null,
           isFavorite: Boolean(obj.isFavorite),
-          privateNotes: typeof obj.notes === "string" ? obj.notes : null,
-          dishes: [],
+          privateNotes: privateNote,
+          dishes: dishRecords.map((d) => ({
+            id: d.id,
+            name: d.name,
+            normalizedName: d.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(),
+            votesCount: d.votesCount,
+          })),
           commentsCount: 0,
-          authorName: "Local",
-          authorUsername: "local",
+          canEdit: true,
+          canDelete: true,
         } as unknown as PlaceWithDetails);
+        importedIds.push(placeId);
         added++;
       }
+      saveLocalDishesMap(dishesMap);
       saveLocalPlaces(nextPlaces);
-      refresh(added > 0 ? `Importados ${added} sitios nuevos desde JSON.` : "No había sitios nuevos por importar.");
+
+      // Restaurar metadatos completos si es un backup v3 (occasions, tags, lists, savedFilters, quickNotes)
+      const rootObj =
+        parsed && typeof parsed === "object" && !Array.isArray(parsed)
+          ? (parsed as Record<string, unknown>)
+          : null;
+
+      // 1. Registrar etiquetas nuevas (tanto del array `tags` de v3 como las usadas en sitios)
+      const currentTags = getLocalTags();
+      const tagByLower = new Map(currentTags.map((t) => [t.name.toLowerCase(), t]));
+      let tagsChanged = false;
+      if (rootObj && Array.isArray(rootObj.tags)) {
+        for (const rawTag of rootObj.tags) {
+          if (!rawTag || typeof rawTag !== "object") continue;
+          const rt = rawTag as { id?: unknown; name?: unknown; synonyms?: unknown };
+          const tName = typeof rt.name === "string" ? rt.name.trim() : "";
+          if (!tName) continue;
+          const key = tName.toLowerCase();
+          const syns = Array.isArray(rt.synonyms)
+            ? rt.synonyms.map((s) => String(s).trim()).filter(Boolean)
+            : [];
+          const existingTag = tagByLower.get(key);
+          if (!existingTag) {
+            const addedTag = {
+              id: typeof rt.id === "string" && rt.id.trim() ? rt.id.trim() : newLocalId(),
+              name: tName,
+              ...(syns.length > 0 ? { synonyms: syns } : {}),
+            };
+            currentTags.push(addedTag);
+            tagByLower.set(key, addedTag);
+            tagsChanged = true;
+          } else if (syns.length > 0) {
+            const mergedSyns = Array.from(new Set([...(existingTag.synonyms ?? []), ...syns]));
+            if (mergedSyns.length !== (existingTag.synonyms ?? []).length) {
+              existingTag.synonyms = mergedSyns;
+              tagsChanged = true;
+            }
+          }
+        }
+      }
+      for (const p of nextPlaces) {
+        for (const tName of p.tags || []) {
+          const clean = String(tName).trim();
+          if (clean && !tagByLower.has(clean.toLowerCase())) {
+            const addedTag = { id: newLocalId(), name: clean };
+            currentTags.push(addedTag);
+            tagByLower.set(clean.toLowerCase(), addedTag);
+            tagsChanged = true;
+          }
+        }
+      }
+      if (tagsChanged) saveLocalTags(currentTags);
+
+      // 2. Restaurar ocasiones personalizadas de v3
+      if (rootObj && Array.isArray(rootObj.occasions)) {
+        const currentOccs = getLocalOccasions();
+        const occIds = new Set(currentOccs.map((o) => o.id));
+        let occsChanged = false;
+        for (const rawOcc of rootObj.occasions) {
+          if (!rawOcc || typeof rawOcc !== "object") continue;
+          const ro = rawOcc as { id?: unknown; name?: unknown; icon?: unknown };
+          const id = typeof ro.id === "string" ? ro.id.trim() : "";
+          const oName = typeof ro.name === "string" ? ro.name.trim() : "";
+          if (!id || !oName || occIds.has(id)) continue;
+          currentOccs.push({
+            id,
+            name: oName,
+            icon: typeof ro.icon === "string" && ro.icon.trim() ? ro.icon.trim() : "restaurant",
+          });
+          occIds.add(id);
+          occsChanged = true;
+        }
+        if (occsChanged) saveLocalOccasions(currentOccs);
+      }
+
+      // 3. Construir mapa oldPlaceId -> placeId actual para remapear listas de v3
+      const placeIdMap = new Map<string, string>();
+      const byNameCity = new Map(
+        nextPlaces.map((p) => [`${p.name.trim().toLowerCase()}::${(p.city || "").trim().toLowerCase()}`, p.id])
+      );
+      for (const rawItem of list) {
+        if (!rawItem || typeof rawItem !== "object") continue;
+        const obj = rawItem as Record<string, unknown>;
+        const oldId = typeof obj.id === "string" ? obj.id.trim() : "";
+        const pName = typeof obj.name === "string" ? obj.name.trim() : "";
+        const pCity = typeof obj.city === "string" ? obj.city.trim() : "";
+        if (oldId && pName) {
+          const resolvedId = byNameCity.get(`${pName.toLowerCase()}::${pCity.toLowerCase()}`);
+          if (resolvedId) placeIdMap.set(oldId, resolvedId);
+        }
+      }
+
+      // 4. Restaurar listas de v3
+      if (rootObj && Array.isArray(rootObj.lists) && rootObj.lists.length > 0) {
+        const currentLists = getLocalLists();
+        const existingListNames = new Set(currentLists.map((l) => l.name.trim().toLowerCase()));
+        let listsChanged = false;
+        for (const rawL of rootObj.lists) {
+          if (!rawL || typeof rawL !== "object") continue;
+          const rl = rawL as Record<string, unknown>;
+          const lName = typeof rl.name === "string" ? rl.name.trim() : "";
+          if (!lName || existingListNames.has(lName.toLowerCase())) continue;
+          const rawItems = Array.isArray(rl.items) ? rl.items : [];
+          const mappedItems = rawItems
+            .map((it, idx) => {
+              if (!it || typeof it !== "object") return null;
+              const o = it as Record<string, unknown>;
+              const oldPid = typeof o.placeId === "string" ? o.placeId : "";
+              const mappedPid = placeIdMap.get(oldPid) || (nextPlaces.some((p) => p.id === oldPid) ? oldPid : "");
+              if (!mappedPid) return null;
+              return {
+                placeId: mappedPid,
+                position: typeof o.position === "number" ? o.position : idx,
+                dayLabel: typeof o.dayLabel === "string" ? o.dayLabel : null,
+                stopNote: typeof o.stopNote === "string" ? o.stopNote : null,
+                addedAt: typeof o.addedAt === "string" ? o.addedAt : new Date().toISOString(),
+              };
+            })
+            .filter((x): x is NonNullable<typeof x> => Boolean(x));
+          const mappedPlaceIds = Array.from(
+            new Set([
+              ...mappedItems.map((i) => i.placeId),
+              ...(Array.isArray(rl.placeIds)
+                ? rl.placeIds
+                    .map((pid) => {
+                      const s = String(pid);
+                      return placeIdMap.get(s) || (nextPlaces.some((p) => p.id === s) ? s : "");
+                    })
+                    .filter(Boolean)
+                : []),
+            ])
+          );
+          currentLists.push({
+            id: newLocalId(),
+            groupId: null,
+            name: lName.slice(0, 80),
+            description: typeof rl.description === "string" ? rl.description : null,
+            icon: typeof rl.icon === "string" && rl.icon.trim() ? rl.icon.trim() : "bookmark",
+            isPublic: false,
+            shareSlug: null,
+            isAuto: Boolean(rl.isAuto),
+            filterCriteria: (rl.filterCriteria as typeof currentLists[number]["filterCriteria"]) ?? null,
+            placesCount: mappedPlaceIds.length,
+            placeIds: mappedPlaceIds,
+            canManage: true,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            items: mappedItems,
+          });
+          existingListNames.add(lName.toLowerCase());
+          listsChanged = true;
+        }
+        if (listsChanged) saveLocalLists(currentLists);
+      }
+
+      // 5. Restaurar filtros guardados de v3
+      if (rootObj && Array.isArray(rootObj.savedFilters) && rootObj.savedFilters.length > 0) {
+        const currentFilters = getLocalSavedFilters();
+        const existingFilterNames = new Set(currentFilters.map((f) => f.name.trim().toLowerCase()));
+        let filtersChanged = false;
+        for (const rawF of rootObj.savedFilters) {
+          if (!rawF || typeof rawF !== "object") continue;
+          const rf = rawF as { name?: unknown; criteria?: unknown };
+          const fName = typeof rf.name === "string" ? rf.name.trim() : "";
+          if (!fName || existingFilterNames.has(fName.toLowerCase()) || !rf.criteria || typeof rf.criteria !== "object") {
+            continue;
+          }
+          currentFilters.push({
+            id: newLocalId(),
+            name: fName.slice(0, 60),
+            criteria: rf.criteria as typeof currentFilters[number]["criteria"],
+            createdAt: new Date(),
+          });
+          existingFilterNames.add(fName.toLowerCase());
+          filtersChanged = true;
+        }
+        if (filtersChanged) saveLocalSavedFilters(currentFilters);
+      }
+
+      // 6. Restaurar apuntes rápidos de v3
+      if (rootObj && Array.isArray(rootObj.quickNotes) && rootObj.quickNotes.length > 0) {
+        const currentNotes = getLocalQuickNotes();
+        const existingTexts = new Set(currentNotes.map((n) => n.text.trim().toLowerCase()));
+        let notesChanged = false;
+        const nowIsoNote = new Date().toISOString();
+        for (const rawN of rootObj.quickNotes) {
+          if (!rawN || typeof rawN !== "object") continue;
+          const rn = rawN as { text?: unknown };
+          const nText = typeof rn.text === "string" ? rn.text.trim() : "";
+          if (!nText || existingTexts.has(nText.toLowerCase())) continue;
+          currentNotes.push({
+            id: newLocalId(),
+            text: nText.slice(0, 500),
+            groupId: null,
+            createdAt: nowIsoNote,
+            updatedAt: nowIsoNote,
+          });
+          existingTexts.add(nText.toLowerCase());
+          notesChanged = true;
+        }
+        if (notesChanged) saveLocalQuickNotes(currentNotes);
+      }
+
+      // Si es un archivo .gastromap con título, crear automáticamente la lista local
+      if (
+        rootObj &&
+        typeof rootObj.title === "string" &&
+        importedIds.length > 0
+      ) {
+        const title = String((parsed as { title: string }).title).trim().slice(0, 80);
+        if (title) {
+          const currentLists = getLocalLists();
+          currentLists.unshift({
+            id: newLocalId(),
+            groupId: null,
+            name: title,
+            description:
+              typeof (parsed as { description?: unknown }).description === "string"
+                ? (parsed as { description: string }).description
+                : null,
+            icon: "bookmark",
+            isPublic: false,
+            shareSlug: null,
+            isAuto: false,
+            filterCriteria: null,
+            placesCount: importedIds.length,
+            placeIds: importedIds,
+            canManage: true,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            items: importedIds.map((pid, idx) => ({
+              placeId: pid,
+              position: idx,
+              dayLabel: null,
+              stopNote: null,
+              addedAt: new Date().toISOString(),
+            })),
+          });
+          saveLocalLists(currentLists);
+        }
+      }
+
+      refresh(added > 0 ? `Importados ${added} sitios nuevos desde JSON/.gastromap.` : "No había sitios nuevos por importar.");
     } catch {
       refresh("No se pudo leer el archivo JSON.");
     }
@@ -719,6 +1023,8 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
     saveLocalSavedFilters([]);
     saveLocalTags([]);
     saveLocalTrash([]);
+    saveLocalDishesMap({});
+    saveLocalQuickNotes([]);
     setSelectedIds(new Set());
     refresh("Datos locales vaciados.");
   }
@@ -1673,7 +1979,7 @@ export function LocalAdminView({ onExportBackup, onDataChanged }: LocalAdminView
           <input
             ref={importFileRef}
             type="file"
-            accept=".json,application/json"
+            accept=".json,.gastromap,application/json"
             onChange={(e) => void handleImportJsonFile(e)}
             className="hidden"
           />

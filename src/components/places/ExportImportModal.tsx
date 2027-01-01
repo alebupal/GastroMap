@@ -874,11 +874,11 @@ ${wpts}
                   {fileName || t("export_import.select_file")}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-1">
-                  JSON, GeoJSON, CSV, KML o GPX
+                  JSON, .gastromap, GeoJSON, CSV, KML o GPX
                 </div>
                 <input
                   type="file"
-                  accept=".json,.geojson,.csv,.kml,.gpx"
+                  accept=".json,.gastromap,.geojson,.csv,.kml,.gpx"
                   onChange={handleFileSelect}
                   className="hidden"
                 />

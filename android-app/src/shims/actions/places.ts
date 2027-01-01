@@ -581,7 +581,7 @@ export async function createPlaceAction(formData: FormData) {
     longitude: lng,
     updatedAt: new Date(),
     communityPublished: false,
-    googlePlaceId: null,
+    googlePlaceId: String(formData.get("googlePlaceId") || "").trim() || null,
     mapsUrlKey: null,
     deletedAt: null,
     priceRange: (String(formData.get("priceRange") || "???") as PlaceWithDetails["priceRange"]),
@@ -702,17 +702,122 @@ export async function togglePlaceClosedAction(placeId: string, isClosed: boolean
   return { success: true };
 }
 
-export async function addPlaceLocationAction() {
-  return { error: "Multisede no disponible en modo local básico." };
+export async function addPlaceLocationAction(
+  placeId: string,
+  payload: {
+    label?: string | null;
+    address?: string | null;
+    city?: string | null;
+    country?: string | null;
+    latitude: number | null;
+    longitude: number | null;
+    googleMapsUrl?: string | null;
+    googlePlaceId?: string | null;
+  }
+) {
+  if (
+    payload.latitude == null ||
+    !Number.isFinite(payload.latitude) ||
+    payload.longitude == null ||
+    !Number.isFinite(payload.longitude)
+  ) {
+    return { error: "Las coordenadas de la nueva sede son obligatorias." };
+  }
+  const places = getLocalPlaces();
+  const target = places.find((p) => p.id === placeId);
+  if (!target) return { error: "Establecimiento no encontrado." };
+
+  const newLoc = {
+    id: newLocalId(),
+    placeId,
+    label: (payload.label?.trim() || payload.city?.trim() || null),
+    address: payload.address?.trim() || null,
+    city: payload.city?.trim() || null,
+    country:
+      payload.country?.trim() ||
+      parseCityCountry(payload.city?.trim() || null, payload.address?.trim() || null).country ||
+      null,
+    latitude: payload.latitude,
+    longitude: payload.longitude,
+    googleMapsUrl: payload.googleMapsUrl?.trim() || null,
+    mapsUrlKey: null,
+    googlePlaceId: payload.googlePlaceId?.trim() || null,
+    createdAt: new Date(),
+  };
+  saveLocalPlaces(
+    places.map((p) =>
+      p.id === placeId
+        ? { ...p, extraLocations: [...(p.extraLocations || []), newLoc], updatedAt: new Date() }
+        : p
+    )
+  );
+  return { success: true, location: newLoc };
 }
-export async function deletePlaceLocationAction() {
+export async function deletePlaceLocationAction(placeId: string, locationId: string) {
+  const places = getLocalPlaces();
+  saveLocalPlaces(
+    places.map((p) =>
+      p.id === placeId
+        ? {
+            ...p,
+            extraLocations: (p.extraLocations || []).filter((l) => l.id !== locationId),
+            updatedAt: new Date(),
+          }
+        : p
+    )
+  );
   return { success: true };
 }
-export async function promotePlaceLocationAction() {
+export async function promotePlaceLocationAction(placeId: string, locationId: string) {
+  const places = getLocalPlaces();
+  const target = places.find((p) => p.id === placeId);
+  if (!target) return { error: "Establecimiento no encontrado." };
+  const loc = (target.extraLocations || []).find((l) => l.id === locationId);
+  if (!loc) return { error: "Sede no encontrada." };
+
+  const swappedBranch = {
+    ...loc,
+    label: target.city || loc.label || null,
+    address: target.address,
+    city: target.city,
+    country: target.country,
+    latitude: target.latitude,
+    longitude: target.longitude,
+    googleMapsUrl: target.googleMapsUrl,
+    googlePlaceId: target.googlePlaceId,
+  };
+  saveLocalPlaces(
+    places.map((p) =>
+      p.id === placeId
+        ? {
+            ...p,
+            address: loc.address ?? p.address,
+            city: loc.city ?? p.city,
+            country: loc.country ?? p.country,
+            latitude: loc.latitude ?? p.latitude,
+            longitude: loc.longitude ?? p.longitude,
+            googleMapsUrl: loc.googleMapsUrl ?? p.googleMapsUrl,
+            googlePlaceId: loc.googlePlaceId ?? p.googlePlaceId,
+            extraLocations: (p.extraLocations || []).map((l) =>
+              l.id === locationId ? swappedBranch : l
+            ),
+            updatedAt: new Date(),
+          }
+        : p
+    )
+  );
   return { success: true };
 }
 export async function getTrashPlacesAction(): Promise<TrashPlaceItem[]> {
-  return [];
+  return getLocalTrash().map((item) => ({
+    id: item.id,
+    name: item.name,
+    city: item.city,
+    groupId: item.groupId,
+    groupName: null,
+    groupIcon: null,
+    deletedAt: new Date(item.deletedAt),
+  }));
 }
 export async function restorePlaceAction(placeId: string) {
   const trash = getLocalTrash();
@@ -739,8 +844,75 @@ export async function checkPlaceAcrossSpacesAction() {
     inTargetSpace: [] as CrossSpaceMatch[],
   };
 }
-export async function findPotentialDuplicatesAction() {
-  return [] as PotentialDuplicate[];
+export async function findPotentialDuplicatesAction(input?: {
+  name?: string;
+  googleMapsUrl?: string | null;
+  googlePlaceId?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  excludePlaceId?: string;
+}): Promise<PotentialDuplicate[]> {
+  if (!input) return [];
+  const norm = (s: string) =>
+    s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const targetName = input.name ? norm(input.name) : "";
+  const targetUrl = input.googleMapsUrl ? input.googleMapsUrl.trim().toLowerCase() : "";
+  const targetGid = input.googlePlaceId ? input.googlePlaceId.trim() : "";
+  const hasCoords =
+    typeof input.latitude === "number" &&
+    typeof input.longitude === "number" &&
+    !(input.latitude === 0 && input.longitude === 0);
+
+  const matches: PotentialDuplicate[] = [];
+  for (const p of getLocalPlaces()) {
+    if (input.excludePlaceId && p.id === input.excludePlaceId) continue;
+    let reasonCode: PotentialDuplicate["reasonCode"] | null = null;
+    let reason = "";
+    let distanceMeters: number | null = null;
+
+    if (targetGid && p.googlePlaceId && p.googlePlaceId === targetGid) {
+      reasonCode = "google_place_id";
+      reason = "Mismo ID de Google Places";
+    } else if (targetUrl && p.googleMapsUrl && p.googleMapsUrl.trim().toLowerCase() === targetUrl) {
+      reasonCode = "maps_url";
+      reason = "Mismo enlace de Google Maps";
+    } else if (targetName && norm(p.name) === targetName) {
+      reasonCode = "same_name";
+      reason = "Mismo nombre";
+    } else if (
+      hasCoords &&
+      typeof p.latitude === "number" &&
+      typeof p.longitude === "number" &&
+      !(p.latitude === 0 && p.longitude === 0)
+    ) {
+      const dLat = (p.latitude - (input.latitude as number)) * 111_320;
+      const dLng =
+        (p.longitude - (input.longitude as number)) *
+        111_320 *
+        Math.cos((((input.latitude as number) + p.latitude) / 2) * (Math.PI / 180));
+      const dist = Math.round(Math.hypot(dLat, dLng));
+      if (dist <= 60) {
+        reasonCode = "nearby";
+        reason = `A ${dist} m`;
+        distanceMeters = dist;
+      }
+    }
+
+    if (reasonCode) {
+      matches.push({
+        id: p.id,
+        name: p.name,
+        city: p.city,
+        address: p.address,
+        priceRange: p.priceRange,
+        distanceMeters,
+        locationsCount: 1 + (p.extraLocations?.length ?? 0),
+        reasonCode,
+        reason,
+      });
+    }
+  }
+  return matches.slice(0, 8);
 }
 export async function dismissPlaceHealthMatchesAction() {
   return { success: true };
@@ -760,8 +932,19 @@ export async function previewCopyPlacesAction() {
 export async function bulkCopyPlacesAction() {
   return { success: true, copiedCount: 0 };
 }
-export async function bulkDeletePlacesAction() {
-  return { success: true };
+export async function bulkDeletePlacesAction(placeIds: string[]) {
+  const drop = new Set(placeIds.map((id) => id.trim()).filter(Boolean));
+  if (drop.size === 0) return { success: true, deletedCount: 0 };
+  const current = getLocalPlaces();
+  const toDelete = current.filter((p) => drop.has(p.id));
+  if (toDelete.length === 0) return { success: true, deletedCount: 0 };
+  const nowIso = new Date().toISOString();
+  saveLocalTrash([
+    ...toDelete.map((p) => ({ ...p, deletedAt: nowIso })),
+    ...getLocalTrash().filter((t) => !drop.has(t.id)),
+  ]);
+  saveLocalPlaces(current.filter((p) => !drop.has(p.id)));
+  return { success: true, deletedCount: toDelete.length };
 }
 export async function undoBulkCopyAction() {
   return { success: true };

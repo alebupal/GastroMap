@@ -15,6 +15,7 @@ interface PlaceDishesSectionProps {
   loading: boolean;
   currentUserId: string;
   isAdmin: boolean;
+  canManagePlace?: boolean;
   onDishesChange: (dishes: PlaceDishItem[]) => void;
 }
 
@@ -24,6 +25,7 @@ export function PlaceDishesSection({
   loading,
   currentUserId,
   isAdmin,
+  canManagePlace = false,
   onDishesChange,
 }: PlaceDishesSectionProps) {
   const { t } = useT();
@@ -122,7 +124,7 @@ export function PlaceDishesSection({
       ) : (
         <div className="flex flex-wrap gap-2">
           {dishes.map((dish) => {
-            const canDelete = isAdmin || dish.createdById === currentUserId;
+            const canDelete = isAdmin || canManagePlace || dish.createdById === currentUserId;
             return (
               <div
                 key={dish.id}

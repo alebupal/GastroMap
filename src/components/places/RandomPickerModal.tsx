@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import type { PlaceWithDetails } from "@/lib/actions/places";
 import { useT } from "@/lib/i18n/client";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
@@ -14,6 +14,7 @@ import {
 } from "@/lib/route-order";
 import { randomInt } from "@/lib/random";
 import { shareOrCopy } from "@/lib/clipboard";
+import { getMapsHref } from "@/lib/maps";
 import {
   downloadPlaceShareCardPng,
   downloadPlanShareCardPng,
@@ -178,8 +179,24 @@ export function RandomPickerModal({
     setRoundNumber((r) => r + 1);
   }
 
+  const spinIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (spinIntervalRef.current) {
+        clearInterval(spinIntervalRef.current);
+        spinIntervalRef.current = null;
+      }
+    };
+  }, [isOpen, mode, excludeVisited, excludeLowRated]);
+
   function spin(pool: PlaceWithDetails[] = eligiblePlaces, currentSeen: string[] = seenIds) {
+    if (spinIntervalRef.current) {
+      clearInterval(spinIntervalRef.current);
+      spinIntervalRef.current = null;
+    }
     if (pool.length === 0) {
+      setIsSpinning(false);
       setSelectedPlace(null);
       return;
     }
@@ -204,10 +221,14 @@ export function RandomPickerModal({
 
       if (counter >= totalFlips) {
         clearInterval(interval);
+        if (spinIntervalRef.current === interval) {
+          spinIntervalRef.current = null;
+        }
         setIsSpinning(false);
         setSeenIds(resetRound ? [candidate.id] : [...currentSeen, candidate.id]);
       }
     }, 85);
+    spinIntervalRef.current = interval;
   }
 
   const occasionMap = useMemo(() => {
@@ -730,7 +751,7 @@ export function RandomPickerModal({
                               key={occ}
                               className="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
                             >
-                              {occ}
+                              {occasionMap.get(occ)?.name || occ}
                             </span>
                           ))}
                         </div>
@@ -980,25 +1001,28 @@ export function RandomPickerModal({
                 <span>{t("cards.share_image_png")}</span>
               </button>
 
-              {actionPlace.googleMapsUrl ? (
-                <a
-                  href={actionPlace.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center justify-center gap-1.5"
-                >
-                  <span className="material-symbols-outlined text-sm text-emerald-600 leading-none shrink-0">open_in_new</span>
-                  <span>Maps</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
-                >
-                  <span>{t("common.close")}</span>
-                </button>
-              )}
+              {(() => {
+                const mapsHref = getMapsHref(actionPlace);
+                return mapsHref ? (
+                  <a
+                    href={mapsHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition flex items-center justify-center gap-1.5"
+                  >
+                    <span className="material-symbols-outlined text-sm text-emerald-600 leading-none shrink-0">open_in_new</span>
+                    <span>Maps</span>
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="py-2.5 px-3 rounded-2xl font-bold text-xs bg-[#f2f3ff] hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <span>{t("common.close")}</span>
+                  </button>
+                );
+              })()}
             </div>
             );
           })()}
