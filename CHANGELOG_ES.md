@@ -5,6 +5,15 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.14] - 2027-01-01
+
+### 🌐 Web / Servidor (Docker)
+- **Modal de confirmación propio en Papelera (`TrashPlacesPanel.tsx`)**: sustituido el `confirm()` nativo al eliminar definitivamente un sitio por un modal integrado con soporte claro/oscuro, `role="dialog"`, `aria-modal="true"` y cierre con `Escape`. Corregido además el contador total de paginación al filtrar en la papelera.
+- **Editor de sinónimos a ancho completo en móvil (`TaxonomyManager.tsx`)**: movido debajo de la fila de la etiqueta para que el campo de texto ocupe todo el ancho disponible con mejor tamaño y botones alineados (`Sugerir con IA`, `Cancelar`, `Guardar`).
+
+### 📱 App Android
+- **Corrección visual en diálogos nativos y puntero de texto (`patch-android.mjs`)**: eliminado `android:background="@drawable/splash"` del tema `AppTheme.NoActionBarLaunch`, añadido `postSplashScreenTheme`, forzado `setTheme(R.style.AppTheme_NoActionBar)` en `MainActivity.onCreate()` y definidos `colorPrimary`/`colorAccent`/`colorControlActivated` (`#ea580c`) y `android:alertDialogTheme` en claro, oscuro y API 35+.
+
 ## [0.9.13] - 2027-01-01
 
 ### 🌐 Web / Servidor (Docker)

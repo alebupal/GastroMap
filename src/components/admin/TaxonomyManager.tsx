@@ -1428,163 +1428,168 @@ export function TaxonomyManager({
                     return (
                       <div
                         key={tag.id}
-                        className={`p-2 rounded-xl border transition flex items-center justify-between text-xs ${
+                        className={`p-2.5 rounded-xl border transition text-xs space-y-2 ${
                           isSelected
                             ? "border-orange-500 dark:border-orange-600 bg-orange-500/10"
                             : "border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40"
                         }`}
                       >
-                        <div className="flex items-center gap-2 truncate">
-                          <input
-                            type="checkbox"
-                            checked={isSelected}
-                            onChange={() => toggleTagSelection(tag.id)}
-                            className="w-3.5 h-3.5 rounded text-amber-500 focus:ring-0 cursor-pointer shrink-0"
-                          />
-                          <div className="truncate">
-                            <span className="font-semibold text-slate-800 dark:text-slate-200">
-                              #{tag.name}
-                            </span>
-                            <span className="ml-2 text-[11px] text-slate-400">
-                              ({tag.placesCount} {tag.placesCount === 1 ? t("places.locale_single") : t("places.locales_count")})
-                            </span>
-                            {isEmpty && (
-                              <span className="ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                                {t("admin_taxonomy.empty_badge")}
-                              </span>
-                            )}
-                            {Array.isArray(tag.synonyms) && tag.synonyms.length > 0 && (
-                              <div className="mt-1 flex flex-wrap items-center gap-1">
-                                <span className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400">
-                                  =
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start gap-2 min-w-0 flex-1">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleTagSelection(tag.id)}
+                              className="w-3.5 h-3.5 mt-0.5 rounded text-amber-500 focus:ring-0 cursor-pointer shrink-0"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5">
+                                <span className="font-semibold text-slate-800 dark:text-slate-200 break-words">
+                                  #{tag.name}
                                 </span>
-                                {tag.synonyms.map((syn) => (
-                                  <span
-                                    key={syn}
-                                    className="px-1.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 text-[10px] font-semibold"
-                                  >
-                                    {syn}
+                                <span className="text-[11px] text-slate-400 whitespace-nowrap">
+                                  ({tag.placesCount} {tag.placesCount === 1 ? t("places.locale_single") : t("places.locales_count")})
+                                </span>
+                                {isEmpty && (
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                    {t("admin_taxonomy.empty_badge")}
                                   </span>
-                                ))}
+                                )}
                               </div>
-                            )}
-                            {editingSynonymsTagId === tag.id && (
-                              <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-1.5">
-                                <input
-                                  type="text"
-                                  value={synonymsDraft}
-                                  onChange={(e) => setSynonymsDraft(e.target.value)}
-                                  placeholder={t("admin_taxonomy.synonyms_placeholder")}
-                                  title={t("admin_taxonomy.synonyms_hint")}
-                                  className="flex-1 min-w-0 px-2.5 py-1 rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-[11px] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                                />
-                                <div className="flex items-center gap-1 shrink-0 flex-wrap">
-                                  {aiEnabled && (
-                                    <button
-                                      type="button"
-                                      disabled={suggestingSynonyms}
-                                      onClick={() => handleSuggestSynonymsWithAi(tag.name)}
-                                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-[10.5px] font-bold cursor-pointer disabled:opacity-50"
+                              {Array.isArray(tag.synonyms) && tag.synonyms.length > 0 && (
+                                <div className="mt-1 flex flex-wrap items-center gap-1">
+                                  <span className="text-[10px] font-bold text-indigo-500 dark:text-indigo-400">
+                                    =
+                                  </span>
+                                  {tag.synonyms.map((syn) => (
+                                    <span
+                                      key={syn}
+                                      className="px-1.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 text-[10px] font-semibold"
                                     >
-                                      <span
-                                        className={`material-symbols-outlined text-[13px] leading-none ${
-                                          suggestingSynonyms ? "animate-spin" : ""
-                                        }`}
-                                      >
-                                        {suggestingSynonyms ? "progress_activity" : "auto_awesome"}
-                                      </span>
-                                      <span>
-                                        {suggestingSynonyms
-                                          ? t("admin_taxonomy.ai_suggest_synonyms_loading")
-                                          : t("admin_taxonomy.ai_suggest_synonyms_btn")}
-                                      </span>
-                                    </button>
-                                  )}
-                                  <button
-                                    type="button"
-                                    disabled={savingSynonyms}
-                                    onClick={() => handleSaveSynonyms(tag.id, tag.name)}
-                                    className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10.5px] font-bold cursor-pointer disabled:opacity-50"
-                                  >
-                                    {t("common.save")}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setEditingSynonymsTagId(null)}
-                                    className="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold cursor-pointer"
-                                  >
-                                    {t("common.cancel")}
-                                  </button>
+                                      {syn}
+                                    </span>
+                                  ))}
                                 </div>
-                              </div>
-                            )}
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingSynonymsTagId === tag.id) {
+                                  setEditingSynonymsTagId(null);
+                                } else {
+                                  setEditingSynonymsTagId(tag.id);
+                                  setSynonymsDraft((tag.synonyms || []).join(", "));
+                                }
+                              }}
+                              className={`px-2 py-1 rounded text-[11px] transition cursor-pointer ${
+                                editingSynonymsTagId === tag.id
+                                  ? "bg-indigo-600 text-white"
+                                  : "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200"
+                              }`}
+                              title={t("admin_taxonomy.synonyms_btn")}
+                              aria-label={t("admin_taxonomy.synonyms_btn")}
+                            >
+                              <span className="material-symbols-outlined text-[15px] leading-none">
+                                translate
+                              </span>
+                            </button>
+                            <button
+                              onClick={() =>
+                                setEditingItem({ type: "tag", id: tag.id, name: tag.name })
+                              }
+                              className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] hover:bg-slate-300 transition cursor-pointer"
+                              title={t("common.edit")}
+                              aria-label={t("common.edit")}
+                            >
+                              <span className="material-symbols-outlined text-[15px] leading-none">edit</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setItemToMerge({ type: "tag", id: tag.id, name: tag.name });
+                                const other = alphabeticalTags.find((t) => t.id !== tag.id);
+                                setMergeTarget(other?.id || "");
+                              }}
+                              className="px-2 py-1 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] hover:bg-amber-200 transition cursor-pointer"
+                              title={t("admin_taxonomy.merge_title")}
+                              aria-label={t("admin_taxonomy.merge_title")}
+                            >
+                              <span className="material-symbols-outlined text-[15px] leading-none">merge</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setItemToDelete({
+                                  type: "tag",
+                                  id: tag.id,
+                                  name: tag.name,
+                                  count: tag.placesCount,
+                                });
+                                const other = alphabeticalTags.find((t) => t.id !== tag.id);
+                                setReplacementTarget(other?.id || "");
+                                setDeleteMode(tag.placesCount > 0 ? "reassign" : "detach");
+                              }}
+                              className="px-2 py-1 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[11px] hover:bg-red-200 transition cursor-pointer"
+                              title={t("common.delete")}
+                              aria-label={t("common.delete")}
+                            >
+                              <span className="material-symbols-outlined text-[15px] leading-none">delete</span>
+                            </button>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (editingSynonymsTagId === tag.id) {
-                                setEditingSynonymsTagId(null);
-                              } else {
-                                setEditingSynonymsTagId(tag.id);
-                                setSynonymsDraft((tag.synonyms || []).join(", "));
-                              }
-                            }}
-                            className={`px-2 py-1 rounded text-[11px] transition cursor-pointer ${
-                              editingSynonymsTagId === tag.id
-                                ? "bg-indigo-600 text-white"
-                                : "bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-200"
-                            }`}
-                            title={t("admin_taxonomy.synonyms_btn")}
-                            aria-label={t("admin_taxonomy.synonyms_btn")}
-                          >
-                            <span className="material-symbols-outlined text-[15px] leading-none">
-                              translate
-                            </span>
-                          </button>
-                          <button
-                            onClick={() =>
-                              setEditingItem({ type: "tag", id: tag.id, name: tag.name })
-                            }
-                            className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] hover:bg-slate-300 transition cursor-pointer"
-                            title={t("common.edit")}
-                            aria-label={t("common.edit")}
-                          >
-                            <span className="material-symbols-outlined text-[15px] leading-none">edit</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              setItemToMerge({ type: "tag", id: tag.id, name: tag.name });
-                              const other = alphabeticalTags.find((t) => t.id !== tag.id);
-                              setMergeTarget(other?.id || "");
-                            }}
-                            className="px-2 py-1 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[11px] hover:bg-amber-200 transition cursor-pointer"
-                            title={t("admin_taxonomy.merge_title")}
-                            aria-label={t("admin_taxonomy.merge_title")}
-                          >
-                            <span className="material-symbols-outlined text-[15px] leading-none">merge</span>
-                          </button>
-                          <button
-                            onClick={() => {
-                              setItemToDelete({
-                                type: "tag",
-                                id: tag.id,
-                                name: tag.name,
-                                count: tag.placesCount,
-                              });
-                              const other = alphabeticalTags.find((t) => t.id !== tag.id);
-                              setReplacementTarget(other?.id || "");
-                              setDeleteMode(tag.placesCount > 0 ? "reassign" : "detach");
-                            }}
-                            className="px-2 py-1 rounded bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 text-[11px] hover:bg-red-200 transition cursor-pointer"
-                            title={t("common.delete")}
-                            aria-label={t("common.delete")}
-                          >
-                            <span className="material-symbols-outlined text-[15px] leading-none">delete</span>
-                          </button>
-                        </div>
+                        {editingSynonymsTagId === tag.id && (
+                          <div className="pt-2 border-t border-indigo-200/60 dark:border-indigo-900/50 space-y-2 w-full">
+                            <input
+                              type="text"
+                              value={synonymsDraft}
+                              onChange={(e) => setSynonymsDraft(e.target.value)}
+                              placeholder={t("admin_taxonomy.synonyms_placeholder")}
+                              title={t("admin_taxonomy.synonyms_hint")}
+                              className="w-full px-3 py-2 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-900 text-xs sm:text-[13px] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+                            />
+                            <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                              {aiEnabled && (
+                                <button
+                                  type="button"
+                                  disabled={suggestingSynonyms}
+                                  onClick={() => handleSuggestSynonymsWithAi(tag.name)}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-[11px] font-bold cursor-pointer disabled:opacity-50 mr-auto"
+                                >
+                                  <span
+                                    className={`material-symbols-outlined text-[14px] leading-none ${
+                                      suggestingSynonyms ? "animate-spin" : ""
+                                    }`}
+                                  >
+                                    {suggestingSynonyms ? "progress_activity" : "auto_awesome"}
+                                  </span>
+                                  <span>
+                                    {suggestingSynonyms
+                                      ? t("admin_taxonomy.ai_suggest_synonyms_loading")
+                                      : t("admin_taxonomy.ai_suggest_synonyms_btn")}
+                                  </span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setEditingSynonymsTagId(null)}
+                                className="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold cursor-pointer"
+                              >
+                                {t("common.cancel")}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingSynonyms}
+                                onClick={() => handleSaveSynonyms(tag.id, tag.name)}
+                                className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                              >
+                                {t("common.save")}
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.14] - 2027-01-01
+
+### 🌐 Web / Server (Docker)
+- **Custom confirmation modal in Trash (`TrashPlacesPanel.tsx`)**: replaced the native `confirm()` prompt when permanently deleting a place with an integrated light/dark modal (`role="dialog"`, `aria-modal="true"`, `Escape` key closing). Also fixed the pagination total count when filtering trashed places.
+- **Full-width mobile synonyms editor (`TaxonomyManager.tsx`)**: moved the synonyms editor below the tag row so the input spans the full card width with comfortable sizing and neatly aligned actions (`Suggest with AI`, `Cancel`, `Save`).
+
+### 📱 Android App
+- **Native dialog & text selection handle fix (`patch-android.mjs`)**: removed `android:background="@drawable/splash"` from `AppTheme.NoActionBarLaunch`, added `postSplashScreenTheme`, applied `setTheme(R.style.AppTheme_NoActionBar)` in `MainActivity.onCreate()`, and explicitly set `colorPrimary`/`colorAccent`/`colorControlActivated` (`#ea580c`) and `android:alertDialogTheme` across light, dark, and API 35+ styles.
+
 ## [0.9.13] - 2027-01-01
 
 ### 🌐 Web / Server (Docker)

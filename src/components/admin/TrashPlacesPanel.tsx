@@ -23,6 +23,7 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [itemToPurge, setItemToPurge] = useState<TrashPlaceItem | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -53,16 +54,27 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
     }
   }
 
-  async function handlePurge(item: TrashPlaceItem) {
-    if (!confirm(t("trash.confirm_purge", { name: item.name }))) return;
-    setBusyId(item.id);
-    const res = await purgePlaceAction(item.id);
+  useEffect(() => {
+    if (!itemToPurge) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setItemToPurge(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [itemToPurge]);
+
+  async function confirmPurge() {
+    if (!itemToPurge) return;
+    const target = itemToPurge;
+    setItemToPurge(null);
+    setBusyId(target.id);
+    const res = await purgePlaceAction(target.id);
     setBusyId(null);
     if (res.error) {
       toast(res.error, { kind: "error" });
     } else {
       toast(t("trash.purged_toast"), { kind: "success" });
-      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setItems((prev) => prev.filter((i) => i.id !== target.id));
     }
   }
 
@@ -160,7 +172,7 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => handlePurge(item)}
+                    onClick={() => setItemToPurge(item)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/60 dark:hover:bg-rose-900/70 text-rose-700 dark:text-rose-300 transition cursor-pointer disabled:opacity-50"
                   >
                     <span className="material-symbols-outlined text-sm leading-none">
@@ -176,7 +188,7 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
 
           <PaginationBar
             currentPage={safePage}
-            totalItems={items.length}
+            totalItems={filteredItems.length}
             pageSize={pageSize}
             onPageChange={setPage}
             onPageSizeChange={setPageSize}
@@ -184,6 +196,52 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
             storageKey="trash"
           />
         </>
+      )}
+
+      {itemToPurge && (
+        <div
+          className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("trash.purge_btn")}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setItemToPurge(null);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-xl leading-none">
+                  delete_forever
+                </span>
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                  {t("trash.purge_btn")}
+                </h4>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {t("trash.confirm_purge", { name: itemToPurge.name })}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setItemToPurge(null)}
+                className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmPurge()}
+                className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+              >
+                {t("trash.purge_btn")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

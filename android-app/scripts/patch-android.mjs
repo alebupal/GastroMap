@@ -135,6 +135,11 @@ if (fs.existsSync(stylesXmlPath)) {
   let styles = fs.readFileSync(stylesXmlPath, "utf8");
   if (!styles.includes("android:statusBarColor")) {
     const barItems = [
+      '        <item name="colorPrimary">#ea580c</item>',
+      '        <item name="colorPrimaryDark">#c2410c</item>',
+      '        <item name="colorAccent">#ea580c</item>',
+      '        <item name="colorControlActivated">#ea580c</item>',
+      '        <item name="android:alertDialogTheme">@style/Theme.AppCompat.DayNight.Dialog.Alert</item>',
       '        <item name="android:statusBarColor">#faf8ff</item>',
       '        <item name="android:navigationBarColor">#faf8ff</item>',
       '        <item name="android:windowLightStatusBar">true</item>',
@@ -145,6 +150,11 @@ if (fs.existsSync(stylesXmlPath)) {
     styles = styles.replace(
       /(<style name="AppTheme\.NoActionBar"[\s\S]*?)<\/style>/,
       `$1${barItems}`
+    );
+    // Evitar que android:background="@drawable/splash" en AppTheme.NoActionBarLaunch se filtre a diálogos y punteros de texto
+    styles = styles.replace(
+      /(<style name="AppTheme\.NoActionBarLaunch"[\s\S]*?)<item name="android:background">@drawable\/splash<\/item>/,
+      '$1<item name="android:windowBackground">@drawable/splash</item>'
     );
     fs.writeFileSync(stylesXmlPath, styles, "utf8");
   }
@@ -186,9 +196,9 @@ if (fs.existsSync(resDest)) {
       '<?xml version="1.0" encoding="utf-8"?>',
       "<resources>",
       '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">',
-      '        <item name="android:background">@drawable/splash</item>',
       '        <item name="android:windowSplashScreenBackground">@color/ic_launcher_background</item>',
       '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>',
+      '        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>',
       "    </style>",
       "</resources>",
       "",
@@ -207,6 +217,11 @@ fs.writeFileSync(
     '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
     '        <item name="windowActionBar">false</item>',
     '        <item name="windowNoTitle">true</item>',
+    '        <item name="colorPrimary">#ea580c</item>',
+    '        <item name="colorPrimaryDark">#c2410c</item>',
+    '        <item name="colorAccent">#ea580c</item>',
+    '        <item name="colorControlActivated">#ea580c</item>',
+    '        <item name="android:alertDialogTheme">@style/Theme.AppCompat.DayNight.Dialog.Alert</item>',
     '        <item name="android:statusBarColor">#0b1120</item>',
     '        <item name="android:navigationBarColor">#0b1120</item>',
     '        <item name="android:windowLightStatusBar">false</item>',
@@ -230,6 +245,11 @@ fs.writeFileSync(
     '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
     '        <item name="windowActionBar">false</item>',
     '        <item name="windowNoTitle">true</item>',
+    '        <item name="colorPrimary">#ea580c</item>',
+    '        <item name="colorPrimaryDark">#c2410c</item>',
+    '        <item name="colorAccent">#ea580c</item>',
+    '        <item name="colorControlActivated">#ea580c</item>',
+    '        <item name="android:alertDialogTheme">@style/Theme.AppCompat.DayNight.Dialog.Alert</item>',
     '        <item name="android:windowLightStatusBar">true</item>',
     '        <item name="android:windowLightNavigationBar">true</item>',
     '        <item name="android:windowBackground">#faf8ff</item>',
@@ -249,6 +269,11 @@ fs.writeFileSync(
     '    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">',
     '        <item name="windowActionBar">false</item>',
     '        <item name="windowNoTitle">true</item>',
+    '        <item name="colorPrimary">#ea580c</item>',
+    '        <item name="colorPrimaryDark">#c2410c</item>',
+    '        <item name="colorAccent">#ea580c</item>',
+    '        <item name="colorControlActivated">#ea580c</item>',
+    '        <item name="android:alertDialogTheme">@style/Theme.AppCompat.DayNight.Dialog.Alert</item>',
     '        <item name="android:windowLightStatusBar">false</item>',
     '        <item name="android:windowLightNavigationBar">false</item>',
     '        <item name="android:windowBackground">#0b1120</item>',
@@ -291,6 +316,8 @@ if (mainJavaPath) {
     const body = `
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Garantizar que el tema activo nunca se quede en AppTheme.NoActionBarLaunch (evita fondo naranja del splash en diálogos y punteros de texto)
+        setTheme(R.style.AppTheme_NoActionBar);
         super.onCreate(savedInstanceState);
         // Respetar barras de sistema y notch/cutout en Android 15/16 (edge-to-edge obligatorio en API 35+)
         // sin duplicar el inset del teclado (IME): adjustResize/WebView gestiona IME una sola vez.
