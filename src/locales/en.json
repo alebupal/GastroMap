@@ -1286,6 +1286,7 @@
     "open_link": "Open link",
     "created_by_info": "Created by @{user} on {date}",
     "used_on": "Used on {date}",
+    "used_by_on": "Used by {user} on {date}",
     "expired_on": "Expired on {date}",
     "expires_on": "Expires on {date}",
     "copy_link_btn": "Copy link",
@@ -1893,6 +1894,9 @@
     "deleted_on": "Deleted on {date}",
     "restore_btn": "Restore",
     "purge_btn": "Delete permanently",
+    "empty_btn": "Empty trash",
+    "confirm_empty": "Permanently delete all {count} places from trash? This cannot be undone.",
+    "emptied_toast": "Trash emptied.",
     "restored_toast": "Place restored successfully.",
     "purged_toast": "Place permanently deleted.",
     "confirm_purge": "Permanently delete \"{name}\"? This cannot be undone."

@@ -54,6 +54,7 @@ export const invitations = pgTable("invitations", {
     .references(() => users.id, { onDelete: "cascade" }),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),
+  usedById: uuid("used_by_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -375,6 +376,24 @@ export const groupInvitations = pgTable(
   (table) => [
     uniqueIndex("group_invitations_token_idx").on(table.token),
     index("group_invitations_group_idx").on(table.groupId),
+  ]
+);
+
+export const groupInvitationUses = pgTable(
+  "group_invitation_uses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    invitationId: uuid("invitation_id")
+      .notNull()
+      .references(() => groupInvitations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    usedAt: timestamp("used_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("group_invitation_uses_pair_idx").on(table.invitationId, table.userId),
+    index("group_invitation_uses_inv_idx").on(table.invitationId),
   ]
 );
 

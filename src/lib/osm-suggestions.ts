@@ -6,47 +6,20 @@ export interface GeoBias {
   city?: string;
 }
 
-const LAST_GEO_BIAS_KEY = "gastromap_last_geo_bias_v1";
+let lastGeoBiasMemory: GeoBias | null = null;
 
 export function readLastGeoBias(): GeoBias | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(LAST_GEO_BIAS_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<GeoBias>;
-    if (
-      typeof parsed.lat === "number" &&
-      typeof parsed.lng === "number" &&
-      Number.isFinite(parsed.lat) &&
-      Number.isFinite(parsed.lng)
-    ) {
-      return {
-        lat: parsed.lat,
-        lng: parsed.lng,
-        city: typeof parsed.city === "string" ? parsed.city : undefined,
-      };
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  if (!lastGeoBiasMemory) return null;
+  return { ...lastGeoBiasMemory };
 }
 
 export function saveLastGeoBias(bias: GeoBias): void {
-  if (typeof window === "undefined") return;
   if (!Number.isFinite(bias.lat) || !Number.isFinite(bias.lng)) return;
-  try {
-    window.localStorage.setItem(
-      LAST_GEO_BIAS_KEY,
-      JSON.stringify({
-        lat: Number(bias.lat.toFixed(4)),
-        lng: Number(bias.lng.toFixed(4)),
-        city: bias.city?.trim() || undefined,
-      })
-    );
-  } catch {
-    /* Silencioso si localStorage no está disponible */
-  }
+  lastGeoBiasMemory = {
+    lat: Number(bias.lat.toFixed(4)),
+    lng: Number(bias.lng.toFixed(4)),
+    city: bias.city?.trim() || undefined,
+  };
 }
 
 export function buildGoogleMapsSearchUrl(result: GeocodingResult): string {

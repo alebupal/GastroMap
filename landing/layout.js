@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var APP_VERSION = "v0.9.14";
+  var APP_VERSION = "v0.9.15";
   var DEMO_URL = "https://demo.gastromap.duckdns.org/";
   var GITHUB_URL = "https://github.com/alebupal/GastroMap";
   var DONATE_URL = "https://www.paypal.me/alebupal";

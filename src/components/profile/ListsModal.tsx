@@ -47,6 +47,7 @@ import { OccasionIcon } from "@/components/ui/OccasionIcon";
 import { getAiStatusAction, planItineraryDaysWithAiAction } from "@/lib/actions/ai";
 import { copyText, shareOrCopy } from "@/lib/clipboard";
 import { useT } from "@/lib/i18n/client";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { downloadBlob } from "@/lib/download-file";
 import { useAppMode } from "@/lib/app-mode";
 import { useToast } from "@/components/ui/Toast";
@@ -86,6 +87,7 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
 
   // Edición de nombre/descripción
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [listToDelete, setListToDelete] = useState<UserPlaceListSummary | null>(null);
   const [editName, setEditName] = useState("");
   const [editDesc, setEditDesc] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -465,8 +467,14 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
     await loadLists();
   }
 
-  async function handleDelete(list: UserPlaceListSummary) {
-    if (!confirm(t("lists.delete_confirm", { name: list.name }))) return;
+  function handleDelete(list: UserPlaceListSummary) {
+    setListToDelete(list);
+  }
+
+  async function confirmDeleteList() {
+    if (!listToDelete) return;
+    const list = listToDelete;
+    setListToDelete(null);
     const res = await deleteListAction(list.id);
     if (res?.error) {
       toast(res.error, { kind: "error" });
@@ -1978,6 +1986,15 @@ export function ListsModal({ isOpen, onClose }: ListsModalProps) {
           items={tripCalendarTarget.items}
         />
       )}
+      <ConfirmDialog
+        isOpen={Boolean(listToDelete)}
+        title={t("common.delete")}
+        message={listToDelete ? t("lists.delete_confirm", { name: listToDelete.name }) : ""}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        onConfirm={() => void confirmDeleteList()}
+        onCancel={() => setListToDelete(null)}
+      />
     </div>
   );
 }

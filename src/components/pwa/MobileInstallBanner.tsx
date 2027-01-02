@@ -28,6 +28,12 @@ function detectMobileWebPlatform(): Platform {
     return null;
   }
 
+  // No distraer al usuario en páginas de registro o aceptación de invitación
+  const path = window.location.pathname || "";
+  if (path.startsWith("/invite/") || path.startsWith("/groups/join/")) {
+    return null;
+  }
+
   try {
     if (localStorage.getItem(DISMISS_KEY) === "1") return null;
   } catch {

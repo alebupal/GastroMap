@@ -281,7 +281,7 @@ export function GroupAdminDashboard({
             Date.now() + (inviteDays <= 0 ? 365 * 50 : inviteDays) * 86400000
           ),
           usedCount: 0,
-          maxUses: parsedMax && parsedMax > 0 ? parsedMax : 1,
+          maxUses: parsedMax && parsedMax > 0 ? parsedMax : null,
           neverExpires: inviteDays <= 0,
           createdAt: new Date(),
         },
@@ -1116,24 +1116,46 @@ export function GroupAdminDashboard({
                       {t("group_admin.no_active_invites")}
                     </p>
                   ) : (
-                    paginatedInvites.map((inv) => (
+                    paginatedInvites.map((inv) => {
+                      const isExhausted = inv.maxUses !== null && inv.usedCount >= inv.maxUses;
+                      const isTimeExpired =
+                        !inv.neverExpires && new Date(inv.expiresAt).getTime() < Date.now();
+                      return (
                       <div
                         key={inv.id}
                         className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 text-xs"
                       >
-                        <div className="min-w-0">
-                          <div className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
-                            .../groups/join/{inv.token.slice(0, 10)}…
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-[11px] font-bold text-slate-700 dark:text-slate-300 truncate">
+                              .../groups/join/{inv.token.slice(0, 10)}…
+                            </span>
+                            {isExhausted ? (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30">
+                                {t("invites.used_badge")}
+                              </span>
+                            ) : isTimeExpired ? (
+                              <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-500">
+                                {t("invites.expired_badge")}
+                              </span>
+                            ) : null}
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {t("group_admin.uses_label")}: {inv.usedCount}
-                            {inv.maxUses ? `/${inv.maxUses}` : ""} ·{" "}
+                            {inv.maxUses !== null ? `/${inv.maxUses}` : " / ∞"} ·{" "}
                             {inv.neverExpires
                               ? t("group_admin.never_expires")
                               : new Date(inv.expiresAt).toLocaleDateString(
                                   locale === "en" ? "en-GB" : "es-ES"
                                 )}
                           </div>
+                          {inv.usedBy && inv.usedBy.length > 0 && (
+                            <div className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold truncate">
+                              {inv.usedBy
+                                .map((u) => (u.username ? `@${u.username}` : u.name))
+                                .join(", ")}
+                            </div>
+                          )}
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
@@ -1174,7 +1196,8 @@ export function GroupAdminDashboard({
                           </button>
                         </div>
                       </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
 
@@ -1402,14 +1425,6 @@ export function GroupAdminDashboard({
                 places={places}
                 targetSpace={`group:${group.id}`}
               />
-              {qrInviteUrl && (
-                <InviteQrModal
-                  isOpen={Boolean(qrInviteUrl)}
-                  onClose={() => setQrInviteUrl(null)}
-                  url={qrInviteUrl}
-                  title={`${group.icon} ${group.name}`}
-                />
-              )}
 
               {canDeleteGroup && (
                 <div className="p-5 rounded-2xl border border-red-200 dark:border-red-900/60 bg-red-50/60 dark:bg-red-950/20 space-y-4">
@@ -1556,6 +1571,14 @@ export function GroupAdminDashboard({
           </div>
         </footer>
       </div>
+      {qrInviteUrl && (
+        <InviteQrModal
+          isOpen={Boolean(qrInviteUrl)}
+          onClose={() => setQrInviteUrl(null)}
+          url={qrInviteUrl}
+          title={`${group.icon} ${group.name}`}
+        />
+      )}
     </div>
   );
 }

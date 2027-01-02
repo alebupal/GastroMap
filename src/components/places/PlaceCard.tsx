@@ -17,6 +17,7 @@ import {
 } from "@/lib/actions/interactions";
 import { enqueueOfflineMutation } from "@/lib/offlineQueue";
 import { useT } from "@/lib/i18n/client";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { DraggableSheet } from "@/components/ui/BottomSheet";
 import { useAppMode } from "@/lib/app-mode";
 import { buildNativeMapUrl, isNativeAndroidPlatform } from "@/lib/app-capabilities";
@@ -339,6 +340,7 @@ function PlaceCardComponent({
       </div>
     ) : null;
   const [deleting, setDeleting] = useState(false);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [favorite, setFavorite] = useState(place.isFavorite ?? false);
   const [personalStatus, setPersonalStatus] = useState<"pending" | "visited" | null>(
     place.personalStatus ?? null
@@ -518,8 +520,12 @@ function PlaceCardComponent({
     s.isPersonal ? place.groupId !== null : s.id !== place.groupId
   );
 
-  async function handleDelete() {
-    if (!confirm(t("places.delete_confirm", { name: place.name }))) return;
+  function handleDelete() {
+    setConfirmDeleteOpen(true);
+  }
+
+  async function confirmDeletePlace() {
+    setConfirmDeleteOpen(false);
     setDeleting(true);
     const res = await deletePlaceAction(place.id);
     if (res?.error) {
@@ -2157,6 +2163,15 @@ function PlaceCardComponent({
             onPersonalUpdate?.(place.id, { rating: newRating });
           }
         }}
+      />
+      <ConfirmDialog
+        isOpen={confirmDeleteOpen}
+        title={t("common.delete")}
+        message={t("places.delete_confirm", { name: place.name })}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        onConfirm={() => void confirmDeletePlace()}
+        onCancel={() => setConfirmDeleteOpen(false)}
       />
     </article>
   );

@@ -18,7 +18,7 @@
       "nav.lang_aria": "Cambiar idioma a inglés",
       "nav.theme_aria": "Cambiar entre modo claro y oscuro",
       "nav.menu_aria": "Abrir o cerrar menú de navegación",
-      "hero.badge": "v0.9.14 · Para ti o para tu grupo",
+      "hero.badge": "v0.9.15 · Para ti o para tu grupo",
       "hero.title": "Tu mapa personal de restaurantes, sin depender de nadie.",
       "hero.subtitle":
         "Guarda en segundos los sitios que te recomiendan, compártelos sin obligar a nadie a registrarse y decide con tu grupo dónde ir hoy. Tus datos viven en tu móvil o en tu propio servidor.",
@@ -249,6 +249,12 @@
       "compare.r6_no": "Dependiente de la nube del proveedor",
       "deploy.copy": "Copiar YAML",
       "deploy.copied": "¡Copiado ✓!",
+      "deploy.managed_badge": "Servicio de pago",
+      "deploy.managed_title": "¿Necesitas montar GastroMap en tu servidor o soporte?",
+      "deploy.managed_desc":
+        "El software es 100 % gratuito y open-source. Si prefieres que me encargue de todo —Docker, dominio/HTTPS, copias automáticas, IA y mantenimiento—, es un servicio de pago: escríbeme y lo organizamos.",
+      "deploy.managed_email_btn": "✉️ Enviar correo",
+      "deploy.managed_telegram_btn": "💬 Telegram @alebupal ↗",
       "docs.eyebrow": "Centro de documentación",
       "docs.title": "Toda la documentación en un solo lugar",
       "docs.subtitle":
@@ -337,7 +343,7 @@
       "nav.lang_aria": "Switch language to Spanish",
       "nav.theme_aria": "Toggle light and dark theme",
       "nav.menu_aria": "Open or close navigation menu",
-      "hero.badge": "v0.9.14 · For you or your group",
+      "hero.badge": "v0.9.15 · For you or your group",
       "hero.title": "Your personal restaurant map, with zero lock-in.",
       "hero.subtitle":
         "Save recommended spots in seconds, share them without forcing anyone to sign up, and decide with your group where to go today. Your data lives on your phone or your own server.",
@@ -546,6 +552,12 @@
       "compare.r6_no": "Locked to provider cloud",
       "deploy.copy": "Copy YAML",
       "deploy.copied": "Copied ✓",
+      "deploy.managed_badge": "Paid service",
+      "deploy.managed_title": "Need GastroMap set up on your server or ongoing support?",
+      "deploy.managed_desc":
+        "The software is 100% free and open-source. If you prefer me to handle everything — Docker, domain/HTTPS, automated backups, AI, and maintenance — this is a paid service: reach out and we'll get it set up.",
+      "deploy.managed_email_btn": "✉️ Send email",
+      "deploy.managed_telegram_btn": "💬 Telegram @alebupal ↗",
       "docs.eyebrow": "Documentation center",
       "docs.title": "All documentation in one place",
       "docs.subtitle":
@@ -1034,6 +1046,31 @@
         Array.from(grid.querySelectorAll(".reveal")).forEach(function (el, idx) {
           el.style.transitionDelay = Math.min(idx * 55, 330) + "ms";
         });
+      });
+    }
+
+    /* Botón de correo ofuscado (evita exponer la dirección en HTML estático) */
+    var managedEmailBtn = document.getElementById("managed-email-btn");
+    if (managedEmailBtn) {
+      managedEmailBtn.addEventListener("click", function () {
+        var user = ["lapubela"].map(function (s) {
+          return s.split("").reverse().join("");
+        })[0];
+        var domain = ["moc", "liamg"].map(function (s) {
+          return s.split("").reverse().join("");
+        });
+        var addr = user + String.fromCharCode(64) + domain[1] + "." + domain[0];
+        var subject = encodeURIComponent(
+          currentLang === "en"
+            ? "GastroMap - Server setup & support"
+            : "GastroMap - Instalación y soporte"
+        );
+        var body = encodeURIComponent(
+          currentLang === "en"
+            ? "Hi!\n\nI would like help setting up GastroMap on a server:\n- Approximate number of users: \n- Domain / hosting ready (yes/no): \n- Optional AI / backups: \n"
+            : "Hola,\n\nMe interesa el servicio de pago para montar GastroMap en un servidor:\n- Número aproximado de usuarios: \n- ¿Tienes ya servidor/dominio? (sí/no): \n- ¿Necesitas IA opcional o copias automáticas?: \n"
+        );
+        window.location.href = "mail" + "to:" + addr + "?subject=" + subject + "&body=" + body;
       });
     }
 

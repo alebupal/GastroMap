@@ -401,6 +401,7 @@
         "Estás viendo una lista de ejemplo. Comparte cualquier lista desde GastroMap para abrirla aquí al instante.",
       demo_hash_btn: "Probar enlace #hash",
       copy_link: "Copiar enlace",
+      route_maps: "🗺️ Abrir ruta en Google Maps",
       copied: "¡Enlace copiado!",
       search_placeholder: "Buscar por nombre, ciudad, nota o plato…",
       open_maps: "Abrir en Google Maps ↗",
@@ -445,6 +446,7 @@
         "You are viewing a sample list. Share any list from GastroMap to open it here instantly.",
       demo_hash_btn: "Try #hash link",
       copy_link: "Copy link",
+      route_maps: "🗺️ Open route in Google Maps",
       copied: "Link copied!",
       search_placeholder: "Search by name, city, note or dish…",
       open_maps: "Open in Google Maps ↗",
@@ -906,6 +908,8 @@
     if (backEl) backEl.textContent = t("back");
     var copyBtn = document.getElementById("viewer-copy-link");
     if (copyBtn) copyBtn.textContent = t("copy_link");
+    var routeBtn = document.getElementById("viewer-route-link");
+    if (routeBtn) routeBtn.textContent = t("route_maps");
     var search = document.getElementById("viewer-search");
     if (search) search.placeholder = t("search_placeholder");
     var openApp = document.getElementById("viewer-open-app");
@@ -982,6 +986,27 @@
         currentData.places.length === 1
           ? t("count_one")
           : t("count_many", { n: currentData.places.length });
+    }
+    var routeLink = document.getElementById("viewer-route-link");
+    if (routeLink) {
+      var coords = currentData.places
+        .filter(function (p) { return p.latitude != null && p.longitude != null; })
+        .slice(0, 10)
+        .map(function (p) { return p.latitude + "," + p.longitude; });
+      if (coords.length >= 2) {
+        var origin = encodeURIComponent(coords[0]);
+        var dest = encodeURIComponent(coords[coords.length - 1]);
+        var waypoints = coords.slice(1, -1).map(encodeURIComponent).join("%7C");
+        routeLink.href =
+          "https://www.google.com/maps/dir/?api=1&origin=" +
+          origin +
+          "&destination=" +
+          dest +
+          (waypoints ? "&waypoints=" + waypoints : "");
+        routeLink.hidden = false;
+      } else {
+        routeLink.hidden = true;
+      }
     }
 
     var searchEl = document.getElementById("viewer-search");

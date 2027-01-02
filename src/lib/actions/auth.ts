@@ -3,12 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import crypto from "crypto";
-import { eq, or, desc, and, isNull, gt, sql } from "drizzle-orm";
+import { eq, or, desc, and, isNull, gt, sql, aliasedTable } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
   invitations,
   groupInvitations,
+  groupInvitationUses,
   sharingGroups,
   sharingGroupMembers,
   groupJoinRequests,
@@ -520,6 +521,12 @@ export async function registerWithInvitationAction(
           role: invitation.role,
         })
         .returning();
+
+      await tx
+        .update(invitations)
+        .set({ usedById: inserted.id })
+        .where(eq(invitations.id, claimed.id));
+
       return inserted;
     });
   } catch (err) {
@@ -587,6 +594,7 @@ export async function registerWithGroupInviteAction(
       id: groupInvitations.id,
       groupId: groupInvitations.groupId,
       expiresAt: groupInvitations.expiresAt,
+      neverExpires: groupInvitations.neverExpires,
       usedCount: groupInvitations.usedCount,
       maxUses: groupInvitations.maxUses,
       revokedAt: groupInvitations.revokedAt,
@@ -601,8 +609,8 @@ export async function registerWithGroupInviteAction(
   if (
     !invite ||
     invite.revokedAt ||
-    new Date(invite.expiresAt).getTime() < Date.now() ||
-    (invite.usedCount || 0) >= (invite.maxUses ?? 1)
+    (!invite.neverExpires && new Date(invite.expiresAt).getTime() < Date.now()) ||
+    (invite.maxUses !== null && (invite.usedCount || 0) >= invite.maxUses)
   ) {
     return { error: "El enlace de invitación del grupo no es válido, ha caducado o ya ha sido utilizado." };
   }
@@ -643,8 +651,8 @@ export async function registerWithGroupInviteAction(
           and(
             eq(groupInvitations.id, invite.id),
             isNull(groupInvitations.revokedAt),
-            gt(groupInvitations.expiresAt, new Date()),
-            sql`coalesce(${groupInvitations.usedCount}, 0) < coalesce(${groupInvitations.maxUses}, 1)`
+            sql`(${groupInvitations.neverExpires} = true or ${groupInvitations.expiresAt} > now())`,
+            sql`(${groupInvitations.maxUses} is null or coalesce(${groupInvitations.usedCount}, 0) < ${groupInvitations.maxUses})`
           )
         )
         .returning({ id: groupInvitations.id });
@@ -684,6 +692,14 @@ export async function registerWithGroupInviteAction(
           })
           .onConflictDoNothing();
       }
+
+      await tx
+        .insert(groupInvitationUses)
+        .values({
+          invitationId: invite.id,
+          userId: inserted.id,
+        })
+        .onConflictDoNothing();
 
       return inserted;
     });
@@ -761,6 +777,9 @@ export interface SafeInvitation {
   createdAt: Date;
   createdByName: string | null;
   createdByUsername: string | null;
+  usedByName: string | null;
+  usedByUsername: string | null;
+  usedByEmail: string | null;
 }
 
 /**
@@ -772,6 +791,7 @@ export async function getAllInvitationsAction(): Promise<SafeInvitation[]> {
     return [];
   }
 
+  const usedByUser = aliasedTable(users, "used_by_user");
   const rows = await db
     .select({
       id: invitations.id,
@@ -783,9 +803,13 @@ export async function getAllInvitationsAction(): Promise<SafeInvitation[]> {
       createdAt: invitations.createdAt,
       createdByName: users.name,
       createdByUsername: users.username,
+      usedByName: usedByUser.name,
+      usedByUsername: usedByUser.username,
+      usedByEmail: usedByUser.email,
     })
     .from(invitations)
     .leftJoin(users, eq(invitations.createdById, users.id))
+    .leftJoin(usedByUser, eq(invitations.usedById, usedByUser.id))
     .orderBy(desc(invitations.createdAt));
 
   return rows;

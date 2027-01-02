@@ -9,6 +9,7 @@ import {
   sharingGroups,
   sharingGroupMembers,
   groupInvitations,
+  groupInvitationUses,
   groupJoinRequests,
   places,
   placeComments,
@@ -906,6 +907,7 @@ export interface GroupInviteItem {
   maxUses: number | null;
   neverExpires: boolean;
   createdAt: Date;
+  usedBy?: Array<{ userId: string; name: string; username: string | null; usedAt: Date }>;
 }
 
 /**
@@ -926,7 +928,7 @@ export async function createGroupInviteAction(
 
   const neverExpires = expiresInDays <= 0;
   const days = neverExpires ? 365 * 50 : Math.min(expiresInDays, 365);
-  const safeMax = maxUses && maxUses > 0 ? Math.min(Math.floor(maxUses), 1000) : 1;
+  const safeMax = maxUses && maxUses > 0 ? Math.min(Math.floor(maxUses), 1000) : null;
 
   const token = randomBytes(24).toString("hex");
   const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
@@ -987,7 +989,33 @@ export async function getGroupInvitesAction(
     )
     .orderBy(desc(groupInvitations.createdAt));
 
-  return { success: true, invites: rows };
+  if (rows.length === 0) return { success: true, invites: [] };
+
+  const inviteIds = rows.map((r) => r.id);
+  const usesRows = await db
+    .select({
+      invitationId: groupInvitationUses.invitationId,
+      userId: users.id,
+      name: users.name,
+      username: users.username,
+      usedAt: groupInvitationUses.usedAt,
+    })
+    .from(groupInvitationUses)
+    .innerJoin(users, eq(groupInvitationUses.userId, users.id))
+    .where(inArray(groupInvitationUses.invitationId, inviteIds))
+    .orderBy(desc(groupInvitationUses.usedAt));
+
+  const usesByInvite = new Map<string, NonNullable<GroupInviteItem["usedBy"]>>();
+  for (const u of usesRows) {
+    const arr = usesByInvite.get(u.invitationId) || [];
+    arr.push({ userId: u.userId, name: u.name, username: u.username, usedAt: u.usedAt });
+    usesByInvite.set(u.invitationId, arr);
+  }
+
+  return {
+    success: true,
+    invites: rows.map((r) => ({ ...r, usedBy: usesByInvite.get(r.id) || [] })),
+  };
 }
 
 /**
@@ -1054,6 +1082,7 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
       id: groupInvitations.id,
       groupId: groupInvitations.groupId,
       expiresAt: groupInvitations.expiresAt,
+      neverExpires: groupInvitations.neverExpires,
       usedCount: groupInvitations.usedCount,
       maxUses: groupInvitations.maxUses,
       revokedAt: groupInvitations.revokedAt,
@@ -1073,8 +1102,9 @@ export async function getGroupInviteInfoAction(token: string): Promise<{
     return { error: "El enlace de invitación no es válido o ha sido revocado." };
   }
 
-  const isExhausted = (invite.usedCount || 0) >= (invite.maxUses ?? 1);
-  const isExpired = new Date(invite.expiresAt).getTime() < Date.now() || isExhausted;
+  const isExhausted = invite.maxUses !== null && (invite.usedCount || 0) >= invite.maxUses;
+  const isTimeExpired = !invite.neverExpires && new Date(invite.expiresAt).getTime() < Date.now();
+  const isExpired = isTimeExpired || isExhausted;
 
   const [[membersCountRow], [placesCountRow]] = await Promise.all([
     db
@@ -1136,6 +1166,7 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
       id: groupInvitations.id,
       groupId: groupInvitations.groupId,
       expiresAt: groupInvitations.expiresAt,
+      neverExpires: groupInvitations.neverExpires,
       usedCount: groupInvitations.usedCount,
       maxUses: groupInvitations.maxUses,
       revokedAt: groupInvitations.revokedAt,
@@ -1151,11 +1182,11 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
     return { error: "El enlace de invitación no es válido o ha sido revocado." };
   }
 
-  if (new Date(invite.expiresAt).getTime() < Date.now()) {
+  if (!invite.neverExpires && new Date(invite.expiresAt).getTime() < Date.now()) {
     return { error: "Este enlace de invitación ha caducado." };
   }
 
-  if ((invite.usedCount || 0) >= (invite.maxUses ?? 1)) {
+  if (invite.maxUses !== null && (invite.usedCount || 0) >= invite.maxUses) {
     return { error: "Este enlace ya ha alcanzado su número máximo de usos." };
   }
 
@@ -1179,8 +1210,8 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
           and(
             eq(groupInvitations.id, invite.id),
             isNull(groupInvitations.revokedAt),
-            sql`${groupInvitations.expiresAt} > now()`,
-            sql`coalesce(${groupInvitations.usedCount}, 0) < coalesce(${groupInvitations.maxUses}, 1)`
+            sql`(${groupInvitations.neverExpires} = true or ${groupInvitations.expiresAt} > now())`,
+            sql`(${groupInvitations.maxUses} is null or coalesce(${groupInvitations.usedCount}, 0) < ${groupInvitations.maxUses})`
           )
         )
         .returning({ id: groupInvitations.id });
@@ -1204,6 +1235,13 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
             createdAt: new Date(),
           },
         });
+      await tx
+        .insert(groupInvitationUses)
+        .values({
+          invitationId: invite.id,
+          userId: currentUser.id,
+        })
+        .onConflictDoNothing();
       return true;
     });
 
@@ -1236,8 +1274,8 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
           and(
             eq(groupInvitations.id, invite.id),
             isNull(groupInvitations.revokedAt),
-            sql`${groupInvitations.expiresAt} > now()`,
-            sql`coalesce(${groupInvitations.usedCount}, 0) < coalesce(${groupInvitations.maxUses}, 1)`
+            sql`(${groupInvitations.neverExpires} = true or ${groupInvitations.expiresAt} > now())`,
+            sql`(${groupInvitations.maxUses} is null or coalesce(${groupInvitations.usedCount}, 0) < ${groupInvitations.maxUses})`
           )
         )
         .returning({ id: groupInvitations.id });
@@ -1249,6 +1287,13 @@ export async function joinGroupWithTokenAction(token: string): Promise<{
           groupId: invite.groupId,
           userId: currentUser.id,
           role: "member",
+        })
+        .onConflictDoNothing();
+      await tx
+        .insert(groupInvitationUses)
+        .values({
+          invitationId: invite.id,
+          userId: currentUser.id,
         })
         .onConflictDoNothing();
       return true;
