@@ -24,6 +24,8 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
   const [busyId, setBusyId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [itemToPurge, setItemToPurge] = useState<TrashPlaceItem | null>(null);
+  const [confirmEmptyOpen, setConfirmEmptyOpen] = useState(false);
+  const [emptying, setEmptying] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
@@ -78,6 +80,26 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
     }
   }
 
+  async function handleEmptyTrash() {
+    if (items.length === 0) return;
+    setConfirmEmptyOpen(false);
+    setEmptying(true);
+    let failed = 0;
+    for (const item of items) {
+      const res = await purgePlaceAction(item.id);
+      if (res.error) failed += 1;
+    }
+    setEmptying(false);
+    if (failed === 0) {
+      setItems([]);
+      setPage(1);
+      toast(t("trash.emptied_toast"), { kind: "success" });
+    } else {
+      void loadTrash();
+      toast(t("common.error"), { kind: "error" });
+    }
+  }
+
   const filteredItems = searchQuery.trim()
     ? items.filter((item) => {
         const q = searchQuery.trim().toLowerCase();
@@ -108,18 +130,33 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
             </p>
           </div>
         </div>
-        {items.length > 3 && (
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
-            placeholder={t("common.search")}
-            className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 w-full sm:w-52"
-          />
-        )}
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          {items.length > 3 && (
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t("common.search")}
+              className="px-3 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-[#f8f9ff] dark:bg-slate-950 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/40 flex-1 sm:w-52"
+            />
+          )}
+          {items.length > 0 && (
+            <button
+              type="button"
+              disabled={emptying}
+              onClick={() => setConfirmEmptyOpen(true)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-900/50 transition cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <span className="material-symbols-outlined text-sm leading-none">
+                delete_sweep
+              </span>
+              <span>{t("trash.empty_btn")}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {loading ? (
@@ -238,6 +275,51 @@ export function TrashPlacesPanel({ groupId, onRestored }: TrashPlacesPanelProps)
                 className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
               >
                 {t("trash.purge_btn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmEmptyOpen && (
+        <div
+          className="fixed inset-0 z-[1300] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("trash.empty_btn")}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setConfirmEmptyOpen(false);
+          }}
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <span className="material-symbols-outlined text-xl leading-none">
+                  delete_sweep
+                </span>
+              </div>
+              <div className="space-y-1 min-w-0">
+                <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100">
+                  {t("trash.empty_btn")}
+                </h4>
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                  {t("trash.confirm_empty", { count: items.length })}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmEmptyOpen(false)}
+                className="px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleEmptyTrash()}
+                className="px-4 py-2 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer"
+              >
+                {t("trash.empty_btn")}
               </button>
             </div>
           </div>

@@ -5,6 +5,31 @@ Todos los cambios notables de este proyecto serán documentados en este archivo.
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/)
 y este proyecto se adhiere a [Versionado Semántico (SemVer)](https://semver.org/lang/es/).
 
+## [0.9.15] - 2027-01-02
+
+### 🌐 Web / Servidor (Docker)
+- **QR e invitaciones corregidas y con trazabilidad (`GroupAdminDashboard.tsx`, `InviteManager.tsx`, `GroupsModal.tsx`, `groups.ts`, `auth.ts`, `schema.ts`, `migrate.ts`)**:
+  - Corregido el botón QR en el panel de administración de grupo (`<InviteQrModal>` estaba montado solo dentro de *Ajustes* en lugar de fuera de las pestañas).
+  - Corregido el cálculo de usos ilimitados (`maxUses === null`) y enlaces sin caducidad (`neverExpires`), que se marcaban falsamente como agotados/expirados tras el primer uso y provocaban que la tarjeta Open Graph al compartir mostrara *invitación expirada*.
+  - Añadido registro de quién canjea cada invitación: columna `used_by_id` en `invitations` (*«Usada por @usuario el DD/MM/YYYY»* en `/admin`) y tabla `group_invitation_uses` (muestra los `@usuario` que entraron por cada enlace tanto en `/group-admin` como en *Mis grupos*).
+  - Añadido botón QR también en las invitaciones de plataforma (`/admin` → `InviteManager.tsx`).
+- **Platos estrella en guías públicas (`lists.ts`, `PublicGuideView.tsx`)**: `getPublicGuideBySlug` expone ahora el top 3 de platos recomendados (`topDishes`) por parada en `/guide/[slug]` y los incluye también en la imagen *Story* cuando no hay nota de itinerario.
+- **Vaciar papelera y diálogos propios (`ConfirmDialog.tsx`, `TrashPlacesPanel.tsx`, `PlaceCard.tsx`, `ListsModal.tsx`, `GroupPollsModal.tsx`, `InviteManager.tsx`)**:
+  - Nuevo componente reutilizable `<ConfirmDialog>` (claro/oscuro, `role="dialog"`, `aria-modal="true"`, cierre con `Escape`) que sustituye los `confirm()` nativos en borrar sitio, borrar lista, borrar votación, revocar/borrar invitación y vaciar papelera.
+  - Añadido botón *«Vaciar papelera»* con modal de confirmación en `TrashPlacesPanel.tsx`.
+- **Banner móvil oculto en invitaciones (`MobileInstallBanner.tsx`)**: no se muestra en `/invite/*` ni `/groups/join/*` para no distraer durante el registro o aceptación.
+- **Seguridad CodeQL y CI (`ci.yml`, `docker-image-*.yml`, `osm-suggestions.ts`, `ai/client.ts`, `ai/web-search.ts`)**:
+  - Añadido `permissions: { contents: read }` en `.github/workflows/ci.yml` y actualizadas `docker/setup-buildx-action@v4` y `docker/login-action@v4`.
+  - Las coordenadas de sesgo de búsqueda en `osm-suggestions.ts` se guardan solo en memoria (sin `localStorage`).
+  - Endurecida la validación y reconstrucción de URLs antes de `fetch` en `ai/client.ts` y `ai/web-search.ts`.
+
+### 📱 App Android
+- **Paridad de diálogos y guías**: al compartir el mismo código de interfaz, la app móvil hereda los nuevos modales `<ConfirmDialog>`, el QR de invitaciones y el botón *«Vaciar papelera»*.
+
+### 🧭 Landing y Visor Web (`landing/`)
+- **Servicio de pago de instalación y soporte (`index.html`, `script.js`, `styles.css`)**: nueva tarjeta bajo `#deploy` aclarando que el software es gratuito/open-source y ofreciendo soporte/instalación de pago con enlace a Telegram y botón de correo ofuscado en JavaScript (sin exponer la dirección en HTML estático) y cuerpo pre-rellenado en `es`/`en`.
+- **Botón *«Abrir ruta en Google Maps»* en el visor sin servidor (`view.html`, `view.js`)**: aparece automáticamente cuando la lista compartida tiene 2 o más paradas con coordenadas.
+
 ## [0.9.14] - 2027-01-01
 
 ### 🌐 Web / Servidor (Docker)

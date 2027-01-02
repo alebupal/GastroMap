@@ -677,7 +677,15 @@ export function GroupsModal({ isOpen, onClose, currentUserId }: GroupsModalProps
                                           { day: "numeric", month: "short" }
                                         )}{" "}
                                         • {t("groups.uses_prefix")} {inv.usedCount}
+                                        {inv.maxUses !== null ? `/${inv.maxUses}` : " / ∞"}
                                       </p>
+                                      {inv.usedBy && inv.usedBy.length > 0 && (
+                                        <p className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold truncate mt-0.5">
+                                          {inv.usedBy
+                                            .map((u) => (u.username ? `@${u.username}` : u.name))
+                                            .join(", ")}
+                                        </p>
+                                      )}
                                     </div>
 
                                     <div className="flex items-center gap-1.5 shrink-0">

@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.15] - 2027-01-02
+
+### 🌐 Web / Server (Docker)
+- **QR & invitation fixes with redemption tracking (`GroupAdminDashboard.tsx`, `InviteManager.tsx`, `GroupsModal.tsx`, `groups.ts`, `auth.ts`, `schema.ts`, `migrate.ts`)**:
+  - Fixed the QR button in Group Admin (`<InviteQrModal>` was accidentally mounted inside the *Settings* tab instead of outside tab conditionals).
+  - Fixed unlimited (`maxUses === null`) and non-expiring (`neverExpires`) group invite handling, which previously behaved as single-use/expired after the first redemption and caused shared Open Graph preview images to show *expired invite*.
+  - Added redemption tracking: `used_by_id` on `invitations` (*“Used by @username on MM/DD/YYYY”* in `/admin`) and `group_invitation_uses` table (showing the `@username` list under each group invite in both `/group-admin` and *My Groups*).
+  - Added QR code button to platform invitations as well (`/admin` → `InviteManager.tsx`).
+- **Top dishes in public guides (`lists.ts`, `PublicGuideView.tsx`)**: `getPublicGuideBySlug` now returns the top 3 recommended dishes (`topDishes`) per stop on `/guide/[slug]` and includes them on exported *Story* cards when there is no custom stop note.
+- **Empty trash & custom confirmation dialogs (`ConfirmDialog.tsx`, `TrashPlacesPanel.tsx`, `PlaceCard.tsx`, `ListsModal.tsx`, `GroupPollsModal.tsx`, `InviteManager.tsx`)**:
+  - Added reusable `<ConfirmDialog>` component (light/dark, `role="dialog"`, `aria-modal="true"`, `Escape` key closing) replacing native `confirm()` prompts when deleting places, lists, polls, revoking/deleting invites, and emptying trash.
+  - Added *“Empty trash”* button with confirmation modal in `TrashPlacesPanel.tsx`.
+- **Hidden mobile install banner on invite pages (`MobileInstallBanner.tsx`)**: suppressed on `/invite/*` and `/groups/join/*` so new users aren't distracted during signup or acceptance.
+- **CodeQL security alerts & CI (`ci.yml`, `docker-image-*.yml`, `osm-suggestions.ts`, `ai/client.ts`, `ai/web-search.ts`)**:
+  - Added `permissions: { contents: read }` to `.github/workflows/ci.yml` and bumped `docker/setup-buildx-action@v4` and `docker/login-action@v4`.
+  - Kept `osm-suggestions.ts` search-bias coordinates in memory only (no `localStorage`).
+  - Hardened URL origin/pathname reconstruction and `assertSafeAiUrl()` checks before `fetch` in `ai/client.ts` and `ai/web-search.ts`.
+
+### 📱 Android App
+- **Dialog & guide parity**: sharing the UI layer, the mobile app inherits the new `<ConfirmDialog>` modals, platform invite QR button, and *“Empty trash”* action.
+
+### 🧭 Landing & Web Viewer (`landing/`)
+- **Paid setup & support card (`index.html`, `script.js`, `styles.css`)**: new section below `#deploy` clarifying that the software is free/open-source and offering paid setup/support via Telegram and a JS-obfuscated email button (no plaintext address in static HTML) with a pre-filled template in `es`/`en`.
+- **“Open route in Google Maps” button in serverless viewer (`view.html`, `view.js`)**: shown automatically whenever a shared list has 2 or more stops with coordinates.
+
 ## [0.9.14] - 2027-01-01
 
 ### 🌐 Web / Server (Docker)

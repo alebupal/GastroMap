@@ -187,13 +187,28 @@ export async function generateAiText(
     }
 
     // OpenAI, Groq, OpenRouter o Ollama (API compatible OpenAI /chat/completions)
-    const rawBase =
-      config.baseUrl || AI_OPENAI_COMPAT_BASE_URLS[config.provider] || "";
+    const staticBase =
+      config.provider === "openai" ||
+      config.provider === "groq" ||
+      config.provider === "openrouter"
+        ? AI_OPENAI_COMPAT_BASE_URLS[config.provider]
+        : "";
+    const rawBase = staticBase && !config.baseUrl ? staticBase : config.baseUrl || staticBase;
     if (!rawBase) {
       return { text: null, error: "Missing AI base URL" };
     }
-    const base = rawBase.replace(/\/+$/, "");
-    const endpoint = base.endsWith("/chat/completions") ? base : `${base}/chat/completions`;
+    const parsedBase = new URL(rawBase.replace(/\/+$/, ""));
+    if (parsedBase.protocol !== "http:" && parsedBase.protocol !== "https:") {
+      return { text: null, error: "Invalid AI base URL" };
+    }
+    const cleanPath = parsedBase.pathname.replace(/\/+$/, "");
+    const endpointUrl = new URL(
+      cleanPath.endsWith("/chat/completions") ? cleanPath : `${cleanPath}/chat/completions`,
+      parsedBase.origin
+    );
+    if (!(await assertSafeAiUrl(endpointUrl.toString()))) {
+      return { text: null, error: "Invalid AI base URL" };
+    }
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (config.apiKey) {
       headers.Authorization = `Bearer ${config.apiKey}`;
@@ -213,7 +228,7 @@ export async function generateAiText(
         : {}),
     };
 
-    const res = await fetch(endpoint, {
+    const res = await fetch(endpointUrl, {
       method: "POST",
       headers,
       body: JSON.stringify(body),
@@ -307,12 +322,26 @@ export async function listAiModels(config: AiResolvedConfig): Promise<AiListMode
       return { models };
     }
 
-    const rawBase = config.baseUrl || AI_OPENAI_COMPAT_BASE_URLS[config.provider] || "";
+    const staticBase =
+      config.provider === "openai" ||
+      config.provider === "groq" ||
+      config.provider === "openrouter"
+        ? AI_OPENAI_COMPAT_BASE_URLS[config.provider]
+        : "";
+    const rawBase = staticBase && !config.baseUrl ? staticBase : config.baseUrl || staticBase;
     if (!rawBase) return { models: [], error: "Missing AI base URL" };
-    const base = rawBase.replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+    const parsedBase = new URL(rawBase.replace(/\/+$/, ""));
+    if (parsedBase.protocol !== "http:" && parsedBase.protocol !== "https:") {
+      return { models: [], error: "Invalid AI base URL" };
+    }
+    const cleanPath = parsedBase.pathname.replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+    const modelsUrl = new URL(`${cleanPath}/models`, parsedBase.origin);
+    if (!(await assertSafeAiUrl(modelsUrl.toString()))) {
+      return { models: [], error: "Invalid AI base URL" };
+    }
     const headers: Record<string, string> = {};
     if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
-    const res = await fetch(`${base}/models`, { headers, redirect: "error", signal });
+    const res = await fetch(modelsUrl, { headers, redirect: "error", signal });
     if (!res.ok) {
       const errBody = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
       const detail = errBody?.error?.message?.slice(0, 120);

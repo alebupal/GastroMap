@@ -151,7 +151,7 @@ GastroMap keeps data strictly isolated in separate **workspaces**:
 - **Friend Groups:** each group has its own places, members, lists, occasions, and tags.
 - **All my places:** combined read-only view with origin badge and workspace filter.
 - **Copy or move places across workspaces:** single or bulk from `/admin` and `/group-admin`, with duplicate resolution and *Undo*.
-- **Invitations (`/groups/join/[token]`):** configurable expiry, usage limit, revocation, optional approval, and Open Graph preview (`1200×630`). New users can register straight from the group invite link.
+- **Invitations (`/groups/join/[token]`):** configurable expiry (or never-expiring), usage limit (or unlimited), revocation, optional approval, QR code, Open Graph preview (`1200×630`), and tracking of which users (`@username`) redeemed each link. New users can register straight from the group invite link.
 - **Roles:**
   - Global: `SUPERADMIN` and `USER`.
   - Per group: `CREATOR`, `GROUP ADMIN`, and `MEMBER`.

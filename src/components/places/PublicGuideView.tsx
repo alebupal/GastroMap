@@ -367,7 +367,12 @@ export function PublicGuideView({
           name: item.name,
           city: item.city,
           priceRange: item.priceRange,
-          note: item.note || item.notes || null,
+          note:
+            item.note ||
+            (item.topDishes && item.topDishes.length > 0
+              ? `🍽️ ${item.topDishes.join(", ")}`
+              : item.notes) ||
+            null,
           tag: item.tags?.[0] || null,
         })),
         qrUrl: publicUrl,
@@ -957,7 +962,7 @@ export function PublicGuideView({
                         </div>
                       )}
 
-                      {(item.occasions.length > 0 || item.tags.length > 0) && (
+                      {(item.occasions.length > 0 || (item.topDishes && item.topDishes.length > 0) || item.tags.length > 0) && (
                         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                           {item.occasions.map((occId) => {
                             const occ = guide.occasionMap[occId];
@@ -972,6 +977,15 @@ export function PublicGuideView({
                               </span>
                             );
                           })}
+                          {item.topDishes?.map((dish) => (
+                            <span
+                              key={`dish-${dish}`}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200/70 dark:border-orange-900/50 text-[11px] font-semibold"
+                            >
+                              <span>🍽️</span>
+                              <span>{dish}</span>
+                            </span>
+                          ))}
                           {item.tags.map((tag) => (
                             <span
                               key={tag}

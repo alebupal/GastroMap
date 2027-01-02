@@ -19,6 +19,23 @@ export async function runMigrations(): Promise<void> {
           await db.execute(
             sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS locale VARCHAR(10) DEFAULT 'es';`
           );
+          await db.execute(
+            sql`ALTER TABLE invitations ADD COLUMN IF NOT EXISTS used_by_id uuid REFERENCES users(id) ON DELETE SET NULL;`
+          );
+          await db.execute(sql`
+            CREATE TABLE IF NOT EXISTS group_invitation_uses (
+              id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+              invitation_id uuid NOT NULL REFERENCES group_invitations(id) ON DELETE CASCADE,
+              user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+              used_at timestamp with time zone DEFAULT now() NOT NULL
+            );
+          `);
+          await db.execute(
+            sql`CREATE UNIQUE INDEX IF NOT EXISTS group_invitation_uses_pair_idx ON group_invitation_uses (invitation_id, user_id);`
+          );
+          await db.execute(
+            sql`CREATE INDEX IF NOT EXISTS group_invitation_uses_inv_idx ON group_invitation_uses (invitation_id);`
+          );
           await db.execute(sql`
             CREATE TABLE IF NOT EXISTS place_locations (
               id uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

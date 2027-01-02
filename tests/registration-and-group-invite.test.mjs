@@ -123,6 +123,6 @@ test("Enlaces de invitación (plataforma y grupo) quedan invalidados tras usarse
   assert.match(invitePage, /invitation\.usedAt !== null/);
   assert.doesNotMatch(invitePage, /invitation\.email !== null && invitation\.usedAt !== null/);
   assert.match(authActions, /invitation\.usedAt !== null/);
-  assert.match(groupActions, /invite\.maxUses \?\? 1/);
-  assert.match(groupActions, /Math\.floor\(maxUses\), 1000\) : 1/);
+  assert.match(groupActions, /invite\.maxUses !== null/);
+  assert.match(groupActions, /Math\.floor\(maxUses\), 1000\) : null/);
 });

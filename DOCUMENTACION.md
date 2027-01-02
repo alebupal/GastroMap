@@ -151,7 +151,7 @@ GastroMap separa los datos en **espacios 100 % aislados**:
 - **Mis Grupos de Amigos:** cada grupo tiene sus propios sitios, miembros, listas, categorías y etiquetas.
 - **Todos mis sitios:** vista combinada de solo lectura con insignia de origen por tarjeta.
 - **Copiar o mover sitios entre espacios:** individual o masivo desde `/admin` y `/group-admin`, con resolución de duplicados y opción *Deshacer*.
-- **Invitaciones (`/groups/join/[token]`):** enlaces con caducidad configurable, límite de usos, revocación, aprobación opcional y tarjeta Open Graph (`1200×630`). Quien no tenga cuenta puede registrarse directamente desde la invitación del grupo.
+- **Invitaciones (`/groups/join/[token]`):** enlaces con caducidad configurable (o sin caducidad), límite de usos (o ilimitados), revocación, aprobación opcional, código QR, tarjeta Open Graph (`1200×630`) y registro de qué usuarios (`@usuario`) canjean cada enlace. Quien no tenga cuenta puede registrarse directamente desde la invitación del grupo.
 - **Roles:**
   - Globales: `SUPERADMIN` y `USUARIO`.
   - Por grupo: `CREADOR`, `ADMIN GRUPO` y `MIEMBRO`.

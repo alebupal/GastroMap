@@ -1286,6 +1286,7 @@
     "open_link": "Enlace abierto",
     "created_by_info": "Creada por @{user} el {date}",
     "used_on": "Usada el {date}",
+    "used_by_on": "Usada por {user} el {date}",
     "expired_on": "Caducó el {date}",
     "expires_on": "Vence el {date}",
     "copy_link_btn": "Copiar enlace",
@@ -1893,6 +1894,9 @@
     "deleted_on": "Eliminado el {date}",
     "restore_btn": "Restaurar",
     "purge_btn": "Eliminar definitivamente",
+    "empty_btn": "Vaciar papelera",
+    "confirm_empty": "¿Eliminar definitivamente los {count} sitios de la papelera? Esta acción no se puede deshacer.",
+    "emptied_toast": "Papelera vaciada correctamente.",
     "restored_toast": "Sitio restaurado correctamente.",
     "purged_toast": "Sitio eliminado definitivamente.",
     "confirm_purge": "¿Eliminar definitivamente «{name}»? Esta acción no se puede deshacer."

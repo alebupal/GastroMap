@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "@/lib/i18n/client";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useToast } from "@/components/ui/Toast";
 import { useSwipeToClose, SheetHandle } from "@/components/ui/BottomSheet";
 import { copyText, shareOrCopy } from "@/lib/clipboard";
@@ -51,6 +52,7 @@ export function GroupPollsModal({
   const [activePollId, setActivePollId] = useState<string | null>(initialPollId);
   const [votingOptionId, setVotingOptionId] = useState<string | null>(null);
   const [busyPollId, setBusyPollId] = useState<string | null>(null);
+  const [pollToDelete, setPollToDelete] = useState<GroupPollSummary | null>(null);
   const [tiebreakWinnerByPoll, setTiebreakWinnerByPoll] = useState<Record<string, string>>({});
   const [justCreatedPollId, setJustCreatedPollId] = useState<string | null>(null);
   const [calendarTarget, setCalendarTarget] = useState<{
@@ -188,8 +190,14 @@ export function GroupPollsModal({
     }
   }
 
-  async function handleDeletePoll(poll: GroupPollSummary) {
-    if (!confirm(t("polls.delete_confirm"))) return;
+  function handleDeletePoll(poll: GroupPollSummary) {
+    setPollToDelete(poll);
+  }
+
+  async function confirmDeletePoll() {
+    if (!pollToDelete) return;
+    const poll = pollToDelete;
+    setPollToDelete(null);
     setBusyPollId(poll.id);
     const res = await deleteGroupPollAction(poll.id);
     setBusyPollId(null);
@@ -815,6 +823,15 @@ export function GroupPollsModal({
           defaultTitle={calendarTarget.title}
         />
       )}
+      <ConfirmDialog
+        isOpen={Boolean(pollToDelete)}
+        title={t("common.delete")}
+        message={t("polls.delete_confirm")}
+        confirmLabel={t("common.delete")}
+        cancelLabel={t("common.cancel")}
+        onConfirm={() => void confirmDeletePoll()}
+        onCancel={() => setPollToDelete(null)}
+      />
     </div>
   );
 

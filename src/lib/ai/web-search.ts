@@ -47,12 +47,21 @@ export async function searchWithSearxng(
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const url = new URL(`${baseUrl}/search`);
-    url.searchParams.set("q", cleanQuery);
-    url.searchParams.set("format", "json");
-    url.searchParams.set("language", lang);
+    const parsedBase = new URL(baseUrl);
+    if (parsedBase.protocol !== "http:" && parsedBase.protocol !== "https:") {
+      return { results: [], sources: [], error: "Invalid SearXNG URL" };
+    }
+    const cleanBasePath = parsedBase.pathname.replace(/\/+$/, "");
+    const safeUrl = new URL(`${cleanBasePath}/search`, parsedBase.origin);
+    safeUrl.searchParams.set("q", cleanQuery);
+    safeUrl.searchParams.set("format", "json");
+    safeUrl.searchParams.set("language", lang);
 
-    const res = await fetch(url.toString(), {
+    if (!(await assertSafeAiUrl(safeUrl.toString()))) {
+      return { results: [], sources: [], error: "Invalid SearXNG URL" };
+    }
+
+    const res = await fetch(safeUrl, {
       method: "GET",
       headers: { Accept: "application/json" },
       redirect: "error",

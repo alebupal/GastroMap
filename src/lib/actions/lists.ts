@@ -12,6 +12,8 @@ import {
   placeLocations,
   placeOccasions,
   placeTags,
+  placeDishes,
+  placeDishVotes,
   occasions,
   tags,
   users,
@@ -80,6 +82,7 @@ export interface ListPlaceItemDetail {
   notes: string | null;
   occasions: string[];
   tags: string[];
+  topDishes?: string[];
 }
 
 export interface PublicGuideData {
@@ -280,6 +283,7 @@ interface SpacePlaceWithMeta {
   notes: string | null;
   occasions: string[];
   tags: string[];
+  topDishes?: string[];
 }
 
 async function loadSpacePlacesWithMeta(
@@ -1127,6 +1131,45 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
     occasionMap[occ.id] = { name: occ.name, icon: occ.icon };
   }
 
+  // Cargar top 3 platos estrella por parada (públicos, sin datos privados)
+  const guidePlaceIds = Array.from(new Set(items.map((i) => i.placeId)));
+  let enrichedItems = items;
+  if (guidePlaceIds.length > 0) {
+    const [dishRows, dishVoteRows] = await Promise.all([
+      db
+        .select({
+          id: placeDishes.id,
+          placeId: placeDishes.placeId,
+          name: placeDishes.name,
+          createdAt: placeDishes.createdAt,
+        })
+        .from(placeDishes)
+        .where(inArray(placeDishes.placeId, guidePlaceIds)),
+      db
+        .select({ dishId: placeDishVotes.dishId })
+        .from(placeDishVotes)
+        .innerJoin(placeDishes, eq(placeDishVotes.dishId, placeDishes.id))
+        .where(inArray(placeDishes.placeId, guidePlaceIds)),
+    ]);
+    const voteCountByDish = new Map<string, number>();
+    for (const v of dishVoteRows) {
+      voteCountByDish.set(v.dishId, (voteCountByDish.get(v.dishId) || 0) + 1);
+    }
+    const dishesByPlace = new Map<string, Array<{ name: string; votes: number; createdAt: Date }>>();
+    for (const d of dishRows) {
+      const list = dishesByPlace.get(d.placeId) || [];
+      list.push({ name: d.name, votes: voteCountByDish.get(d.id) || 0, createdAt: d.createdAt });
+      dishesByPlace.set(d.placeId, list);
+    }
+    enrichedItems = items.map((item) => {
+      const top = (dishesByPlace.get(item.placeId) || [])
+        .sort((a, b) => b.votes - a.votes || a.createdAt.getTime() - b.createdAt.getTime())
+        .slice(0, 3)
+        .map((d) => d.name);
+      return top.length > 0 ? { ...item, topDishes: top } : item;
+    });
+  }
+
   return {
     id: row.id,
     ownerId: row.ownerId,
@@ -1139,7 +1182,7 @@ export async function getPublicGuideBySlug(slug: string): Promise<PublicGuideDat
     authorName: row.authorName,
     authorUsername: row.authorUsername,
     updatedAt: row.updatedAt,
-    items,
+    items: enrichedItems,
     occasionMap,
     upvotesCount: voteRows.length,
     userHasVoted: currentUserId
